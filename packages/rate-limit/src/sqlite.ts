@@ -1,6 +1,6 @@
 /**
  * bun:sqlite-backed RateLimitStore — survives process restart; well-
- * suited for single-node deployments. For multi-node, use `@hyper/rate-limit/redis`.
+ * suited for single-node deployments. For multi-node, use `@bunnyts/rate-limit/redis`.
  */
 
 import { Database } from "bun:sqlite"
@@ -20,7 +20,7 @@ export function sqliteRateLimit(opts: SqliteRateLimitOptions = {}): RateLimitSto
   readonly [Symbol.dispose]: () => void
   readonly [Symbol.asyncDispose]: () => Promise<void>
 } {
-  const path = opts.path ?? "./.hyper/rate-limit.sqlite"
+  const path = opts.path ?? "./.bunny/rate-limit.sqlite"
   const maxEntries = opts.maxEntries ?? 100_000
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true })
   const db = new Database(path, { create: true })
@@ -28,25 +28,25 @@ export function sqliteRateLimit(opts: SqliteRateLimitOptions = {}): RateLimitSto
   db.run("PRAGMA busy_timeout = 5000;")
   db.run("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")
   db.run(`
-    CREATE TABLE IF NOT EXISTS hyper_rl (
+    CREATE TABLE IF NOT EXISTS bunny_rl (
       k TEXT PRIMARY KEY,
       count INTEGER NOT NULL,
       reset_at INTEGER NOT NULL
     );
-    CREATE INDEX IF NOT EXISTS hyper_rl_reset_at ON hyper_rl (reset_at);
+    CREATE INDEX IF NOT EXISTS bunny_rl_reset_at ON bunny_rl (reset_at);
   `)
   // Single atomic upsert so concurrent connections cannot double-count or miss window resets.
   const stmtTake = db.prepare(`
-    INSERT INTO hyper_rl (k, count, reset_at) VALUES (?, 1, ?)
+    INSERT INTO bunny_rl (k, count, reset_at) VALUES (?, 1, ?)
     ON CONFLICT(k) DO UPDATE SET
-      count = CASE WHEN hyper_rl.reset_at <= ? THEN 1 ELSE hyper_rl.count + 1 END,
-      reset_at = CASE WHEN hyper_rl.reset_at <= ? THEN excluded.reset_at ELSE hyper_rl.reset_at END
+      count = CASE WHEN bunny_rl.reset_at <= ? THEN 1 ELSE bunny_rl.count + 1 END,
+      reset_at = CASE WHEN bunny_rl.reset_at <= ? THEN excluded.reset_at ELSE bunny_rl.reset_at END
     RETURNING count, reset_at AS resetAt
   `)
-  const stmtSweep = db.prepare("DELETE FROM hyper_rl WHERE reset_at <= ?")
-  const stmtCount = db.prepare("SELECT COUNT(*) AS c FROM hyper_rl")
+  const stmtSweep = db.prepare("DELETE FROM bunny_rl WHERE reset_at <= ?")
+  const stmtCount = db.prepare("SELECT COUNT(*) AS c FROM bunny_rl")
   const stmtPrune = db.prepare(
-    "DELETE FROM hyper_rl WHERE rowid IN (SELECT rowid FROM hyper_rl ORDER BY reset_at ASC, rowid ASC LIMIT ?)",
+    "DELETE FROM bunny_rl WHERE rowid IN (SELECT rowid FROM bunny_rl ORDER BY reset_at ASC, rowid ASC LIMIT ?)",
   )
 
   let approxCount = (stmtCount.get() as { c: number } | undefined)?.c ?? 0

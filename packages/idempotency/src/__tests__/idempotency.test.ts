@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, app, middlewareTag, route, setClientIp } from "@hyper/core"
+import { Bunny, app, middlewareTag, route, setClientIp } from "@bunnyts/core"
 import { idempotency, memoryStore } from "../index.ts"
 
-describe("@hyper/idempotency", () => {
+describe("@bunnyts/idempotency", () => {
   let calls = 0
   const r = route
     .post("/pay")
@@ -57,10 +57,10 @@ describe("@hyper/idempotency", () => {
   })
 })
 
-describe("@hyper/idempotency keeps keys apart", () => {
+describe("@bunnyts/idempotency keeps keys apart", () => {
   const setup = () => {
     let calls = 0
-    const a = new Hyper()
+    const a = new Bunny()
       .use(idempotency())
       .post("/orders/:id", async ({ params, req }) => {
         calls++
@@ -121,7 +121,7 @@ describe("@hyper/idempotency keeps keys apart", () => {
 
   test("skips Range requests and does not cache 206 Partial Content", async () => {
     let calls = 0
-    const a = new Hyper()
+    const a = new Bunny()
       .use(idempotency())
       .post("/partial", ({ req }) => {
         calls++
@@ -149,12 +149,12 @@ describe("@hyper/idempotency keeps keys apart", () => {
     expect(calls).toBe(4)
   })
 
-  test("response cannot smuggle x-hyper-body-encoding to corrupt replay", async () => {
-    const a = new Hyper()
+  test("response cannot smuggle x-bunny-body-encoding to corrupt replay", async () => {
+    const a = new Bunny()
       .use(idempotency())
       .post("/smuggle", () => {
         return new Response("hello plain text", {
-          headers: { "x-hyper-body-encoding": "base64", "content-type": "text/plain" },
+          headers: { "x-bunny-body-encoding": "base64", "content-type": "text/plain" },
         })
       })
       .build()
@@ -175,7 +175,7 @@ describe("@hyper/idempotency keeps keys apart", () => {
 
   test("maxEntryBytes skips caching oversized responses without failing", async () => {
     let calls = 0
-    const a = new Hyper()
+    const a = new Bunny()
       .use(idempotency({ maxEntryBytes: 16 }))
       .post("/big", () => {
         calls++
@@ -203,7 +203,7 @@ describe("@hyper/idempotency keeps keys apart", () => {
     const logged: unknown[] = []
     console.error = (...args) => void logged.push(...args)
     try {
-      const a = new Hyper()
+      const a = new Bunny()
         .use(
           idempotency({
             store: {
@@ -231,7 +231,7 @@ describe("@hyper/idempotency keeps keys apart", () => {
   })
 
   test("tags returned middleware", () => {
-    expect(middlewareTag(idempotency())).toBe("@hyper/idempotency")
+    expect(middlewareTag(idempotency())).toBe("@bunnyts/idempotency")
   })
 
   test("by URL, not route pattern", async () => {

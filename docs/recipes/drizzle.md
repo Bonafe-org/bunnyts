@@ -1,6 +1,6 @@
 # Recipe: Drizzle ORM
 
-Hyper stays out of your data layer. Use Drizzle directly and put the client on
+BunnyTS stays out of your data layer. Use Drizzle directly and put the client on
 `ctx`.
 
 ## Setup
@@ -21,10 +21,10 @@ every query, so leave it off in production if they can contain personal data.
 Expose the client on every request:
 
 ```ts
-import { Hyper, notFound, ok } from "@hyper/core"
+import { Bunny, notFound, ok } from "@bunnyts/core"
 import { db } from "./db.ts"
 
-export default new Hyper()
+export default new Bunny()
   .decorate(() => ({ db }))
   .get("/users/:id", async ({ ctx, params }) => {
     const user = await ctx.db.query.users.findFirst({
@@ -38,7 +38,7 @@ export default new Hyper()
 ## Migrations
 
 Keep migrations outside the request path. Drizzle's `drizzle-kit` CLI
-owns schema; Hyper never touches it.
+owns schema; BunnyTS never touches it.
 
 ## Testing
 
@@ -47,8 +47,8 @@ Swap in an in-memory SQLite for isolated tests:
 ```ts
 import { Database } from "bun:sqlite"
 import { drizzle } from "drizzle-orm/bun-sqlite"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 
 const testDb = drizzle(new Database(":memory:"))
-const testApp = new Hyper().decorate(() => ({ db: testDb })) /* …routes… */
+const testApp = new Bunny().decorate(() => ({ db: testDb })) /* …routes… */
 ```

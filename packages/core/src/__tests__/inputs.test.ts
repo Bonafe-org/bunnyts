@@ -1,6 +1,6 @@
 /** Query lists, `invoke()` inputs, empty bodies, and the `onNotFound` hook. */
 import { describe, expect, test } from "bun:test"
-import { Hyper, type StandardSchemaV1, invoke as invokeApp, ok } from "../index.ts"
+import { Bunny, type StandardSchemaV1, invoke as invokeApp, ok } from "../index.ts"
 
 type Query = Record<string, unknown>
 
@@ -26,7 +26,7 @@ const schema = (delay = false): StandardSchemaV1<unknown, Query> => ({
 
 describe("query lists", () => {
   for (const delay of [false, true]) {
-    const app = new Hyper().get("/", { query: schema(delay) }, ({ query }) => query as object)
+    const app = new Bunny().get("/", { query: schema(delay) }, ({ query }) => query as object)
 
     for (const via of ["fetch", "listen"] as const) {
       test(`${delay ? "async" : "sync"} schema over ${via}`, async () => {
@@ -56,7 +56,7 @@ describe("query lists", () => {
   }
 
   test("repeated prototype names stay plain data or are refused", async () => {
-    const app = new Hyper().get("/", { query: schema() }, ({ query }) => query as object)
+    const app = new Bunny().get("/", { query: schema() }, ({ query }) => query as object)
     for (const key of ["__proto__", "constructor", "toString", "%5F_proto__"]) {
       const res = await app.fetch(new Request(`http://x/?${key}=a&${key}=b`))
       expect(res.status).toBeLessThan(500)
@@ -67,7 +67,7 @@ describe("query lists", () => {
 })
 
 describe("invoke()", () => {
-  const app = new Hyper()
+  const app = new Bunny()
     .derive(() => ({ user: "derived", lang: "en" }))
     .get("/me", ({ ctx }) => ctx as unknown as object)
     .get("/search", { query: schema() }, ({ query }) => query as object)
@@ -96,7 +96,7 @@ describe("invoke()", () => {
 
   test("ctx still goes through hooks and errors", async () => {
     const statuses: number[] = []
-    const hooked = new Hyper()
+    const hooked = new Bunny()
       .use({ name: "h", request: { onResponse: ({ res }) => void statuses.push(res.status) } })
       .get("/", ({ ctx }) => (ctx as { n?: number }).n ?? 0)
       .build()
@@ -134,7 +134,7 @@ describe("invoke()", () => {
 })
 
 describe("onNotFound", () => {
-  const app = new Hyper()
+  const app = new Bunny()
     .use({
       name: "fallback",
       request: {

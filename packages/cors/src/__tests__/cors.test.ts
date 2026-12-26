@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { app, route } from "@hyper/core"
+import { app, route } from "@bunnyts/core"
 import { cors } from "../index.ts"
 
-describe("@hyper/cors", () => {
+describe("@bunnyts/cors", () => {
   const r = route.get("/").handle(() => "ok")
   const a = app({
     routes: [r],

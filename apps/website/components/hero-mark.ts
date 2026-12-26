@@ -1,15 +1,78 @@
-// Inter Black, outlined with the banner's 0.2 lean. One silhouette keeps the
-// first paint, particle positions and lightning contacts independent of fonts.
-export const MARK_WIDTH = 1012
-export const MARK_HEIGHT = 218
+// The BunnyTS wordmark and mark, drawn on a grid instead of outlined from a font.
+// The letterforms are the same block capitals the CLI prints (`packages/cli/src/banner.ts`),
+// so the terminal, the hero and the downloadable SVGs are one design. Building the
+// path from the grid keeps first paint and the particle mask independent of fonts.
+
+const LETTERS: Readonly<Record<string, readonly string[]>> = {
+  B: ["######.", "##...##", "######.", "##...##", "######."],
+  U: ["##...##", "##...##", "##...##", "##...##", ".#####."],
+  N: ["###..##", "####.##", "##.####", "##..###", "##...##"],
+  Y: ["##...##", ".##.##.", "..###..", "..###..", "..###.."],
+  T: ["#######", "..###..", "..###..", "..###..", "..###.."],
+  S: [".######", "##.....", ".#####.", ".....##", "######."],
+}
+
+const CELL_WIDTH = 10
+const CELL_HEIGHT = 18
+const ROWS = 5
+const LETTER_COLUMNS = 7
+const LETTER_GAP = 1
+const WORD_GAP = 3
+
+const NAME = "BUNNY"
+const SUFFIX = "TS"
+
+function wordColumns(text: string): number {
+  return text.length * LETTER_COLUMNS + (text.length - 1) * LETTER_GAP
+}
+
+/** One closed rectangle per horizontal run of filled cells. */
+function wordPath(text: string, startColumn: number): string {
+  const parts: string[] = []
+  for (let row = 0; row < ROWS; row++) {
+    const line = [...text].map((ch) => LETTERS[ch]![row]!).join(".".repeat(LETTER_GAP))
+    for (let col = 0; col < line.length; col++) {
+      if (line[col] !== "#") continue
+      let end = col
+      while (line[end + 1] === "#") end++
+      const x = (startColumn + col) * CELL_WIDTH
+      const width = (end - col + 1) * CELL_WIDTH
+      parts.push(`M${x} ${row * CELL_HEIGHT}h${width}v${CELL_HEIGHT}h${-width}Z`)
+      col = end
+    }
+  }
+  return parts.join("")
+}
+
+const SUFFIX_COLUMN = wordColumns(NAME) + WORD_GAP
+
+export const MARK_WIDTH = (SUFFIX_COLUMN + wordColumns(SUFFIX)) * CELL_WIDTH
+export const MARK_HEIGHT = ROWS * CELL_HEIGHT
+
+/** `BUNNY`, set in bone. */
+export const NAME_PATH = wordPath(NAME, 0)
+/** `TS`, set in clover. */
+export const SUFFIX_PATH = wordPath(SUFFIX, SUFFIX_COLUMN)
+/** The whole wordmark as one silhouette, for masks and single-color uses. */
+export const MARK_PATH = NAME_PATH + SUFFIX_PATH
+
+/**
+ * The mark: a rabbit head in profile on a 100×100 grid. Two ears of unequal
+ * height, a head that runs forward past them, and a square eye cut out by
+ * winding the inner rectangle the other way.
+ */
+export const ICON_SIZE = 100
+export const ICON_PATH = "M20 4H38V44H50V16H68V44H88V96H12V44H20ZM62 58V70H74V58Z"
+
+export const BRAND = {
+  ink: "#0b0b0c",
+  bone: "#f3efe6",
+  clover: "#c2f53a",
+  /** Clover is too light to read on paper; this is its ink for light surfaces. */
+  cloverInk: "#3f6212",
+} as const
+
 export const SURGE_PERIOD = 3.6
-export const MARK_PATH = [
-  "M0 218 44 0H103L86 83H165L181 0H241L197 218H138L155 131H77L59 218Z",
-  "M291 218 306 142 253 0H323L341 66Q344 77 345 93Q353 77 361 66L403 0H473L365 142 350 218Z",
-  "M442 218 485 0H579Q604 0 620 10T643 37Q650 54 645 77T627 118Q613 135 592 144T547 154H490L500 108H544Q565 108 576 93Q581 87 583 77Q590 47 556 47H535L501 218Z",
-  "M630 218 674 0H832L822 48H724L716 85H806L797 131H707L699 171H797L787 218Z",
-  "M806 218 850 0H944Q968 0 985 9T1008 34Q1015 51 1010 74T992 114Q978 130 958 138T913 146H857L866 100H910Q943 100 949 74Q954 47 921 47H900L866 218ZM924 218 891 118H954L989 218Z",
-].join(" ")
 
 let mask: Uint8ClampedArray | undefined
 

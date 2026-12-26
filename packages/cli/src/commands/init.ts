@@ -1,16 +1,16 @@
 /**
- * `hyper init [template]` — scaffold a new Hyper app.
+ * `bunny init [template]` — scaffold a new BunnyTS app.
  *
  * Interactive in a TTY when options aren't fully specified; completely
  * non-interactive with `--yes` / `-y`, `--json`, in CI, or under an AI agent.
  *
- *   hyper init                                # interactive wizard (or minimal in CI)
- *   hyper init api --dir my-app               # direct scaffold
- *   hyper init production --dir my-app -y     # production starter, no prompts
- *   hyper init --add cors,openapi,auth-jwt    # include extra registry components
- *   hyper init --agent-rules --git            # include AI agent rules + git init
- *   hyper init --alias @hyper --base-dir src/hyper
- *   hyper init --no-components --no-install
+ *   bunny init                                # interactive wizard (or minimal in CI)
+ *   bunny init api --dir my-app               # direct scaffold
+ *   bunny init production --dir my-app -y     # production starter, no prompts
+ *   bunny init --add cors,openapi,auth-jwt    # include extra registry components
+ *   bunny init --agent-rules --git            # include AI agent rules + git init
+ *   bunny init --alias @bunnyts --base-dir src/bunny
+ *   bunny init --no-components --no-install
  */
 
 import { spawn } from "node:child_process"
@@ -31,7 +31,7 @@ function sanitizePkgName(raw: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9._-]+/g, "-")
     .replace(/^-+|-+$/g, "")
-  return cleaned || "my-hyper-app"
+  return cleaned || "my-bunny-app"
 }
 
 function parseAddFlag(raw: string | boolean | undefined): string[] {
@@ -82,7 +82,7 @@ export async function runInit(args: ParsedArgs): Promise<number> {
   })
 
   if (mode.format === "human" && !mode.quiet) {
-    ui.intro("hyper init")
+    ui.intro("bunny init")
   }
 
   // Decide whether to run interactive prompts.
@@ -94,8 +94,8 @@ export async function runInit(args: ParsedArgs): Promise<number> {
   if (!explicitDir && !explicitTemplate && canPrompt) {
     const answer = await ui.text({
       message: "Where should it live?",
-      placeholder: "./my-hyper-app",
-      initialValue: "./my-hyper-app",
+      placeholder: "./my-bunny-app",
+      initialValue: "./my-bunny-app",
       validate: (v) => (v.trim().length === 0 ? "Please enter a directory path." : undefined),
     })
     if (isCancel(answer)) {
@@ -196,8 +196,8 @@ export async function runInit(args: ParsedArgs): Promise<number> {
   await mkdir(cwd, { recursive: true })
 
   const appName = sanitizePkgName(basename(cwd))
-  const alias = explicitAlias ?? "@hyper"
-  const baseDir = explicitBaseDir ?? "src/hyper"
+  const alias = explicitAlias ?? "@bunnyts"
+  const baseDir = explicitBaseDir ?? "src/bunny"
 
   // Write template files
   const writtenFiles: string[] = []
@@ -205,11 +205,11 @@ export async function runInit(args: ParsedArgs): Promise<number> {
     const abs = resolve(cwd, rel)
     if (!force && (await pathExists(abs))) continue // never clobber existing files without --force
     await mkdir(dirname(abs), { recursive: true })
-    let final = contents.replaceAll("__HYPER_CLI_VERSION__", cliVersion)
+    let final = contents.replaceAll("__BUNNY_CLI_VERSION__", cliVersion)
     if (rel === "package.json" || rel === "README.md" || rel === "src/app.ts") {
-      final = final.replaceAll("my-hyper-app", appName)
+      final = final.replaceAll("my-bunny-app", appName)
     }
-    if (rel.endsWith(".ts") && alias !== "@hyper") {
+    if (rel.endsWith(".ts") && alias !== "@bunnyts") {
       final = rewriteFile(final, {
         alias,
         targetPath: rel,
@@ -330,7 +330,7 @@ export async function runInit(args: ParsedArgs): Promise<number> {
     nextLines.push(`${ui.err.cyan("bun install")}`)
   }
   nextLines.push(`${ui.err.cyan("bun run dev")}     ${ui.err.dim("# start with hot reload")}`)
-  nextLines.push(`${ui.err.cyan("bunx hyper add")}  ${ui.err.dim("# browse components")}`)
+  nextLines.push(`${ui.err.cyan("bunx bunny add")}  ${ui.err.dim("# browse components")}`)
   if (template.name === "ai" || template.name === "production") {
     nextLines.push("")
     nextLines.push(`${ui.err.dim("API docs")}  ${ui.err.underline("http://localhost:3000/docs")}`)

@@ -7,7 +7,7 @@ import { SPONSOR_WORDMARKS } from "@/lib/sponsor-wordmarks"
 import { FEATURED_SPONSORS } from "@/lib/sponsors"
 import { CREATE_CMD, trackCommandCopied } from "./create-command"
 
-const DISMISS_KEY = "hyper:get-started-banner:dismissed"
+const DISMISS_KEY = "bunny:get-started-banner:dismissed"
 
 export function GetStartedBanner() {
   const pathname = usePathname()
@@ -56,14 +56,14 @@ export function GetStartedBanner() {
 
   return (
     <aside
-      aria-label="Get started with Hyper"
+      aria-label="Get started with BunnyTS"
       data-visible={visible ? "true" : "false"}
       className="get-started-banner fixed right-4 bottom-4 z-40 w-[320px] max-w-[calc(100vw-2rem)] sm:right-6 sm:bottom-6"
     >
       <div className="relative z-10 p-5">
         <div className="flex items-center justify-between">
           <span className="font-mono text-[10px] font-medium tracking-[0.14em] text-zinc-500 uppercase">
-            Hyper
+            Bunny
           </span>
           <button
             type="button"

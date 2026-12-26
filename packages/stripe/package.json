@@ -1,9 +1,9 @@
 {
-  "name": "@hyper/stripe",
+  "name": "@bunnyts/stripe",
   "version": "1.0.0",
   "type": "module",
   "description": "Stripe checkout, customer portal, and typed webhooks.",
-  "hyper": {
+  "bunny": {
     "title": "Stripe",
     "envVars": {
       "STRIPE_SECRET_KEY": "",
@@ -13,7 +13,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -31,15 +31,15 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*",
-    "@hyper/billing": "workspace:*",
-    "@hyper/webhook": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/billing": "workspace:*",
+    "@bunnyts/webhook": "workspace:*",
     "stripe": "^23.4.0"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
-    "@hyper/billing": "workspace:*",
-    "@hyper/webhook": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/billing": "workspace:*",
+    "@bunnyts/webhook": "workspace:*",
     "@types/bun": "1.5.0",
     "stripe": "23.4.0"
   },

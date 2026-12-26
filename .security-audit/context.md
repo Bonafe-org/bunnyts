@@ -1,16 +1,16 @@
-# Security context: Hyper monorepo
+# Security context: BunnyTS monorepo
 
 ## Component distribution model
 
-Signals: package, registry, snapshot, hyper, default, security, preset
+Signals: package, registry, snapshot, bunny, default, security, preset
 
-- Hyper components under `packages/` are copied directly into downstream user applications via `@usehyper/cli`. Any insecure default, unsafe fallback, or leaky internal state ships to every consumer project. Does every new option default to the safe choice, with any weakening gated behind an explicitly documented opt-out flag?
+- BunnyTS components under `packages/` are copied directly into downstream user applications via `@bunnyts/cli`. Any insecure default, unsafe fallback, or leaky internal state ships to every consumer project. Does every new option default to the safe choice, with any weakening gated behind an explicitly documented opt-out flag?
 
 ## Client identity and proxy headers
 
 Signals: x_forwarded_for, forwarded, client_ip, ip, proxy, remote, address, rate_limit, ip_filter
 
-- Client-supplied headers (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`) are untrusted unless an operator explicitly configures `trustedProxies` or `trustedHeader` via `clientIp()` in `@hyper/core`. Does every IP-dependent control (`rate-limit`, `ip-filter`, `arcjet`, `proxy`, logs) resolve caller addresses through `clientIp()` and strip spoofed forwarding headers when proxying?
+- Client-supplied headers (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`) are untrusted unless an operator explicitly configures `trustedProxies` or `trustedHeader` via `clientIp()` in `@bunnyts/core`. Does every IP-dependent control (`rate-limit`, `ip-filter`, `arcjet`, `proxy`, logs) resolve caller addresses through `clientIp()` and strip spoofed forwarding headers when proxying?
 
 ## Multi-path dispatch parity
 
@@ -26,9 +26,9 @@ Signals: cookie, set_cookie, response_headers, cache, idempotency, etag, range, 
 
 ## Secrets, auth, and error boundaries
 
-Signals: secret, token, password, hmac, jwt, oauth, csrf, session, auth, verify, error, hyper_error, env, log
+Signals: secret, token, password, hmac, jwt, oauth, csrf, session, auth, verify, error, bunny_error, env, log
 
-- Only `HyperError` messages may cross the HTTP wire; all unknown errors must scrub to a generic 500 with details kept in server logs only. Are secrets compared with `timingSafeEqualStr()` (UTF-8 byte length), rejected when empty/short at boot, encapsulated via `#private` fields, redacted via `env.secrets`, and do auth verifiers reject every falsy return value while binding CSRF tokens to the active session ID?
+- Only `BunnyError` messages may cross the HTTP wire; all unknown errors must scrub to a generic 500 with details kept in server logs only. Are secrets compared with `timingSafeEqualStr()` (UTF-8 byte length), rejected when empty/short at boot, encapsulated via `#private` fields, redacted via `env.secrets`, and do auth verifiers reject every falsy return value while binding CSRF tokens to the active session ID?
 
 ## Resource bounds and parser safety
 

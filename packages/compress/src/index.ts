@@ -1,5 +1,5 @@
 /**
- * @hyper/compress — content-negotiated zstd / brotli / gzip compression.
+ * @bunnyts/compress — content-negotiated zstd / brotli / gzip compression.
  *
  * Wired as middleware (not a plugin) because we need to return a new
  * Response. Inspect the handler's response, negotiate the encoding
@@ -32,7 +32,7 @@ import {
   coerce,
   isThenable,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export interface CompressConfig {
   readonly threshold?: number
@@ -297,5 +297,5 @@ export function compress(config: CompressConfig = {}): Middleware {
     return finishValue(out, enc)
   }
 
-  return tagMiddleware(mw, "@hyper/compress")
+  return tagMiddleware(mw, "@bunnyts/compress")
 }

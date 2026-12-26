@@ -1,10 +1,10 @@
 /**
- * @hyper/client — typed RPC client + codegen for Hyper apps.
+ * @bunnyts/client — typed RPC client + codegen for BunnyTS apps.
  *
  * Runtime:  createClient(transport) gives a `.call({ method, path, ... })` primitive.
- * Typed:    `hyper client <out>` emits `client.ts` + `client.d.ts` from the
+ * Typed:    `bunny client <out>` emits `client.ts` + `client.d.ts` from the
  *           running app's `toClientManifest()`.
- * TanStack: `@hyper/client/tanstack-query` ships queryOptions / mutationOptions.
+ * TanStack: `@bunnyts/client/tanstack-query` ships queryOptions / mutationOptions.
  *
  * Exports are ergonomic re-exports; see individual files for detail.
  */
@@ -18,7 +18,7 @@ export type { SubscribeOptions } from "./sse.ts"
 export { fetchTransport } from "./transport.ts"
 export type { FetchTransportConfig } from "./transport.ts"
 export type {
-  HyperRpcError,
+  BunnyRpcError,
   Result,
   Transport,
   TransportRequest,
@@ -26,4 +26,4 @@ export type {
 } from "./types.ts"
 
 // Re-export core typing utilities for convenience
-export type { InferRouterCtx, InferRouterInputs, InferRouterOutputs } from "@hyper/core"
+export type { InferRouterCtx, InferRouterInputs, InferRouterOutputs } from "@bunnyts/core"

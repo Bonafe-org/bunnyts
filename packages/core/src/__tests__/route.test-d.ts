@@ -4,7 +4,7 @@
  * that schema → ctx inference flows.
  */
 import { expectTypeOf } from "expect-type"
-import type { PathParams } from "../routing/hyper.ts"
+import type { PathParams } from "../routing/bunny.ts"
 import { route } from "../index.ts"
 import type { StandardSchemaV1 } from "../schema/standard.ts"
 
@@ -55,8 +55,8 @@ expectTypeOf<PathParams<"/posts/:y-:m-:d">>().toEqualTypeOf<{
   d: string
 }>()
 
-// Mixed segments flow through the Hyper verb-shortcut handler ctx too.
-import { Hyper } from "../routing/hyper.ts"
+// Mixed segments flow through the BunnyTS verb-shortcut handler ctx too.
+import { Bunny } from "../routing/bunny.ts"
 import {
   type TypedResponse,
   app,
@@ -72,7 +72,7 @@ import {
   toOpenAPI,
 } from "../index.ts"
 
-const _verbCheck = new Hyper().get("/r/:name@:version.json", ({ params }) => {
+const _verbCheck = new Bunny().get("/r/:name@:version.json", ({ params }) => {
   expectTypeOf(params).toEqualTypeOf<{ name: string; version: string }>()
   return { name: params.name, version: params.version }
 })
@@ -103,9 +103,9 @@ expectTypeOf(noContent()).toEqualTypeOf<TypedResponse<204, null>>()
 expectTypeOf(notFound({ code: "missing" })).toEqualTypeOf<TypedResponse<404, { code: string }>>()
 expectTypeOf(badRequest({ code: "bad" })).toEqualTypeOf<TypedResponse<400, { code: string }>>()
 
-// Standalone tooling accepts both HyperApp and Hyper (AppLike)
+// Standalone tooling accepts both BunnyApp and BunnyTS (AppLike)
 const builtApp = app({ routes: [r, g] })
-const fluentApp = new Hyper().use([r, g])
+const fluentApp = new Bunny().use([r, g])
 
 const _toolingCheck = () => {
   void invoke(builtApp, { method: "GET", path: "/users/:id", params: { id: "1" } })

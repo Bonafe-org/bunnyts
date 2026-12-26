@@ -1,29 +1,29 @@
 ---
-title: "@hyper/session"
+title: "@bunnyts/session"
 seoTitle: Cookie Sessions and CSRF for Bun
 description: Signed HttpOnly cookie sessions with SQLite persistence and double-submit CSRF protection.
 ---
 
-`@hyper/session` manages server-backed sessions via HMAC-signed cookies (`HttpOnly`, `SameSite`, HTTPS-aware `Secure`) and includes `csrfGuard()` for session-bound CSRF verification on state-changing verbs. `csrfGuard()` derives the token from the active session ID (HMAC-SHA256 with the session secret), rotates it on login and `ctx.session.regenerate()`, and clears it on `ctx.session.destroy()`.
+`@bunnyts/session` manages server-backed sessions via HMAC-signed cookies (`HttpOnly`, `SameSite`, HTTPS-aware `Secure`) and includes `csrfGuard()` for session-bound CSRF verification on state-changing verbs. `csrfGuard()` derives the token from the active session ID (HMAC-SHA256 with the session secret), rotates it on login and `ctx.session.regenerate()`, and clears it on `ctx.session.destroy()`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add session
+bunny add session
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, noContent, ok } from "@hyper/core"
-import { csrfGuard, session } from "@hyper/session"
-import { sqliteSessions } from "@hyper/session/sqlite"
+import { Bunny, noContent, ok } from "@bunnyts/core"
+import { csrfGuard, session } from "@bunnyts/session"
+import { sqliteSessions } from "@bunnyts/session/sqlite"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     session({
       secret: process.env.SESSION_SECRET!, // >= 32 bytes
-      store: sqliteSessions({ path: "./.hyper/sessions.sqlite" }),
+      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
       cookieName: "sid",
       ttlMs: 7 * 24 * 60 * 60 * 1000,
       rolling: true,
@@ -46,11 +46,11 @@ export default new Hyper()
 The in-memory and SQLite stores belong to one machine. Behind a load balancer, keep sessions in Redis:
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { session } from "@hyper/session"
-import { redisSessions } from "@hyper/session/redis"
+import { Bunny } from "@bunnyts/core"
+import { session } from "@bunnyts/session"
+import { redisSessions } from "@bunnyts/session/redis"
 
-export default new Hyper().use(
+export default new Bunny().use(
   session({ secret: process.env.SESSION_SECRET!, store: redisSessions() }),
 )
 ```
@@ -72,11 +72,11 @@ A custom store can add `touch(id, ttlMs)`, which extends a session without writi
 
 ## Exports
 
-| Export                                               | Entrypoint              | Purpose                                                                        |
-| ---------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------ |
-| `session(config)`                                    | `@hyper/session`        | Attaches `ctx.session` (`get`, `set`, `destroy`, `regenerate`).                |
-| `csrfGuard()`                                        | `@hyper/session`        | Rejects mutating requests missing a matching `x-csrf-token` header with `403`. |
-| `memorySessions()`                                   | `@hyper/session`        | In-memory store for tests and ephemeral apps.                                  |
-| `sqliteSessions({ path? })`                          | `@hyper/session/sqlite` | Persistent WAL-mode `bun:sqlite` session store.                                |
-| `redisSessions({ client?, prefix? })`                | `@hyper/session/redis`  | Shared store for several servers.                                              |
-| `validateSessionSecret` / `MIN_SESSION_SECRET_BYTES` | `@hyper/session`        | Enforces 32-byte minimum secret length unless `allowShortSecret: true`.        |
+| Export                                               | Entrypoint                | Purpose                                                                        |
+| ---------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------ |
+| `session(config)`                                    | `@bunnyts/session`        | Attaches `ctx.session` (`get`, `set`, `destroy`, `regenerate`).                |
+| `csrfGuard()`                                        | `@bunnyts/session`        | Rejects mutating requests missing a matching `x-csrf-token` header with `403`. |
+| `memorySessions()`                                   | `@bunnyts/session`        | In-memory store for tests and ephemeral apps.                                  |
+| `sqliteSessions({ path? })`                          | `@bunnyts/session/sqlite` | Persistent WAL-mode `bun:sqlite` session store.                                |
+| `redisSessions({ client?, prefix? })`                | `@bunnyts/session/redis`  | Shared store for several servers.                                              |
+| `validateSessionSecret` / `MIN_SESSION_SECRET_BYTES` | `@bunnyts/session`        | Enforces 32-byte minimum secret length unless `allowShortSecret: true`.        |

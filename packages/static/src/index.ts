@@ -1,5 +1,5 @@
 /**
- * @hyper/static — zero-copy static file & SPA server plugin for Hyper.
+ * @bunnyts/static — zero-copy static file & SPA server plugin for BunnyTS.
  *
  * Uses `Bun.file()` directly so Bun streams files via OS `sendfile` with
  * zero JS buffer copies. Supports:
@@ -10,10 +10,10 @@
  *   - Index resolution & SPA fallback (`spa: true`)
  *
  * Usage:
- *   new Hyper().use(staticFiles({ root: "./public", spa: true }))
+ *   new Bunny().use(staticFiles({ root: "./public", spa: true }))
  */
 
-import { type HyperPlugin, requestPathname } from "@hyper/core"
+import { type BunnyPlugin, requestPathname } from "@bunnyts/core"
 import { buildDefaultCacheControl, createFileResponder } from "./http.ts"
 import { type DotfilesPolicy, createSandbox, hasDotSegment, statSafe } from "./sandbox.ts"
 
@@ -43,7 +43,7 @@ export interface StaticConfig {
   readonly cacheControl?: string | ((relativePath: string) => string | undefined)
   /**
    * Serve the smallest accepted `.zst`, `.br`, or `.gz` file next to the original. Ones
-   * older than the original are ignored. Create them with `hyper compress <dir>`.
+   * older than the original are ignored. Create them with `bunny compress <dir>`.
    * Default: false.
    */
   readonly precompressed?: boolean
@@ -88,7 +88,7 @@ function createHandler(
 ): (req: Request, stage: Stage) => Promise<Response | undefined> {
   if (!config.root || config.root.trim() === "") {
     throw new Error(
-      "@hyper/static: `root` directory is required. " +
+      "@bunnyts/static: `root` directory is required. " +
         "Why: static file serving must be anchored to an explicit sandbox directory. " +
         'Fix: pass `root: "./public"` (or an absolute path).',
     )
@@ -213,13 +213,13 @@ function createHandler(
 }
 
 /**
- * Hyper plugin that serves static files. A file wins over a route with the same path, and a
+ * BunnyTS plugin that serves static files. A file wins over a route with the same path, and a
  * route wins over the SPA fallback.
  */
-export function staticFiles(config: StaticConfig): HyperPlugin {
+export function staticFiles(config: StaticConfig): BunnyPlugin {
   const handle = createHandler(config)
   return {
-    name: "@hyper/static",
+    name: "@bunnyts/static",
     request: {
       preRoute: ({ req }) => handle(req, "files"),
       onNotFound: ({ req }) => handle(req, "rest"),

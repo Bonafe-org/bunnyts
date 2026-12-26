@@ -1,17 +1,17 @@
 import { describe, expect, test } from "bun:test"
 import {
-  Hyper,
-  HyperError,
+  Bunny,
+  BunnyError,
   type StandardSchemaV1,
   app,
   defineEnv,
   getRequestId,
   ok,
   route,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { log, memoryDrain } from "../index.ts"
 
-describe("@hyper/log plugin", () => {
+describe("@bunnyts/log plugin", () => {
   test("emits one wide event per request with status + duration", async () => {
     const drain = memoryDrain()
     const r = route.get("/ping").handle(() => ok({ ok: true }))
@@ -133,9 +133,9 @@ describe("@hyper/log plugin", () => {
 
   test("logs errors thrown in .derive() before request.before runs", async () => {
     const drain = memoryDrain()
-    const server = new Hyper()
+    const server = new Bunny()
       .derive(() => {
-        throw new HyperError({ status: 401, code: "unauth", message: "No token" })
+        throw new BunnyError({ status: 401, code: "unauth", message: "No token" })
       })
       .use(log({ drains: [drain] }))
       .get("/me", () => ({ ok: true }))
@@ -169,7 +169,7 @@ describe("@hyper/log plugin", () => {
         },
       },
     }
-    const server = new Hyper({ security: { bodyLimitBytes: 64 } })
+    const server = new Bunny({ security: { bodyLimitBytes: 64 } })
       .use(log({ drains: [drain] }))
       .post("/items", { body: bodySchema }, ({ body }) => ({ ok: body.name }))
 

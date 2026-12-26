@@ -1,11 +1,11 @@
-/** `hyper dev` — run the app with Bun native hot reload and built-in typecheck. */
+/** `bunny dev` — run the app with Bun native hot reload and built-in typecheck. */
 
 import { type ChildProcess, spawn } from "node:child_process"
 import type { ParsedArgs } from "../args.ts"
 import { resolveEntry } from "../entry.ts"
 
 /**
- * `hyper dev` — run the app with Bun 1.5 native hot reload + built-in typecheck.
+ * `bunny dev` — run the app with Bun 1.5 native hot reload + built-in typecheck.
  *
  * Uses `bun --hot --check` so hot reload and TypeScript 7 type checking run
  * natively inside Bun with zero external watcher processes.

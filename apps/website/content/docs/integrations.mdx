@@ -1,16 +1,16 @@
 ---
 title: Integrations
-seoTitle: Stripe, Clerk, Sentry and More for Hyper APIs
-description: Connect a Hyper API to Better Auth, Clerk, Stripe, Polar, Sentry, PostHog, LaunchDarkly, and any service with webhooks.
+seoTitle: Stripe, Clerk, Sentry and More for BunnyTS APIs
+description: Connect a BunnyTS API to Better Auth, Clerk, Stripe, Polar, Sentry, PostHog, LaunchDarkly, and any service with webhooks.
 ---
 
 Each integration is its own component. Add only the ones you use:
 
 ```bash title="Terminal"
-hyper add better-auth stripe sentry
+bunny add better-auth stripe sentry
 ```
 
-The CLI copies the source into `src/hyper/` and offers to install the service's SDK. You create the SDK's client, so its version and settings are yours.
+The CLI copies the source into `src/bunny/` and offers to install the service's SDK. You create the SDK's client, so its version and settings are yours.
 
 ## Components
 
@@ -42,12 +42,12 @@ Components for the same job work the same way. The session is on `ctx.auth` with
 A service you only call, such as Resend for email or OpenAI, needs no component. Create its client and use it in a route:
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { Resend } from "resend"
 
 const resend = new Resend(process.env.RESEND_API_KEY!)
 
-export default new Hyper().post("/invites", async () => {
+export default new Bunny().post("/invites", async () => {
   const { error } = await resend.emails.send({
     from: "Acme <hi@example.com>",
     to: "ada@example.com",

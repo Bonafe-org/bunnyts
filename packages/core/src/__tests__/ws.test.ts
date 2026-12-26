@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, type StandardSchemaV1, createError, problemJson } from "../index.ts"
+import { Bunny, type StandardSchemaV1, createError, problemJson } from "../index.ts"
 
 const chatSchema: StandardSchemaV1<{ text: string }> = {
   "~standard": {
@@ -54,10 +54,10 @@ function waitOpen(ws: WebSocket): Promise<void> {
   })
 }
 
-describe("Hyper .ws() WebSocket routes", () => {
+describe("BunnyTS .ws() WebSocket routes", () => {
   test("room pub/sub, schema validation, auto-reply, and close lifecycle", async () => {
     const closedRooms: string[] = []
-    const app = new Hyper().ws("/chat/:room", {
+    const app = new Bunny().ws("/chat/:room", {
       message: chatSchema,
       open({ ws, params }) {
         ws.subscribe(params.room)
@@ -118,7 +118,7 @@ describe("Hyper .ws() WebSocket routes", () => {
   })
 
   test("runs middleware + .derive() BEFORE upgrade and formats rejected handshakes with formatError", async () => {
-    const app = new Hyper({ formatError: problemJson() })
+    const app = new Bunny({ formatError: problemJson() })
       .derive(({ req }) => {
         const token = req.headers.get("authorization")
         return { user: token === "Bearer valid" ? { id: "u_1" } : null }
@@ -156,7 +156,7 @@ describe("Hyper .ws() WebSocket routes", () => {
   })
 
   test("CSWSH Origin protection refuses foreign origins by default and allows allowedOrigins + loopback", async () => {
-    const app = new Hyper().ws("/secure", {
+    const app = new Bunny().ws("/secure", {
       allowedOrigins: ["https://app.example.com"],
       open({ ws }) {
         ws.send("welcome")
@@ -209,7 +209,7 @@ describe("Hyper .ws() WebSocket routes", () => {
 
   test("sync throws and async rejections inside callbacks never crash the server and route to error()", async () => {
     const captured: string[] = []
-    const app = new Hyper()
+    const app = new Bunny()
       .get("/health", () => ({ alive: true }))
       .ws("/flaky", {
         onMessage({ raw }) {
@@ -251,14 +251,14 @@ describe("Hyper .ws() WebSocket routes", () => {
   })
 
   test("sub-app mounting preserves .ws() routes, prefixes, middleware, and subprotocol negotiation", async () => {
-    const sub = new Hyper().ws("/stream/:topic", {
-      subprotocols: ["v1.hyper"],
+    const sub = new Bunny().ws("/stream/:topic", {
+      subprotocols: ["v1.bunny"],
       open({ ws, params }) {
         ws.send(`sub:${params.topic}`)
       },
     })
 
-    const root = new Hyper()
+    const root = new Bunny()
       .use(({ req, next }) => {
         if (req.headers.get("x-key") !== "secret") {
           throw createError({ status: 403, code: "forbidden", message: "bad key" })
@@ -274,13 +274,13 @@ describe("Hyper .ws() WebSocket routes", () => {
       // Missing parent middleware header -> 403
       expect((await fetch(`http://${base}/realtime/stream/news`)).status).toBe(403)
 
-      // Valid header + subprotocol -> connects and negotiates v1.hyper
+      // Valid header + subprotocol -> connects and negotiates v1.bunny
       const ws = connectWs(`ws://${base}/realtime/stream/news`, { "x-key": "secret" }, [
         "v2.unknown",
-        "v1.hyper",
+        "v1.bunny",
       ])
       expect(await nextMessage(ws)).toBe("sub:news")
-      expect(ws.protocol).toBe("v1.hyper")
+      expect(ws.protocol).toBe("v1.bunny")
       ws.close()
     } finally {
       await root.close(false)
@@ -289,15 +289,15 @@ describe("Hyper .ws() WebSocket routes", () => {
 
   test("allowAnyOrigin opt-out, HTTP-only zero overhead, and sub-app websocket config rejection", async () => {
     // HTTP-only app does not attach a Bun websocket handler
-    const httpOnly = new Hyper().get("/ping", () => "pong")
+    const httpOnly = new Bunny().get("/ping", () => "pong")
     expect(httpOnly.websocket).toBeUndefined()
 
     // Mounting a sub-app with server-level websocket limits throws fail-closed
-    const subWithLimits = new Hyper({ websocket: { idleTimeout: 30 } }).ws("/s", {})
-    expect(() => new Hyper().use("/rt", subWithLimits)).toThrow(/websocket/)
+    const subWithLimits = new Bunny({ websocket: { idleTimeout: 30 } }).ws("/s", {})
+    expect(() => new Bunny().use("/rt", subWithLimits)).toThrow(/websocket/)
 
     // Explicit allowAnyOrigin: true accepts foreign browser origins
-    const openWs = new Hyper().ws("/public", {
+    const openWs = new Bunny().ws("/public", {
       allowAnyOrigin: true,
       open({ ws }) {
         ws.send("open")
@@ -319,7 +319,7 @@ describe("Hyper .ws() WebSocket routes", () => {
     const passthrough: StandardSchemaV1 = {
       "~standard": { version: 1, vendor: "test", validate: (value) => ({ value }) },
     }
-    const app = new Hyper().ws("/depth", {
+    const app = new Bunny().ws("/depth", {
       message: passthrough,
       onMessage({ message }) {
         return { echoed: message }

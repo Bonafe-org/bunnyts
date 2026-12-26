@@ -1,24 +1,24 @@
 ---
-title: "@hyper/billing"
+title: "@bunnyts/billing"
 seoTitle: Checkout and Customer Portal Routes for Bun
 description: The shared checkout and customer portal routes that Stripe and Polar support build on.
 ---
 
-`@hyper/billing` has the checkout and customer portal routes that [`@hyper/stripe`](/docs/packages/stripe) and [`@hyper/polar`](/docs/packages/polar) share. They install it for you. Add it yourself only to connect another provider.
+`@bunnyts/billing` has the checkout and customer portal routes that [`@bunnyts/stripe`](/docs/packages/stripe) and [`@bunnyts/polar`](/docs/packages/polar) share. They install it for you. Add it yourself only to connect another provider.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add billing
+bunny add billing
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { billing } from "@hyper/billing"
-import { Hyper } from "@hyper/core"
+import { billing } from "@bunnyts/billing"
+import { Bunny } from "@bunnyts/core"
 
-export default new Hyper().use(
+export default new Bunny().use(
   billing(
     {
       checkout: async (priceId: string, customer) => createCheckout(priceId, customer?.id),

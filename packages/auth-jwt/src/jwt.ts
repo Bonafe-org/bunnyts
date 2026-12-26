@@ -56,7 +56,7 @@ export interface VerifyOptions {
   readonly clockToleranceSec?: number
   /**
    * Opt out of the 32-byte secret length check. Off by default — a secret
-   * shorter than 32 bytes is a bootable footgun and Hyper fails fast.
+   * shorter than 32 bytes is a bootable footgun and BunnyTS fails fast.
    * Empty or missing secrets are always rejected.
    */
   readonly allowShortSecret?: boolean
@@ -78,13 +78,13 @@ export function validateJwtSecret(
         : secret.byteLength
   if (bytes === 0) {
     throw new Error(
-      `@hyper/auth-jwt: secret is missing or empty; minimum is ${MIN_JWT_SECRET_BYTES} bytes. Why: an empty HMAC secret allows anyone to forge tokens. Fix: generate a 32+ byte secret (e.g., \`openssl rand -base64 48\`).`,
+      `@bunnyts/auth-jwt: secret is missing or empty; minimum is ${MIN_JWT_SECRET_BYTES} bytes. Why: an empty HMAC secret allows anyone to forge tokens. Fix: generate a 32+ byte secret (e.g., \`openssl rand -base64 48\`).`,
     )
   }
   if (opts.allowShort) return
   if (bytes < MIN_JWT_SECRET_BYTES) {
     throw new Error(
-      `@hyper/auth-jwt: secret is ${bytes} bytes; minimum is ${MIN_JWT_SECRET_BYTES}. Why: short HS256 secrets are brute-forceable in hours on commodity hardware. Fix: generate a 32+ byte secret (e.g., \`openssl rand -base64 48\`) or pass \`allowShortSecret: true\` at your own risk.`,
+      `@bunnyts/auth-jwt: secret is ${bytes} bytes; minimum is ${MIN_JWT_SECRET_BYTES}. Why: short HS256 secrets are brute-forceable in hours on commodity hardware. Fix: generate a 32+ byte secret (e.g., \`openssl rand -base64 48\`) or pass \`allowShortSecret: true\` at your own risk.`,
     )
   }
 }
@@ -129,11 +129,11 @@ export function toPublicKey(key: string | PublicJwk | KeyObject): KeyObject {
   else out = createPublicKey({ key: key as JsonWebKeyInput["key"], format: "jwk" })
   const bits = out.asymmetricKeyDetails?.modulusLength
   if (bits !== undefined && bits < MIN_RSA_BITS) {
-    throw new Error(`@hyper/auth-jwt: RSA key is ${bits} bits; minimum is ${MIN_RSA_BITS}.`)
+    throw new Error(`@bunnyts/auth-jwt: RSA key is ${bits} bits; minimum is ${MIN_RSA_BITS}.`)
   }
   if (!Object.keys(PUBLIC_KEY_ALG).some((alg) => keySupports(out, alg))) {
     throw new Error(
-      "@hyper/auth-jwt: unsupported public key. Use RSA, EC P-256, EC P-384, or Ed25519.",
+      "@bunnyts/auth-jwt: unsupported public key. Use RSA, EC P-256, EC P-384, or Ed25519.",
     )
   }
   return out
@@ -162,7 +162,7 @@ export function allowedAlgorithms(
         ? "RS*, ES*, and EdDSA tokens need `publicKey` or `jwksUrl`"
         : "HS* tokens need `secret`"
     throw new Error(
-      `@hyper/auth-jwt: ${wrong.join(", ")} can't be verified with a ${kind === "secret" ? "secret" : "public key"}. Supported: ${possible.join(", ")}. Fix: ${fix}.`,
+      `@bunnyts/auth-jwt: ${wrong.join(", ")} can't be verified with a ${kind === "secret" ? "secret" : "public key"}. Supported: ${possible.join(", ")}. Fix: ${fix}.`,
     )
   }
   return new Set(algorithms)
@@ -285,7 +285,7 @@ export interface CompiledJwtVerifier {
 export function compileJwtVerifier(options: VerifyOptions): CompiledJwtVerifier {
   if (options.publicKey !== undefined) {
     if (options.secret !== undefined) {
-      throw new Error("@hyper/auth-jwt: set either `secret` or `publicKey`, not both.")
+      throw new Error("@bunnyts/auth-jwt: set either `secret` or `publicKey`, not both.")
     }
     const key = toPublicKey(options.publicKey)
     const allowed = allowedAlgorithms(options.algorithms, "public")

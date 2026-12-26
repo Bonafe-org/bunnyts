@@ -1,30 +1,30 @@
 ---
 title: Quick Start
-seoTitle: "Quick Start: Build a Hyper API"
-description: Scaffold a Hyper project, run the dev server, or set up your coding agent in one command.
+seoTitle: "Quick Start: Build a BunnyTS API"
+description: Scaffold a BunnyTS project, run the dev server, or set up your coding agent in one command.
 ---
 
 <AgentOnly>
 ## Connect your coding agent
 
-Give your agent Hyper's official project rules (`AGENTS.md`) and registry MCP access so it writes idiomatic Hyper code from the first commit.
+Give your agent BunnyTS's official project rules (`AGENTS.md`) and registry MCP access so it writes idiomatic BunnyTS code from the first commit.
 
 <AgentToolSetup />
 
 ## Agent checklist & best practices
 
-1. **Always install `agent-rules` first** — `hyper add agent-rules` drops `AGENTS.md` into the repo root, where coding agents read it.
-2. **Use `hyper add <component>`** — Browse components via `https://hyperjs.ai/llms.txt` or MCP tool `listComponents` on `https://hyperjs.ai/mcp`.
-3. **Never call `.listen()` in `src/app.ts`** — Export `export default new Hyper()` so Bun auto-serves and `bun test` imports the app without binding ports.
+1. **Always install `agent-rules` first** — `bunny add agent-rules` drops `AGENTS.md` into the repo root, where coding agents read it.
+2. **Use `bunny add <component>`** — Browse components via `https://bunny.bonafe.org/llms.txt` or MCP tool `listComponents` on `https://bunny.bonafe.org/mcp`.
+3. **Never call `.listen()` in `src/app.ts`** — Export `export default new Bunny()` so Bun auto-serves and `bun test` imports the app without binding ports.
 4. **Always use response helpers & schemas** — `ok()`, `created()`, `notFound()`, and `createError()` plus Standard Schema inputs keep OpenAPI, MCP, `llms.txt`, and typed clients in sync.
-5. **Verify before finishing** — Run `bun check`, `bun test`, and `hyper routes`.
+5. **Verify before finishing** — Run `bun check`, `bun test`, and `bunny routes`.
 
 </AgentOnly>
 
 <HumanOnly>
 ## Create a project
 
-<CreateCommand command="bun create hyper my-api" />
+<CreateCommand command="bun create bunny my-api" />
 
 Start the server in watch mode:
 
@@ -41,23 +41,23 @@ curl http://localhost:3000/health
 
 ## Add to an existing Bun project
 
-Initialize Hyper in an existing Bun repository and add core plus your validator (for example `valibot`):
+Initialize BunnyTS in an existing Bun repository and add core plus your validator (for example `valibot`):
 
 ```bash title="Terminal"
-bunx hyper init
-hyper add core
+bunx bunny init
+bunny add core
 bun add valibot
 ```
 
 Create `src/app.ts`:
 
 ```ts title="src/app.ts"
-import { Hyper, created, notFound, ok } from "@hyper/core"
+import { Bunny, created, notFound, ok } from "@bunnyts/core"
 import * as v from "valibot"
 
 const items = new Map<string, { id: string; name: string }>()
 
-export default new Hyper()
+export default new Bunny()
   .get("/health", "ok")
   .get("/items/:id", ({ params }) => {
     const item = items.get(params.id)
@@ -71,7 +71,7 @@ export default new Hyper()
   })
 ```
 
-Run it directly with Bun (Bun serves `export default new Hyper()` natively on `PORT ?? 3000`):
+Run it directly with Bun (Bun serves `export default new Bunny()` natively on `PORT ?? 3000`):
 
 ```bash title="Terminal"
 bun --watch src/app.ts
@@ -79,10 +79,10 @@ bun --watch src/app.ts
 
 ## Add coding agent rules
 
-Working with a coding agent? Install Hyper's rules into your repo so agents follow every convention automatically:
+Working with a coding agent? Install BunnyTS's rules into your repo so agents follow every convention automatically:
 
 ```bash title="Terminal"
-hyper add agent-rules
+bunny add agent-rules
 ```
 
 </HumanOnly>
@@ -91,20 +91,20 @@ hyper add agent-rules
 
 ```text title="Directory layout"
 my-api/
-├── AGENTS.md             # Conventions for coding agents (from `hyper add agent-rules`)
+├── AGENTS.md             # Conventions for coding agents (from `bunny add agent-rules`)
 ├── src/
-│   ├── app.ts            # Hyper instance & entrypoint
+│   ├── app.ts            # BunnyTS instance & entrypoint
 │   ├── routes/           # Modular route builders or sub-apps
-│   └── hyper/            # Source-owned components from `hyper add`
+│   └── bunny/            # Source-owned components from `bunny add`
 ├── test/
 │   └── app.test.ts       # In-process tests using app.fetch()
-├── hyper.config.json     # Registry config
-├── hyper.lock.json       # Pinned versions & checksums
+├── bunny.config.json     # Registry config
+├── bunny.lock.json       # Pinned versions & checksums
 ├── package.json
 └── tsconfig.json
 ```
 
 <Callout title="Test isolation">
-  Because `src/app.ts` exports the `Hyper` instance without calling `.listen()`, importing it in
+  Because `src/app.ts` exports the `Bunny` instance without calling `.listen()`, importing it in
   `bun test` never binds a port — `app.fetch()` runs completely in-process.
 </Callout>

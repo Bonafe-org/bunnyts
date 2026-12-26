@@ -1,30 +1,30 @@
 ---
-title: "@hyper/clerk"
-seoTitle: Clerk Authentication for Hyper APIs
-description: Verify Clerk sessions in a Hyper API, read the user and organization on ctx.auth, and guard private routes.
+title: "@bunnyts/clerk"
+seoTitle: Clerk Authentication for BunnyTS APIs
+description: Verify Clerk sessions in a BunnyTS API, read the user and organization on ctx.auth, and guard private routes.
 ---
 
-`@hyper/clerk` verifies [Clerk](https://clerk.com) sessions and puts them on `ctx.auth`.
+`@bunnyts/clerk` verifies [Clerk](https://clerk.com) sessions and puts them on `ctx.auth`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add clerk
+bunny add clerk
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
 import { createClerkClient } from "@clerk/backend"
-import { clerk, requireSession } from "@hyper/clerk"
-import { Hyper } from "@hyper/core"
+import { clerk, requireSession } from "@bunnyts/clerk"
+import { Bunny } from "@bunnyts/core"
 
 const client = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY!,
   publishableKey: process.env.CLERK_PUBLISHABLE_KEY!,
 })
 
-export default new Hyper()
+export default new Bunny()
   .use(clerk(client, { authorizedParties: ["https://example.com"] }))
   .use(requireSession())
   .get("/me", async ({ ctx }) => {

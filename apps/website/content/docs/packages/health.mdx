@@ -1,24 +1,24 @@
 ---
-title: "@hyper/health"
+title: "@bunnyts/health"
 seoTitle: Kubernetes Health Checks for Bun
 description: Kubernetes-grade /healthz, /livez, and /readyz probes with parallel dependency checks, timeouts, caching, and graceful drain mode.
 ---
 
-`@hyper/health` serves `/livez`, `/readyz`, and `/healthz` probes directly in `preRoute`, executes dependency checks in parallel with per-check timeouts, optionally caches check results to absorb probe storms, and exposes `ctx.health` for zero-downtime draining.
+`@bunnyts/health` serves `/livez`, `/readyz`, and `/healthz` probes directly in `preRoute`, executes dependency checks in parallel with per-check timeouts, optionally caches check results to absorb probe storms, and exposes `ctx.health` for zero-downtime draining.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add health
+bunny add health
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { health } from "@hyper/health"
+import { Bunny, ok } from "@bunnyts/core"
+import { health } from "@bunnyts/health"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     health({
       cacheMs: 2_000,

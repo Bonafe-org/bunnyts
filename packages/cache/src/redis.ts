@@ -8,13 +8,13 @@ import type { CacheEntry, CacheStore } from "./index.ts"
 export interface RedisCacheOptions {
   /** Default: `Bun.redis`, which reads `REDIS_URL`. */
   readonly client?: RedisClient
-  /** Put in front of every key. Default: `"hyper:cache:"`. */
+  /** Put in front of every key. Default: `"bunny:cache:"`. */
   readonly prefix?: string
 }
 
 export function redisCache(opts: RedisCacheOptions = {}): CacheStore {
   const client = opts.client ?? redis
-  const prefix = opts.prefix ?? "hyper:cache:"
+  const prefix = opts.prefix ?? "bunny:cache:"
   return {
     async get(key) {
       const value = await client.get(prefix + key)

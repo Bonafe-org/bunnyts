@@ -6,12 +6,12 @@ description: Chainable verb methods, typed path parameters, static responses, ro
 
 ## Verb methods
 
-`new Hyper()` exposes `.get()`, `.post()`, `.put()`, `.patch()`, `.delete()`, `.head()`, and `.options()`. Every method mutates the builder and returns `this`.
+`new Bunny()` exposes `.get()`, `.post()`, `.put()`, `.patch()`, `.delete()`, `.head()`, and `.options()`. Every method mutates the builder and returns `this`.
 
 ```ts title="src/app.ts"
-import { Hyper, created, noContent, ok } from "@hyper/core"
+import { Bunny, created, noContent, ok } from "@bunnyts/core"
 
-const api = new Hyper()
+const api = new Bunny()
   .get("/health", "ok")
   .get("/users/:id", ({ params }) => ok({ id: params.id }))
   .post("/users", () => created({ id: "u_1" }))
@@ -27,9 +27,9 @@ Paths match exactly: `/users/` is not `/users`.
 `:param` tokens are inferred at the type level directly from the path literal:
 
 ```ts title="src/routes/registry.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 
-const api = new Hyper()
+const api = new Bunny()
   // params: { org: string; repo: string }
   .get("/orgs/:org/repos/:repo", ({ params }) => ({
     org: params.org,
@@ -44,21 +44,21 @@ To coerce or validate params (for example numeric IDs or UUIDs), pass a `params`
 
 ## Sub-apps & prefixes
 
-Mount modular `Hyper` instances with a constructor `prefix` or a two-argument `.use(prefix, sub)`:
+Mount modular `Bunny` instances with a constructor `prefix` or a two-argument `.use(prefix, sub)`:
 
 ```ts title="src/routes/users.ts"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 
-export const users = new Hyper()
+export const users = new Bunny()
   .get("/", () => ok([]))
   .get("/:id", ({ params }) => ok({ id: params.id }))
 ```
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { users } from "./routes/users"
 
-export default new Hyper().use("/api/v1/users", users)
+export default new Bunny().use("/api/v1/users", users)
 ```
 
 Mounting a sub-app carries over its middleware, `.derive()`, `.decorate()`, plugin `dispose`, and per-route plugin hooks (`request.before`, `request.after`, `request.onError` — such as `authRateLimit()`), scoped to the sub-app's routes. App-wide plugins (`preRoute`, `onResponse`, `onNotFound`, `context`, `build` — such as `cors()`, `csp()`, `webhook({ path })`, `log()`, `staticFiles()`), `env`, and `security` must be registered on the root app; mounting a sub-app that declares them throws at startup rather than silently dropping them.
@@ -68,7 +68,7 @@ Mounting a sub-app carries over its middleware, `.derive()`, `.decorate()`, plug
 For larger codebases or plain-object RPC routers, declare routes as immutable values with `route` and compose them via `.use()` or `.router()`:
 
 ```ts title="src/routes/posts.ts"
-import { ok, route } from "@hyper/core"
+import { ok, route } from "@bunnyts/core"
 import * as v from "valibot"
 
 export const listPosts = route
@@ -86,10 +86,10 @@ export const getPost = route
 Mount individual routes, arrays of routes, `group("/prefix")`, or an entire ESM namespace:
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import * as posts from "./routes/posts"
 
-export default new Hyper().use(posts)
+export default new Bunny().use(posts)
 ```
 
 ## Polymorphic `.use()`
@@ -97,24 +97,24 @@ export default new Hyper().use(posts)
 | Argument                      | Behavior                                                                           |
 | ----------------------------- | ---------------------------------------------------------------------------------- |
 | `(prefix, subApp)`            | Mounts all routes and middleware of `subApp` under `prefix`.                       |
-| `subApp` (`Hyper`)            | Merges `subApp` using its own `prefix`.                                            |
+| `subApp` (`Bunny`)            | Merges `subApp` using its own `prefix`.                                            |
 | `Route` or `Route[]`          | Appends standalone `route.<verb>` handlers.                                        |
 | `GroupBuilder` / `RouteGroup` | Flattens a `group("/prefix")` tree into the app.                                   |
-| `HyperPlugin`                 | Installs lifecycle hooks (`preRoute`, `before`, `after`, `onError`, `onNotFound`). |
+| `BunnyPlugin`                 | Installs lifecycle hooks (`preRoute`, `before`, `after`, `onError`, `onNotFound`). |
 | `Middleware` function         | Appends route middleware to routes registered on this instance.                    |
 | ESM namespace object          | Recursively collects all exported `Route` values.                                  |
 
 ## WebSockets (`.ws()`)
 
-Register Bun-native WebSocket routes with `.ws(path, opts)`. Hyper runs middleware, `.derive()`, and schema validation **before** calling `server.upgrade()`, and automatically exposes `app.websocket` for `.listen()` and Bun's default-export server:
+Register Bun-native WebSocket routes with `.ws(path, opts)`. BunnyTS runs middleware, `.derive()`, and schema validation **before** calling `server.upgrade()`, and automatically exposes `app.websocket` for `.listen()` and Bun's default-export server:
 
 ```ts title="src/routes/chat.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import * as v from "valibot"
 
 const ChatMessage = v.object({ text: v.pipe(v.string(), v.minLength(1)) })
 
-export default new Hyper().ws("/chat/:room", {
+export default new Bunny().ws("/chat/:room", {
   message: ChatMessage,
   open({ ws, params }) {
     ws.subscribe(params.room)
@@ -132,17 +132,17 @@ export default new Hyper().ws("/chat/:room", {
 Security defaults built into `.ws()`:
 
 - **Cross-Site WebSocket Hijacking (CSWSH) protection:** requests carrying a browser `Origin` header must match the request origin, `allowedOrigins`, or loopback when both client and server are loopback (local dev). Pass `allowAnyOrigin: true` only for intentionally public cross-origin sockets.
-- **Bounded frames & backpressure:** `maxPayloadLength` inherits `security.bodyLimitBytes` (`1 MB`), `idleTimeout` defaults to `120s`, `backpressureLimit` defaults to `1 MB` with `closeOnBackpressureLimit: true`, and `sendPings: true`. Override server-wide via `new Hyper({ websocket: { ... } })`.
+- **Bounded frames & backpressure:** `maxPayloadLength` inherits `security.bodyLimitBytes` (`1 MB`), `idleTimeout` defaults to `120s`, `backpressureLimit` defaults to `1 MB` with `closeOnBackpressureLimit: true`, and `sendPings: true`. Override server-wide via `new Bunny({ websocket: { ... } })`.
 - **Validated & crash-isolated callbacks:** JSON messages validated by `message` run through core's depth and prototype-pollution guards, and sync throws or async rejections inside `open`, `onMessage`, `drain`, or `close` route to `error()` instead of crashing Bun.
 
 ## Server options
 
-Bun natively serves `export default new Hyper(...)` on `process.env.PORT ?? 3000` with zero `.listen()` call. Pass server options directly to `new Hyper({ ... })` (or call `.listen(...)` when starting programmatically):
+Bun natively serves `export default new Bunny(...)` on `process.env.PORT ?? 3000` with zero `.listen()` call. Pass server options directly to `new Bunny({ ... })` (or call `.listen(...)` when starting programmatically):
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 
-export default new Hyper({
+export default new Bunny({
   port: 3000,
   hostname: "0.0.0.0",
   idleTimeout: 10,

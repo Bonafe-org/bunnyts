@@ -1,29 +1,29 @@
 ---
-title: "@hyper/workos"
-seoTitle: WorkOS AuthKit and Webhooks for Hyper APIs
+title: "@bunnyts/workos"
+seoTitle: WorkOS AuthKit and Webhooks for BunnyTS APIs
 description: Verify WorkOS AuthKit sealed sessions on ctx.auth with optional token refresh, plus signed WorkOS webhooks.
 ---
 
-`@hyper/workos` verifies [WorkOS](https://workos.com) AuthKit sealed session cookies on `ctx.auth` using Bun's native `Bun.CookieMap`, and mounts signed `POST` endpoints for WorkOS events (`workos-signature`).
+`@bunnyts/workos` verifies [WorkOS](https://workos.com) AuthKit sealed session cookies on `ctx.auth` using Bun's native `Bun.CookieMap`, and mounts signed `POST` endpoints for WorkOS events (`workos-signature`).
 
 ## Install
 
 ```bash title="Terminal"
-hyper add workos
+bunny add workos
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { requireSession, workosAuth, workosWebhook } from "@hyper/workos"
+import { Bunny } from "@bunnyts/core"
+import { requireSession, workosAuth, workosWebhook } from "@bunnyts/workos"
 import { WorkOS } from "@workos-inc/node"
 
 const workos = new WorkOS(process.env.WORKOS_API_KEY!, {
   clientId: process.env.WORKOS_CLIENT_ID!,
 })
 
-export default new Hyper()
+export default new Bunny()
   .use(
     workosAuth(workos, {
       cookiePassword: process.env.WORKOS_COOKIE_PASSWORD!,

@@ -1,30 +1,30 @@
 ---
 title: Introduction
-seoTitle: Introduction to the Hyper API Framework
+seoTitle: Introduction to the BunnyTS API Framework
 description: A Bun-native TypeScript framework. Add only the components you need, customize the source, and compile your API to a native binary.
 ---
 
-Hyper is an open-source TypeScript framework for building APIs on [Bun](https://bun.sh). Use `hyper add` to copy the components you need into `src/hyper/` as TypeScript files you can read, edit, and commit.
+BunnyTS is an open-source TypeScript framework for building APIs on [Bun](https://bun.sh). Use `bunny add` to copy the components you need into `src/bunny/` as TypeScript files you can read, edit, and commit.
 
-Hyper compiles routes directly to Bun's native HTTP router. From the same route definitions, you can generate typed clients and OpenAPI specs, and expose selected routes as MCP tools for AI agents.
+BunnyTS compiles routes directly to Bun's native HTTP router. From the same route definitions, you can generate typed clients and OpenAPI specs, and expose selected routes as MCP tools for AI agents.
 
 <AgentOnly>
 <AgentToolSetup />
 
 - **Docs index:** [`/llms.txt`](/llms.txt) and complete bundle at [`/llms-full.txt`](/llms-full.txt)
-- **Registry MCP:** `https://hyperjs.ai/mcp` (`listComponents`, `searchComponent`, `getComponent`)
+- **Registry MCP:** `https://bunny.bonafe.org/mcp` (`listComponents`, `searchComponent`, `getComponent`)
 - **Raw Markdown:** Append `.md` to any docs URL (e.g. [`/docs/quick-start.md`](/docs/quick-start.md))
 
 </AgentOnly>
 
 <HumanOnly>
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import * as v from "valibot"
 
 const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
 
-export default new Hyper()
+export default new Bunny()
   .get("/health", "ok")
   .get("/users/:id", ({ params }) => ok({ id: params.id }))
   .post("/users", { body: CreateUser }, ({ body }) => ({
@@ -40,7 +40,7 @@ export default new Hyper()
 - **Zero-allocation response templates** — Built-in response helpers (`ok`, `created`, `noContent`, `text`, `html`) reuse prebaked native `Headers` instances.
 - **Standard Schema native** — Pass any [Standard Schema v1](https://standardschema.dev) validator (`valibot`, `zod`, `arktype`) for `params`, `query`, `body`, and `headers`.
 - **Single source of truth** — Declared routes project into typed RPC clients, OpenAPI 3.1 specs, `/llms.txt`, and opt-in MCP tools without maintaining duplicate definitions.
-- **Source-owned components** — `hyper add <component>` writes clean TypeScript into `src/hyper/` so both humans and coding agents can read, debug, and customize every line.
+- **Source-owned components** — `bunny add <component>` writes clean TypeScript into `src/bunny/` so both humans and coding agents can read, debug, and customize every line.
 
 ## Requirements
 
@@ -49,15 +49,15 @@ export default new Hyper()
 
 ## Common questions
 
-### Does Hyper run on Node.js, Deno, or Cloudflare Workers?
+### Does BunnyTS run on Node.js, Deno, or Cloudflare Workers?
 
-Not right now. Hyper is intentionally focused on Bun so it can lean directly on `Bun.serve({ routes })`, `bun:sqlite`, `Bun.redis`, and AOT builds without cross-runtime shims. A standard runtime adapter interface is planned once the Bun-native core settles. Until then, see [Comparison](/docs/comparison) if you need multi-runtime support today.
+Not right now. BunnyTS is intentionally focused on Bun so it can lean directly on `Bun.serve({ routes })`, `bun:sqlite`, `Bun.redis`, and AOT builds without cross-runtime shims. A standard runtime adapter interface is planned once the Bun-native core settles. Until then, see [Comparison](/docs/comparison) if you need multi-runtime support today.
 
-### Is Hyper an npm package?
+### Is BunnyTS an npm package?
 
-The framework is not. The scaffolder (`create-hyper`) and the CLI (`@usehyper/cli`) are on npm. The CLI copies framework components into `src/hyper/` as TypeScript files that you can edit.
+The framework is not. The scaffolder (`create-bunny`) and the CLI (`@bunnyts/cli`) are on npm. The CLI copies framework components into `src/bunny/` as TypeScript files that you can edit.
 
-### Which validation libraries work with Hyper?
+### Which validation libraries work with BunnyTS?
 
 Any library that implements Standard Schema v1, including Valibot, Zod, and ArkType. The docs and examples use Valibot. See [Validation](/docs/validation).
 

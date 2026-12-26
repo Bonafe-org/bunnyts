@@ -28,10 +28,10 @@ import {
   isThenable,
   tagMiddleware,
   timingSafeEqualStr,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 /** Internal channel from `session()` to `csrfGuard()` for session-bound tokens. */
-export const CSRF_TOKEN: unique symbol = Symbol.for("@hyper/session/csrf-token")
+export const CSRF_TOKEN: unique symbol = Symbol.for("@bunnyts/session/csrf-token")
 
 /** `string` = active session token, `""` = destroyed session, `null` = no session. */
 export type CsrfTokenFn = () => string | null
@@ -107,7 +107,7 @@ export function csrfGuard(config: CsrfConfig = {}): Middleware {
         if (cookieToken !== null && timingSafeEqualStr(cookieToken, nextToken)) return out
         return setToken(out, nextToken)
       }
-      // Fallback for custom `ctx.session` objects not created by `@hyper/session`.
+      // Fallback for custom `ctx.session` objects not created by `@bunnyts/session`.
       const currentId = sess.id ?? ""
       if (!currentId) return out
       if (cookieToken !== null && currentId === initialId) return out
@@ -120,7 +120,7 @@ export function csrfGuard(config: CsrfConfig = {}): Middleware {
     }
     return syncCookie(out)
   }
-  return tagMiddleware(mw, "@hyper/session:csrf")
+  return tagMiddleware(mw, "@bunnyts/session:csrf")
 }
 
 /** Read a single named cookie value from a request's `Cookie` header. */

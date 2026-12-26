@@ -1,24 +1,24 @@
 ---
-title: "@hyper/csp"
+title: "@bunnyts/csp"
 seoTitle: Content-Security-Policy Middleware for Bun
 description: Strict Content-Security-Policy plugin with JSON-API defaults, per-response nonces, and report-only rollout support.
 ---
 
-`@hyper/csp` defaults to a lockdown policy tailored for JSON APIs (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests`) and supports per-request nonces for HTML responses.
+`@bunnyts/csp` defaults to a lockdown policy tailored for JSON APIs (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests`) and supports per-request nonces for HTML responses.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add csp
+bunny add csp
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, html } from "@hyper/core"
-import { csp } from "@hyper/csp"
+import { Bunny, html } from "@bunnyts/core"
+import { csp } from "@bunnyts/csp"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     csp({
       nonce: true,

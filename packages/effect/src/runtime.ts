@@ -1,11 +1,11 @@
-/** Sync-first Effect execution engine for Hyper with abort-driven fiber interruption. */
+/** Sync-first Effect execution engine for BunnyTS with abort-driven fiber interruption. */
 
-import type { HandlerReturn, InternalHandlerCtx } from "@hyper/core"
+import type { HandlerReturn, InternalHandlerCtx } from "@bunnyts/core"
 import { Cause, Context, Effect, Exit, Layer, ManagedRuntime } from "effect"
 import { type ErrorMappingOptions, causeToOutcome } from "./errors.ts"
-import { HyperContext, HyperHandlerContext, HyperRequest } from "./services.ts"
+import { BunnyContext, BunnyHandlerContext, BunnyRequest } from "./services.ts"
 
-/** Active Effect runtime + execution options bound to `ictx` across plain Hyper middleware chains. */
+/** Active Effect runtime + execution options bound to `ictx` across plain BunnyTS middleware chains. */
 export interface ActiveEffectEnv {
   readonly holder: EffectRuntimeHolder<any>
   readonly opts: RunEffectOptions
@@ -20,7 +20,7 @@ export interface EffectRouteMeta {
 
 /** Execution options for running an Effect handler. */
 export interface RunEffectOptions extends ErrorMappingOptions {
-  /** Provide `HyperRequest`, `HyperContext`, `HyperHandlerContext` per request. Default: `true`. */
+  /** Provide `BunnyRequest`, `BunnyContext`, `BunnyHandlerContext` per request. Default: `true`. */
   readonly provideRequestContext?: boolean | undefined
   /** Interrupt the Effect fiber if `req.signal` aborts. Default: `true`. */
   readonly interruptOnAbort?: boolean | undefined
@@ -157,7 +157,7 @@ export class EffectRuntimeHolder<R = never> {
     this.#layer = layer as unknown as Layer.Layer<R, unknown, never>
     if (prevOwned !== undefined) {
       void prevOwned.dispose().catch((err) => {
-        console.error("hyper: effect runtime dispose failed", err)
+        console.error("bunny: effect runtime dispose failed", err)
       })
     }
     return this as unknown as EffectRuntimeHolder<RNext>
@@ -220,7 +220,7 @@ export class EffectRuntimeHolder<R = never> {
 }
 
 let requestServiceKeys:
-  | readonly [typeof HyperRequest.key, typeof HyperContext.key, typeof HyperHandlerContext.key]
+  | readonly [typeof BunnyRequest.key, typeof BunnyContext.key, typeof BunnyHandlerContext.key]
   | undefined
 
 function enrichRequestContext<R>(
@@ -228,9 +228,9 @@ function enrichRequestContext<R>(
   ictx: InternalHandlerCtx,
 ): Context.Context<R> {
   const keys = (requestServiceKeys ??= [
-    HyperRequest.key,
-    HyperContext.key,
-    HyperHandlerContext.key,
+    BunnyRequest.key,
+    BunnyContext.key,
+    BunnyHandlerContext.key,
   ])
   const c1 = Context.addUnsafe(base, keys[0], ictx.req)
   const c2 = Context.addUnsafe(c1, keys[1], ictx.ctx)

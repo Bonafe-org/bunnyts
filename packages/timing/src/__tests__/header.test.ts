@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, HyperError } from "@hyper/core"
+import { Bunny, BunnyError } from "@bunnyts/core"
 import { type TimingConfig, timing, timingPlugin } from "../index.ts"
 
 const kinds = [
@@ -9,7 +9,7 @@ const kinds = [
 
 describe.each(kinds)("Server-Timing from the %s", (_kind, make) => {
   const header = async (config: TimingConfig, record: (t: any) => unknown) => {
-    const app = new Hyper().use(make(config) as never).get("/", async ({ ctx }) => {
+    const app = new Bunny().use(make(config) as never).get("/", async ({ ctx }) => {
       await record(ctx.timing)
       return {}
     })
@@ -50,9 +50,9 @@ describe.each(kinds)("Server-Timing from the %s", (_kind, make) => {
 })
 
 test("the plugin also times requests that fail", async () => {
-  const app = new Hyper().use(timingPlugin()).get("/", ({ ctx }) => {
+  const app = new Bunny().use(timingPlugin()).get("/", ({ ctx }) => {
     ctx.timing!.set("db", 1)
-    throw new HyperError({ status: 409, message: "no" })
+    throw new BunnyError({ status: 409, message: "no" })
   })
   const res = await app.fetch(new Request("http://local/"))
   expect(res.status).toBe(409)

@@ -1,9 +1,9 @@
 /**
- * Read/write helpers for `hyper.config.json` and `hyper.lock.json`.
+ * Read/write helpers for `bunny.config.json` and `bunny.lock.json`.
  *
  * Behavioral guarantees:
  *   - Reading a missing config file returns the defaults (with `registryUrl`
- *     possibly overridden by the `HYPER_REGISTRY_URL` env var).
+ *     possibly overridden by the `BUNNY_REGISTRY_URL` env var).
  *   - Reading a missing lockfile returns an empty lock — never throws.
  *   - Writes are pretty-printed with 2-space indent + trailing newline so the
  *     files are diff-friendly when checked into source control.
@@ -17,8 +17,8 @@ import {
   DEFAULT_BASE_DIR,
   DEFAULT_CONFIG,
   DEFAULT_REGISTRY_URL,
-  type HyperConfig,
-  type HyperLock,
+  type BunnyConfig,
+  type BunnyLock,
   LOCK_FILENAME,
   type LockedComponent,
   SCHEMA_URL,
@@ -42,9 +42,9 @@ async function readJsonOrNull<T>(path: string): Promise<T | null> {
   }
 }
 
-export async function readConfig(cwd: string = process.cwd()): Promise<HyperConfig> {
-  const fromDisk = await readJsonOrNull<Partial<HyperConfig>>(configPath(cwd))
-  const envUrl = process.env.HYPER_REGISTRY_URL
+export async function readConfig(cwd: string = process.cwd()): Promise<BunnyConfig> {
+  const fromDisk = await readJsonOrNull<Partial<BunnyConfig>>(configPath(cwd))
+  const envUrl = process.env.BUNNY_REGISTRY_URL
   return {
     $schema: fromDisk?.$schema ?? SCHEMA_URL,
     registryUrl: envUrl ?? fromDisk?.registryUrl ?? DEFAULT_REGISTRY_URL,
@@ -55,9 +55,9 @@ export async function readConfig(cwd: string = process.cwd()): Promise<HyperConf
   }
 }
 
-export async function writeConfig(config: HyperConfig, cwd: string = process.cwd()): Promise<void> {
+export async function writeConfig(config: BunnyConfig, cwd: string = process.cwd()): Promise<void> {
   const path = configPath(cwd)
-  const ordered: HyperConfig = {
+  const ordered: BunnyConfig = {
     $schema: config.$schema ?? SCHEMA_URL,
     registryUrl: config.registryUrl,
     baseDir: config.baseDir,
@@ -73,17 +73,17 @@ export async function configExists(cwd: string = process.cwd()): Promise<boolean
   return (await readJsonOrNull(configPath(cwd))) !== null
 }
 
-export function emptyLock(registryUrl: string = DEFAULT_REGISTRY_URL): HyperLock {
+export function emptyLock(registryUrl: string = DEFAULT_REGISTRY_URL): BunnyLock {
   return { schema: 1, registryUrl, components: {} }
 }
 
-export async function readLock(cwd: string = process.cwd()): Promise<HyperLock> {
-  const fromDisk = await readJsonOrNull<HyperLock>(lockPath(cwd))
+export async function readLock(cwd: string = process.cwd()): Promise<BunnyLock> {
+  const fromDisk = await readJsonOrNull<BunnyLock>(lockPath(cwd))
   if (!fromDisk) return emptyLock()
   return fromDisk
 }
 
-export async function writeLock(lock: HyperLock, cwd: string = process.cwd()): Promise<void> {
+export async function writeLock(lock: BunnyLock, cwd: string = process.cwd()): Promise<void> {
   const path = lockPath(cwd)
   await mkdir(dirname(path), { recursive: true })
   // Sort keys deterministically so lockfile diffs are minimal.
@@ -91,7 +91,7 @@ export async function writeLock(lock: HyperLock, cwd: string = process.cwd()): P
   for (const name of Object.keys(lock.components).sort()) {
     sortedComponents[name] = lock.components[name]!
   }
-  const ordered: HyperLock = {
+  const ordered: BunnyLock = {
     schema: lock.schema,
     registryUrl: lock.registryUrl,
     components: sortedComponents,
@@ -99,8 +99,8 @@ export async function writeLock(lock: HyperLock, cwd: string = process.cwd()): P
   await writeFile(path, `${JSON.stringify(ordered, null, 2)}\n`)
 }
 
-/** Default config with optional overrides for `hyper init`. */
-export function defaultConfig(overrides: Partial<HyperConfig> = {}): HyperConfig {
+/** Default config with optional overrides for `bunny init`. */
+export function defaultConfig(overrides: Partial<BunnyConfig> = {}): BunnyConfig {
   return {
     ...DEFAULT_CONFIG,
     ...overrides,

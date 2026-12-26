@@ -4,7 +4,7 @@ import { valibotConverter } from "../index.ts"
 
 const json = (schema: unknown) => valibotConverter.toJsonSchema(schema)
 
-describe("@hyper/openapi-valibot", () => {
+describe("@bunnyts/openapi-valibot", () => {
   test("canHandle recognizes Valibot schema shapes", () => {
     expect(valibotConverter.canHandle({ kind: "schema", type: "string" })).toBe(true)
     expect(valibotConverter.canHandle({ kind: "action", type: "min_length" })).toBe(false)

@@ -1,24 +1,24 @@
 ---
-title: "@hyper/timing"
+title: "@bunnyts/timing"
 seoTitle: Server-Timing Middleware for Bun
 description: High-precision Server-Timing header plugin and middleware powered by Bun.nanoseconds().
 ---
 
-`@hyper/timing` records sub-microsecond request and operation spans using `Bun.nanoseconds()` and emits standard `Server-Timing` headers visible natively in Chrome, Safari, and Firefox DevTools. Both the plugin and middleware preserve Hyper's zero-Promise sync fast path.
+`@bunnyts/timing` records sub-microsecond request and operation spans using `Bun.nanoseconds()` and emits standard `Server-Timing` headers visible natively in Chrome, Safari, and Firefox DevTools. Both the plugin and middleware preserve BunnyTS's zero-Promise sync fast path.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add timing
+bunny add timing
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { timing } from "@hyper/timing"
+import { Bunny, ok } from "@bunnyts/core"
+import { timing } from "@bunnyts/timing"
 
-export default new Hyper().use(timing({ crossOrigin: true })).get("/users", async ({ ctx }) => {
+export default new Bunny().use(timing({ crossOrigin: true })).get("/users", async ({ ctx }) => {
   ctx.timing?.start("auth", "Verify session")
   // ...
   ctx.timing?.end("auth")

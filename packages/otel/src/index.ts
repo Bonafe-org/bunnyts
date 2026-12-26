@@ -1,5 +1,5 @@
 /**
- * @hyper/otel — OpenTelemetry-flavored request spans + SLO histograms.
+ * @bunnyts/otel — OpenTelemetry-flavored request spans + SLO histograms.
  *
  * The full OTLP exporter is wired via the user's `@opentelemetry/sdk-node`
  * setup (we reuse the global provider). This middleware just emits spans
@@ -7,7 +7,7 @@
  * into our built-in SLO recorder.
  */
 
-import { type HandlerReturn, type Middleware, isThenable, tagMiddleware } from "@hyper/core"
+import { type HandlerReturn, type Middleware, isThenable, tagMiddleware } from "@bunnyts/core"
 import {
   type OtelContext,
   type SpanContextLike,
@@ -114,5 +114,5 @@ export function otel(config: OtelConfig = {}): Middleware {
     }
   }
 
-  return tagMiddleware(mw, "@hyper/otel")
+  return tagMiddleware(mw, "@bunnyts/otel")
 }

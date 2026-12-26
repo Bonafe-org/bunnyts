@@ -8,8 +8,8 @@
  *   })] } })
  */
 
-import type { HyperPlugin } from "@hyper/core"
+import type { BunnyPlugin } from "@bunnyts/core"
 
-export function mockPlugin(plugin: HyperPlugin): HyperPlugin {
+export function mockPlugin(plugin: BunnyPlugin): BunnyPlugin {
   return plugin
 }

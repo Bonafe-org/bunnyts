@@ -9,20 +9,20 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@hyper/auth-jwt": "workspace:*",
-    "@hyper/core": "workspace:*",
-    "@hyper/cors": "workspace:*",
-    "@hyper/health": "workspace:*",
-    "@hyper/idempotency": "workspace:*",
-    "@hyper/log": "workspace:*",
-    "@hyper/openapi": "workspace:*",
-    "@hyper/openapi-valibot": "workspace:*",
-    "@hyper/rate-limit": "workspace:*",
-    "@hyper/timing": "workspace:*",
+    "@bunnyts/auth-jwt": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/cors": "workspace:*",
+    "@bunnyts/health": "workspace:*",
+    "@bunnyts/idempotency": "workspace:*",
+    "@bunnyts/log": "workspace:*",
+    "@bunnyts/openapi": "workspace:*",
+    "@bunnyts/openapi-valibot": "workspace:*",
+    "@bunnyts/rate-limit": "workspace:*",
+    "@bunnyts/timing": "workspace:*",
     "valibot": "1.6.0"
   },
   "devDependencies": {
-    "@hyper/testing": "workspace:*",
+    "@bunnyts/testing": "workspace:*",
     "@types/bun": "1.5.0"
   }
 }

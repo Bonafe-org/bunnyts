@@ -1,19 +1,20 @@
 /**
  * Built-in scaffolding templates.
  *
- * After `hyper init`, the CLI installs each template's components from the
+ * After `bunny init`, the CLI installs each template's components from the
  * registry into `<baseDir>/<component>/`. Templates therefore have NO
- * `@usehyper/*` runtime deps — imports use `@hyper/*` and resolve via
- * tsconfig paths.
+ * runtime dependencies — `@bunnyts/*` imports resolve to that copied source
+ * via tsconfig paths. The only `@bunnyts` package installed from npm is the
+ * CLI, as a devDependency.
  */
 
 export interface Template {
   readonly name: string
   readonly label: string
   readonly description: string
-  /** Files emitted by `hyper init`. Paths are relative to the project root. */
+  /** Files emitted by `bunny init`. Paths are relative to the project root. */
   readonly files: Readonly<Record<string, string>>
-  /** Components installed via `hyper add` after the files are written. */
+  /** Components installed via `bunny add` after the files are written. */
   readonly components: readonly string[]
   /**
    * Peer deps that should land in `package.json` immediately.
@@ -21,9 +22,9 @@ export interface Template {
   readonly extraPeerDeps?: Readonly<Record<string, string>>
 }
 
-const MINIMAL_APP = `import { Hyper, ok } from "@hyper/core"
+const MINIMAL_APP = `import { Bunny, ok } from "@bunnyts/core"
 
-export default new Hyper()
+export default new Bunny()
   .get("/health", () => ok({ ok: true }))
   .get("/hello/:name", ({ params }) => ok({ hello: params.name }))
 `
@@ -43,7 +44,7 @@ const MINIMAL_TSCONFIG = `{
     "skipLibCheck": true,
     "types": ["@types/bun"],
     "paths": {
-      "@hyper/*": ["./src/hyper/*", "./src/hyper/*/index.ts"]
+      "@bunnyts/*": ["./src/bunny/*", "./src/bunny/*/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "test/**/*.ts"]
@@ -51,31 +52,31 @@ const MINIMAL_TSCONFIG = `{
 `
 
 /**
- * Template `package.json`. `__HYPER_CLI_VERSION__` is replaced by `init` with
+ * Template `package.json`. `__BUNNY_CLI_VERSION__` is replaced by `init` with
  * the version of the running CLI so freshly-scaffolded projects pin against
  * the same release that scaffolded them.
  */
 const MINIMAL_PKG = `{
-  "name": "my-hyper-app",
+  "name": "my-bunny-app",
   "type": "module",
   "private": true,
   "scripts": {
     "dev": "bun --hot --check src/app.ts",
     "start": "bun src/app.ts",
-    "build": "hyper build src/app.ts",
+    "build": "bunny build src/app.ts",
     "test": "bun test",
     "typecheck": "bun check",
     "lint": "bun lint --no-script"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",
-    "@usehyper/cli": "^__HYPER_CLI_VERSION__"
+    "@bunnyts/cli": "^__BUNNY_CLI_VERSION__"
   }
 }
 `
 
-const API_APP = `import { Hyper, ok, route } from "@hyper/core"
-import { log } from "@hyper/log"
+const API_APP = `import { Bunny, ok, route } from "@bunnyts/core"
+import { log } from "@bunnyts/log"
 
 const status = route.get("/health").handle(() => ok({ ok: true }))
 const listUsers = route.get("/users").handle(() => ok([{ id: "u1", name: "Ada" }]))
@@ -83,14 +84,14 @@ const getUser = route
   .get("/users/:id")
   .handle(({ params }) => ok({ id: params.id, name: "Ada" }))
 
-export default new Hyper()
-  .use(log({ service: "my-hyper-app" }))
+export default new Bunny()
+  .use(log({ service: "my-bunny-app" }))
   .use([status, listUsers, getUser])
 `
 
-const AI_APP = `import { Hyper, ok, route } from "@hyper/core"
-import { log } from "@hyper/log"
-import { openapiHandlers } from "@hyper/openapi"
+const AI_APP = `import { Bunny, ok, route } from "@bunnyts/core"
+import { log } from "@bunnyts/log"
+import { openapiHandlers } from "@bunnyts/openapi"
 
 const status = route.get("/health").handle(() => ok({ ok: true }))
 
@@ -101,7 +102,7 @@ const listNotes = route
     summary: "List all notes",
     mcp: { description: "List all stored notes" },
   })
-  .handle(() => ok([{ id: "n1", title: "Welcome to Hyper" }]))
+  .handle(() => ok([{ id: "n1", title: "Welcome to BunnyTS" }]))
 
 const getNote = route
   .get("/notes/:id")
@@ -110,48 +111,48 @@ const getNote = route
     summary: "Get a note by ID",
     mcp: { description: "Fetch a single note by its ID" },
   })
-  .handle(({ params }) => ok({ id: params.id, title: "Welcome to Hyper" }))
+  .handle(({ params }) => ok({ id: params.id, title: "Welcome to BunnyTS" }))
 
-const api = new Hyper().use([status, listNotes, getNote])
+const api = new Bunny().use([status, listNotes, getNote])
 
-const oa = openapiHandlers(api.build(), { title: "my-hyper-app", version: "0.1.0" })
+const oa = openapiHandlers(api.build(), { title: "my-bunny-app", version: "0.1.0" })
 
 // Plugins go on the app you export: hooks on a mounted sub-app don't run.
-export default new Hyper()
-  .use(log({ service: "my-hyper-app" }))
+export default new Bunny()
+  .use(log({ service: "my-bunny-app" }))
   .use(api)
   .get("/openapi.json", ({ req }) => oa.spec(req))
   .get("/docs", ({ req }) => oa.docs(req))
 `
 
-const PRODUCTION_APP = `import { Hyper, ok, route } from "@hyper/core"
-import { cors } from "@hyper/cors"
-import { health } from "@hyper/health"
-import { log } from "@hyper/log"
-import { openapiHandlers } from "@hyper/openapi"
-import { rateLimit } from "@hyper/rate-limit"
+const PRODUCTION_APP = `import { Bunny, ok, route } from "@bunnyts/core"
+import { cors } from "@bunnyts/cors"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { rateLimit } from "@bunnyts/rate-limit"
 
 const status = route.get("/health").handle(() => ok({ ok: true }))
 
 const listItems = route
   .get("/items")
   .meta({ name: "listItems", summary: "List items", tags: ["items"] })
-  .handle(() => ok([{ id: "item_1", name: "Hyper" }]))
+  .handle(() => ok([{ id: "item_1", name: "BunnyTS" }]))
 
 const getItem = route
   .get("/items/:id")
   .meta({ name: "getItem", summary: "Get item by ID", tags: ["items"] })
-  .handle(({ params }) => ok({ id: params.id, name: "Hyper" }))
+  .handle(({ params }) => ok({ id: params.id, name: "BunnyTS" }))
 
-const api = new Hyper()
+const api = new Bunny()
   .use(rateLimit({ window: "1m", limit: 120 }))
   .use([status, listItems, getItem])
 
-const oa = openapiHandlers(api.build(), { title: "my-hyper-app", version: "0.1.0" })
+const oa = openapiHandlers(api.build(), { title: "my-bunny-app", version: "0.1.0" })
 
 // Plugins go on the app you export: hooks on a mounted sub-app don't run.
-export default new Hyper()
-  .use(log({ service: "my-hyper-app" }))
+export default new Bunny()
+  .use(log({ service: "my-bunny-app" }))
   .use(cors({ origin: ["http://localhost:3000", "http://localhost:5173"] }))
   .use(health())
   .use(api)
@@ -160,7 +161,7 @@ export default new Hyper()
 `
 
 const HEALTH_TEST = `import { describe, expect, test } from "bun:test"
-import { invoke } from "@hyper/core"
+import { invoke } from "@bunnyts/core"
 import app from "../src/app.ts"
 
 describe("app", () => {
@@ -180,10 +181,10 @@ dist/
 *.log
 `
 
-const README = `# my-hyper-app
+const README = `# my-bunny-app
 
-A Hyper app. The framework source lives under \`src/hyper/<component>/\` —
-managed by the \`hyper\` CLI.
+A BunnyTS app. The framework source lives under \`src/bunny/<component>/\` —
+managed by the \`bunny\` CLI.
 
 ## Develop
 
@@ -194,15 +195,15 @@ bun run dev
 
 ## Manage components
 
-The \`hyper\` CLI is a devDependency. Run it via \`bunx\` or \`bun run\`:
+The \`bunny\` CLI is a devDependency. Run it via \`bunx\` or \`bun run\`:
 
 \`\`\`bash
-bunx hyper list            # browse the registry
-bunx hyper add             # interactive component picker
-bunx hyper add cors        # add a component directly
-bunx hyper diff            # inspect drift on installed components
-bunx hyper update          # pull the latest registry versions
-bunx hyper doctor          # verify project health
+bunx bunny list            # browse the registry
+bunx bunny add             # interactive component picker
+bunx bunny add cors        # add a component directly
+bunx bunny diff            # inspect drift on installed components
+bunx bunny update          # pull the latest registry versions
+bunx bunny doctor          # verify project health
 \`\`\`
 `
 

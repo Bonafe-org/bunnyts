@@ -28,7 +28,7 @@ import {
   applyDefaultHeadersDirect,
   findMethodOverrideHeader,
 } from "../security/defaults.ts"
-import { HyperError, asHyperError } from "../security/error.ts"
+import { BunnyError, asBunnyError } from "../security/error.ts"
 import type { ErrorFormatter } from "../security/problem.ts"
 import { settle, withTimeout } from "../security/timeout.ts"
 import {
@@ -93,7 +93,7 @@ export function prepareRoute(route: Route, security: SecurityDefaults): Prepared
   const rawBody = route.meta.rawBody === true
   if (rawBody && route.body !== undefined) {
     throw new Error(
-      `hyper: ${route.method} ${route.path} has both \`rawBody\` and a body schema; remove one.`,
+      `bunny: ${route.method} ${route.path} has both \`rawBody\` and a body schema; remove one.`,
     )
   }
   return {
@@ -199,7 +199,7 @@ export async function dispatchFullAsync(
         try {
           await hook({ req, ctx, error: e, route: cr.route })
         } catch (hookError) {
-          console.error("hyper: onError hook failed", hookError)
+          console.error("bunny: onError hook failed", hookError)
         }
       }
     }
@@ -267,8 +267,8 @@ export function finalize(
 
 const BUN_BODY_LIMIT = "Request body exceeded maxRequestBodySize"
 
-function formatHyperError(
-  err: HyperError,
+function formatBunnyError(
+  err: BunnyError,
   rt: RuntimeConfig,
   req: Request | undefined,
   useHeaders: boolean,
@@ -279,8 +279,8 @@ function formatHyperError(
   try {
     return rt.formatError(err, req)
   } catch (fmtErr) {
-    console.error("hyper: formatError failed", fmtErr)
-    return errorResponse(asHyperError(fmtErr))
+    console.error("bunny: formatError failed", fmtErr)
+    return errorResponse(asBunnyError(fmtErr))
   }
 }
 
@@ -291,28 +291,28 @@ export function handleErrorSync(
   alreadyReported = false,
   req?: Request,
 ): Response {
-  let err: HyperError
-  if (e instanceof HyperError) {
+  let err: BunnyError
+  if (e instanceof BunnyError) {
     err = e
   } else if (e instanceof SchemaValidationError) {
-    err = new HyperError({
+    err = new BunnyError({
       status: 400,
       code: "validation_failed",
       message: "Request failed validation.",
       details: { issues: e.issues.map((i) => ({ path: issuePath(i), message: i.message })) },
     })
   } else if (e instanceof Error && e.message === BUN_BODY_LIMIT) {
-    err = new HyperError({
+    err = new BunnyError({
       status: 413,
       code: "body_too_large",
       message: "Request body exceeds the server's limit.",
     })
   } else {
-    err = asHyperError(e)
-    if (!alreadyReported) console.error("hyper: unhandled error", e)
+    err = asBunnyError(e)
+    if (!alreadyReported) console.error("bunny: unhandled error", e)
   }
   return finalize(
-    formatHyperError(err, rt, req, rt.useHeaders),
+    formatBunnyError(err, rt, req, rt.useHeaders),
     https,
     rt,
     null,
@@ -328,7 +328,7 @@ export function bootUnavailableResponse(
   retryUntilMs: number,
 ): Response {
   const res = handleErrorSync(
-    new HyperError({ status: 503, code: "service_unavailable", message: "Service unavailable." }),
+    new BunnyError({ status: 503, code: "service_unavailable", message: "Service unavailable." }),
     https,
     rt,
     true,
@@ -351,11 +351,11 @@ export function rejectOverrideIfNeeded(
     (qIdx >= 0 && urlHasQueryKey(rawUrl, qIdx, "_method") ? "_method" : null)
   if (which === null) return null
   return finalize(
-    formatHyperError(
-      new HyperError({
+    formatBunnyError(
+      new BunnyError({
         status: 400,
         code: "method_override_rejected",
-        message: `Hyper refuses to honor method override via '${which}'.`,
+        message: `BunnyTS refuses to honor method override via '${which}'.`,
       }),
       rt,
       req,
@@ -386,17 +386,17 @@ export function noRouteResponse(
   }
   const err =
     allow === null
-      ? new HyperError({
+      ? new BunnyError({
           status: 404,
           ...(rt.formatError !== undefined && { code: "not_found" }),
           message: notFoundMsg,
         })
-      : new HyperError({
+      : new BunnyError({
           status: 405,
           code: "method_not_allowed",
           message: `${method} is not supported for ${pathname}. Allowed: ${allow}.`,
         })
-  const res = formatHyperError(err, rt, req, false)
+  const res = formatBunnyError(err, rt, req, false)
   if (allow !== null && !res.headers.has("allow")) res.headers.set("allow", allow)
   return finalize(res, https, rt)
 }

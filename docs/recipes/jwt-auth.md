@@ -1,14 +1,14 @@
 # Recipe: JWT auth
 
-Use `@hyper/auth-jwt` for bearer-token APIs. HS256 or RS256.
+Use `@bunnyts/auth-jwt` for bearer-token APIs. HS256 or RS256.
 
 ## Setup
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { authJwt } from "@hyper/auth-jwt"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwt } from "@bunnyts/auth-jwt"
 
-export default new Hyper()
+export default new Bunny()
   .use(authJwt({ secret: process.env.JWT_SECRET! }))
   .get("/me", ({ ctx }) => ok({ user: ctx.user }))
   .listen(3000)
@@ -21,10 +21,10 @@ To protect every route whatever the order, use the plugin and open individual
 routes with `meta: { auth: false }`:
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { authJwtPlugin } from "@hyper/auth-jwt"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwtPlugin } from "@bunnyts/auth-jwt"
 
-export default new Hyper()
+export default new Bunny()
   .use(authJwtPlugin({ secret: process.env.JWT_SECRET! }))
   .post("/login", { meta: { auth: false } }, () => ok({ token: "..." }))
   .get("/me", ({ ctx }) => ok({ user: ctx.user }))
@@ -37,14 +37,14 @@ public either way.
 ## Protect one section
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { authJwt } from "@hyper/auth-jwt"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwt } from "@bunnyts/auth-jwt"
 
-export default new Hyper()
+export default new Bunny()
   .get("/", () => ok({ public: true }))
   .use(
     "/private",
-    new Hyper()
+    new Bunny()
       .use(authJwt({ secret: process.env.JWT_SECRET! }))
       .get("/", ({ ctx }) => ok({ user: ctx.user })),
   )
@@ -53,10 +53,10 @@ export default new Hyper()
 
 ## Issuing tokens in tests
 
-`@hyper/testing/auth` signs real tokens, so tests run the production verify path:
+`@bunnyts/testing/auth` signs real tokens, so tests run the production verify path:
 
 ```ts
-import { bearerAsUser } from "@hyper/testing/auth"
+import { bearerAsUser } from "@bunnyts/testing/auth"
 import app from "../src/app.ts"
 
 const res = await app.fetch(

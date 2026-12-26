@@ -1,9 +1,9 @@
 {
-  "name": "@hyper/supabase",
+  "name": "@bunnyts/supabase",
   "version": "1.0.0",
   "type": "module",
   "description": "Supabase JWT verification on ctx.auth and signed database webhooks.",
-  "hyper": {
+  "bunny": {
     "title": "Supabase",
     "envVars": {
       "SUPABASE_URL": "",
@@ -14,7 +14,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -32,15 +32,15 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*",
-    "@hyper/auth": "workspace:*",
-    "@hyper/webhook": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/auth": "workspace:*",
+    "@bunnyts/webhook": "workspace:*",
     "@supabase/supabase-js": "^2.121.0"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
-    "@hyper/auth": "workspace:*",
-    "@hyper/webhook": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/auth": "workspace:*",
+    "@bunnyts/webhook": "workspace:*",
     "@types/bun": "1.5.0",
     "@supabase/supabase-js": "2.121.0"
   },

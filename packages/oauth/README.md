@@ -1,23 +1,23 @@
-# @hyper/oauth
+# @bunnyts/oauth
 
-Zero-dependency OAuth 2.1 and OpenID Connect sign-in for Hyper.
+Zero-dependency OAuth 2.1 and OpenID Connect sign-in for BunnyTS.
 
 - Enforces PKCE (`S256`), signed `HttpOnly` transaction cookies, constant-time `state`/`nonce` checks, and OIDC JWKS ID-token verification.
 - Automatically rotates the session ID (`ctx.session.regenerate()`) on login to prevent session fixation.
-- Wires the signed-in user onto `ctx.auth` so `ctx.auth.require()` and `requireSession()` work identically to `@hyper/better-auth`, `@hyper/clerk`, `@hyper/supabase`, and `@hyper/workos`.
+- Wires the signed-in user onto `ctx.auth` so `ctx.auth.require()` and `requireSession()` work identically to `@bunnyts/better-auth`, `@bunnyts/clerk`, `@bunnyts/supabase`, and `@bunnyts/workos`.
 
 ## Install
 
 ```bash
-bunx hyper add oauth
+bunx bunny add oauth
 ```
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { github, google, oauth, requireSession } from "@hyper/oauth"
-import { session } from "@hyper/session"
+import { Bunny } from "@bunnyts/core"
+import { github, google, oauth, requireSession } from "@bunnyts/oauth"
+import { session } from "@bunnyts/session"
 
 const auth = oauth({
   providers: [
@@ -39,7 +39,7 @@ const auth = oauth({
   }),
 })
 
-export default new Hyper()
+export default new Bunny()
   .use(session({ secret: process.env.SESSION_SECRET! }))
   .use(auth)
   .get("/me", { use: [requireSession()] }, async ({ ctx }) => ({
@@ -49,7 +49,7 @@ export default new Hyper()
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/oauth](https://hyperjs.ai/docs/packages/oauth)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/oauth](https://bunny.bonafe.org/docs/packages/oauth)**.
 
 ## License
 

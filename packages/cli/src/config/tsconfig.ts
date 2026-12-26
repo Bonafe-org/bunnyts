@@ -152,7 +152,7 @@ export function upsertAlias(
 /**
  * Ensure `compilerOptions.lib` includes `"DOM"` and `"DOM.Iterable"` whenever
  * `lib` is explicitly set (TypeScript omits DOM types when `lib` only lists
- * ES libs, which breaks `bun --check` against `@hyper/core`).
+ * ES libs, which breaks `bun --check` against `@bunnyts/core`).
  */
 export function ensureDomLibs(config: TsConfig): { config: TsConfig; changed: boolean } {
   const lib = config.compilerOptions?.lib

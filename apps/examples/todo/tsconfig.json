@@ -3,7 +3,7 @@
   "compilerOptions": {
     "isolatedDeclarations": false,
     "paths": {
-      "@hyper/*": ["./src/hyper/*", "./src/hyper/*/index.ts"]
+      "@bunnyts/*": ["./src/bunny/*", "./src/bunny/*/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "bench/**/*.ts"]

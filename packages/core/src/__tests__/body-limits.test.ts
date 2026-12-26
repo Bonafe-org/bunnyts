@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, spyOn, test } from "bun:test"
 import { largestBodyLimit, serve } from "../adapters/bun.ts"
-import { Hyper, clientIp, route } from "../index.ts"
+import { Bunny, clientIp, route } from "../index.ts"
 
 const schema = {
   "~standard": { version: 1, vendor: "test", validate: (value: unknown) => ({ value }) },
@@ -17,12 +17,12 @@ function chunked(chunks: number, size: number): ReadableStream<Uint8Array> {
   })
 }
 
-const app = new Hyper({ security: { bodyLimitBytes: 1000 } })
+const app = new Bunny({ security: { bodyLimitBytes: 1000 } })
   .post("/login", ({ body }) => ({ size: (body as ArrayBuffer).byteLength }))
   .post("/large", { bodyLimitBytes: 5000 }, ({ body }) => ({
     size: (body as ArrayBuffer).byteLength,
   }))
-  // Above the others, so that Hyper's limits answer instead of the server's.
+  // Above the others, so that BunnyTS's limits answer instead of the server's.
   .post("/huge", { bodyLimitBytes: 100_000 }, () => ({}))
   .post("/small", { bodyLimitBytes: 10 }, () => ({}))
   .post("/raw", { bodyLimitBytes: 5000, rawBody: true }, async ({ req, body }) => ({
@@ -80,13 +80,13 @@ describe.each(Object.entries(VIA))("%s", (name, send) => {
 test("the server lets through what the most generous route allows", () => {
   expect(largestBodyLimit(app.build())).toBe(100_000)
   expect(app.maxRequestBodySize).toBe(100_000)
-  expect(new Hyper({ maxRequestBodySize: 7 }).maxRequestBodySize).toBe(7)
+  expect(new Bunny({ maxRequestBodySize: 7 }).maxRequestBodySize).toBe(7)
 })
 
 test("a raw body arrives while the client is still sending", async () => {
   let firstChunk: (() => void) | undefined
   const seen = new Promise<void>((r) => (firstChunk = r))
-  const streaming = new Hyper().post("/", { rawBody: true }, async ({ req }) => {
+  const streaming = new Bunny().post("/", { rawBody: true }, async ({ req }) => {
     let size = 0
     for await (const chunk of req.body!) {
       size += chunk.byteLength
@@ -112,7 +112,7 @@ test("a raw body arrives while the client is still sending", async () => {
 })
 
 test("mistakes are reported at startup", () => {
-  expect(() => new Hyper().post("/", { rawBody: true, body: schema }, () => ({})).build()).toThrow(
+  expect(() => new Bunny().post("/", { rawBody: true, body: schema }, () => ({})).build()).toThrow(
     /rawBody.*body schema/,
   )
   expect(() => route.post("/").bodyLimit(-1)).toThrow(/non-negative/)
@@ -121,7 +121,7 @@ test("mistakes are reported at startup", () => {
 
 test("a client that sends too much doesn't fill the log", async () => {
   const printed = spyOn(console, "error").mockImplementation(() => {})
-  const small = new Hyper({ security: { bodyLimitBytes: 3000 } }).post("/", () => ({}))
+  const small = new Bunny({ security: { bodyLimitBytes: 3000 } }).post("/", () => ({}))
   const live = serve(small.build(), { port: 0 })
   try {
     const init = { method: "POST", body: chunked(6, 1000) }

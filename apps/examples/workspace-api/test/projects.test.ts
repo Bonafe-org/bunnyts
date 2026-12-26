@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { assertResponse, call } from "@hyper/testing"
+import { assertResponse, call } from "@bunnyts/testing"
 import { createTestApp, loginAs } from "./helpers.ts"
 
 describe("project routes", () => {

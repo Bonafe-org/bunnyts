@@ -1,20 +1,20 @@
-# @hyper/timing
+# @bunnyts/timing
 
-High-precision `Server-Timing` header plugin & middleware for Hyper powered by `Bun.nanoseconds()`.
+High-precision `Server-Timing` header plugin & middleware for BunnyTS powered by `Bun.nanoseconds()`.
 
 ## Install
 
 ```bash
-bunx hyper add timing
+bunx bunny add timing
 ```
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { timing } from "@hyper/timing"
+import { Bunny, ok } from "@bunnyts/core"
+import { timing } from "@bunnyts/timing"
 
-export default new Hyper().use(timing({ crossOrigin: true })).get("/users", async ({ ctx }) => {
+export default new Bunny().use(timing({ crossOrigin: true })).get("/users", async ({ ctx }) => {
   const users = await ctx.timing?.measure("db", () => queryUsers(), "Postgres query")
   return ok({ users })
 })

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, middlewareTag, ok } from "@hyper/core"
+import { Bunny, middlewareTag, ok } from "@bunnyts/core"
 import { etag, matchesIfNoneMatch } from "../index.ts"
 
-describe("@hyper/etag", () => {
+describe("@bunnyts/etag", () => {
   test("computes weak ETag and responds 304 on matching If-None-Match", async () => {
-    const app = new Hyper().use(etag()).get("/data", () => ok({ items: [1, 2, 3] }))
+    const app = new Bunny().use(etag()).get("/data", () => ok({ items: [1, 2, 3] }))
 
     const first = await app.fetch(new Request("http://local/data"))
     expect(first.status).toBe(200)
@@ -20,7 +20,7 @@ describe("@hyper/etag", () => {
   })
 
   test("supports strong ETags and skips non-GET/HEAD and Cache-Control: no-store", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(etag({ weak: false }))
       .get("/strong", () => ok({ ok: true }))
       .get(
@@ -43,7 +43,7 @@ describe("@hyper/etag", () => {
   })
 
   test("honors handler-provided ETag without overwriting it", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(etag())
       .get("/custom", () => new Response("hi", { headers: { etag: '"v42"' } }))
 
@@ -62,7 +62,7 @@ describe("@hyper/etag", () => {
   })
 
   test("enforces maxBytes cap, omits body for HEAD below minBytes, and tags middleware", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(etag({ minBytes: 10, maxBytes: 32 }))
       .get("/small", () => new Response("tiny"))
       .head("/small", () => new Response("tiny"))
@@ -78,6 +78,6 @@ describe("@hyper/etag", () => {
     expect(big.headers.get("etag")).toBeNull()
     expect(await big.text()).toBe("x".repeat(64))
 
-    expect(middlewareTag(etag())).toBe("@hyper/etag")
+    expect(middlewareTag(etag())).toBe("@bunnyts/etag")
   })
 })

@@ -1,5 +1,5 @@
 /**
- * `hyper routes [entry]` — print the app's route graph.
+ * `bunny routes [entry]` — print the app's route graph.
  *
  * Flags:
  *   --method <M>    Filter by HTTP method (e.g. --method GET)
@@ -23,7 +23,7 @@ export async function runRoutes(args: ParsedArgs): Promise<number> {
     else {
       ui.error("No entry file found", {
         detail: "Tried src/app.ts, app.ts, src/index.ts, index.ts",
-        hint: `Pass an explicit entry (${ui.err.cmd("hyper routes src/server.ts")}) or run ${ui.err.cmd("hyper init")}.`,
+        hint: `Pass an explicit entry (${ui.err.cmd("bunny routes src/server.ts")}) or run ${ui.err.cmd("bunny init")}.`,
       })
     }
     return 2

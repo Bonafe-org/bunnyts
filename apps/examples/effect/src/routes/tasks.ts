@@ -1,12 +1,12 @@
-import { created, ok } from "@hyper/core"
-import { effectSse, hyperEffect } from "@hyper/effect"
+import { created, ok } from "@bunnyts/core"
+import { effectSse, bunnyEffect } from "@bunnyts/effect"
 import { Effect, Stream } from "effect"
 import { ForbiddenAction } from "../errors.ts"
 import { requireAuth } from "../middleware.ts"
 import { CreateTaskBody, ListTasksQuery, TaskParams, UpdateTaskBody } from "../schemas.ts"
 import { CurrentUser, TaskRepo } from "../services.ts"
 
-export const tasks = hyperEffect()
+export const tasks = bunnyEffect()
   .get(
     "/events",
     { meta: { name: "tasks.events", summary: "Stream live task events via SSE" } },

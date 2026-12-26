@@ -1,30 +1,30 @@
 ---
-title: "@hyper/openapi"
+title: "@bunnyts/openapi"
 seoTitle: OpenAPI 3.1 and 3.2 Generator Package
 description: OpenAPI 3.1 / 3.2 document serializer with built-in Standard JSON Schema v1 support, pluggable converters, and Scalar API Reference handlers.
 ---
 
-`@hyper/openapi` projects your Hyper route table, `params` / `query` / `headers` / `body` schemas, `.throws()` contracts, `meta` summaries/descriptions, and `.deprecated()` metadata into an OpenAPI 3.1 (`3.1.0` / `3.1.1`) or OpenAPI `3.2.0` JSON document plus ready-to-mount [Scalar](https://github.com/scalar/scalar) API Reference HTML (with Swagger UI available via `ui: "swagger"`).
+`@bunnyts/openapi` projects your BunnyTS route table, `params` / `query` / `headers` / `body` schemas, `.throws()` contracts, `meta` summaries/descriptions, and `.deprecated()` metadata into an OpenAPI 3.1 (`3.1.0` / `3.1.1`) or OpenAPI `3.2.0` JSON document plus ready-to-mount [Scalar](https://github.com/scalar/scalar) API Reference HTML (with Swagger UI available via `ui: "swagger"`).
 
-Schemas implementing **Standard JSON Schema v1** (`~standard.jsonSchema`, supported natively by Zod v4+, `@hyper/effect` v4, and ArkType v2.1+) convert automatically with zero extra setup.
+Schemas implementing **Standard JSON Schema v1** (`~standard.jsonSchema`, supported natively by Zod v4+, `@bunnyts/effect` v4, and ArkType v2.1+) convert automatically with zero extra setup.
 
 Valibot does not implement Standard JSON Schema, so Valibot schemas need [`valibotConverter`](/docs/packages/openapi-valibot). Without it, they appear in the spec as a plain `{ "type": "object" }`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add openapi openapi-valibot
+bunny add openapi openapi-valibot
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { openapiHandlers } from "@hyper/openapi"
-import { valibotConverter } from "@hyper/openapi-valibot"
+import { Bunny, ok } from "@bunnyts/core"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
 import * as v from "valibot"
 
-const api = new Hyper().post(
+const api = new Bunny().post(
   "/users",
   { body: v.object({ email: v.pipe(v.string(), v.email()) }), meta: { summary: "Create user" } },
   ({ body }) => ok({ email: body.email }),

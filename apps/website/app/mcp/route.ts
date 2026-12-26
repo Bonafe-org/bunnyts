@@ -49,7 +49,7 @@ async function buildTools(): Promise<readonly Tool[]> {
   return [
     {
       name: "listComponents",
-      description: "List every component in the Hyper registry with its description and deps.",
+      description: "List every component in the BunnyTS registry with its description and deps.",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       async invoke() {
         return index.components
@@ -134,14 +134,14 @@ export async function GET(): Promise<Response> {
   const tools = await buildTools()
   return new Response(
     JSON.stringify({
-      endpoint: "https://hyperjs.ai/mcp",
+      endpoint: "https://bunny.bonafe.org/mcp",
       protocol: "json-rpc-2.0",
       methods: ["initialize", "tools/list", "tools/call"],
       tools: tools.map((t) => ({ name: t.name, description: t.description })),
       snippet: {
-        grokBuild: "grok mcp add --transport http hyper https://hyperjs.ai/mcp",
-        claudeCode: "claude mcp add --transport http hyper https://hyperjs.ai/mcp",
-        "~/.grok/config.toml": '[mcp_servers.hyper]\nurl = "https://hyperjs.ai/mcp"',
+        grokBuild: "grok mcp add --transport http bunny https://bunny.bonafe.org/mcp",
+        claudeCode: "claude mcp add --transport http bunny https://bunny.bonafe.org/mcp",
+        "~/.grok/config.toml": '[mcp_servers.bunny]\nurl = "https://bunny.bonafe.org/mcp"',
       },
     }),
     { headers: { "content-type": "application/json" } },
@@ -160,7 +160,7 @@ export async function POST(req: Request): Promise<Response> {
     switch (msg.method) {
       case "initialize":
         return rpcOk(id, {
-          serverInfo: { name: "hyperjs.ai", version: "1.0.0" },
+          serverInfo: { name: "bunny.bonafe.org", version: "1.0.0" },
           capabilities: { tools: {} },
         })
       case "tools/list": {

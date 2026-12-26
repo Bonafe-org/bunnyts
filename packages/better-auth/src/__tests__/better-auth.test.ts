@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { betterAuth as createAuth } from "better-auth"
 import { memoryAdapter } from "better-auth/adapters/memory"
-import { billing } from "@hyper/billing"
-import { Hyper } from "@hyper/core"
+import { billing } from "@bunnyts/billing"
+import { Bunny } from "@bunnyts/core"
 import { betterAuth, requireSession, withAuth } from "../index.ts"
 
 const make = (options: { basePath?: string } = {}) =>
@@ -36,10 +36,10 @@ async function signUp(
     .join("; ")
 }
 
-describe("@hyper/better-auth", () => {
+describe("@bunnyts/better-auth", () => {
   test("signs up, reads the typed session, and signs out", async () => {
     const auth = make()
-    const app = new Hyper().use(betterAuth(auth)).get("/me", async ({ ctx }) => {
+    const app = new Bunny().use(betterAuth(auth)).get("/me", async ({ ctx }) => {
       const { user } = await ctx.auth.require()
       const plan: string | null | undefined = user.plan
       return { email: user.email, plan }
@@ -63,8 +63,8 @@ describe("@hyper/better-auth", () => {
 
   test("guards POST routes, whose body is read before the session", async () => {
     const auth = make()
-    const app = new Hyper().use(betterAuth(auth))
-    const posts = new Hyper()
+    const app = new Bunny().use(betterAuth(auth))
+    const posts = new Bunny()
       .use(withAuth(auth))
       .use(requireSession())
       .post("/posts", async ({ ctx, body }) => ({
@@ -86,7 +86,7 @@ describe("@hyper/better-auth", () => {
   })
 
   test("billing routes added after it can read the session", async () => {
-    const app = new Hyper().use(betterAuth(make())).use(
+    const app = new Bunny().use(betterAuth(make())).use(
       billing<string, { id: string }>(
         {
           checkout: async () => "https://x.test",
@@ -116,7 +116,7 @@ describe("@hyper/better-auth", () => {
         return new Response("ok")
       },
     } as typeof auth
-    const app = new Hyper().use(betterAuth(spy))
+    const app = new Bunny().use(betterAuth(spy))
     await app.fetch(new Request(url("/api/auth/ok"), { headers: { "x-forwarded-for": "6.6.6.6" } }))
     expect(seen).toBeNull()
   })
@@ -135,7 +135,7 @@ describe("@hyper/better-auth", () => {
           database: memoryAdapter({ user: [], session: [], account: [], verification: [] }),
           emailAndPassword: { enabled: true },
         })
-        await signUp(new Hyper().use(betterAuth(auth)), base)
+        await signUp(new Bunny().use(betterAuth(auth)), base)
       }
     } finally {
       if (before === undefined) delete process.env.BETTER_AUTH_URL
@@ -145,11 +145,11 @@ describe("@hyper/better-auth", () => {
 
   test("follows basePath and the app's prefix, and refuses a mismatch", async () => {
     const auth = make({ basePath: "/v1/auth" })
-    await signUp(new Hyper().use(betterAuth(auth)), "/v1/auth")
+    await signUp(new Bunny().use(betterAuth(auth)), "/v1/auth")
     await signUp(
-      new Hyper({ prefix: "/v1" }).use(betterAuth(make({ basePath: "/v1/auth" }))),
+      new Bunny({ prefix: "/v1" }).use(betterAuth(make({ basePath: "/v1/auth" }))),
       "/v1/auth",
     )
-    expect(() => new Hyper({ prefix: "/v2" }).use(betterAuth(auth))).toThrow("prefix")
+    expect(() => new Bunny({ prefix: "/v2" }).use(betterAuth(auth))).toThrow("prefix")
   })
 })

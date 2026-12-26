@@ -3,7 +3,7 @@ import { type TestRedis, hasRedis, startRedis } from "../../../../tools/test-red
 import { redisRateLimit } from "../redis.ts"
 
 let redis: TestRedis
-describe.skipIf(!hasRedis)("@hyper/rate-limit/redis", () => {
+describe.skipIf(!hasRedis)("@bunnyts/rate-limit/redis", () => {
   beforeAll(async () => {
     redis = await startRedis()
   })

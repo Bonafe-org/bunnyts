@@ -1,8 +1,8 @@
 import { describe, expect, spyOn, test } from "bun:test"
-import { Hyper, app, middlewareTag, route } from "@hyper/core"
+import { Bunny, app, middlewareTag, route } from "@bunnyts/core"
 import { cache } from "../index.ts"
 
-describe("@hyper/cache", () => {
+describe("@bunnyts/cache", () => {
   test("caches GET responses and serves 304 on matching etag", async () => {
     let calls = 0
     const r = route
@@ -47,13 +47,13 @@ describe("@hyper/cache", () => {
   })
 })
 
-describe("@hyper/cache never shares private responses", () => {
+describe("@bunnyts/cache never shares private responses", () => {
   const setup = (
     config: Partial<Parameters<typeof cache>[0]>,
     handler: (req: Request, calls: number) => Response | Promise<Response>,
   ) => {
     let calls = 0
-    const a = new Hyper()
+    const a = new Bunny()
       .use(cache({ maxAge: 60, ...config }))
       .get("/", ({ req }) => handler(req, ++calls))
       .build()
@@ -171,14 +171,14 @@ describe("@hyper/cache never shares private responses", () => {
     expect(r1.body.startsWith("1:")).toBe(true)
     expect(r2.body.startsWith("2:")).toBe(true)
     expect(calls()).toBe(2)
-    expect(middlewareTag(cache({ maxAge: 60 }))).toBe("@hyper/cache")
+    expect(middlewareTag(cache({ maxAge: 60 }))).toBe("@bunnyts/cache")
   })
 
   test("does not cache responses when handler sets cookies() or Cache-Control: private/no-store via responseHeaders", async () => {
     let cookieCalls = 0
     let privateCalls = 0
     let publicCalls = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .get("/with-cookie", { use: [cache({ maxAge: 60 })] }, ({ cookies }) => {
         cookieCalls += 1
         cookies().set("sid", `session-${cookieCalls}`, { httpOnly: true })

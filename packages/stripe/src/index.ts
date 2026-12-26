@@ -1,5 +1,5 @@
 /**
- * @hyper/stripe — Stripe checkout, customer portal, and typed webhooks.
+ * @bunnyts/stripe — Stripe checkout, customer portal, and typed webhooks.
  *
  *   app.use(stripe(client, { products: { pro: { price: "price_…", mode: "subscription" } }, … }))
  *
@@ -7,9 +7,9 @@
  * when it's configured.
  */
 
-import { type BillingCustomer, type BillingOptions, billing } from "@hyper/billing"
-import type { Hyper } from "@hyper/core"
-import { type WebhookHandlers, webhookEvents } from "@hyper/webhook"
+import { type BillingCustomer, type BillingOptions, billing } from "@bunnyts/billing"
+import type { Bunny } from "@bunnyts/core"
+import { type WebhookHandlers, webhookEvents } from "@bunnyts/webhook"
 import type Stripe from "stripe"
 
 /** The parts of the Stripe client used here. */
@@ -51,7 +51,7 @@ export interface StripeConfig extends BillingOptions<StripeProduct, StripeCustom
 }
 
 /** Routes for Stripe. Add them with `.use()`, after your auth provider. */
-export function stripe(client: StripeClient, config: StripeConfig): Hyper {
+export function stripe(client: StripeClient, config: StripeConfig): Bunny {
   const { products, successUrl, returnUrl, checkout: extra, webhook, paths } = config
   if (products && successUrl === undefined) {
     throw new TypeError("stripe: set `successUrl`. Stripe needs it to start a checkout.")

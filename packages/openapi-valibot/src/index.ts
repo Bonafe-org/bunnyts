@@ -1,5 +1,5 @@
 /**
- * @hyper/openapi-valibot — SchemaConverter for Valibot schemas.
+ * @bunnyts/openapi-valibot — SchemaConverter for Valibot schemas.
  *
  * Valibot schemas are plain objects with a `kind: "schema"` marker plus
  * `type` field (e.g. "object", "string", "array", "union", "optional").
@@ -9,7 +9,11 @@
  * Describes the *input* side, i.e. what a client sends.
  */
 
-import { type JsonSchema, type SchemaConverter, standardJsonSchemaConverter } from "@hyper/openapi"
+import {
+  type JsonSchema,
+  type SchemaConverter,
+  standardJsonSchemaConverter,
+} from "@bunnyts/openapi"
 
 interface ValibotSchema {
   readonly kind: "schema"

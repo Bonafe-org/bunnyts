@@ -1,4 +1,4 @@
-/** Public terminal UI primitives, ANSI helpers, diffing, and category metadata for `@usehyper/cli`. */
+/** Public terminal UI primitives, ANSI helpers, diffing, and category metadata for `@bunnyts/cli`. */
 
 export {
   type Styler,

@@ -1,5 +1,5 @@
 /**
- * Official TechEmpower Framework Benchmarks (TFB) entry for Hyper.
+ * Official TechEmpower Framework Benchmarks (TFB) entry for BunnyTS.
  *
  * Implements the TFB PlainText and JSON serialization tests per spec:
  * - GET /plaintext -> 200 text/plain;charset=utf-8, body "Hello, World!"
@@ -9,11 +9,11 @@
  * Spawns one SO_REUSEPORT worker per CPU core on Linux (or runs single-process
  * when `TFB_WORKER=1` or `TFB_WORKERS=1`). Compile ahead-of-time with:
  *
- *   bun compile --production --trim src/app.ts --outfile hyper-tfb
+ *   bun compile --production --trim src/app.ts --outfile bunny-tfb
  */
 
 import { availableParallelism } from "node:os"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 
 const port = Number(process.env.PORT ?? 8080)
 const isWorker = process.env.TFB_WORKER === "1"
@@ -42,7 +42,7 @@ if (!isWorker && requestedWorkers > 1) {
 
   await Promise.all(children.map((c) => c.exited))
 } else {
-  const app = new Hyper({ security: { headers: false, rejectMethodOverride: false } })
+  const app = new Bunny({ security: { headers: false, rejectMethodOverride: false } })
     .get("/plaintext", () => "Hello, World!")
     .get("/json", () => ({ message: "Hello, World!" }))
 

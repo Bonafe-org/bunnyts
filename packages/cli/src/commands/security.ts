@@ -1,5 +1,5 @@
 /**
- * `hyper security [--check] [entry]` — static analysis of the booted app's
+ * `bunny security [--check] [entry]` — static analysis of the booted app's
  * security posture.
  *
  * The command loads the app, introspects routes + plugins + config, and
@@ -7,7 +7,7 @@
  * found, 1 otherwise. `--json` emits a machine-readable report for CI.
  */
 
-import type { HyperApp, Route } from "@hyper/core"
+import type { BunnyApp, Route } from "@bunnyts/core"
 import { type ParsedArgs, isJson } from "../args.ts"
 import { resolveEntry } from "../entry.ts"
 import { loadApp } from "../load-app.ts"
@@ -26,7 +26,7 @@ export async function runSecurity(args: ParsedArgs): Promise<number> {
   const mode = resolveMode(args.flags)
   const ui = createUI(mode)
 
-  // Accept `hyper security [entry]`, `hyper security --check [entry]`, and `hyper security check [entry]`.
+  // Accept `bunny security [entry]`, `bunny security --check [entry]`, and `bunny security check [entry]`.
   const positionals = [...args.positional.filter((p) => p !== "check")]
   if (typeof args.flags.check === "string") {
     positionals.push(args.flags.check)
@@ -38,7 +38,7 @@ export async function runSecurity(args: ParsedArgs): Promise<number> {
     else {
       ui.error("No entry file found", {
         detail: "Tried src/app.ts, app.ts, src/index.ts, index.ts",
-        hint: `Run ${ui.err.cmd("hyper security src/app.ts")}.`,
+        hint: `Run ${ui.err.cmd("bunny security src/app.ts")}.`,
       })
     }
     return 2
@@ -80,13 +80,13 @@ export async function runSecurity(args: ParsedArgs): Promise<number> {
   return failed.length === 0 ? 0 : 1
 }
 
-export async function auditApp(app: HyperApp): Promise<readonly Finding[]> {
+export async function auditApp(app: BunnyApp): Promise<readonly Finding[]> {
   return audit(app)
 }
 
 export type { Finding, Level }
 
-async function audit(app: HyperApp): Promise<readonly Finding[]> {
+async function audit(app: BunnyApp): Promise<readonly Finding[]> {
   const out: Finding[] = []
   const cfg = app.config
   const security = cfg.security ?? {}
@@ -174,8 +174,8 @@ async function audit(app: HyperApp): Promise<readonly Finding[]> {
   const sessionNoCsrf: string[] = []
   for (const r of app.routeList) {
     const tags = r.middlewareTags ?? []
-    const hasSession = tags.includes("@hyper/session")
-    const hasCsrfTag = tags.includes("@hyper/session:csrf")
+    const hasSession = tags.includes("@bunnyts/session")
+    const hasCsrfTag = tags.includes("@bunnyts/session:csrf")
     if (MUTATING.has(r.method) && hasSession && !hasCsrfTag) {
       sessionNoCsrf.push(`${r.method} ${r.path}`)
     }
@@ -190,7 +190,7 @@ async function audit(app: HyperApp): Promise<readonly Finding[]> {
     })
   } else {
     const anySession = app.routeList.some((r) =>
-      (r.middlewareTags ?? []).includes("@hyper/session"),
+      (r.middlewareTags ?? []).includes("@bunnyts/session"),
     )
     if (anySession) {
       out.push({
@@ -201,7 +201,7 @@ async function audit(app: HyperApp): Promise<readonly Finding[]> {
     }
   }
 
-  const AUTH = ["@hyper/auth", "@hyper/auth-jwt", "@hyper/api-key", "@hyper/basic-auth"]
+  const AUTH = ["@bunnyts/auth", "@bunnyts/auth-jwt", "@bunnyts/api-key", "@bunnyts/basic-auth"]
   const openTools = app.routeList.filter(
     (r) =>
       r.meta.mcp !== undefined &&
@@ -218,22 +218,22 @@ async function audit(app: HyperApp): Promise<readonly Finding[]> {
         .map((r) => `${r.method} ${r.path}`)
         .join(", ")}${openTools.length > 3 ? ", ..." : ""}`,
       why: "Any client that can reach the MCP server can call them.",
-      fix: "Add auth middleware, or set `meta: { auth: true }` if yours isn't a Hyper component.",
+      fix: "Add auth middleware, or set `meta: { auth: true }` if yours isn't a BunnyTS component.",
     })
   }
 
-  const hasAuthRl = plugins.some((p) => p.name === "@hyper/rate-limit:auth")
+  const hasAuthRl = plugins.some((p) => p.name === "@bunnyts/rate-limit:auth")
   const authRoutes = app.routeList.filter((r) => r.meta.authEndpoint === true)
   const unguardedAuth = hasAuthRl
     ? []
-    : authRoutes.filter((r) => !(r.middlewareTags ?? []).includes("@hyper/rate-limit:auth"))
+    : authRoutes.filter((r) => !(r.middlewareTags ?? []).includes("@bunnyts/rate-limit:auth"))
   if (unguardedAuth.length > 0) {
     out.push({
       id: "sec-auth-rate",
       level: "fail",
       message: `${unguardedAuth.length} route(s) marked authEndpoint but no auto-rate-limit plugin installed.`,
       why: "Auth endpoints unthrottled are trivially credential-stuffable.",
-      fix: "Add `authRateLimit()` from @hyper/rate-limit (limit: 10, window: '1m' is a good default).",
+      fix: "Add `authRateLimit()` from @bunnyts/rate-limit (limit: 10, window: '1m' is a good default).",
     })
   } else if (authRoutes.length > 0) {
     out.push({

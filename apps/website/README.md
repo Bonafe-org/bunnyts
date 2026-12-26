@@ -1,6 +1,6 @@
-# @hyper/website
+# @bunnyts/website
 
-The site at [hyperjs.ai](https://hyperjs.ai). The marketing page lives
+The site at [bunny.bonafe.org](https://bunny.bonafe.org). The marketing page lives
 side-by-side with the component registry — same Next.js app, same domain.
 
 - **Framework:** Next.js 16 (App Router) + React 19
@@ -12,15 +12,15 @@ side-by-side with the component registry — same Next.js app, same domain.
 
 ```
 bun install
-bun --filter='@hyper/website' dev
+bun --filter='@bunnyts/website' dev
 # → http://localhost:3001
 ```
 
 ## Build
 
 ```
-bun --filter='@hyper/website' build
-bun --filter='@hyper/website' start
+bun --filter='@bunnyts/website' build
+bun --filter='@bunnyts/website' start
 ```
 
 ## Button lighting
@@ -49,7 +49,7 @@ The marketing page lives at `/`. The component registry lives alongside it:
 | `/r/index.json`             | registry index (JSON, wire format)     | SWR 5m       |
 | `/r/<name>.json`            | latest manifest                        | SWR 5m       |
 | `/r/<name>@<version>.json`  | versioned manifest                     | 1y immutable |
-| `/schema.json`, `/schema/*` | JSON Schema (hyper-config, registry-*) | SWR 1h       |
+| `/schema.json`, `/schema/*` | JSON Schema (bunny-config, registry-*) | SWR 1h       |
 | `/healthz`                  | liveness probe                         | none         |
 | `/mcp`                      | JSON-RPC 2.0 MCP endpoint              | none         |
 
@@ -83,7 +83,7 @@ apps/website/
 │   ├── c/[name]/page.tsx       Per-component page
 │   ├── r/index.json/route.ts   Registry index
 │   ├── r/[file]/route.ts       <name>.json + <name>@<version>.json
-│   ├── schema.json/route.ts    Alias for hyper-config schema
+│   ├── schema.json/route.ts    Alias for bunny-config schema
 │   ├── schema/[file]/route.ts  All JSON Schemas
 │   ├── healthz/route.ts        Liveness
 │   └── mcp/route.ts            MCP JSON-RPC endpoint (GET + POST)

@@ -1,15 +1,15 @@
 /**
- * @hyper/clerk — puts the Clerk session on `ctx.auth`.
+ * @bunnyts/clerk — puts the Clerk session on `ctx.auth`.
  *
- *   new Hyper()
+ *   new Bunny()
  *     .use(clerk(client, { authorizedParties: ["https://example.com"] }))
  *     .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
  */
 
 import type { ClerkClient } from "@clerk/backend"
-import { type AuthExtension, authContext } from "@hyper/auth"
+import { type AuthExtension, authContext } from "@bunnyts/auth"
 
-export { requireSession } from "@hyper/auth"
+export { requireSession } from "@bunnyts/auth"
 
 /** From `createClerkClient()`. */
 export type ClerkAuthenticator = Pick<ClerkClient, "authenticateRequest">

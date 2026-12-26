@@ -6,7 +6,7 @@ import { type AppLike, type Route, type RouteMeta, resolveApp } from "../types.t
 
 export type RouteSource = readonly Route[] | AppLike
 
-/** Minimal serializable schema descriptor; `@hyper/openapi` adds richer schema conversion. */
+/** Minimal serializable schema descriptor; `@bunnyts/openapi` adds richer schema conversion. */
 export interface SchemaDescriptor {
   readonly kind: "unknown" | "object" | "string" | "number" | "boolean" | "array"
   readonly properties?: Record<string, SchemaDescriptor>
@@ -161,7 +161,7 @@ export function toOpenAPI(source: RouteSource, cfg: OpenAPIManifestConfig = {}):
     openapi,
     ...(jsonSchemaDialect !== undefined && { jsonSchemaDialect }),
     info: {
-      title: cfg.title ?? "Hyper API",
+      title: cfg.title ?? "BunnyTS API",
       version: cfg.version ?? "0.0.0",
       ...(cfg.description !== undefined && { description: cfg.description }),
     },

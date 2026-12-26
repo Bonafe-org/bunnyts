@@ -1,5 +1,5 @@
 /**
- * `hyper update [component...]` — bump installed components to the
+ * `bunny update [component...]` — bump installed components to the
  * latest registry version.
  *
  * Flags:
@@ -36,7 +36,7 @@ export async function runUpdate(args: ParsedArgs): Promise<number> {
       console.log(JSON.stringify({ error: "no components installed" }))
     } else {
       ui.error("No components installed in this project", {
-        hint: `Run ${ui.err.cmd("hyper add core")} to install components first.`,
+        hint: `Run ${ui.err.cmd("bunny add core")} to install components first.`,
       })
     }
     return 2
@@ -119,7 +119,7 @@ export async function runUpdate(args: ParsedArgs): Promise<number> {
         candidates.map((c) => [ui.out.cyan(c.name), ui.out.dim(c.from), ui.out.green(c.to)]),
       )
       console.log(
-        `\n${ui.out.yellow(`${candidates.length} update(s) available.`)} Run ${ui.out.cmd("hyper update")} to apply.`,
+        `\n${ui.out.yellow(`${candidates.length} update(s) available.`)} Run ${ui.out.cmd("bunny update")} to apply.`,
       )
     }
     return 1
@@ -181,7 +181,7 @@ export async function runUpdate(args: ParsedArgs): Promise<number> {
       return 1
     }
     ui.error("Update blocked by local modifications", {
-      hint: `Inspect with ${ui.err.cmd("hyper diff")} or overwrite with ${ui.err.cmd("hyper update --force")}.`,
+      hint: `Inspect with ${ui.err.cmd("bunny diff")} or overwrite with ${ui.err.cmd("bunny update --force")}.`,
     })
     for (const c of outcome.conflicts) {
       const detail =

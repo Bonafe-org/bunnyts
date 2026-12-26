@@ -1,8 +1,8 @@
 import { describe, expect, spyOn, test } from "bun:test"
-import { Hyper, app } from "@hyper/core"
+import { Bunny, app } from "@bunnyts/core"
 import { TRPCError, initTRPC } from "@trpc/server"
 import { z } from "zod"
-import { trpcHandler, trpcToHyper } from "../index.ts"
+import { trpcHandler, trpcToBunny } from "../index.ts"
 
 const t = initTRPC.context<{ user?: string }>().create()
 const signedIn = t.procedure.use(({ ctx, next }) => {
@@ -22,10 +22,10 @@ const router = t.router({
 })
 
 const mounted = (user?: string) =>
-  new Hyper().post("/trpc/:proc", (c) =>
+  new Bunny().post("/trpc/:proc", (c) =>
     trpcHandler(router, { createContext: () => ({ user }) })(c as never),
   )
-const converted = () => app({ routes: trpcToHyper(router) as never })
+const converted = () => app({ routes: trpcToBunny(router) as never })
 
 async function call(target: { fetch: (r: Request) => any }, proc: string, input?: unknown) {
   const res: Response = await target.fetch(
@@ -40,7 +40,7 @@ async function call(target: { fetch: (r: Request) => any }, proc: string, input?
 
 describe.each([
   ["trpcHandler", mounted],
-  ["trpcToHyper", converted],
+  ["trpcToBunny", converted],
 ] as const)("%s with @trpc/server", (_name, make) => {
   test("validates input and applies its defaults", async () => {
     expect(await call(make(), "add", { a: 2 })).toEqual({

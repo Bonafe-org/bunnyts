@@ -3,7 +3,7 @@
  * usually at /openapi.json and /docs.
  */
 
-import type { HyperApp } from "@hyper/core"
+import type { BunnyApp } from "@bunnyts/core"
 import { type GenerateConfig, type OpenAPIDoc, generate } from "./generate.ts"
 import { type ScalarHtmlOptions, scalarHtml } from "./scalar.ts"
 import { swaggerHtml } from "./swagger.ts"
@@ -32,7 +32,7 @@ const DOCS_INIT: ResponseInit = {
 
 /** Standalone handler pair users mount on their app. */
 export function openapiHandlers(
-  app: HyperApp,
+  app: BunnyApp,
   config: OpenApiPluginConfig = {},
 ): {
   spec: (req: Request) => Response

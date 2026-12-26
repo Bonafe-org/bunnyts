@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { Hyper, notFound, ok } from "@hyper/core"
+import { Bunny, notFound, ok } from "@bunnyts/core"
 import { createClient } from "../client.ts"
 import { subscribe } from "../sse.ts"
 import { type FetchTransportConfig, fetchTransport } from "../transport.ts"
 
-const app = new Hyper()
+const app = new Bunny()
   .get("/search", ({ req }) => ({ search: new URL(req.url).search }))
   .get("/headers", ({ req }) => ({ type: req.headers.get("content-type") }))
   .post("/echo", async ({ req, body }) => ({

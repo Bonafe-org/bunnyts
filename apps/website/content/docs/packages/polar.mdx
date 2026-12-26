@@ -1,27 +1,27 @@
 ---
-title: "@hyper/polar"
+title: "@bunnyts/polar"
 seoTitle: Polar Checkout and Webhooks for Bun
-description: Add Polar checkout, the customer portal, and verified, typed webhooks to a Hyper API.
+description: Add Polar checkout, the customer portal, and verified, typed webhooks to a BunnyTS API.
 ---
 
-`@hyper/polar` adds [Polar](https://polar.sh) checkout, the customer portal, and webhooks with one typed handler per event. Polar is the merchant of record, so it handles sales tax and VAT.
+`@bunnyts/polar` adds [Polar](https://polar.sh) checkout, the customer portal, and webhooks with one typed handler per event. Polar is the merchant of record, so it handles sales tax and VAT.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add polar
+bunny add polar
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { polar } from "@hyper/polar"
+import { Bunny } from "@bunnyts/core"
+import { polar } from "@bunnyts/polar"
 import { createPolar, webhooks } from "@polar-sh/sdk/2026-10"
 
 const client = createPolar({ accessToken: process.env.POLAR_ACCESS_TOKEN! })
 
-export default new Hyper()
+export default new Bunny()
   // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
   .use(
     polar(client, {

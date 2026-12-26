@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createHash, createSign, generateKeyPairSync } from "node:crypto"
-import { Hyper } from "@hyper/core"
-import { memorySessions, session } from "@hyper/session"
+import { Bunny } from "@bunnyts/core"
+import { memorySessions, session } from "@bunnyts/session"
 import {
   github,
   linear,
@@ -13,7 +13,7 @@ import {
   validateOAuthSecret,
 } from "../index.ts"
 
-const SECRET = "hyper-oauth-test-secret-at-least-32-bytes-long!"
+const SECRET = "bunny-oauth-test-secret-at-least-32-bytes-long!"
 const CLIENT_ID = "client_test_123"
 const CLIENT_SECRET = "GOCSPX-test_secret.with-special-chars"
 
@@ -45,7 +45,7 @@ function cookiePair(res: Response, name: string): string | undefined {
   return res.headers.getSetCookie().find((c) => c.startsWith(`${name}=`))
 }
 
-describe("@hyper/oauth", () => {
+describe("@bunnyts/oauth", () => {
   const goodKeys = generateKeyPairSync("rsa", { modulusLength: 2048 })
   const rogueKeys = generateKeyPairSync("rsa", { modulusLength: 2048 })
   const goodJwk = {
@@ -153,7 +153,7 @@ describe("@hyper/oauth", () => {
       }),
     })
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(session({ secret: SECRET, store, secure: false }))
       .use(auth)
       .get("/pre-login", ({ ctx }) => {
@@ -219,7 +219,7 @@ describe("@hyper/oauth", () => {
 
     // 1. Seed a pre-login session to verify session ID rotates on login (session fixation defense).
     const preRes = await app.fetch(new Request("http://localhost:3000/pre-login"))
-    const preSid = cookiePair(preRes, "hyper.sid")!
+    const preSid = cookiePair(preRes, "bunny.sid")!
     expect(preSid).toBeDefined()
 
     // 2. Start OAuth login with a safe returnTo.
@@ -236,7 +236,7 @@ describe("@hyper/oauth", () => {
     expect(location.searchParams.get("state")).toBeTruthy()
     expect(location.searchParams.get("nonce")).toBeTruthy()
 
-    const txCookie = cookiePair(loginRes, "hyper.oauth")!
+    const txCookie = cookiePair(loginRes, "bunny.oauth")!
     expect(txCookie).toContain("HttpOnly")
     expect(txCookie).toContain("SameSite=Lax")
 
@@ -262,10 +262,10 @@ describe("@hyper/oauth", () => {
     expect(cbRes.status).toBe(302)
     expect(cbRes.headers.get("location")).toBe("/billing")
     // Transaction cookie MUST be cleared on callback.
-    expect(cookiePair(cbRes, "hyper.oauth")).toContain("Max-Age=0")
+    expect(cookiePair(cbRes, "bunny.oauth")).toContain("Max-Age=0")
 
     // Session ID MUST have rotated!
-    const postSid = cookiePair(cbRes, "hyper.sid")!
+    const postSid = cookiePair(cbRes, "bunny.sid")!
     expect(postSid).toBeDefined()
     expect(postSid.split(";")[0]).not.toBe(preSid.split(";")[0])
 
@@ -311,7 +311,7 @@ describe("@hyper/oauth", () => {
         nonce: loc.searchParams.get("nonce")!,
         challenge: loc.searchParams.get("code_challenge")!,
         redirectUri: loc.searchParams.get("redirect_uri")!,
-        txCookie: cookiePair(res, "hyper.oauth")!.split(";")[0]!,
+        txCookie: cookiePair(res, "bunny.oauth")!.split(";")[0]!,
       }
     }
 
@@ -323,7 +323,7 @@ describe("@hyper/oauth", () => {
       }),
     )
     expect(badState.status).toBe(400)
-    expect(cookiePair(badState, "hyper.oauth")).toBeUndefined()
+    expect(cookiePair(badState, "bunny.oauth")).toBeUndefined()
 
     // Tampered transaction cookie (invalid signature) IS cleared
     const badCookie = await app.fetch(
@@ -332,7 +332,7 @@ describe("@hyper/oauth", () => {
       }),
     )
     expect(badCookie.status).toBe(400)
-    expect(cookiePair(badCookie, "hyper.oauth")).toContain("Max-Age=0")
+    expect(cookiePair(badCookie, "bunny.oauth")).toContain("Max-Age=0")
 
     // RFC 9207 issuer mismatch
     const badIss = await app.fetch(
@@ -467,14 +467,14 @@ describe("@hyper/oauth", () => {
       onSignIn: ({ profile }) => ({ id: profile.sub, email: profile.email }),
     })
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
       .use(auth)
       .get("/me", async ({ ctx }) => ({ user: await ctx.auth.session() }))
 
     const loginRes = await app.fetch(new Request("http://localhost:3000/auth/github"))
     const state = new URL(loginRes.headers.get("location")!).searchParams.get("state")!
-    const tx = cookiePair(loginRes, "hyper.oauth")!.split(";")[0]!
+    const tx = cookiePair(loginRes, "bunny.oauth")!.split(";")[0]!
 
     const cbRes = await app.fetch(
       new Request(`http://localhost:3000/auth/github/callback?code=gh_code&state=${state}`, {
@@ -511,13 +511,13 @@ describe("@hyper/oauth", () => {
       redirectUri: "http://localhost:3000/custom/cb",
     })
 
-    const sub = new Hyper()
+    const sub = new Bunny()
       .use(auth.withAuth)
       .get("/whoami", { use: [requireSession()] }, async ({ ctx }) => ({
         user: await ctx.auth.require(),
       }))
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
       .use(auth)
       .get("/custom/login", custom.login)
@@ -531,7 +531,7 @@ describe("@hyper/oauth", () => {
     expect(loginRes.status).toBe(302)
     const loc = new URL(loginRes.headers.get("location")!)
     expect(loc.searchParams.get("redirect_uri")).toBe("http://localhost:3000/custom/cb")
-    const tx = cookiePair(loginRes, "hyper.oauth")!.split(";")[0]!
+    const tx = cookiePair(loginRes, "bunny.oauth")!.split(";")[0]!
 
     // Upstream error with matching state does not echo raw attacker-controlled error_description
     const errRes = await app.fetch(
@@ -542,7 +542,7 @@ describe("@hyper/oauth", () => {
     )
     expect(errRes.status).toBe(401)
     expect(await errRes.text()).not.toContain("secret_leak_xyz")
-    expect(cookiePair(errRes, "hyper.oauth")).toContain("Max-Age=0")
+    expect(cookiePair(errRes, "bunny.oauth")).toContain("Max-Age=0")
 
     // Valid callback on custom path works and sub-app withAuth sees ctx.auth
     issuedCode = {
@@ -589,7 +589,7 @@ describe("@hyper/oauth", () => {
         returnNull ? (null as unknown as { id: string }) : { id: profile.sub },
     })
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
       .use(auth)
 
@@ -599,7 +599,7 @@ describe("@hyper/oauth", () => {
     expect(loc.searchParams.get("redirect_uri")).toBe(
       "http://localhost:3000/api/v1/auth/acme/callback",
     )
-    const tx = cookiePair(loginRes, "hyper.oauth")!.split(";")[0]!
+    const tx = cookiePair(loginRes, "bunny.oauth")!.split(";")[0]!
 
     // 2. errorRedirect redirects cleanly on denied consent with matching state
     const denied = await app.fetch(
@@ -610,7 +610,7 @@ describe("@hyper/oauth", () => {
     )
     expect(denied.status).toBe(302)
     expect(denied.headers.get("location")).toBe("/login?error=oauth_denied")
-    expect(cookiePair(denied, "hyper.oauth")).toContain("Max-Age=0")
+    expect(cookiePair(denied, "bunny.oauth")).toContain("Max-Age=0")
 
     // 3. onSignIn returning null fails closed (redirects to errorRedirect, no session set)
     returnNull = true
@@ -629,7 +629,7 @@ describe("@hyper/oauth", () => {
     )
     expect(nullRes.status).toBe(302)
     expect(nullRes.headers.get("location")).toBe("/login?error=oauth_invalid_user")
-    expect(cookiePair(nullRes, "hyper.sid")).toBeUndefined()
+    expect(cookiePair(nullRes, "bunny.sid")).toBeUndefined()
 
     // 4. Cross-origin HTTPS successRedirect works when no returnTo is passed
     returnNull = false
@@ -717,7 +717,7 @@ describe("@hyper/oauth", () => {
         cookieSecret: SECRET,
         onSignIn: ({ profile }) => ({ id: profile.sub }),
       })
-      const app = new Hyper()
+      const app = new Bunny()
         .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
         .use(auth)
 
@@ -735,7 +735,7 @@ describe("@hyper/oauth", () => {
         return app.fetch(
           new Request(
             `http://localhost:3000/auth/ms/callback?code=valid_code&state=${encodeURIComponent(loc.searchParams.get("state")!)}`,
-            { headers: { cookie: cookiePair(l, "hyper.oauth")!.split(";")[0]! } },
+            { headers: { cookie: cookiePair(l, "bunny.oauth")!.split(";")[0]! } },
           ),
         )
       }
@@ -772,7 +772,7 @@ describe("@hyper/oauth", () => {
       onSignIn: ({ profile }) => ({ id: profile.sub, email: profile.email }),
     })
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
       .use(auth)
       .get("/me", { use: [requireSession()] }, async ({ ctx }) => ({
@@ -783,7 +783,7 @@ describe("@hyper/oauth", () => {
       Array.from({ length: 50 }, async (_, i) => {
         const loginRes = await app.fetch(new Request("http://localhost:3000/auth/github"))
         const state = new URL(loginRes.headers.get("location")!).searchParams.get("state")!
-        const tx = cookiePair(loginRes, "hyper.oauth")!.split(";")[0]!
+        const tx = cookiePair(loginRes, "bunny.oauth")!.split(";")[0]!
         const cbRes = await app.fetch(
           new Request(
             `http://localhost:3000/auth/github/callback?code=code_${i}&state=${encodeURIComponent(state)}`,
@@ -833,7 +833,7 @@ describe("@hyper/oauth", () => {
       onSignIn: ({ profile }) => ({ id: profile.sub }),
     })
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
       .use(auth)
 
@@ -853,7 +853,7 @@ describe("@hyper/oauth", () => {
     const { app } = buildApp()
     const loginRes = await app.fetch(new Request("http://localhost:3000/auth/acme"))
     const loc = new URL(loginRes.headers.get("location")!)
-    const tx = cookiePair(loginRes, "hyper.oauth")!.split(";")[0]!
+    const tx = cookiePair(loginRes, "bunny.oauth")!.split(";")[0]!
 
     // Forged error without state must return 400 and keep the transaction cookie intact.
     const forged = await app.fetch(
@@ -862,7 +862,7 @@ describe("@hyper/oauth", () => {
       }),
     )
     expect(forged.status).toBe(400)
-    expect(cookiePair(forged, "hyper.oauth")).toBeUndefined()
+    expect(cookiePair(forged, "bunny.oauth")).toBeUndefined()
 
     // Forged error with wrong state also keeps the transaction cookie intact.
     const forgedWrong = await app.fetch(
@@ -871,7 +871,7 @@ describe("@hyper/oauth", () => {
       }),
     )
     expect(forgedWrong.status).toBe(400)
-    expect(cookiePair(forgedWrong, "hyper.oauth")).toBeUndefined()
+    expect(cookiePair(forgedWrong, "bunny.oauth")).toBeUndefined()
 
     // Legitimate callback with the original cookie & state still succeeds.
     issuedCode = {
@@ -901,7 +901,7 @@ describe("@hyper/oauth", () => {
         errorRedirect,
         onSignIn: ({ profile }) => ({ id: profile.sub }),
       })
-      return new Hyper()
+      return new Bunny()
         .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
         .use(auth)
     }
@@ -945,7 +945,7 @@ describe("@hyper/oauth", () => {
         return { id: profile.sub, email: profile.email, name: profile.name }
       },
     })
-    const app = new Hyper()
+    const app = new Bunny()
       .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
       .use(auth)
 
@@ -974,7 +974,7 @@ describe("@hyper/oauth", () => {
       return app.fetch(
         new Request(
           `http://localhost:3000/auth/acme/callback?code=valid_code&state=${encodeURIComponent(loc.searchParams.get("state")!)}`,
-          { headers: { cookie: cookiePair(l, "hyper.oauth")!.split(";")[0]! } },
+          { headers: { cookie: cookiePair(l, "bunny.oauth")!.split(";")[0]! } },
         ),
       )
     }
@@ -983,13 +983,13 @@ describe("@hyper/oauth", () => {
     userinfoResponse = () => Response.json({ sub: "u_attacker", name: "Attacker" })
     const mismatchRes = await runWithIdToken()
     expect(mismatchRes.status).toBe(500)
-    expect(cookiePair(mismatchRes, "hyper.sid")).toBeUndefined()
+    expect(cookiePair(mismatchRes, "bunny.sid")).toBeUndefined()
 
     // 2. Missing `sub` in UserInfo must fail closed.
     userinfoResponse = () => Response.json({ name: "No Sub" })
     const missingSubRes = await runWithIdToken()
     expect(missingSubRes.status).toBe(500)
-    expect(cookiePair(missingSubRes, "hyper.sid")).toBeUndefined()
+    expect(cookiePair(missingSubRes, "bunny.sid")).toBeUndefined()
 
     // 3. HTTP error from UserInfo falls back to verified ID-token claims.
     userinfoResponse = () => new Response("upstream down", { status: 503 })
@@ -1061,7 +1061,7 @@ describe("@hyper/oauth", () => {
         fetch: msFetch,
         onSignIn: ({ profile }) => ({ id: profile.sub }),
       })
-      const app = new Hyper()
+      const app = new Bunny()
         .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
         .use(auth)
 
@@ -1071,7 +1071,7 @@ describe("@hyper/oauth", () => {
       return app.fetch(
         new Request(
           `http://localhost:3000/auth/microsoft/callback?code=valid&state=${encodeURIComponent(loc.searchParams.get("state")!)}`,
-          { headers: { cookie: cookiePair(loginRes, "hyper.oauth")!.split(";")[0]! } },
+          { headers: { cookie: cookiePair(loginRes, "bunny.oauth")!.split(";")[0]! } },
         ),
       )
     }
@@ -1105,14 +1105,14 @@ describe("@hyper/oauth", () => {
       fetch: nullTokenFetch,
       onSignIn: ({ profile }) => ({ id: profile.sub }),
     })
-    const ghApp = new Hyper()
+    const ghApp = new Bunny()
       .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
       .use(ghAuth)
     const ghLogin = await ghApp.fetch(new Request("http://localhost:3000/auth/github"))
     const ghState = new URL(ghLogin.headers.get("location")!).searchParams.get("state")!
     const ghCb = await ghApp.fetch(
       new Request(`http://localhost:3000/auth/github/callback?code=c&state=${ghState}`, {
-        headers: { cookie: cookiePair(ghLogin, "hyper.oauth")!.split(";")[0]! },
+        headers: { cookie: cookiePair(ghLogin, "bunny.oauth")!.split(";")[0]! },
       }),
     )
     expect(ghCb.status).toBe(401)
@@ -1142,14 +1142,14 @@ describe("@hyper/oauth", () => {
       fetch: linearFetch,
       onSignIn: ({ profile }) => ({ id: profile.sub }),
     })
-    const linApp = new Hyper()
+    const linApp = new Bunny()
       .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
       .use(linAuth)
     const linLogin = await linApp.fetch(new Request("http://localhost:3000/auth/linear"))
     const linState = new URL(linLogin.headers.get("location")!).searchParams.get("state")!
     const linCb = await linApp.fetch(
       new Request(`http://localhost:3000/auth/linear/callback?code=c&state=${linState}`, {
-        headers: { cookie: cookiePair(linLogin, "hyper.oauth")!.split(";")[0]! },
+        headers: { cookie: cookiePair(linLogin, "bunny.oauth")!.split(";")[0]! },
       }),
     )
     expect(linCb.status).toBe(500)

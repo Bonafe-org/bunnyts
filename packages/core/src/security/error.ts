@@ -1,11 +1,11 @@
 /**
- * Structured client-safe errors (`HyperError`).
+ * Structured client-safe errors (`BunnyError`).
  *
- * Only `HyperError` messages cross the HTTP boundary; unknown errors are scrubbed
+ * Only `BunnyError` messages cross the HTTP boundary; unknown errors are scrubbed
  * to a generic 500 with the original value preserved on `cause` for server logs.
  */
 
-export interface HyperErrorInit {
+export interface BunnyErrorInit {
   /** HTTP status code. Default: 500. */
   readonly status?: number
   /** Short machine-readable error code (e.g. `"email_exists"`). */
@@ -24,7 +24,7 @@ export interface HyperErrorInit {
   readonly cause?: unknown
 }
 
-export class HyperError extends Error {
+export class BunnyError extends Error {
   readonly status: number
   readonly code?: string
   readonly why?: string
@@ -32,9 +32,9 @@ export class HyperError extends Error {
   readonly links?: readonly string[]
   readonly details?: Record<string, unknown>
 
-  constructor(init: HyperErrorInit) {
+  constructor(init: BunnyErrorInit) {
     super(init.message, { cause: init.cause })
-    this.name = "HyperError"
+    this.name = "BunnyError"
     this.status = init.status ?? 500
     if (init.code !== undefined) this.code = init.code
     if (init.why !== undefined) this.why = init.why
@@ -58,18 +58,18 @@ export class HyperError extends Error {
   }
 }
 
-/** Construct a client-safe `HyperError`. */
-export function createError(init: HyperErrorInit): HyperError {
-  return new HyperError(init)
+/** Construct a client-safe `BunnyError`. */
+export function createError(init: BunnyErrorInit): BunnyError {
+  return new BunnyError(init)
 }
 
 /**
- * Convert an unknown thrown value into a client-safe `HyperError`.
+ * Convert an unknown thrown value into a client-safe `BunnyError`.
  * Original messages stay on `cause` so SQL, file paths, or credentials never leak.
  */
-export function asHyperError(e: unknown): HyperError {
-  if (e instanceof HyperError) return e
-  return new HyperError({
+export function asBunnyError(e: unknown): BunnyError {
+  if (e instanceof BunnyError) return e
+  return new BunnyError({
     status: 500,
     code: "internal_error",
     message: "Internal Server Error",

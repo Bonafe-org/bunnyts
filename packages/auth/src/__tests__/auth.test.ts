@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { authContext, requireSession } from "../index.ts"
 
 interface Session {
@@ -23,10 +23,10 @@ function setup() {
 const as = (path: string, id?: string, init: RequestInit = {}): Request =>
   new Request(`http://local${path}`, { ...init, ...(id && { headers: { authorization: id } }) })
 
-describe("@hyper/auth", () => {
+describe("@bunnyts/auth", () => {
   test("looks the session up only when asked, and once", async () => {
     const { auth, lookups } = setup()
-    const app = new Hyper()
+    const app = new Bunny()
       .use(auth)
       .get("/public", () => ({ ok: true }))
       .get("/me", async ({ ctx }) => {
@@ -43,11 +43,11 @@ describe("@hyper/auth", () => {
 
   test("requireSession guards a whole app, and an app mounted in it shares the lookup", async () => {
     const { auth, lookups } = setup()
-    const team = new Hyper()
+    const team = new Bunny()
       .use(auth)
       .use(requireSession())
       .get("/team", async ({ ctx }) => ({ id: (await ctx.auth.require()).user.id }))
-    const app = new Hyper().use(auth).use(team)
+    const app = new Bunny().use(auth).use(team)
     expect((await app.fetch(as("/team"))).status).toBe(401)
     expect(lookups()).toBe(1)
     expect(await (await app.fetch(as("/team", "ada"))).json()).toEqual({ id: "ada" })
@@ -56,7 +56,7 @@ describe("@hyper/auth", () => {
 
   test("one request's session never reaches another", async () => {
     const { auth } = setup()
-    const app = new Hyper().use(auth).get("/me", async ({ ctx }) => {
+    const app = new Bunny().use(auth).get("/me", async ({ ctx }) => {
       await Bun.sleep(Math.random() * 5)
       return { id: (await ctx.auth.require()).user.id }
     })
@@ -68,7 +68,7 @@ describe("@hyper/auth", () => {
   })
 
   test("fails closed: no provider is a 500, a failed lookup is a 500, falsy values are a 401", async () => {
-    const bare = new Hyper().use(requireSession()).get("/x", () => ({ secret: true }))
+    const bare = new Bunny().use(requireSession()).get("/x", () => ({ secret: true }))
     expect((await bare.fetch(as("/x", "ada"))).status).toBe(500)
 
     const broken = authContext({
@@ -77,7 +77,7 @@ describe("@hyper/auth", () => {
         throw new Error("auth server unreachable")
       },
     })
-    const down = new Hyper()
+    const down = new Bunny()
       .use(broken)
       .use(requireSession())
       .get("/x", () => ({ secret: true }))
@@ -85,7 +85,7 @@ describe("@hyper/auth", () => {
 
     for (const value of [undefined, null, false, 0, ""]) {
       const falsy = authContext({ key: {}, lookup: () => value as unknown as null })
-      const app = new Hyper()
+      const app = new Bunny()
         .use(falsy)
         .use(requireSession())
         .get("/x", () => ({ secret: true }))

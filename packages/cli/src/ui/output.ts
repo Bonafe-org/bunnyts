@@ -1,6 +1,6 @@
 /**
  * Non-interactive terminal output primitives (rails, notes, tables, and spinners)
- * plus shared cursor and line-budget helpers for `@usehyper/cli`.
+ * plus shared cursor and line-budget helpers for `@bunnyts/cli`.
  */
 
 import {

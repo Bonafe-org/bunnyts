@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { sqliteRateLimit } from "../sqlite.ts"
 
-describe("@hyper/rate-limit/sqlite", () => {
+describe("@bunnyts/rate-limit/sqlite", () => {
   test("counts hits and blocks after limit", async () => {
     const s = sqliteRateLimit({ path: ":memory:" })
     const r1 = await s.take("ip:1", 2, 60_000)
@@ -41,7 +41,7 @@ describe("@hyper/rate-limit/sqlite", () => {
 })
 
 test("creates the folder of its database, and counts across connections", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "hyper-rate-"))
+  const dir = await mkdtemp(join(tmpdir(), "bunny-rate-"))
   try {
     const path = join(dir, "new", "rate.sqlite")
     const a = sqliteRateLimit({ path })

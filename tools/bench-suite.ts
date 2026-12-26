@@ -1,11 +1,11 @@
 #!/usr/bin/env bun
 /**
- * Hyper Head-to-Head Benchmark Suite (JIT + Bun 1.5 AOT)
+ * BunnyTS Head-to-Head Benchmark Suite (JIT + Bun 1.5 AOT)
  *
  * Compares:
  *   1. Raw `Bun.serve()`       — native ceiling
- *   2. Hyper (default secure)  — full security headers, proto guard, method-override guard, 1MB limit
- *   3. Hyper (minimal)         — MINIMAL_SECURITY (apples-to-apples vs bare Hono / Elysia)
+ *   2. BunnyTS (default secure)  — full security headers, proto guard, method-override guard, 1MB limit
+ *   3. BunnyTS (minimal)         — MINIMAL_SECURITY (apples-to-apples vs bare Hono / Elysia)
  *   4. Hono                    — installed in isolated temp dir (zero repo deps)
  *   5. Elysia                  — installed in isolated temp dir (zero repo deps)
  *
@@ -29,7 +29,7 @@ import { join, resolve } from "node:path"
 
 const WORKSPACE = resolve(import.meta.dir, "..")
 const CORE_INDEX = resolve(WORKSPACE, "packages/core/src/index.ts")
-const BENCH_ROOT = join(tmpdir(), "hyper-bench-suite-v15")
+const BENCH_ROOT = join(tmpdir(), "bunny-bench-suite-v15")
 const DEPS_DIR = join(BENCH_ROOT, "deps")
 const APPS_DIR = join(BENCH_ROOT, "apps")
 const BINS_DIR = join(BENCH_ROOT, "bins")
@@ -46,7 +46,7 @@ interface Scenario {
   readonly rawRequest: string
 }
 
-const POST_BODY = JSON.stringify({ id: 42, title: "Hello Hyper", tags: ["bun", "aot", "fast"] })
+const POST_BODY = JSON.stringify({ id: 42, title: "Hello BunnyTS", tags: ["bun", "aot", "fast"] })
 const SCENARIOS: readonly Scenario[] = [
   {
     id: "static",
@@ -101,7 +101,7 @@ async function ensureDeps(): Promise<void> {
     await writeFile(
       pkgPath,
       JSON.stringify({
-        name: "hyper-bench-deps",
+        name: "bunny-bench-deps",
         private: true,
         dependencies: {
           hono: "latest",
@@ -188,7 +188,7 @@ const server = Bun.serve({
 console.log("READY:" + server.port)
 `
 
-  const makeHyperCode = (minimal: boolean) => `
+  const makeBunnyCode = (minimal: boolean) => `
 import { app, route, MINIMAL_SECURITY, type Middleware } from ${JSON.stringify(CORE_INDEX)}
 ${ITEMS_CODE}
 const PORT = Number(process.env.PORT ?? 0)
@@ -288,8 +288,8 @@ console.log("READY:" + server.port)
 
   const specs = [
     { id: "raw-bun", name: "Raw Bun.serve", code: rawCode },
-    { id: "hyper-secure", name: "Hyper (secure)", code: makeHyperCode(false) },
-    { id: "hyper-minimal", name: "Hyper (minimal)", code: makeHyperCode(true) },
+    { id: "bunny-secure", name: "BunnyTS (secure)", code: makeBunnyCode(false) },
+    { id: "bunny-minimal", name: "BunnyTS (minimal)", code: makeBunnyCode(true) },
     { id: "hono", name: "Hono", code: honoCode },
     { id: "elysia", name: "Elysia", code: elysiaCode },
   ]
@@ -694,7 +694,7 @@ function printTable(title: string, rows: readonly BenchRow[], showBin = false): 
 
 async function main(): Promise<void> {
   console.log(
-    `Hyper Benchmark Suite — Bun ${Bun.version} (${process.platform}/${process.arch}) | c=${CONCURRENCY} p=${PIPELINE} d=${DURATION_MS}ms`,
+    `BunnyTS Benchmark Suite — Bun ${Bun.version} (${process.platform}/${process.arch}) | c=${CONCURRENCY} p=${PIPELINE} d=${DURATION_MS}ms`,
   )
   await ensureDeps()
   const apps = await generateApps()

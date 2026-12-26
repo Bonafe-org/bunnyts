@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { type TestRedis, hasRedis, startRedis } from "../../../../tools/test-redis.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { session } from "../index.ts"
 import { redisSessions } from "../redis.ts"
 
 let redis: TestRedis
-describe.skipIf(!hasRedis)("@hyper/session/redis", () => {
+describe.skipIf(!hasRedis)("@bunnyts/session/redis", () => {
   beforeAll(async () => {
     redis = await startRedis()
   })
@@ -14,7 +14,7 @@ describe.skipIf(!hasRedis)("@hyper/session/redis", () => {
 
   test("a session made on one server works on another, and signing out ends it on both", async () => {
     const server = () =>
-      new Hyper()
+      new Bunny()
         .use(session({ secret: "s".repeat(32), store: store() }))
         .get("/read", ({ ctx }) => ({ user: ctx.session!.get("user") ?? null }))
         .post("/login", ({ ctx }) => {

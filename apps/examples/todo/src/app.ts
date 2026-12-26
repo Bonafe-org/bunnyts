@@ -1,9 +1,9 @@
-import { type HyperApp, app, conflict, created, decorate, notFound, ok, route } from "@hyper/core"
-import { log } from "@hyper/log"
+import { type BunnyApp, app, conflict, created, decorate, notFound, ok, route } from "@bunnyts/core"
+import { log } from "@bunnyts/log"
 import { CreateTodo, TodoParams } from "./schemas.ts"
 import { type TodoStore, memoryStore } from "./store.ts"
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly store: TodoStore
   }
@@ -41,7 +41,7 @@ const remove = route
     return ok({ removed: c.params.id })
   })
 
-const a: HyperApp = app({
+const a: BunnyApp = app({
   routes: [health, list, create, toggle, remove],
   plugins: [decorate(() => ({ store: memoryStore() })), log({ service: "todo-example" })],
 })

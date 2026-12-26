@@ -1,15 +1,15 @@
 import { describe, expect, spyOn, test } from "bun:test"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { createHealthController, health } from "../index.ts"
 
-describe("@hyper/health", () => {
+describe("@bunnyts/health", () => {
   test("keeps failure details out of the response and logs them once per outage", async () => {
     const logged = spyOn(console, "error").mockImplementation(() => {})
     let up = false
     const check = () => {
       if (!up) throw new Error("connect ECONNREFUSED postgres://admin:hunter2@10.0.0.3")
     }
-    const app = new Hyper().use(health({ checks: { db: check } }))
+    const app = new Bunny().use(health({ checks: { db: check } }))
     const probe = async () => (await app.fetch(new Request("http://local/readyz"))).text()
 
     expect(await probe()).not.toContain("hunter2")
@@ -25,7 +25,7 @@ describe("@hyper/health", () => {
 
   test("serves /livez, /readyz, and /healthz with parallel checks", async () => {
     let dbUp = true
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         health({
           timeoutMs: 100,
@@ -76,7 +76,7 @@ describe("@hyper/health", () => {
 
   test("enforces per-check timeout and supports result caching", async () => {
     let calls = 0
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       health({
         timeoutMs: 25,
         exposeErrors: true,
@@ -104,7 +104,7 @@ describe("@hyper/health", () => {
 })
 
 describe("optional checks", () => {
-  const probe = async (app: Hyper, path = "/readyz") => {
+  const probe = async (app: Bunny, path = "/readyz") => {
     const res = await app.fetch(new Request(`http://local${path}`))
     return { status: res.status, body: (await res.json()) as Record<string, any> }
   }
@@ -112,9 +112,9 @@ describe("optional checks", () => {
   test("a failing optional check is reported without failing the probe", async () => {
     const quiet = spyOn(console, "error").mockImplementation(() => {})
     let db = true
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       health({ checks: { db: () => db, search: { check: () => false, required: false } } }),
-    ) as unknown as Hyper
+    ) as unknown as Bunny
     const up = await probe(app)
     expect(up.status).toBe(200)
     expect(up.body.status).toBe("ok")
@@ -139,9 +139,9 @@ describe("optional checks", () => {
 
   test("a hanging check times out", async () => {
     const quiet = spyOn(console, "error").mockImplementation(() => {})
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       health({ timeoutMs: 20, checks: { slow: () => new Promise<void>(() => {}) } }),
-    ) as unknown as Hyper
+    ) as unknown as Bunny
     expect((await probe(app)).status).toBe(503)
     quiet.mockRestore()
   })
@@ -152,9 +152,9 @@ describe("optional checks", () => {
       runs++
       await Bun.sleep(10)
     }
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       health({ cacheMs: 60_000, checks: { db: check } }),
-    ) as unknown as Hyper
+    ) as unknown as Bunny
     // Concurrent burst coalesces onto a single in-flight check execution.
     await Promise.all([probe(app), probe(app), probe(app), probe(app), probe(app)])
     expect(runs).toBe(1)
@@ -162,7 +162,7 @@ describe("optional checks", () => {
 
   test("strips both message and details when exposeErrors is false and suppresses late rejections after timeout", async () => {
     const quiet = spyOn(console, "error").mockImplementation(() => {})
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       health({
         timeoutMs: 15,
         checks: {
@@ -177,7 +177,7 @@ describe("optional checks", () => {
           },
         },
       }),
-    ) as unknown as Hyper
+    ) as unknown as Bunny
     const res = await probe(app)
     expect(res.status).toBe(503)
     expect(res.body.checks.secret.message).toBeUndefined()
@@ -187,7 +187,7 @@ describe("optional checks", () => {
   })
 
   test("paths can be moved or turned off, and other methods aren't probes", async () => {
-    const app = new Hyper().use(health({ path: "/status", livenessPath: false }))
+    const app = new Bunny().use(health({ path: "/status", livenessPath: false }))
     const status = async (path: string, method = "GET") =>
       (await app.fetch(new Request(`http://local${path}`, { method }))).status
     expect(await status("/status")).toBe(200)

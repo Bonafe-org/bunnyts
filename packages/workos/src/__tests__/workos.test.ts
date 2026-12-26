@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test"
-import { Hyper, HyperError } from "@hyper/core"
+import { Bunny, BunnyError } from "@bunnyts/core"
 import { WorkOS } from "@workos-inc/node"
 import { type WorkOSAuthenticator, requireSession, workosAuth, workosWebhook } from "../index.ts"
 
@@ -40,7 +40,7 @@ function fakeWorkOS(
   }
 }
 
-describe("@hyper/workos", () => {
+describe("@bunnyts/workos", () => {
   test("verifies sealed session cookie and puts WorkOS session on ctx.auth", async () => {
     const client = fakeWorkOS({
       sealed_valid: {
@@ -51,7 +51,7 @@ describe("@hyper/workos", () => {
       },
     })
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(workosAuth(client, { cookiePassword: PASSWORD }))
       .use(requireSession())
       .get("/me", async ({ ctx }) => {
@@ -88,7 +88,7 @@ describe("@hyper/workos", () => {
       },
     })
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(workosAuth(client, { cookiePassword: PASSWORD, autoRefresh: true }))
       .get("/me", async ({ ctx }) => {
         const s = await ctx.auth.require()
@@ -156,7 +156,7 @@ describe("@hyper/workos", () => {
     ).not.toThrow()
   })
 
-  test("autoRefresh preserves rotated Set-Cookie on thrown HyperError and 500 errors, and tags middleware", async () => {
+  test("autoRefresh preserves rotated Set-Cookie on thrown BunnyError and 500 errors, and tags middleware", async () => {
     const client = fakeWorkOS({
       sealed_expired: { authenticated: false, refreshTo: "sealed_fresh" },
       sealed_fresh: {
@@ -166,11 +166,11 @@ describe("@hyper/workos", () => {
       },
     })
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(workosAuth(client, { cookiePassword: PASSWORD, autoRefresh: true }))
       .get("/forbidden", async ({ ctx }) => {
         await ctx.auth.require()
-        throw new HyperError({ status: 403, code: "forbidden", message: "Admins only." })
+        throw new BunnyError({ status: 403, code: "forbidden", message: "Admins only." })
       })
       .get("/boom", async ({ ctx }) => {
         await ctx.auth.require()
@@ -178,7 +178,7 @@ describe("@hyper/workos", () => {
       })
       .build()
 
-    expect(app.routeList[0]?.middlewareTags).toContain("@hyper/workos")
+    expect(app.routeList[0]?.middlewareTags).toContain("@bunnyts/workos")
 
     const r403 = await app.fetch(
       new Request("http://localhost/forbidden", {
@@ -230,7 +230,7 @@ describe("@hyper/workos", () => {
       },
     }
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(workosAuth(client, { cookiePassword: PASSWORD, autoRefresh: true }))
       .use(requireSession())
       .get("/me", () => ({ ok: true }))
@@ -248,7 +248,7 @@ describe("@hyper/workos", () => {
     const secretB = "whsec_workos_rotated_secret_654321"
     const seen: Array<{ id: string; userId: string }> = []
 
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       workosWebhook(workos, {
         secret: [secretA, secretB],
         on: {

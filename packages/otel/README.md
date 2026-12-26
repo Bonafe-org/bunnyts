@@ -1,28 +1,28 @@
-# @hyper/otel
+# @bunnyts/otel
 
-OpenTelemetry tracing + SLO histograms for Hyper.
+OpenTelemetry tracing + SLO histograms for BunnyTS.
 
 ## Install
 
 ```bash
-bunx hyper add otel
+bunx bunny add otel
 ```
 
-Wires the alias `@hyper/otel` to `src/hyper/otel/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/otel` to `src/bunny/otel/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { otel } from "@hyper/otel"
+import { Bunny } from "@bunnyts/core"
+import { otel } from "@bunnyts/otel"
 import { trace } from "@opentelemetry/api"
 
-export default new Hyper().use(otel({ tracer: trace.getTracer("my-api") })).listen(3000)
+export default new Bunny().use(otel({ tracer: trace.getTracer("my-api") })).listen(3000)
 ```
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/otel](https://hyperjs.ai/docs/packages/otel)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/otel](https://bunny.bonafe.org/docs/packages/otel)**.
 
 ## License
 

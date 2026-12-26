@@ -9,7 +9,7 @@ import type { RateLimitStore } from "./index.ts"
 export interface RedisRateLimitOptions {
   /** Default: `Bun.redis`, which reads `REDIS_URL`. */
   readonly client?: RedisClient
-  /** Put in front of every key. Default: `"hyper:rate-limit:"`. */
+  /** Put in front of every key. Default: `"bunny:rate-limit:"`. */
   readonly prefix?: string
 }
 
@@ -20,7 +20,7 @@ return {n, redis.call('PTTL', KEYS[1])}`
 
 export function redisRateLimit(opts: RedisRateLimitOptions = {}): RateLimitStore {
   const client = opts.client ?? redis
-  const prefix = opts.prefix ?? "hyper:rate-limit:"
+  const prefix = opts.prefix ?? "bunny:rate-limit:"
   return {
     async take(key, limit, windowMs) {
       const ms = Math.max(1, Math.ceil(windowMs)).toString()

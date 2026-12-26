@@ -1,5 +1,5 @@
-import { memoryDrain } from "@hyper/log"
-import { call } from "@hyper/testing"
+import { memoryDrain } from "@bunnyts/log"
+import { call } from "@bunnyts/testing"
 import { type CreateWorkspaceAppOptions, createWorkspaceApp } from "../src/app.ts"
 
 export function createTestApp(overrides: CreateWorkspaceAppOptions = {}) {

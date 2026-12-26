@@ -39,18 +39,18 @@ async function isListening() {
 
 if (await isListening()) throw new Error("port 3000 is in use; stop that server before recording")
 
-// Kept short because `hyper build` prints the absolute output path.
-const home = await realpath(await mkdtemp("/tmp/hyper-"))
+// Kept short because `bunny build` prints the absolute output path.
+const home = await realpath(await mkdtemp("/tmp/bunny-"))
 await mkdir(join(home, ".tmp"))
 
 // Puts a `bunx` first on the PATH that runs the CLI from this checkout.
 const localBin = process.argv.includes("--local") ? join(home, ".bin") : undefined
 if (localBin) {
-  const cli = resolve(import.meta.dir, "../../../packages/cli/bin/hyper.js")
+  const cli = resolve(import.meta.dir, "../../../packages/cli/bin/bunny.js")
   await mkdir(localBin)
   await Bun.write(
     join(localBin, "bunx"),
-    `#!/bin/sh\ncase "$1" in\n  hyper|@usehyper/cli) shift; exec "${process.execPath}" "${cli}" "$@" ;;\nesac\nexec "${process.execPath}" x "$@"\n`,
+    `#!/bin/sh\ncase "$1" in\n  bunny|@bunnyts/cli) shift; exec "${process.execPath}" "${cli}" "$@" ;;\nesac\nexec "${process.execPath}" x "$@"\n`,
   )
   await chmod(join(localBin, "bunx"), 0o755)
 }
@@ -220,7 +220,7 @@ try {
 
   chapter("Create")
   await Bun.sleep(500)
-  let from = await type("bun create hyper app")
+  let from = await type("bun create bunny app")
   await waitFor("Pick a template", from)
   await Bun.sleep(900)
   pty.write("\x1b[A") // up from the default, API, to Minimal, which doesn't log requests
@@ -246,11 +246,11 @@ try {
 
   chapter("Test")
   await Bun.sleep(500)
-  await run("bunx hyper test")
+  await run("bunx bunny test")
   await Bun.sleep(1000)
 
   chapter("Build")
-  await run("bunx hyper build")
+  await run("bunx bunny build")
   await Bun.sleep(900)
   await run("./dist/app &")
   await untilListening()
@@ -278,7 +278,7 @@ const paced = frames.map((frame) => {
 
 const recording: Recording = { cols: COLS, rows: ROWS, chapters, frames: paced }
 await Bun.write(OUT, `${JSON.stringify(recording)}\n`)
-await Bun.write(join(tmpdir(), "hyper-terminal.txt"), Bun.stripANSI(transcript))
+await Bun.write(join(tmpdir(), "bunny-terminal.txt"), Bun.stripANSI(transcript))
 console.log(
   `recorded ${paced.length} frames, ${(clock / 1000).toFixed(1)}s, ${(Bun.file(OUT).size / 1024).toFixed(0)} KB`,
 )

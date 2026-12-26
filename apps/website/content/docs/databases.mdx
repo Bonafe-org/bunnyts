@@ -1,7 +1,7 @@
 ---
 title: Databases
 seoTitle: Use Drizzle, Prisma, or bun:sql
-description: Wire bun:sql, Drizzle, or Prisma into ctx via .decorate(), log query timing with @hyper/log, and close pools cleanly.
+description: Wire bun:sql, Drizzle, or Prisma into ctx via .decorate(), log query timing with @bunnyts/log, and close pools cleanly.
 ---
 
 Database clients belong in `.decorate()` so pools are initialized once at boot, strongly typed on `ctx`, and drained cleanly on shutdown via `Symbol.asyncDispose`.
@@ -23,10 +23,10 @@ export function createDb(url: string) {
 ```
 
 ```ts title="src/app.ts"
-import { Hyper, notFound, ok } from "@hyper/core"
+import { Bunny, notFound, ok } from "@bunnyts/core"
 import { createDb } from "./db"
 
-export default new Hyper()
+export default new Bunny()
   .decorate(() => ({
     db: createDb(process.env.DATABASE_URL!),
   }))
@@ -78,12 +78,12 @@ export function createPrisma() {
 `wrapBunSql` logs a `db.query` event with the duration of each query and the request ID it belongs to. Pass the logger as a function, because `ctx.log` is set after `.derive()` runs:
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { type LogBuilder, log } from "@hyper/log"
-import { wrapBunSql } from "@hyper/log/bun-sql"
+import { Bunny, ok } from "@bunnyts/core"
+import { type LogBuilder, log } from "@bunnyts/log"
+import { wrapBunSql } from "@bunnyts/log/bun-sql"
 import { SQL } from "bun"
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     log: LogBuilder
   }
@@ -91,7 +91,7 @@ declare module "@hyper/core" {
 
 const sql = new SQL(process.env.DATABASE_URL!)
 
-export default new Hyper()
+export default new Bunny()
   .use(log({ service: "api" }))
   .derive(({ ctx }) => ({
     db: wrapBunSql(sql, () => ctx.log),
@@ -108,8 +108,8 @@ Swap the production database decorator for `memoryDb()` or a test container insi
 
 ```ts title="test/users.test.ts"
 import { expect, test } from "bun:test"
-import { testApp } from "@hyper/core"
-import { memoryDb } from "@hyper/testing"
+import { testApp } from "@bunnyts/core"
+import { memoryDb } from "@bunnyts/testing"
 import api from "../src/app"
 
 test("returns users from test db", async () => {

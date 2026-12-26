@@ -1,22 +1,22 @@
-# @hyper/auth-jwt
+# @bunnyts/auth-jwt
 
-JWT auth plugin for Hyper — bearer-token verification with a shared secret, a public key, or a JWKS endpoint, and typed `ctx.user`.
+JWT auth plugin for BunnyTS — bearer-token verification with a shared secret, a public key, or a JWKS endpoint, and typed `ctx.user`.
 
 ## Install
 
 ```bash
-bunx hyper add auth-jwt
+bunx bunny add auth-jwt
 ```
 
-Wires the alias `@hyper/auth-jwt` to `src/hyper/auth-jwt/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/auth-jwt` to `src/bunny/auth-jwt/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { authJwt } from "@hyper/auth-jwt"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwt } from "@bunnyts/auth-jwt"
 
-export default new Hyper()
+export default new Bunny()
   .use(authJwt({ secret: process.env.JWT_SECRET! }))
   .get("/me", ({ ctx }) => ok({ user: ctx.user }))
   .listen(3000)
@@ -24,7 +24,7 @@ export default new Hyper()
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/auth-jwt](https://hyperjs.ai/docs/packages/auth-jwt)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/auth-jwt](https://bunny.bonafe.org/docs/packages/auth-jwt)**.
 
 ## License
 

@@ -4,56 +4,56 @@ seoTitle: CLI Command Reference
 description: Command reference for scaffolding, development, AOT builds, code generation, auditing, and registry management.
 ---
 
-Run commands via `bunx hyper <command>` or add `@usehyper/cli` to your project scripts.
+Run commands via `bunx bunny <command>` or add `@bunnyts/cli` to your project scripts.
 
-In a terminal, `hyper init` and `hyper add` use a compact picker: each row is a short name, and only the highlighted row shows a hint. Status lines stay on one row while work is in progress.
+In a terminal, `bunny init` and `bunny add` use a compact picker: each row is a short name, and only the highlighted row shows a hint. Status lines stay on one row while work is in progress.
 
 ## Core commands
 
 | Command                  | Description                                                                                               |
 | ------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `hyper init [template]`  | Scaffold a project (`minimal`, `api`, `ai`, `production`).                                                |
-| `hyper dev [entry]`      | Start development server with hot reload and request logging.                                             |
-| `hyper build [entry]`    | Compile standalone AOT binary with `route-graph.json`.                                                    |
-| `hyper routes [entry]`   | Print the resolved route table (`method`, `path`, schemas, meta).                                         |
-| `hyper test`             | Run tests (`--aot`, `--fuzz`, `--types`).                                                                 |
-| `hyper typecheck`        | Run TypeScript typechecking across the project.                                                           |
-| `hyper env --check`      | Validate declared `env` schema and print variable names only (pass `--unsafe-print` for resolved values). |
-| `hyper security --check` | Audit security baseline settings and misconfigurations.                                                   |
-| `hyper bench [entry]`    | Run a local HTTP throughput benchmark against the app.                                                    |
-| `hyper compress <dir>`   | Write `.zst`, `.br`, and `.gz` files for `staticFiles({ precompressed: true })`.                          |
-| `hyper version`          | Print CLI and runtime version info.                                                                       |
+| `bunny init [template]`  | Scaffold a project (`minimal`, `api`, `ai`, `production`).                                                |
+| `bunny dev [entry]`      | Start development server with hot reload and request logging.                                             |
+| `bunny build [entry]`    | Compile standalone AOT binary with `route-graph.json`.                                                    |
+| `bunny routes [entry]`   | Print the resolved route table (`method`, `path`, schemas, meta).                                         |
+| `bunny test`             | Run tests (`--aot`, `--fuzz`, `--types`).                                                                 |
+| `bunny typecheck`        | Run TypeScript typechecking across the project.                                                           |
+| `bunny env --check`      | Validate declared `env` schema and print variable names only (pass `--unsafe-print` for resolved values). |
+| `bunny security --check` | Audit security baseline settings and misconfigurations.                                                   |
+| `bunny bench [entry]`    | Run a local HTTP throughput benchmark against the app.                                                    |
+| `bunny compress <dir>`   | Write `.zst`, `.br`, and `.gz` files for `staticFiles({ precompressed: true })`.                          |
+| `bunny version`          | Print CLI and runtime version info.                                                                       |
 
 ## Code generation & introspection
 
 | Command                         | Flags                         | Description                                                    |
 | ------------------------------- | ----------------------------- | -------------------------------------------------------------- |
-| `hyper client <outDir> [entry]` | `--baseUrl`, `--result-types` | Emit a typed `client.js` + `client.d.ts` from the route graph. |
-| `hyper openapi [out]`           | —                             | Write OpenAPI 3.1 JSON document from declared routes.          |
-| `hyper mcp [entry]`             | `--audit`, `--manifest`       | Inspect or audit routes exposed as MCP tools.                  |
+| `bunny client <outDir> [entry]` | `--baseUrl`, `--result-types` | Emit a typed `client.js` + `client.d.ts` from the route graph. |
+| `bunny openapi [out]`           | —                             | Write OpenAPI 3.1 JSON document from declared routes.          |
+| `bunny mcp [entry]`             | `--audit`, `--manifest`       | Inspect or audit routes exposed as MCP tools.                  |
 
 ## Registry commands
 
 | Command                    | Description                                                               |
 | -------------------------- | ------------------------------------------------------------------------- |
-| `hyper add <component...>` | Copy source-owned components into `src/hyper/`.                           |
-| `hyper list`               | List registry components.                                                 |
-| `hyper search <query>`     | Search registry components by name or tag.                                |
-| `hyper diff <component>`   | Show local edits, missing files, and obsolete files against the registry. |
-| `hyper update <component>` | Update a local component, removing unmodified files no longer shipped.    |
-| `hyper remove <component>` | Delete a component and prune empty component directories.                 |
-| `hyper doctor`             | Check toolchain, config, drift, and untracked files in component dirs.    |
+| `bunny add <component...>` | Copy source-owned components into `src/bunny/`.                           |
+| `bunny list`               | List registry components.                                                 |
+| `bunny search <query>`     | Search registry components by name or tag.                                |
+| `bunny diff <component>`   | Show local edits, missing files, and obsolete files against the registry. |
+| `bunny update <component>` | Update a local component, removing unmodified files no longer shipped.    |
+| `bunny remove <component>` | Delete a component and prune empty component directories.                 |
+| `bunny doctor`             | Check toolchain, config, drift, and untracked files in component dirs.    |
 
-`hyper add`, `hyper update`, and `hyper remove` reconcile files against `hyper.lock.json` before touching disk. Unmodified files that a newer component version no longer ships are removed automatically (and empty subdirectories under `baseDir` are pruned). If any file you edited locally would be overwritten or removed, the command stops without modifying files or `hyper.lock.json`, lists the conflicting paths, and tells you how to inspect them with `hyper diff` or proceed with `--force`. `--dry-run` (including `--dry-run --json`) runs the same preflight and previews planned writes, removals, and conflicts.
+`bunny add`, `bunny update`, and `bunny remove` reconcile files against `bunny.lock.json` before touching disk. Unmodified files that a newer component version no longer ships are removed automatically (and empty subdirectories under `baseDir` are pruned). If any file you edited locally would be overwritten or removed, the command stops without modifying files or `bunny.lock.json`, lists the conflicting paths, and tells you how to inspect them with `bunny diff` or proceed with `--force`. `--dry-run` (including `--dry-run --json`) runs the same preflight and previews planned writes, removals, and conflicts.
 
-If an earlier upgrade left untracked files inside `src/hyper/<component>/` that are no longer listed in `hyper.lock.json`, `hyper doctor` surfaces them as a non-fatal warning so you can review and delete them safely.
+If an earlier upgrade left untracked files inside `src/bunny/<component>/` that are no longer listed in `bunny.lock.json`, `bunny doctor` surfaces them as a non-fatal warning so you can review and delete them safely.
 
 If the registry can't be reached, the CLI uses the copy it came with. It never replaces a component with an older version. To go back, remove it first.
 
 ## Build flags
 
 ```bash title="Terminal"
-hyper build src/app.ts --bundle --minify --strict --explain
+bunny build src/app.ts --bundle --minify --strict --explain
 ```
 
 | Flag        | Effect                                                             |

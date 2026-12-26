@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import {
   type SupabaseAuthenticator,
   type SupabaseDatabaseEvent,
@@ -64,10 +64,10 @@ function signStandardWebhook(
   }
 }
 
-describe("@hyper/supabase", () => {
+describe("@bunnyts/supabase", () => {
   test("verifies Bearer JWT via getClaims and caches lookup once per request", async () => {
     const mock = fakeSupabase("good.jwt.token")
-    const app = new Hyper()
+    const app = new Bunny()
       .use(supabaseAuth(mock.client))
       .use(requireSession())
       .get("/me", async ({ ctx }) => {
@@ -93,7 +93,7 @@ describe("@hyper/supabase", () => {
 
   test("rejects missing, malformed, or invalid tokens with 401", async () => {
     const mock = fakeSupabase("good.jwt.token")
-    const app = new Hyper()
+    const app = new Bunny()
       .use(supabaseAuth(mock.client))
       .use(requireSession())
       .get("/me", async ({ ctx }) => ({
@@ -121,7 +121,7 @@ describe("@hyper/supabase", () => {
 
   test("rejects tokens whose claims lack a non-empty sub", async () => {
     const mock = fakeSupabase("nosub.jwt", { email: "ada@example.com" })
-    const app = new Hyper()
+    const app = new Bunny()
       .use(supabaseAuth(mock.client))
       .get("/me", async ({ ctx }) => ({ session: await ctx.auth.session() }))
 
@@ -134,7 +134,7 @@ describe("@hyper/supabase", () => {
   test("supports custom getToken and static jwks", async () => {
     const jwks = { keys: [{ kty: "EC", kid: "k1" }] as never }
     const mock = fakeSupabase("cookie_jwt")
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         supabaseAuth(mock.client, {
           getToken: (req) => req.headers.get("x-supabase-token"),
@@ -155,7 +155,7 @@ describe("@hyper/supabase", () => {
     const secretB = `v1,whsec_${Buffer.from("fedcba9876543210fedcba9876543210").toString("base64")}`
     const received: Array<{ id: string; table: string; rowId: unknown }> = []
 
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       supabaseWebhook<SupabaseDatabaseEvent<{ readonly id: string }>>({
         secret: [secretA, secretB],
         on: {

@@ -1,8 +1,8 @@
 /**
- * @usehyper/cli — programmatic entry for embedding the CLI in scripts/CI.
+ * @bunnyts/cli — programmatic entry for embedding the CLI in scripts/CI.
  *
- * The CLI is also installable as a binary via `bun add -D @usehyper/cli`
- * (exposes the `hyper` executable). Most users won't import this module
+ * The CLI is also installable as a binary via `bun add -D @bunnyts/cli`
+ * (exposes the `bunny` executable). Most users won't import this module
  * directly.
  */
 
@@ -28,7 +28,7 @@ export { resolveEntry } from "./entry.ts"
 export { TEMPLATES } from "./templates.ts"
 
 // Config
-export type { HyperConfig, HyperLock } from "./config/index.ts"
+export type { BunnyConfig, BunnyLock } from "./config/index.ts"
 export {
   CONFIG_FILENAME,
   DEFAULT_ALIAS,

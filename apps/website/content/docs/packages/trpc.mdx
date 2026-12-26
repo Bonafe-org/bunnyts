@@ -1,39 +1,39 @@
 ---
-title: "@hyper/trpc"
-seoTitle: tRPC Adapter for Hyper APIs
-description: Two-way bridge for mounting tRPC routers inside Hyper or converting tRPC procedures into native Hyper routes.
+title: "@bunnyts/trpc"
+seoTitle: tRPC Adapter for BunnyTS APIs
+description: Two-way bridge for mounting tRPC routers inside BunnyTS or converting tRPC procedures into native BunnyTS routes.
 ---
 
-`@hyper/trpc` bridges existing tRPC routers with Hyper apps without requiring `@trpc/server` at import time.
+`@bunnyts/trpc` bridges existing tRPC routers with BunnyTS apps without requiring `@trpc/server` at import time.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add trpc
+bunny add trpc
 ```
 
 ## Usage
 
-Call a tRPC router's procedures over plain JSON, or convert them into Hyper `Route` definitions:
+Call a tRPC router's procedures over plain JSON, or convert them into BunnyTS `Route` definitions:
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { trpcHandler, trpcToHyper } from "@hyper/trpc"
+import { Bunny } from "@bunnyts/core"
+import { trpcHandler, trpcToBunny } from "@bunnyts/trpc"
 import { appRouter } from "./trpc/router"
 
 // Option 1: One POST route for every procedure
-const bridged = new Hyper().post("/trpc/:proc", trpcHandler(appRouter))
+const bridged = new Bunny().post("/trpc/:proc", trpcHandler(appRouter))
 
-// Option 2: Project tRPC procedures into native Hyper routes
-export default new Hyper().use(trpcToHyper(appRouter, { prefix: "/rpc" }))
+// Option 2: Project tRPC procedures into native BunnyTS routes
+export default new Bunny().use(trpcToBunny(appRouter, { prefix: "/rpc" }))
 ```
 
-Both take `{ "input": … }` and return `{ "result": { "data": … } }`. They don't speak the tRPC client protocol; to keep existing tRPC clients working, forward requests to tRPC's own adapter as shown in the [tRPC recipe](https://github.com/pontusab/hyper/blob/main/docs/recipes/trpc-bridge.md).
+Both take `{ "input": … }` and return `{ "result": { "data": … } }`. They don't speak the tRPC client protocol; to keep existing tRPC clients working, forward requests to tRPC's own adapter as shown in the [tRPC recipe](https://github.com/Bonafe-org/bunnyts/blob/main/docs/recipes/trpc-bridge.md).
 
 ## Exports
 
-| Export                       | Purpose                                                                            |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| `trpcHandler(router, opts?)` | Adapts a tRPC router into a Hyper route handler.                                   |
-| `trpcToHyper(router, opts?)` | Converts a tRPC router's procedures into an array of native Hyper `Route` objects. |
-| `sharedCtxMiddleware`        | Shares Hyper `ctx` fields (auth, db, logger) across tRPC procedures.               |
+| Export                       | Purpose                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `trpcHandler(router, opts?)` | Adapts a tRPC router into a BunnyTS route handler.                                   |
+| `trpcToBunny(router, opts?)` | Converts a tRPC router's procedures into an array of native BunnyTS `Route` objects. |
+| `sharedCtxMiddleware`        | Shares BunnyTS `ctx` fields (auth, db, logger) across tRPC procedures.               |

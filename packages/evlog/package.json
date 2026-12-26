@@ -1,16 +1,16 @@
 {
-  "name": "@hyper/evlog",
+  "name": "@bunnyts/evlog",
   "version": "1.0.1",
   "type": "module",
-  "description": "Native evlog wide-event observability for Hyper — typed ctx.log, useLogger(), structured errors, audit trails, streaming deferral, and drains.",
-  "hyper": {
+  "description": "Native evlog wide-event observability for BunnyTS — typed ctx.log, useLogger(), structured errors, audit trails, streaming deferral, and drains.",
+  "bunny": {
     "title": "evlog",
-    "docs": "https://hyperjs.ai/docs/packages/evlog"
+    "docs": "https://bunny.bonafe.org/docs/packages/evlog"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -28,11 +28,11 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "evlog": "^2.40.0 || ^3.0.0-beta.0 || ^3.0.0"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@types/bun": "1.5.0",
     "evlog": "^2.41.0"
   },

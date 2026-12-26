@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, app, route } from "@hyper/core"
+import { Bunny, app, route } from "@bunnyts/core"
 import {
   MIN_JWT_SECRET_BYTES,
   authJwt,
@@ -32,7 +32,7 @@ async function signJwt(payload: Record<string, unknown>, secret = SECRET): Promi
   return `${body}.${b64}`
 }
 
-describe("@hyper/auth-jwt", () => {
+describe("@bunnyts/auth-jwt", () => {
   const mw = authJwt({ secret: SECRET, algorithms: ["HS256"] })
   installAuthMethod(mw)
   const protectedRoute = route
@@ -103,13 +103,13 @@ describe("authJwtPlugin", () => {
     (await a.fetch(new Request(`http://local${path}`))).status
 
   test("rejects requests without a token on every route, whatever the order", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .get("/before", () => ({}))
       .use(plugin)
       .get("/after/:id", () => ({}))
       .use(
         "/sub",
-        new Hyper().get("/", () => ({})),
+        new Bunny().get("/", () => ({})),
       )
       .build()
     for (const path of ["/before", "/after/1", "/sub"]) expect(await status(a, path)).toBe(401)
@@ -129,7 +129,7 @@ describe("authJwtPlugin", () => {
   })
 
   test("accepts a valid token and sets ctx.user", async () => {
-    const a = new Hyper().use(plugin).get("/me", me)
+    const a = new Bunny().use(plugin).get("/me", me)
     const token = await signJwt({ sub: "user-1", exp: Math.floor(Date.now() / 1000) + 60 })
     const res = await a.fetch(
       new Request("http://local/me", { headers: { authorization: `Bearer ${token}` } }),
@@ -138,7 +138,7 @@ describe("authJwtPlugin", () => {
   })
 
   test("covers static text routes, and meta.auth: false opts out", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .use(plugin)
       .get("/version", "1.2.3")
       .post("/login", { meta: { auth: false } }, () => ({ ok: true }))
@@ -151,10 +151,10 @@ describe("authJwtPlugin", () => {
     const r = route.get("/me").handle(() => ({}))
     expect(await status(app({ routes: [r], plugins: [plugin] }), "/me")).toBe(401)
 
-    const parent = new Hyper()
+    const parent = new Bunny()
       .use(
         "/private",
-        new Hyper().use(plugin).get("/", () => ({})),
+        new Bunny().use(plugin).get("/", () => ({})),
       )
       .get("/public", () => ({}))
     expect(await status(parent, "/private")).toBe(401)
@@ -211,8 +211,8 @@ describe("authJwtPlugin", () => {
   })
 })
 
-describe("@hyper/auth-jwt rejects", () => {
-  const a = new Hyper()
+describe("@bunnyts/auth-jwt rejects", () => {
+  const a = new Bunny()
     .use(
       authJwt({
         secret: SECRET,
@@ -284,7 +284,7 @@ describe("@hyper/auth-jwt rejects", () => {
       undefVal: undefined,
     }
     for (const asyncMode of [false, true]) {
-      const appFalsy = new Hyper()
+      const appFalsy = new Bunny()
         .use(
           authJwt({
             secret: SECRET,

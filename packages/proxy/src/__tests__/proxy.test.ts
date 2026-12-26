@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok, setClientIp } from "@hyper/core"
+import { Bunny, ok, setClientIp } from "@bunnyts/core"
 import { proxy } from "../index.ts"
 
-describe("@hyper/proxy", () => {
+describe("@bunnyts/proxy", () => {
   test("forwards prefix-matched requests with path stripping, hop-by-hop removal, and X-Forwarded headers", async () => {
     let seenUrl = ""
     let seenMethod = ""
@@ -27,13 +27,13 @@ describe("@hyper/proxy", () => {
       })
     }
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         proxy({
           prefix: "/api/billing",
           target: "https://billing.internal:8443",
           stripPrefix: true,
-          headers: { "x-gateway": "hyper" },
+          headers: { "x-gateway": "bunny" },
           fetcher: mockFetcher,
         }),
       )
@@ -58,7 +58,7 @@ describe("@hyper/proxy", () => {
     expect(seenUrl).toBe("https://billing.internal:8443/invoices?limit=10")
     expect(seenMethod).toBe("POST")
     expect(seenBody).toBe('{"amount":42}')
-    expect(seenHeaders!.get("x-gateway")).toBe("hyper")
+    expect(seenHeaders!.get("x-gateway")).toBe("bunny")
     expect(seenHeaders!.get("x-forwarded-host")).toBe("edge.example.com")
     expect(seenHeaders!.get("x-forwarded-proto")).toBe("http")
     expect(seenHeaders!.get("x-forwarded-for")).toBe("203.0.113.5")

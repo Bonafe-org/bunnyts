@@ -2,19 +2,19 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Hyper, setClientIp, sse } from "@hyper/core"
+import { Bunny, setClientIp, sse } from "@bunnyts/core"
 import { type IdempotencyConfig, idempotency, memoryStore } from "../index.ts"
 import { sqliteIdempotency } from "../sqlite.ts"
 
 let dir = ""
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), "hyper-idem-"))
+  dir = await mkdtemp(join(tmpdir(), "bunny-idem-"))
 })
 afterAll(() => rm(dir, { recursive: true, force: true }))
 
 function setup(make: () => Response | Promise<Response>, config: IdempotencyConfig = {}) {
   const seen = { calls: 0 }
-  const app = new Hyper().use(idempotency(config)).post("/", () => {
+  const app = new Bunny().use(idempotency(config)).post("/", () => {
     seen.calls++
     return make()
   })
@@ -56,7 +56,7 @@ describe.each(stores)("replays from the %s store", (_name, store) => {
       expect(again.headers.get("idempotent-replayed")).toBe("true")
       expect(again.status).toBe(first.status)
       expect(again.headers.get("content-type")).toBe(first.headers.get("content-type"))
-      expect(again.headers.get("x-hyper-body-encoding")).toBeNull()
+      expect(again.headers.get("x-bunny-body-encoding")).toBeNull()
       expect(await again.bytes()).toEqual(await first.bytes())
       expect(seen.calls).toBe(1)
     }

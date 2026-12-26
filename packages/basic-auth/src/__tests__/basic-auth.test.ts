@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { basicAuth } from "../index.ts"
 
 const b64 = (s: string): string => `Basic ${Buffer.from(s, "utf8").toString("base64")}`
 
-describe("@hyper/basic-auth", () => {
+describe("@bunnyts/basic-auth", () => {
   test("verifies static credentials and sets WWW-Authenticate challenge on 401", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(basicAuth({ username: "ops", password: "p:w:with:colons", realm: "Admin" }))
       .get("/status", ({ ctx }) => ok({ user: ctx.basicUser }))
 
@@ -29,7 +29,7 @@ describe("@hyper/basic-auth", () => {
   })
 
   test("supports users map and async verify callback", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         basicAuth({
           users: { alice: "secret1" },

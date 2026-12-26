@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok, setClientIp } from "@hyper/core"
+import { Bunny, ok, setClientIp } from "@bunnyts/core"
 import { compileIpMatcher, ipFilter, ipFilterPlugin } from "../index.ts"
 
-describe("@hyper/ip-filter", () => {
+describe("@bunnyts/ip-filter", () => {
   test("compiles IPv4, IPv6, and IPv4-mapped IPv6 CIDRs accurately", () => {
     const m = compileIpMatcher(["10.0.0.0/8", "192.168.1.42", "::1", "2001:db8::/32"])
     expect(m.match("10.255.0.1")).toBe(true)
@@ -15,7 +15,7 @@ describe("@hyper/ip-filter", () => {
   })
 
   test("plugin enforces deny-before-allow and trustedProxies safely", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         ipFilterPlugin({
           allow: ["10.0.0.0/8"],
@@ -51,7 +51,7 @@ describe("@hyper/ip-filter", () => {
   })
 
   test("middleware ignores X-Forwarded-For when trustedProxies is 0 (default)", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(ipFilter({ allow: ["127.0.0.1"] }))
       .get("/local", () => ok({ ok: true }))
 

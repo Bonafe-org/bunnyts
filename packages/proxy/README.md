@@ -1,20 +1,20 @@
-# @hyper/proxy
+# @bunnyts/proxy
 
-Zero-buffering streaming HTTP reverse proxy and API gateway plugin for Hyper powered by Bun's native `fetch()`.
+Zero-buffering streaming HTTP reverse proxy and API gateway plugin for BunnyTS powered by Bun's native `fetch()`.
 
 ## Install
 
 ```bash
-bunx hyper add proxy
+bunx bunny add proxy
 ```
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { proxy } from "@hyper/proxy"
+import { Bunny } from "@bunnyts/core"
+import { proxy } from "@bunnyts/proxy"
 
-export default new Hyper().use(
+export default new Bunny().use(
   proxy({
     prefix: "/api/billing",
     target: "https://billing.internal:8080",

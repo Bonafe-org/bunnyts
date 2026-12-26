@@ -1,15 +1,15 @@
 {
-  "name": "@hyper/csp",
+  "name": "@bunnyts/csp",
   "version": "1.2.1",
   "type": "module",
-  "description": "Content-Security-Policy + sibling headers (CSP, CORP, COEP, COOP, Report-To) for Hyper.",
-  "hyper": {
+  "description": "Content-Security-Policy + sibling headers (CSP, CORP, COEP, COOP, Report-To) for BunnyTS.",
+  "bunny": {
     "title": "Security headers"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -28,10 +28,10 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*"
+    "@bunnyts/core": "workspace:*"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@types/bun": "1.5.0"
   },
   "engines": {

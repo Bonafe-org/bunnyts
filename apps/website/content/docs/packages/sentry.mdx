@@ -1,26 +1,26 @@
 ---
-title: "@hyper/sentry"
-seoTitle: Sentry Error Tracking for Hyper APIs
-description: Report unexpected errors from a Hyper API to Sentry, grouped by route, without noise from 404s and failed validation.
+title: "@bunnyts/sentry"
+seoTitle: Sentry Error Tracking for BunnyTS APIs
+description: Report unexpected errors from a BunnyTS API to Sentry, grouped by route, without noise from 404s and failed validation.
 ---
 
-`@hyper/sentry` reports unexpected errors to [Sentry](https://sentry.io), named after the route. A `404`, failed validation, and other errors meant for the caller are left out, so nobody can fill your quota with them.
+`@bunnyts/sentry` reports unexpected errors to [Sentry](https://sentry.io), named after the route. A `404`, failed validation, and other errors meant for the caller are left out, so nobody can fill your quota with them.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add sentry
+bunny add sentry
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
 import "./instrument"
-import { Hyper } from "@hyper/core"
-import { sentry } from "@hyper/sentry"
+import { Bunny } from "@bunnyts/core"
+import { sentry } from "@bunnyts/sentry"
 import * as Sentry from "@sentry/bun"
 
-export default new Hyper()
+export default new Bunny()
   .use(sentry(Sentry, { user: ({ ctx }) => ctx.auth?.current && { id: ctx.auth.current.user.id } }))
   .get("/", () => ({ ok: true }))
 ```
@@ -37,7 +37,7 @@ To trace requests as well, set `tracesSampleRate` in `Sentry.init()` and load th
 preload = ["./src/instrument.ts"]
 ```
 
-Errors are still printed to stderr. With [`@hyper/log`](/docs/packages/log), each report has the request's ID as the `request_id` tag. Waiting reports are sent on shutdown.
+Errors are still printed to stderr. With [`@bunnyts/log`](/docs/packages/log), each report has the request's ID as the `request_id` tag. Waiting reports are sent on shutdown.
 
 ## Options
 

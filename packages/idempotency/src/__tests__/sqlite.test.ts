@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { sqliteIdempotency } from "../sqlite.ts"
 
-describe("@hyper/idempotency/sqlite", () => {
+describe("@bunnyts/idempotency/sqlite", () => {
   test("stores responses with TTL expiry", async () => {
     const s = sqliteIdempotency({ path: ":memory:" })
     await s.set(
@@ -49,10 +49,10 @@ describe("@hyper/idempotency/sqlite", () => {
 })
 
 test("adds the fingerprint column to a database made by an older version", async () => {
-  const path = join(mkdtempSync(join(tmpdir(), "hyper-idem-")), "store.db")
+  const path = join(mkdtempSync(join(tmpdir(), "bunny-idem-")), "store.db")
   const old = new Database(path)
   old.run(
-    "CREATE TABLE hyper_idempotency (k TEXT PRIMARY KEY, status INTEGER NOT NULL, headers TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)",
+    "CREATE TABLE bunny_idempotency (k TEXT PRIMARY KEY, status INTEGER NOT NULL, headers TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)",
   )
   old.close()
   const s = sqliteIdempotency({ path })

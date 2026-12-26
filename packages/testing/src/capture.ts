@@ -3,19 +3,19 @@
  * event into an in-memory array, so tests can assert on observability
  * contracts (what routes emit, what redaction shape, etc.).
  *
- * We don't import @hyper/log here to keep the peer-dep boundary clean;
+ * We don't import @bunnyts/log here to keep the peer-dep boundary clean;
  * instead we install a plugin that records every response, including
  * errors and unmatched routes. Users can additionally plug
- * @hyper/log's `captureDrain` for full fidelity.
+ * @bunnyts/log's `captureDrain` for full fidelity.
  */
 
 import {
-  type HyperApp,
-  type HyperPlugin,
+  type BunnyApp,
+  type BunnyPlugin,
   type Route,
   type TestOverrides,
   testApp,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export interface CapturedEvent {
   readonly method: string
@@ -41,13 +41,13 @@ export interface EventCapture {
 
 /**
  * Install the capture plugin on a test-scoped app clone. Returns the
- * capture handle plus a new HyperApp with capture active.
+ * capture handle plus a new BunnyApp with capture active.
  */
 export function captureEvents(
-  base: HyperApp,
+  base: BunnyApp,
   opts: TestOverrides = {},
 ): {
-  readonly app: HyperApp
+  readonly app: BunnyApp
   readonly capture: EventCapture
 } {
   const events: CapturedEvent[] = []
@@ -56,8 +56,8 @@ export function captureEvents(
     if (route) routes.set(req, route)
   }
   let stopped = false
-  const plugin: HyperPlugin = {
-    name: "@hyper/testing:capture",
+  const plugin: BunnyPlugin = {
+    name: "@bunnyts/testing:capture",
     request: {
       before: remember,
       onError: remember,

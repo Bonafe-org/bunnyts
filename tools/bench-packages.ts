@@ -15,7 +15,7 @@ import { createHmac } from "node:crypto"
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises"
 import { cpus, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
-import { Hyper, ok } from "../packages/core/src/index.ts"
+import { Bunny, ok } from "../packages/core/src/index.ts"
 import type { PackagePerf, PackagePerfScope, PackagePerfTier } from "./registry-types.ts"
 
 const ROOT = resolve(import.meta.dir, "..")
@@ -44,7 +44,7 @@ const PACKAGE_META: Readonly<Record<string, PackageMeta>> = {
     tags: ["0 deps", "Bun.serve", "AOT"],
   },
 
-  // Hot-path middleware (benchmarked against bare @hyper/core)
+  // Hot-path middleware (benchmarked against bare @bunnyts/core)
   "api-key": { scope: "hot-path", tags: ["0 deps", "timingSafeEqual", "SHA-256"] },
   "auth-jwt": { scope: "hot-path", tags: ["0 deps", "HMAC/JWKS", "AOT"] },
   "basic-auth": { scope: "hot-path", tags: ["0 deps", "timingSafeEqual", "SHA-256"] },
@@ -78,7 +78,7 @@ const PACKAGE_META: Readonly<Record<string, PackageMeta>> = {
     standalone: true,
     tags: ["0 deps", "client SDK", "typed RPC"],
   },
-  "create-hyper": {
+  "create-bunny": {
     scope: "dev",
     tier: "zero",
     standalone: true,
@@ -182,14 +182,14 @@ async function measureBundle(name: string, meta: PackageMeta): Promise<PackagePe
   const allExternalPeers: string[] = []
 
   for (const [dep] of Object.entries(pkg.peerDependencies ?? {})) {
-    if (dep.startsWith("@hyper/")) continue
+    if (dep.startsWith("@bunnyts/")) continue
     allExternalPeers.push(dep)
     if (!pkg.peerDependenciesMeta?.[dep]?.optional) {
       requiredPeerSdks.push(dep)
     }
   }
   for (const [dep] of Object.entries(pkg.dependencies ?? {})) {
-    if (dep.startsWith("@hyper/")) continue
+    if (dep.startsWith("@bunnyts/")) continue
     allExternalPeers.push(dep)
     if (!requiredPeerSdks.includes(dep)) {
       requiredPeerSdks.push(dep)
@@ -207,12 +207,12 @@ async function measureBundle(name: string, meta: PackageMeta): Promise<PackagePe
     }
   }
 
-  const scratch = join(tmpdir(), `hyper-pkg-bundle-${name}-${process.pid}`)
+  const scratch = join(tmpdir(), `bunny-pkg-bundle-${name}-${process.pid}`)
   await mkdir(scratch, { recursive: true })
   const wrapper = join(scratch, "entry.ts")
   await writeFile(wrapper, `export * from ${JSON.stringify(entry)}\n`)
 
-  const external = [...allExternalPeers, ...(meta.standalone ? [] : ["@hyper/core"])]
+  const external = [...allExternalPeers, ...(meta.standalone ? [] : ["@bunnyts/core"])]
 
   try {
     const result = await Bun.build({
@@ -241,7 +241,7 @@ async function measureBundle(name: string, meta: PackageMeta): Promise<PackagePe
 interface HotPathCase {
   readonly name: string
   readonly build: () => Promise<{
-    readonly app: Hyper
+    readonly app: Bunny
     readonly makeReq: () => Request
     readonly verify?: (res: Response) => void
   }>
@@ -263,7 +263,7 @@ function makeHs256Jwt(secret: string): string {
 }
 
 async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
-  const SECRET = "hyper-benchmark-secret-key-at-least-32-bytes-long!"
+  const SECRET = "bunny-benchmark-secret-key-at-least-32-bytes-long!"
   const LARGE_PAYLOAD = {
     items: Array.from({ length: 40 }, (_, i) => ({ id: i, name: `item-${i}`, ok: true })),
   }
@@ -273,7 +273,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "api-key",
       build: async () => {
         const { apiKey } = await import("../packages/api-key/src/index.ts")
-        const app = new Hyper()
+        const app = new Bunny()
           .use(apiKey({ keys: ["sk_live_benchmark_key_1234567890"] }))
           .get("/ping", () => ok({ ok: true }))
         return {
@@ -290,7 +290,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       build: async () => {
         const { authJwt } = await import("../packages/auth-jwt/src/index.ts")
         const token = makeHs256Jwt(SECRET)
-        const app = new Hyper()
+        const app = new Bunny()
           .use(authJwt({ secret: SECRET }))
           .get("/ping", () => ok({ ok: true }))
         return {
@@ -307,7 +307,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       build: async () => {
         const { basicAuth } = await import("../packages/basic-auth/src/index.ts")
         const cred = Buffer.from("admin:s3cr3t-pass").toString("base64")
-        const app = new Hyper()
+        const app = new Bunny()
           .use(basicAuth({ username: "admin", password: "s3cr3t-pass" }))
           .get("/ping", () => ok({ ok: true }))
         return {
@@ -323,7 +323,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "cache",
       build: async () => {
         const { cache, memoryCache } = await import("../packages/cache/src/index.ts")
-        const app = new Hyper()
+        const app = new Bunny()
           .use(cache({ store: memoryCache(), maxAge: 60 }))
           .get("/ping", () => ok({ ok: true }))
         // Prime cache so benchmark measures cached hit path
@@ -338,7 +338,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "circuit-breaker",
       build: async () => {
         const { circuitBreaker } = await import("../packages/circuit-breaker/src/index.ts")
-        const app = new Hyper()
+        const app = new Bunny()
           .use(circuitBreaker({ failureThreshold: 5, resetTimeoutMs: 30_000 }))
           .get("/ping", () => ok({ ok: true }))
         return {
@@ -351,7 +351,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "compress",
       build: async () => {
         const { compress } = await import("../packages/compress/src/index.ts")
-        const app = new Hyper()
+        const app = new Bunny()
           .use(compress({ threshold: 256 }))
           .get("/ping", () => ok(LARGE_PAYLOAD))
         return {
@@ -372,7 +372,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "context-storage",
       build: async () => {
         const { contextStorage } = await import("../packages/context-storage/src/index.ts")
-        const app = new Hyper().use(contextStorage()).get("/ping", () => ok({ ok: true }))
+        const app = new Bunny().use(contextStorage()).get("/ping", () => ok({ ok: true }))
         return {
           app,
           makeReq: () => new Request("http://localhost/ping"),
@@ -383,7 +383,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "cors",
       build: async () => {
         const { cors } = await import("../packages/cors/src/index.ts")
-        const app = new Hyper()
+        const app = new Bunny()
           .plugin(cors({ origin: ["https://app.example.com"] }))
           .get("/ping", () => ok({ ok: true }))
         return {
@@ -404,7 +404,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "csp",
       build: async () => {
         const { csp } = await import("../packages/csp/src/index.ts")
-        const app = new Hyper().plugin(csp()).get("/ping", () => ok({ ok: true }))
+        const app = new Bunny().plugin(csp()).get("/ping", () => ok({ ok: true }))
         return {
           app,
           makeReq: () => new Request("http://localhost/ping"),
@@ -420,7 +420,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "etag",
       build: async () => {
         const { etag } = await import("../packages/etag/src/index.ts")
-        const app = new Hyper().use(etag()).get("/ping", () => ok({ ok: true }))
+        const app = new Bunny().use(etag()).get("/ping", () => ok({ ok: true }))
         return {
           app,
           makeReq: () => new Request("http://localhost/ping"),
@@ -436,7 +436,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "idempotency",
       build: async () => {
         const { idempotency, memoryStore } = await import("../packages/idempotency/src/index.ts")
-        const app = new Hyper()
+        const app = new Bunny()
           .use(idempotency({ store: memoryStore() }))
           .post("/ping", () => ok({ ok: true }))
         // Prime one key so benchmark measures steady-state replay hit
@@ -466,7 +466,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       build: async () => {
         const { ipFilter } = await import("../packages/ip-filter/src/index.ts")
         let ip = "203.0.113.42"
-        const app = new Hyper()
+        const app = new Bunny()
           .use(
             ipFilter({
               deny: ["198.51.100.0/24", "2001:db8::/32"],
@@ -490,7 +490,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       build: async () => {
         const { log } = await import("../packages/log/src/index.ts")
         let count = 0
-        const app = new Hyper()
+        const app = new Bunny()
           .plugin(
             log({
               drains: [
@@ -516,7 +516,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "msgpack",
       build: async () => {
         const { msgpack } = await import("../packages/msgpack/src/index.ts")
-        const app = new Hyper().use(msgpack()).get("/ping", () => ok({ ok: true }))
+        const app = new Bunny().use(msgpack()).get("/ping", () => ok({ ok: true }))
         return {
           app,
           makeReq: () =>
@@ -536,7 +536,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       build: async () => {
         const { SloRecorder, otel } = await import("../packages/otel/src/index.ts")
         const recorder = new SloRecorder()
-        const app = new Hyper().use(otel({ recorder })).get("/ping", () => ok({ ok: true }))
+        const app = new Bunny().use(otel({ recorder })).get("/ping", () => ok({ ok: true }))
         return {
           app,
           makeReq: () => new Request("http://localhost/ping"),
@@ -547,7 +547,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "rate-limit",
       build: async () => {
         const { memoryLimiter, rateLimit } = await import("../packages/rate-limit/src/index.ts")
-        const app = new Hyper()
+        const app = new Bunny()
           .use(
             rateLimit({
               store: memoryLimiter(),
@@ -572,7 +572,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "session",
       build: async () => {
         const { memorySessions, session } = await import("../packages/session/src/index.ts")
-        const app = new Hyper()
+        const app = new Bunny()
           .use(session({ secret: SECRET, store: memorySessions(), cookie: { secure: false } }))
           .get("/login", ({ ctx }) => {
             ctx.session?.set("userId", "u1")
@@ -594,7 +594,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       name: "timing",
       build: async () => {
         const { timing } = await import("../packages/timing/src/index.ts")
-        const app = new Hyper().use(timing()).get("/ping", () => ok({ ok: true }))
+        const app = new Bunny().use(timing()).get("/ping", () => ok({ ok: true }))
         return {
           app,
           makeReq: () => new Request("http://localhost/ping"),
@@ -610,7 +610,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
 }
 
 async function runSingleBench(
-  app: Hyper,
+  app: Bunny,
   makeReq: () => Request,
   iters: number,
   warmup: number,
@@ -649,8 +649,8 @@ async function measureHotPath(c: HotPathCase): Promise<{
     items: Array.from({ length: 40 }, (_, i) => ({ id: i, name: `item-${i}`, ok: true })),
   }
   const baseApp = isPost
-    ? new Hyper().post("/ping", () => ok({ ok: true }))
-    : new Hyper().get("/ping", () => ok(isLarge ? largePayload : { ok: true }))
+    ? new Bunny().post("/ping", () => ok({ ok: true }))
+    : new Bunny().get("/ping", () => ok(isLarge ? largePayload : { ok: true }))
   const makeBaseReq = () =>
     new Request("http://localhost/ping", { method: isPost ? "POST" : "GET" })
 
@@ -733,8 +733,8 @@ async function main(): Promise<void> {
     }
     console.log("(--bundle-only) Preserving existing runtime latency measurements.")
   } else {
-    console.log(`Measuring bare @hyper/core baseline (${ROUNDS}x ${ITERATIONS} reqs)...`)
-    const bareApp = new Hyper().get("/ping", () => ok({ ok: true }))
+    console.log(`Measuring bare @bunnyts/core baseline (${ROUNDS}x ${ITERATIONS} reqs)...`)
+    const bareApp = new Bunny().get("/ping", () => ok({ ok: true }))
     const baseRuns: { avgUs: number; rps: number }[] = []
     for (let r = 0; r < ROUNDS; r++) {
       baseRuns.push(

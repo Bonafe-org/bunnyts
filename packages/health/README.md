@@ -1,20 +1,20 @@
-# @hyper/health
+# @bunnyts/health
 
-Kubernetes-grade `/healthz`, `/livez`, and `/readyz` probe plugin for Hyper with parallel dependency checks, per-check timeouts, probe-flood caching, and zero-downtime drain mode.
+Kubernetes-grade `/healthz`, `/livez`, and `/readyz` probe plugin for BunnyTS with parallel dependency checks, per-check timeouts, probe-flood caching, and zero-downtime drain mode.
 
 ## Install
 
 ```bash
-bunx hyper add health
+bunx bunny add health
 ```
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { health } from "@hyper/health"
+import { Bunny } from "@bunnyts/core"
+import { health } from "@bunnyts/health"
 
-export default new Hyper().use(
+export default new Bunny().use(
   health({
     cacheMs: 2_000,
     timeoutMs: 3_000,

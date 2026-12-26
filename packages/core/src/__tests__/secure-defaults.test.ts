@@ -92,7 +92,7 @@ describe("secure-defaults :: per-route + global request timeout", () => {
     expect(res.status).toBe(200)
   })
 
-  test("handler throws HyperError → passes through", async () => {
+  test("handler throws BunnyError → passes through", async () => {
     const a = app({
       routes: [
         route.get("/boom").handle(() => {

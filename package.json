@@ -1,9 +1,9 @@
 {
-  "name": "hyper",
+  "name": "bunnyts",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Hyper — Bun-first, AI-native API framework (monorepo root).",
+  "description": "BunnyTS — Bun-first, AI-native API framework (monorepo root).",
   "workspaces": [
     "packages/*",
     "apps/*",

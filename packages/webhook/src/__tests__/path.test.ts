@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto"
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { verifyWebhookSignature, webhook } from "../index.ts"
 
 const secret = "shh"
@@ -8,12 +8,12 @@ const sign = (body: string) => `sha256=${createHmac("sha256", secret).update(bod
 
 describe("webhook({ path })", () => {
   const app = (path: Parameters<typeof webhook>[0] extends infer _ ? any : never) =>
-    new Hyper()
+    new Bunny()
       .use(webhook({ path, provider: "github", secret }) as never)
       .post("/hooks/:name", ({ ctx, params }) =>
         ok({ name: (params as { name: string }).name, verified: ctx.webhook !== undefined }),
-      ) as unknown as Hyper
-  const send = (a: Hyper, path: string, headers: Record<string, string> = {}) =>
+      ) as unknown as Bunny
+  const send = (a: Bunny, path: string, headers: Record<string, string> = {}) =>
     a.fetch(new Request(`http://local${path}`, { method: "POST", body: "{}", headers }))
 
   test("an encoded path can't get around the check", async () => {
@@ -85,7 +85,7 @@ describe("signatures", () => {
   })
 
   test("route-level webhook middleware enforces maxBytes on rawBody routes", async () => {
-    const a = new Hyper().post(
+    const a = new Bunny().post(
       "/hook",
       { rawBody: true, use: [webhook({ provider: "github", secret, maxBytes: 16 })] },
       ({ ctx }) => ok({ size: ctx.webhook?.rawBody.byteLength ?? 0 }),

@@ -1,7 +1,7 @@
 # Secure-by-default baseline
 
-Hyper boots with a conservative security posture. Nothing listed here
-requires configuration — it's the default for every `new Hyper()`.
+BunnyTS boots with a conservative security posture. Nothing listed here
+requires configuration — it's the default for every `new Bunny()`.
 
 ## Response hardening
 
@@ -15,7 +15,7 @@ requires configuration — it's the default for every `new Hyper()`.
 | `Strict-Transport-Security`    | `max-age=15552000; includeSubDomains` on HTTPS when `NODE_ENV=production` | HSTS never leaks on localhost/dev          |
 | `Server`                       | suppressed                                                                | Zero footprinting                          |
 
-Content Security Policy is opt-in via `@hyper/csp` (sensible strict
+Content Security Policy is opt-in via `@bunnyts/csp` (sensible strict
 API defaults + nonce support for HTML-serving apps).
 
 ## Request hardening
@@ -29,33 +29,33 @@ API defaults + nonce support for HTML-serving apps).
   `400 method_override_rejected`. Nothing rewrites the verb.
 - **Request timeout** — global `30s` default; override per-route via
   `meta.timeoutMs`.
-- **Explicit CORS** — never `*` by accident. `@hyper/cors` refuses
+- **Explicit CORS** — never `*` by accident. `@bunnyts/cors` refuses
   any config that would emit `*` + `credentials: true`, and rejects
   bare `*` unless you set `allowAnyOrigin: true`.
 
-- **Generic 500s** — only a thrown `HyperError` or a returned response reaches
+- **Generic 500s** — only a thrown `BunnyError` or a returned response reaches
   the client. Any other error becomes `internal_error` and is logged.
 - **Proxy headers ignored** — client addresses come from the socket until
   `trustedProxies` or `trustedHeader` says otherwise.
 
 ## Secrets & auth
 
-- **JWT secrets** must be ≥32 bytes (`@hyper/auth-jwt`). Pass
+- **JWT secrets** must be ≥32 bytes (`@bunnyts/auth-jwt`). Pass
   `allowShortSecret: true` only in tests.
-- **Session secrets** must be ≥32 bytes (`@hyper/session`). Same
+- **Session secrets** must be ≥32 bytes (`@bunnyts/session`). Same
   escape hatch exists for tests.
 - **CSRF double-submit** via `csrfGuard` middleware — only enforced on
   already-established sessions, so logins still work. Token lives in a
   `csrf` cookie and must echo in `X-CSRF-Token`.
 - **Auth rate-limit plugin** — mark endpoints with
   `meta: { authEndpoint: true }` to opt into automatic per-route rate
-  limits. Returns `429 rate_limit_exceeded` as a proper `HyperError`.
+  limits. Returns `429 rate_limit_exceeded` as a proper `BunnyError`.
 
-## Static analysis — `hyper security --check`
+## Static analysis — `bunny security --check`
 
 ```bash
-hyper security --check
-hyper security --check --json | jq
+bunny security --check
+bunny security --check --json | jq
 ```
 
 Reports pass/warn/fail for the posture above plus common
@@ -70,9 +70,9 @@ Defaults are chosen so that you don't have to think about them. Every
 override exists, but it's off the happy path:
 
 ```ts
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 
-export default new Hyper({
+export default new Bunny({
   security: {
     rejectMethodOverride: false, // default: true
     requestTimeoutMs: 5_000, // default: 30_000

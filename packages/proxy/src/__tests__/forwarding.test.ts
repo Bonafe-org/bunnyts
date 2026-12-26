@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { gzipSync } from "node:zlib"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { proxy } from "../index.ts"
 
 let upstream: ReturnType<typeof Bun.serve>
@@ -52,7 +52,7 @@ const json = async (r: Response | Promise<Response>) =>
 describe("forwarding from a route handler", () => {
   const app = () => {
     const forward = proxy({ target })
-    return new Hyper()
+    return new Bunny()
       .post("/echo", ({ req, body }) => forward(req, body))
       .post("/form", ({ req, body }) => forward(req, body))
       .post("/forgot", ({ req }) => forward(req))
@@ -105,7 +105,7 @@ describe("forwarding from a route handler", () => {
 })
 
 describe("proxy({ prefix })", () => {
-  const app = (config = {}) => new Hyper().use(proxy({ prefix: "/api", target, ...config }))
+  const app = (config = {}) => new Bunny().use(proxy({ prefix: "/api", target, ...config }))
 
   test("streams the exact bytes, query and method through", async () => {
     const out = await json(
@@ -168,7 +168,7 @@ describe("proxy({ prefix })", () => {
 
   test("path traversal cannot escape a path-scoped target basePath", async () => {
     let hitUpstream = false
-    const scoped = new Hyper().use(
+    const scoped = new Bunny().use(
       proxy({
         prefix: "/api",
         stripPrefix: true,
@@ -181,7 +181,7 @@ describe("proxy({ prefix })", () => {
       }),
     )
     // Calling rewritePath with traversal outside /v2 must fail closed with 502.
-    const escaping = new Hyper().use(
+    const escaping = new Bunny().use(
       proxy({
         prefix: "/api",
         target: `http://localhost:${upstream.port}/v2`,
@@ -255,7 +255,7 @@ describe("proxy({ prefix })", () => {
 
   test("blocks encoded path traversal on prefix-scoped proxy even when target has no base path and stripPrefix is false", async () => {
     let hitUpstream = false
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       proxy({
         prefix: "/api/public",
         target: "https://internal.service",

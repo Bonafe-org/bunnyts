@@ -15,7 +15,7 @@ export interface RegistryFile {
   readonly path: string
   /** Verbatim file contents with imports already rewritten to the alias placeholder. */
   readonly contents: string
-  /** SHA-256 of `contents`. Used by `hyper diff` and the lockfile. */
+  /** SHA-256 of `contents`. Used by `bunny diff` and the lockfile. */
   readonly sha256: string
   /**
    * Optional override for where this file lands in the user's project.
@@ -43,7 +43,7 @@ export type PackagePerfScope = "hot-path" | "route" | "boot" | "dev" | "io"
 export interface PackagePerf {
   readonly tier: PackagePerfTier
   readonly scope: PackagePerfScope
-  /** True when `bundle` is standalone total rather than delta over `@hyper/core`. */
+  /** True when `bundle` is standalone total rather than delta over `@bunnyts/core`. */
   readonly standalone?: boolean
   readonly bundle: {
     readonly minKb: number
@@ -79,7 +79,7 @@ export interface RegistryComponent {
   readonly optionalPeerDeps: Readonly<Record<string, string>>
   /** All files copied into the user's repo, relative to `<baseDir>/<component>/`. */
   readonly files: readonly RegistryFile[]
-  /** Subpath aliases (e.g. `@hyper/core/bun` → `core/adapters/bun`). */
+  /** Subpath aliases (e.g. `@bunnyts/core/bun` → `core/adapters/bun`). */
   readonly subpaths: Readonly<Record<string, string>>
   /**
    * Env vars the component needs at runtime. Values are example placeholders
@@ -95,7 +95,7 @@ export interface RegistryComponent {
    */
   readonly envVars?: Readonly<Record<string, string>>
   /**
-   * Markdown blurb printed by the CLI after `hyper add` succeeds. Setup
+   * Markdown blurb printed by the CLI after `bunny add` succeeds. Setup
    * notes, security caveats, links to docs. Keep it short — full reference
    * documentation belongs in the README.
    */
@@ -121,7 +121,7 @@ export interface RegistryIndex {
   readonly schema: 1
   /** When this snapshot was generated (ISO-8601). */
   readonly generatedAt: string
-  /** Source repo, useful for `hyper diff` to link to upstream files. */
+  /** Source repo, useful for `bunny diff` to link to upstream files. */
   readonly source: string
   readonly components: readonly RegistryIndexEntry[]
 }

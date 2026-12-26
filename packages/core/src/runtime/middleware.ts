@@ -162,18 +162,18 @@ export function compileRouteChain(
 
 const MIDDLEWARE_TAGS = new WeakMap<object, string>()
 
-/** Attach an audit/inspection tag (e.g. `"@hyper/auth"`) to a middleware without mutating it. */
+/** Attach an audit/inspection tag (e.g. `"@bunnyts/auth"`) to a middleware without mutating it. */
 export function tagMiddleware<M extends (...args: never[]) => unknown>(mw: M, tag: string): M {
   MIDDLEWARE_TAGS.set(mw, tag)
   return mw
 }
 
-/** Explicit tag registered via `tagMiddleware()` (or legacy `__hyperTag`), if any. */
+/** Explicit tag registered via `tagMiddleware()` (or legacy `__bunnyTag`), if any. */
 export function explicitMiddlewareTag(mw: Middleware): string | undefined {
-  return MIDDLEWARE_TAGS.get(mw) ?? (mw as { __hyperTag?: string }).__hyperTag
+  return MIDDLEWARE_TAGS.get(mw) ?? (mw as { __bunnyTag?: string }).__bunnyTag
 }
 
-/** Tag name surfaced by `hyper security --check` and `hyper mcp --audit`. */
+/** Tag name surfaced by `bunny security --check` and `bunny mcp --audit`. */
 export function middlewareTag(mw: Middleware): string {
   return explicitMiddlewareTag(mw) ?? (mw.name || "middleware")
 }

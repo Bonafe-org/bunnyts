@@ -1,25 +1,25 @@
 ---
-title: "@hyper/mcp"
-seoTitle: MCP Server Package for Hyper APIs
-description: Model Context Protocol server and surface auditor that exposes opt-in Hyper routes as agent tools.
+title: "@bunnyts/mcp"
+seoTitle: MCP Server Package for BunnyTS APIs
+description: Model Context Protocol server and surface auditor that exposes opt-in BunnyTS routes as agent tools.
 ---
 
-`@hyper/mcp` serves routes annotated with `meta.mcp` over the Model Context Protocol, routing tool calls through `invoke()` so validation, auth, and `HyperError` `why`/`fix` payloads stay identical to HTTP.
+`@bunnyts/mcp` serves routes annotated with `meta.mcp` over the Model Context Protocol, routing tool calls through `invoke()` so validation, auth, and `BunnyError` `why`/`fix` payloads stay identical to HTTP.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add mcp
+bunny add mcp
 ```
 
 ## Usage
 
 ```ts title="src/mcp.ts"
-import { Hyper, ok } from "@hyper/core"
-import { auditMcp, formatAuditHuman, mcpServer } from "@hyper/mcp"
+import { Bunny, ok } from "@bunnyts/core"
+import { auditMcp, formatAuditHuman, mcpServer } from "@bunnyts/mcp"
 import * as v from "valibot"
 
-const api = new Hyper().get(
+const api = new Bunny().get(
   "/orders/:id",
   {
     params: v.object({ id: v.string() }),
@@ -44,7 +44,7 @@ Requests from web pages are refused unless the page is on localhost or listed in
 Tool inputs are described from the route's schemas. Zod v4, ArkType and Effect schemas need no setup. For Valibot, pass a converter:
 
 ```ts
-import { valibotConverter } from "@hyper/openapi-valibot"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
 
 mcpServer(app, { converters: [valibotConverter], allowedOrigins: ["https://app.example.com"] })
 ```
@@ -59,11 +59,11 @@ Pass `oauth` to protect an MCP server as a standards-compliant OAuth 2.1 resourc
 - Enforces per-tool scopes via `toolScopes`, returning `403 Forbidden` with `WWW-Authenticate: Bearer error="insufficient_scope", scope="...", resource_metadata="..."` so MCP clients can request incremental consent.
 
 ```ts title="src/mcp-oauth.ts"
-import { compileJwksVerifier } from "@hyper/auth-jwt"
-import { Hyper, ok } from "@hyper/core"
-import { mcpServer } from "@hyper/mcp"
+import { compileJwksVerifier } from "@bunnyts/auth-jwt"
+import { Bunny, ok } from "@bunnyts/core"
+import { mcpServer } from "@bunnyts/mcp"
 
-const app = new Hyper()
+const app = new Bunny()
   .get(
     "/invoices",
     { meta: { name: "invoices.list", mcp: { description: "List invoices" } } },
@@ -111,4 +111,4 @@ If you mount `mcp.handle` under a sub-path such as `/mcp`, export the well-known
 | `mcpServer(app, config?)`           | Creates an MCP HTTP handler (`{ handle }`) serving `initialize`, `tools/list`, `tools/call`, and RFC 9728. |
 | `protectedResourceMetadata(config)` | Returns an RFC 9728 `/.well-known/oauth-protected-resource` JSON `Response` for root mounting.             |
 | `auditMcp(app)`                     | Lists each tool, whether it requires auth, and which can change data without it.                           |
-| `formatAuditHuman(report)`          | Formats an `AuditReport` for terminal/CI output (`hyper mcp --audit`).                                     |
+| `formatAuditHuman(report)`          | Formats an `AuditReport` for terminal/CI output (`bunny mcp --audit`).                                     |

@@ -1,58 +1,40 @@
-"use client"
-
-import { useState } from "react"
 import { CreateCommand } from "./create-command"
-import { HeroHeadlineElectric } from "./hero-headline-electric"
-import { MARK_HEIGHT, MARK_PATH, MARK_WIDTH } from "./hero-mark"
-import { HyperHeroGpu } from "./hyper-hero-gpu"
+import { MARK_HEIGHT, MARK_WIDTH, NAME_PATH, SUFFIX_PATH } from "./hero-mark"
 import { MetallicButton } from "./metallic-button"
 
 /**
- * Server-rendered wordmark, visible from first paint. The WebGPU particle version is drawn
- * over the same box and this fades out once it is running; without WebGPU it simply stays.
+ * The wordmark, drawn on its grid and server-rendered: no font, script or GPU is
+ * needed for first paint. `BUNNY` takes the foreground color and `TS` the accent.
  */
-function HyperWordmark({ hidden }: { readonly hidden: boolean }) {
+function BunnyWordmark() {
   return (
     <svg
       viewBox={`0 0 ${MARK_WIDTH} ${MARK_HEIGHT}`}
       role="img"
-      aria-label="Hyper"
+      aria-label="BunnyTS"
       data-hero-wordmark=""
-      className={`block h-full w-full motion-safe:transition-opacity motion-safe:duration-300 ${
-        hidden ? "opacity-0 motion-safe:delay-150" : "opacity-100"
-      }`}
+      className="block h-full w-full"
     >
-      <defs>
-        <linearGradient id="hero-silver" x2="0" y2="1">
-          <stop stopColor="#fff" />
-          <stop offset="0.85" stopColor="#c6c9d0" />
-          <stop offset="1" stopColor="#eef1f7" />
-        </linearGradient>
-      </defs>
-      <path d={MARK_PATH} fill="url(#hero-silver)" />
+      <path d={NAME_PATH} className="fill-bone" />
+      <path d={SUFFIX_PATH} className="fill-clover" />
     </svg>
   )
 }
 
 export function Hero() {
-  const [gpuReady, setGpuReady] = useState(false)
-
   return (
-    <section className="relative isolate flex min-h-[110svh] flex-col items-center justify-center overflow-hidden border-b border-white/4 bg-black px-6 pt-24 pb-16">
-      <HyperHeroGpu ready={gpuReady} onReadyChange={setGpuReady} />
-      <HeroHeadlineElectric />
-
+    <section className="hero-grid relative isolate flex min-h-svh flex-col items-center justify-center overflow-hidden border-b border-white/4 bg-black px-6 pt-24 pb-16">
       {/* One lockup: wordmark, headline, install command */}
       <div className="relative z-10 flex w-full max-w-4xl flex-col items-center text-center">
         <div
           data-hero-mark
-          className="w-[76vw] max-w-184 sm:w-[70vw]"
+          className="w-[76vw] max-w-160 sm:w-[64vw]"
           style={{ aspectRatio: `${MARK_WIDTH} / ${MARK_HEIGHT}` }}
         >
-          <HyperWordmark hidden={gpuReady} />
+          <BunnyWordmark />
         </div>
 
-        <h1 className="mt-32 max-w-3xl text-balance font-display text-[clamp(1.5rem,5.2vw,3.5rem)] leading-[1.06] font-medium tracking-[-0.045em] text-white sm:mt-48">
+        <h1 className="mt-16 max-w-3xl text-balance font-display text-[clamp(1.5rem,5.2vw,3.5rem)] leading-[1.06] font-medium tracking-[-0.045em] text-white sm:mt-24">
           Build high-performance APIs with code you own.
         </h1>
 
@@ -62,7 +44,7 @@ export function Hero() {
         </p>
 
         <CreateCommand
-          command="bun create hyper"
+          command="bun create bunny"
           location="hero"
           className="mt-8 max-w-sm sm:text-sm"
         />

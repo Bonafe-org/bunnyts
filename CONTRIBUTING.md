@@ -1,10 +1,10 @@
-# Contributing to Hyper
+# Contributing to BunnyTS
 
-Thanks for your interest in contributing to Hyper.
+Thanks for your interest in contributing to BunnyTS.
 
 ## Runtime focus
 
-Hyper is **focused exclusively on Bun** right now. Core and registry components lean directly on Bun-native APIs (`Bun.serve({ routes })`, `bun:sqlite`, `Bun.redis`, `Bun.file()`, and AOT builds) so we can keep performance high, code simple, and security defaults consistent.
+BunnyTS is **focused exclusively on Bun** right now. Core and registry components lean directly on Bun-native APIs (`Bun.serve({ routes })`, `bun:sqlite`, `Bun.redis`, `Bun.file()`, and AOT builds) so we can keep performance high, code simple, and security defaults consistent.
 
 - **Please do not open PRs adding support for other runtimes or host-specific adapters** (such as Cloudflare Workers, Node.js, Deno, or runtime polyfill layers) at this stage. Spreading runtime-specific fallbacks across core and packages adds maintenance and security surface while the Bun-native core is still settling.
 - **Planned standard adapter:** Once the core APIs and component contracts are stable, we plan to introduce a single standard runtime adapter interface so non-Bun hosts can plug in cleanly without changing core or individual packages.

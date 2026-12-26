@@ -1,24 +1,24 @@
 ---
-title: "@hyper/ip-filter"
+title: "@bunnyts/ip-filter"
 seoTitle: IP Allowlist and Denylist for Bun
 description: Pre-compiled IPv4 and IPv6 CIDR allowlist and denylist plugin and middleware with trusted-proxy support.
 ---
 
-`@hyper/ip-filter` compiles IP addresses and CIDR blocks into 32-bit unsigned masks (IPv4) and 128-bit `BigInt` masks (IPv6, normalizing IPv4-mapped `::ffff:a.b.c.d` automatically) at boot for nanosecond bitwise matching with zero regexes on the hot path.
+`@bunnyts/ip-filter` compiles IP addresses and CIDR blocks into 32-bit unsigned masks (IPv4) and 128-bit `BigInt` masks (IPv6, normalizing IPv4-mapped `::ffff:a.b.c.d` automatically) at boot for nanosecond bitwise matching with zero regexes on the hot path.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add ip-filter
+bunny add ip-filter
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { ipFilterPlugin } from "@hyper/ip-filter"
+import { Bunny, ok } from "@bunnyts/core"
+import { ipFilterPlugin } from "@bunnyts/ip-filter"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     ipFilterPlugin({
       allow: ["127.0.0.1", "10.0.0.0/8", "::1", "2001:db8::/32"],

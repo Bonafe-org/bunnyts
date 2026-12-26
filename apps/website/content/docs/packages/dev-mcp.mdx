@@ -1,26 +1,26 @@
 ---
-title: "@hyper/dev-mcp"
+title: "@bunnyts/dev-mcp"
 seoTitle: MCP Dev Server for Coding Agents
-description: Development-only MCP server mounted at /.hyper/mcp for live route inspection, request history, and in-process replay.
+description: Development-only MCP server mounted at /.bunny/mcp for live route inspection, request history, and in-process replay.
 ---
 
-`@hyper/dev-mcp` lets coding agents inspect your running dev server's routes, recent requests, errors, and invoke handlers directly over MCP — while compiling down to a no-op in production.
+`@bunnyts/dev-mcp` lets coding agents inspect your running dev server's routes, recent requests, errors, and invoke handlers directly over MCP — while compiling down to a no-op in production.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add dev-mcp
+bunny add dev-mcp
 # or
-bun add -d @hyper/dev-mcp
+bun add -d @bunnyts/dev-mcp
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { devMcp } from "@hyper/dev-mcp"
+import { Bunny, ok } from "@bunnyts/core"
+import { devMcp } from "@bunnyts/dev-mcp"
 
-export default new Hyper().use(devMcp()).get("/users/:id", ({ params }) => ok({ id: params.id }))
+export default new Bunny().use(devMcp()).get("/users/:id", ({ params }) => ok({ id: params.id }))
 ```
 
 ## Built-in dev tools
@@ -39,5 +39,5 @@ In a container the caller is the gateway, so allow it explicitly: `devMcp({ allo
 
 <Callout title="Zero production footprint">
   `devMcp()` automatically becomes a no-op when `NODE_ENV === "production"` unless `enabled: true`
-  is passed explicitly, and `hyper build` strips it during AOT trimming.
+  is passed explicitly, and `bunny build` strips it during AOT trimming.
 </Callout>

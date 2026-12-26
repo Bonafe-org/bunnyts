@@ -1,11 +1,11 @@
 /**
- * @hyper/openapi — OpenAPI 3.1 / 3.2 serializer + Scalar API Reference for Hyper apps.
+ * @bunnyts/openapi — OpenAPI 3.1 / 3.2 serializer + Scalar API Reference for BunnyTS apps.
  *
- *   import { openapiHandlers } from "@hyper/openapi"
+ *   import { openapiHandlers } from "@bunnyts/openapi"
  *   const oa = openapiHandlers(app, { title: "My API", converters: [...] })
  *   // Then mount oa.spec at /openapi.json and oa.docs at /docs.
  *
- * SchemaConverter is pluggable — see @hyper/openapi-zod / -valibot / -arktype.
+ * SchemaConverter is pluggable — see @bunnyts/openapi-zod / -valibot / -arktype.
  */
 
 export {

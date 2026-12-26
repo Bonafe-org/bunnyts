@@ -1,44 +1,44 @@
-# @hyper/trpc
+# @bunnyts/trpc
 
-tRPC bridge: call a tRPC router from Hyper, or convert its procedures into Hyper routes.
+tRPC bridge: call a tRPC router from BunnyTS, or convert its procedures into BunnyTS routes.
 
 ## Install
 
 ```bash
-bunx hyper add trpc
+bunx bunny add trpc
 ```
 
-Wires the alias `@hyper/trpc` to `src/hyper/trpc/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/trpc` to `src/bunny/trpc/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 Call a tRPC router's procedures over plain JSON:
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { trpcHandler } from "@hyper/trpc"
+import { Bunny } from "@bunnyts/core"
+import { trpcHandler } from "@bunnyts/trpc"
 import { appRouter } from "./trpc/router.ts"
 
-export default new Hyper().post("/trpc/:proc", trpcHandler(appRouter)).listen(3000)
+export default new Bunny().post("/trpc/:proc", trpcHandler(appRouter)).listen(3000)
 ```
 
 `POST /trpc/users.list` takes `{ "input": … }` and returns `{ "result": { "data": … } }`.
 
-Or turn each procedure into its own Hyper route:
+Or turn each procedure into its own BunnyTS route:
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { trpcToHyper } from "@hyper/trpc"
+import { Bunny } from "@bunnyts/core"
+import { trpcToBunny } from "@bunnyts/trpc"
 import { appRouter } from "./trpc/router.ts"
 
-export default new Hyper().use(trpcToHyper(appRouter, { prefix: "/rpc" })).listen(3000)
+export default new Bunny().use(trpcToBunny(appRouter, { prefix: "/rpc" })).listen(3000)
 ```
 
-These endpoints don't speak the tRPC client protocol. To keep existing tRPC clients working, see the [tRPC recipe](https://github.com/pontusab/hyper/blob/main/docs/recipes/trpc-bridge.md).
+These endpoints don't speak the tRPC client protocol. To keep existing tRPC clients working, see the [tRPC recipe](https://github.com/Bonafe-org/bunnyts/blob/main/docs/recipes/trpc-bridge.md).
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/trpc](https://hyperjs.ai/docs/packages/trpc)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/trpc](https://bunny.bonafe.org/docs/packages/trpc)**.
 
 ## License
 

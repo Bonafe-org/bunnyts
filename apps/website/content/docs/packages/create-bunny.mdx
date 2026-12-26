@@ -1,0 +1,26 @@
+---
+title: "create-bunny"
+seoTitle: create-bunny Project Scaffolder
+description: Project scaffolder invoked via bun create bunny <dir> for spinning up new BunnyTS APIs.
+---
+
+`create-bunny` is the starter shim behind `bun create bunny`, delegating to `@bunnyts/cli`'s `init` templates and automatically installing selected source-owned components into `src/bunny/`.
+
+## Usage
+
+<CreateCommand command="bun create bunny my-api" />
+
+Pass a template name directly to skip prompts:
+
+```bash title="Terminal"
+bun create bunny my-api --template api
+```
+
+## Templates
+
+| Template  | Contents                                                           |
+| --------- | ------------------------------------------------------------------ |
+| `minimal` | Single `src/app.ts` with `@bunnyts/core` and `bun test` setup.     |
+| `api`     | Routes, structured logging, and tests.                             |
+| `full`    | Auth, sessions, rate limiting, OpenAPI, and Dockerfile.            |
+| `mcp`     | API routes with opt-in `meta.mcp` tools and `@bunnyts/mcp` server. |

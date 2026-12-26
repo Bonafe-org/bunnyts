@@ -1,14 +1,14 @@
 /**
- * `hyper doctor` — diagnose common project, toolchain, tsconfig, and registry issues.
+ * `bunny doctor` — diagnose common project, toolchain, tsconfig, and registry issues.
  *
  * Checks:
  *   - Bun runtime version (>= 1.5.0)
- *   - hyper.config.json & hyper.lock.json
- *   - tsconfig.json path alias (@hyper/*) and DOM libs (required for bun --check)
+ *   - bunny.config.json & bunny.lock.json
+ *   - tsconfig.json path alias (@bunnyts/*) and DOM libs (required for bun --check)
  *   - @types/bun installed in node_modules
  *   - Entry file discoverable (src/app.ts, etc.)
  *   - Missing peer dependencies for installed registry components
- *   - Local drift against hyper.lock.json
+ *   - Local drift against bunny.lock.json
  *   - Registry reachability
  *
  * Pass `--fix` to automatically repair fixable issues (like tsconfig alias & DOM libs).
@@ -86,21 +86,21 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
     })
   }
 
-  // 2. hyper.config.json
+  // 2. bunny.config.json
   const hasConfig = await configExists(cwd)
   const config = await readConfig(cwd)
   if (hasConfig) {
     checks.push({
-      id: "hyper-config",
+      id: "bunny-config",
       status: "pass",
-      message: `hyper.config.json (alias: ${config.alias}, baseDir: ${config.baseDir})`,
+      message: `bunny.config.json (alias: ${config.alias}, baseDir: ${config.baseDir})`,
     })
   } else {
     checks.push({
-      id: "hyper-config",
+      id: "bunny-config",
       status: "warn",
-      message: "hyper.config.json not found (using defaults)",
-      fix: "Run `hyper init` to initialize this project",
+      message: "bunny.config.json not found (using defaults)",
+      fix: "Run `bunny init` to initialize this project",
     })
   }
 
@@ -111,7 +111,7 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
       id: "tsconfig",
       status: "warn",
       message: "tsconfig.json not found",
-      fix: "Create tsconfig.json or run `hyper init`",
+      fix: "Create tsconfig.json or run `bunny init`",
     })
   } else {
     const aliasCheck = upsertAlias(ts.parsed, config.alias, config.baseDir)
@@ -140,7 +140,7 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
           id: "tsconfig-alias",
           status: "fail",
           message: `tsconfig.json is missing path mapping for "${config.alias}/*"`,
-          fix: "Run `hyper doctor --fix`",
+          fix: "Run `bunny doctor --fix`",
         })
       }
       if (domCheck.changed) {
@@ -148,8 +148,8 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
           id: "tsconfig-dom-lib",
           status: "fail",
           message:
-            'tsconfig.json compilerOptions.lib omits "DOM" / "DOM.Iterable" (causes `bun --check` errors in @hyper/core)',
-          fix: 'Run `hyper doctor --fix` or add "DOM", "DOM.Iterable" to compilerOptions.lib',
+            'tsconfig.json compilerOptions.lib omits "DOM" / "DOM.Iterable" (causes `bun --check` errors in @bunnyts/core)',
+          fix: 'Run `bunny doctor --fix` or add "DOM", "DOM.Iterable" to compilerOptions.lib',
         })
       }
     }
@@ -179,7 +179,7 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
           id: "entry",
           status: "warn",
           message: "No entry file found (checked src/app.ts, app.ts, src/index.ts, index.ts)",
-          fix: "Create src/app.ts exporting a Hyper instance",
+          fix: "Create src/app.ts exporting a BunnyTS instance",
         },
   )
 
@@ -190,8 +190,8 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
     checks.push({
       id: "components",
       status: "warn",
-      message: "No registry components recorded in hyper.lock.json",
-      fix: "Run `hyper add core`",
+      message: "No registry components recorded in bunny.lock.json",
+      fix: "Run `bunny add core`",
     })
   } else {
     let missingFiles = 0
@@ -218,21 +218,21 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
         id: "components",
         status: "fail",
         message: `${unsafeFiles} lockfile path(s) point outside the project root`,
-        fix: "Inspect hyper.lock.json and remove tampered or invalid file paths",
+        fix: "Inspect bunny.lock.json and remove tampered or invalid file paths",
       })
     } else if (missingFiles > 0) {
       checks.push({
         id: "components",
         status: "fail",
         message: `${installedNames.length} component(s) installed, ${missingFiles} file(s) missing on disk`,
-        fix: `Run \`hyper add ${installedNames.join(" ")}\` to restore missing files`,
+        fix: `Run \`bunny add ${installedNames.join(" ")}\` to restore missing files`,
       })
     } else if (driftedFiles > 0) {
       checks.push({
         id: "components",
         status: "warn",
         message: `${installedNames.length} component(s) installed (${driftedFiles} locally customized file(s))`,
-        fix: "Run `hyper diff` to inspect local edits",
+        fix: "Run `bunny diff` to inspect local edits",
       })
     } else {
       checks.push({
@@ -251,7 +251,7 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
         id: "untracked-files",
         status: "warn",
         message: `${files.length} untracked file(s) inside installed component directories (${preview})`,
-        fix: "Review and remove files not listed in hyper.lock.json if left over from an earlier upgrade",
+        fix: "Review and remove files not listed in bunny.lock.json if left over from an earlier upgrade",
       })
     }
 
@@ -321,7 +321,7 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
         id: "registry",
         status: "warn",
         message: `Registry ${config.registryUrl} unreachable (offline snapshot fallback active)`,
-        fix: "Check network connection or HYPER_REGISTRY_URL",
+        fix: "Check network connection or BUNNY_REGISTRY_URL",
       })
     }
   }
@@ -352,7 +352,7 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
   }
 
   const s = ui.out
-  console.log(`${s.bold("hyper doctor")}\n`)
+  console.log(`${s.bold("bunny doctor")}\n`)
   for (const c of checks) {
     const badge =
       c.status === "pass"

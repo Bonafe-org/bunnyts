@@ -13,10 +13,10 @@
     "apps/examples/ai": {
       "name": "example-ai",
       "dependencies": {
-        "@hyper/client": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/log": "workspace:*",
-        "@hyper/mcp": "workspace:*",
+        "@bunnyts/client": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/log": "workspace:*",
+        "@bunnyts/mcp": "workspace:*",
         "valibot": "1.6.0",
       },
       "devDependencies": {
@@ -26,9 +26,9 @@
     "apps/examples/effect": {
       "name": "example-effect",
       "dependencies": {
-        "@hyper/core": "workspace:*",
-        "@hyper/effect": "workspace:*",
-        "@hyper/openapi": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/effect": "workspace:*",
+        "@bunnyts/openapi": "workspace:*",
         "effect": "^4.2.1",
       },
       "devDependencies": {
@@ -41,42 +41,42 @@
         "valibot": "1.6.0",
       },
       "devDependencies": {
+        "@bunnyts/cli": "workspace:*",
         "@types/bun": "1.5.0",
-        "@usehyper/cli": "workspace:*",
       },
     },
     "apps/examples/workspace-api": {
       "name": "example-workspace-api",
       "dependencies": {
-        "@hyper/auth-jwt": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/cors": "workspace:*",
-        "@hyper/health": "workspace:*",
-        "@hyper/idempotency": "workspace:*",
-        "@hyper/log": "workspace:*",
-        "@hyper/openapi": "workspace:*",
-        "@hyper/openapi-valibot": "workspace:*",
-        "@hyper/rate-limit": "workspace:*",
-        "@hyper/timing": "workspace:*",
+        "@bunnyts/auth-jwt": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/cors": "workspace:*",
+        "@bunnyts/health": "workspace:*",
+        "@bunnyts/idempotency": "workspace:*",
+        "@bunnyts/log": "workspace:*",
+        "@bunnyts/openapi": "workspace:*",
+        "@bunnyts/openapi-valibot": "workspace:*",
+        "@bunnyts/rate-limit": "workspace:*",
+        "@bunnyts/timing": "workspace:*",
         "valibot": "1.6.0",
       },
       "devDependencies": {
-        "@hyper/testing": "workspace:*",
+        "@bunnyts/testing": "workspace:*",
         "@types/bun": "1.5.0",
       },
     },
     "apps/hello": {
-      "name": "@hyper/app-hello",
+      "name": "@bunnyts/app-hello",
       "version": "0.0.0",
       "dependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
       "devDependencies": {
         "@types/bun": "1.5.0",
       },
     },
     "apps/website": {
-      "name": "@hyper/website",
+      "name": "@bunnyts/website",
       "version": "0.0.0",
       "dependencies": {
         "@vercel/analytics": "2.0.1",
@@ -103,642 +103,642 @@
       },
     },
     "packages/api-key": {
-      "name": "@hyper/api-key",
+      "name": "@bunnyts/api-key",
       "version": "1.1.3",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/arcjet": {
-      "name": "@hyper/arcjet",
+      "name": "@bunnyts/arcjet",
       "version": "1.0.0",
       "devDependencies": {
         "@arcjet/bun": "1.17.0",
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
         "@arcjet/bun": "^1.17.0",
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/auth": {
-      "name": "@hyper/auth",
+      "name": "@bunnyts/auth",
       "version": "1.0.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/auth-jwt": {
-      "name": "@hyper/auth-jwt",
+      "name": "@bunnyts/auth-jwt",
       "version": "1.2.2",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/basic-auth": {
-      "name": "@hyper/basic-auth",
+      "name": "@bunnyts/basic-auth",
       "version": "1.1.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/better-auth": {
-      "name": "@hyper/better-auth",
+      "name": "@bunnyts/better-auth",
       "version": "1.0.0",
       "devDependencies": {
-        "@hyper/auth": "workspace:*",
-        "@hyper/billing": "workspace:*",
-        "@hyper/core": "workspace:*",
+        "@bunnyts/auth": "workspace:*",
+        "@bunnyts/billing": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
         "better-auth": "1.7.31",
       },
       "peerDependencies": {
-        "@hyper/auth": "workspace:*",
-        "@hyper/core": "workspace:*",
+        "@bunnyts/auth": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "better-auth": "^1.7.31",
       },
     },
     "packages/billing": {
-      "name": "@hyper/billing",
+      "name": "@bunnyts/billing",
       "version": "1.0.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/cache": {
-      "name": "@hyper/cache",
-      "version": "1.2.1",
+      "name": "@bunnyts/cache",
+      "version": "1.2.2",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/circuit-breaker": {
-      "name": "@hyper/circuit-breaker",
+      "name": "@bunnyts/circuit-breaker",
       "version": "1.2.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/clerk": {
-      "name": "@hyper/clerk",
+      "name": "@bunnyts/clerk",
       "version": "1.0.0",
       "devDependencies": {
+        "@bunnyts/auth": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@clerk/backend": "3.41.0",
-        "@hyper/auth": "workspace:*",
-        "@hyper/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
+        "@bunnyts/auth": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@clerk/backend": "^3.41.0",
-        "@hyper/auth": "workspace:*",
-        "@hyper/core": "workspace:*",
       },
     },
     "packages/cli": {
-      "name": "@usehyper/cli",
-      "version": "1.5.0",
+      "name": "@bunnyts/cli",
+      "version": "1.5.1",
       "bin": {
-        "hyper": "bin/hyper.js",
+        "bunny": "bin/bunny.js",
       },
       "devDependencies": {
-        "@hyper/client": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/mcp": "workspace:*",
-        "@hyper/openapi": "workspace:*",
-        "@hyper/testing": "workspace:*",
+        "@bunnyts/client": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/mcp": "workspace:*",
+        "@bunnyts/openapi": "workspace:*",
+        "@bunnyts/testing": "workspace:*",
         "@types/bun": "1.5.0",
       },
     },
     "packages/client": {
-      "name": "@hyper/client",
+      "name": "@bunnyts/client",
       "version": "1.2.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/compress": {
-      "name": "@hyper/compress",
+      "name": "@bunnyts/compress",
       "version": "1.1.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/context-storage": {
-      "name": "@hyper/context-storage",
+      "name": "@bunnyts/context-storage",
       "version": "1.0.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/core": {
-      "name": "@hyper/core",
-      "version": "1.5.0",
+      "name": "@bunnyts/core",
+      "version": "1.5.1",
       "devDependencies": {
         "@types/bun": "1.5.0",
         "expect-type": "1.2.2",
       },
     },
     "packages/cors": {
-      "name": "@hyper/cors",
+      "name": "@bunnyts/cors",
       "version": "1.2.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
-    "packages/create-hyper": {
-      "name": "create-hyper",
-      "version": "1.5.0",
+    "packages/create-bunny": {
+      "name": "create-bunny",
+      "version": "1.5.1",
       "bin": {
-        "create-hyper": "bin/create-hyper.js",
+        "create-bunny": "bin/create-bunny.js",
       },
       "devDependencies": {
         "@types/bun": "1.5.0",
       },
     },
     "packages/cron": {
-      "name": "@hyper/cron",
-      "version": "1.2.1",
+      "name": "@bunnyts/cron",
+      "version": "1.2.2",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/csp": {
-      "name": "@hyper/csp",
+      "name": "@bunnyts/csp",
       "version": "1.2.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/dev-mcp": {
-      "name": "@hyper/dev-mcp",
-      "version": "1.2.2",
+      "name": "@bunnyts/dev-mcp",
+      "version": "1.2.3",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/effect": {
-      "name": "@hyper/effect",
-      "version": "1.1.2",
+      "name": "@bunnyts/effect",
+      "version": "1.1.3",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
-        "@hyper/openapi": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/openapi": "workspace:*",
         "@types/bun": "1.5.0",
         "effect": "^4.2.1",
         "expect-type": "1.2.2",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "effect": ">=4.0.0",
       },
     },
     "packages/env": {
-      "name": "@hyper/env",
+      "name": "@bunnyts/env",
       "version": "1.0.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
-        "@hyper/log": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/log": "workspace:*",
         "@types/bun": "1.5.0",
         "valibot": "^1.3.1",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
       "optionalPeers": [
-        "@hyper/core",
+        "@bunnyts/core",
       ],
     },
     "packages/etag": {
-      "name": "@hyper/etag",
+      "name": "@bunnyts/etag",
       "version": "1.1.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/evlog": {
-      "name": "@hyper/evlog",
-      "version": "1.0.0",
+      "name": "@bunnyts/evlog",
+      "version": "1.0.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
         "evlog": "^2.41.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "evlog": "^2.40.0 || ^3.0.0-beta.0 || ^3.0.0",
       },
     },
     "packages/flags": {
-      "name": "@hyper/flags",
+      "name": "@bunnyts/flags",
       "version": "1.0.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@openfeature/core": "1.12.0",
         "@openfeature/server-sdk": "1.23.0",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@openfeature/core": "^1.12.0",
         "@openfeature/server-sdk": "^1.23.0",
       },
     },
     "packages/health": {
-      "name": "@hyper/health",
+      "name": "@bunnyts/health",
       "version": "1.2.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/idempotency": {
-      "name": "@hyper/idempotency",
+      "name": "@bunnyts/idempotency",
       "version": "1.2.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/inngest": {
-      "name": "@hyper/inngest",
+      "name": "@bunnyts/inngest",
       "version": "1.0.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
         "inngest": "4.28.1",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "inngest": "^4.28.1",
       },
     },
     "packages/ip-filter": {
-      "name": "@hyper/ip-filter",
+      "name": "@bunnyts/ip-filter",
       "version": "1.2.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/llms-txt": {
-      "name": "@hyper/llms-txt",
+      "name": "@bunnyts/llms-txt",
       "version": "1.2.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/log": {
-      "name": "@hyper/log",
-      "version": "1.2.2",
+      "name": "@bunnyts/log",
+      "version": "1.2.3",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/mcp": {
-      "name": "@hyper/mcp",
-      "version": "1.2.1",
+      "name": "@bunnyts/mcp",
+      "version": "1.2.2",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/msgpack": {
-      "name": "@hyper/msgpack",
+      "name": "@bunnyts/msgpack",
       "version": "1.2.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/oauth": {
-      "name": "@hyper/oauth",
-      "version": "1.0.1",
+      "name": "@bunnyts/oauth",
+      "version": "1.0.2",
       "devDependencies": {
-        "@hyper/auth": "workspace:*",
-        "@hyper/auth-jwt": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/session": "workspace:*",
+        "@bunnyts/auth": "workspace:*",
+        "@bunnyts/auth-jwt": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/session": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/auth": "workspace:*",
-        "@hyper/auth-jwt": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/session": "workspace:*",
+        "@bunnyts/auth": "workspace:*",
+        "@bunnyts/auth-jwt": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/session": "workspace:*",
       },
     },
     "packages/openapi": {
-      "name": "@hyper/openapi",
+      "name": "@bunnyts/openapi",
       "version": "1.2.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/openapi-arktype": {
-      "name": "@hyper/openapi-arktype",
+      "name": "@bunnyts/openapi-arktype",
       "version": "1.1.0",
       "devDependencies": {
-        "@hyper/openapi": "workspace:*",
+        "@bunnyts/openapi": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/openapi": "workspace:*",
+        "@bunnyts/openapi": "workspace:*",
       },
     },
     "packages/openapi-valibot": {
-      "name": "@hyper/openapi-valibot",
+      "name": "@bunnyts/openapi-valibot",
       "version": "1.2.0",
       "devDependencies": {
-        "@hyper/openapi": "workspace:*",
+        "@bunnyts/openapi": "workspace:*",
         "@types/bun": "1.5.0",
         "valibot": "1.6.0",
       },
       "peerDependencies": {
-        "@hyper/openapi": "workspace:*",
+        "@bunnyts/openapi": "workspace:*",
       },
     },
     "packages/openapi-zod": {
-      "name": "@hyper/openapi-zod",
+      "name": "@bunnyts/openapi-zod",
       "version": "1.1.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
-        "@hyper/openapi": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/openapi": "workspace:*",
         "@types/bun": "1.5.0",
         "zod": "4.6.7",
       },
       "peerDependencies": {
-        "@hyper/openapi": "workspace:*",
+        "@bunnyts/openapi": "workspace:*",
       },
     },
     "packages/otel": {
-      "name": "@hyper/otel",
-      "version": "1.2.0",
+      "name": "@bunnyts/otel",
+      "version": "2.0.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@opentelemetry/api": "1.10.0",
         "@opentelemetry/sdk-trace-base": "2.12.0",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/polar": {
-      "name": "@hyper/polar",
+      "name": "@bunnyts/polar",
       "version": "1.0.0",
       "devDependencies": {
-        "@hyper/billing": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/webhook": "workspace:*",
+        "@bunnyts/billing": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/webhook": "workspace:*",
         "@polar-sh/sdk": "1.9.0",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/billing": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/webhook": "workspace:*",
+        "@bunnyts/billing": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/webhook": "workspace:*",
         "@polar-sh/sdk": "^1.9.0",
       },
     },
     "packages/posthog": {
-      "name": "@hyper/posthog",
+      "name": "@bunnyts/posthog",
       "version": "1.0.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
         "posthog-node": "6.13.4",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "posthog-node": "^6.13.4",
       },
     },
     "packages/proxy": {
-      "name": "@hyper/proxy",
-      "version": "1.2.1",
+      "name": "@bunnyts/proxy",
+      "version": "1.2.2",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/rate-limit": {
-      "name": "@hyper/rate-limit",
+      "name": "@bunnyts/rate-limit",
       "version": "1.2.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/sentry": {
-      "name": "@hyper/sentry",
+      "name": "@bunnyts/sentry",
       "version": "1.0.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@sentry/bun": "11.29.0",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@sentry/bun": "^11.29.0",
       },
     },
     "packages/session": {
-      "name": "@hyper/session",
-      "version": "1.2.3",
+      "name": "@bunnyts/session",
+      "version": "1.2.4",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/static": {
-      "name": "@hyper/static",
+      "name": "@bunnyts/static",
       "version": "1.2.2",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/stripe": {
-      "name": "@hyper/stripe",
+      "name": "@bunnyts/stripe",
       "version": "1.0.0",
       "devDependencies": {
-        "@hyper/billing": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/webhook": "workspace:*",
+        "@bunnyts/billing": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/webhook": "workspace:*",
         "@types/bun": "1.5.0",
         "stripe": "23.4.0",
       },
       "peerDependencies": {
-        "@hyper/billing": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/webhook": "workspace:*",
+        "@bunnyts/billing": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/webhook": "workspace:*",
         "stripe": "^23.4.0",
       },
     },
     "packages/subscribe": {
-      "name": "@hyper/subscribe",
+      "name": "@bunnyts/subscribe",
       "version": "1.1.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/supabase": {
-      "name": "@hyper/supabase",
+      "name": "@bunnyts/supabase",
       "version": "1.0.0",
       "devDependencies": {
-        "@hyper/auth": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/webhook": "workspace:*",
+        "@bunnyts/auth": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/webhook": "workspace:*",
         "@supabase/supabase-js": "2.121.0",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/auth": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/webhook": "workspace:*",
+        "@bunnyts/auth": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/webhook": "workspace:*",
         "@supabase/supabase-js": "^2.121.0",
       },
     },
     "packages/testing": {
-      "name": "@hyper/testing",
-      "version": "1.2.1",
+      "name": "@bunnyts/testing",
+      "version": "1.2.2",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
-        "@hyper/log": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/log": "workspace:*",
         "@types/bun": "1.5.0",
         "expect-type": "1.2.2",
         "valibot": "1.6.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "expect-type": "^1.2.2",
       },
     },
     "packages/timing": {
-      "name": "@hyper/timing",
+      "name": "@bunnyts/timing",
       "version": "1.2.0",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/trpc": {
-      "name": "@hyper/trpc",
+      "name": "@bunnyts/trpc",
       "version": "1.2.1",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@trpc/server": "11.37.2",
         "@types/bun": "1.5.0",
         "zod": "4.6.7",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@trpc/server": ">=11.0.0 <12.0.0",
       },
       "optionalPeers": [
@@ -746,20 +746,20 @@
       ],
     },
     "packages/upstash": {
-      "name": "@hyper/upstash",
-      "version": "1.0.0",
+      "name": "@bunnyts/upstash",
+      "version": "1.0.1",
       "devDependencies": {
-        "@hyper/cache": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/idempotency": "workspace:*",
-        "@hyper/rate-limit": "workspace:*",
+        "@bunnyts/cache": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/idempotency": "workspace:*",
+        "@bunnyts/rate-limit": "workspace:*",
         "@types/bun": "1.5.0",
         "@upstash/qstash": "2.13.0",
         "@upstash/ratelimit": "2.2.4",
         "@upstash/redis": "1.41.1",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@upstash/qstash": "^2.13.0",
         "@upstash/ratelimit": "^2.2.4",
         "@upstash/redis": "^1.41.1",
@@ -771,30 +771,30 @@
       ],
     },
     "packages/webhook": {
-      "name": "@hyper/webhook",
-      "version": "1.3.1",
+      "name": "@bunnyts/webhook",
+      "version": "1.3.2",
       "devDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
       },
       "peerDependencies": {
-        "@hyper/core": "workspace:*",
+        "@bunnyts/core": "workspace:*",
       },
     },
     "packages/workos": {
-      "name": "@hyper/workos",
+      "name": "@bunnyts/workos",
       "version": "1.0.0",
       "devDependencies": {
-        "@hyper/auth": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/webhook": "workspace:*",
+        "@bunnyts/auth": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/webhook": "workspace:*",
         "@types/bun": "1.5.0",
         "@workos-inc/node": "12.6.0",
       },
       "peerDependencies": {
-        "@hyper/auth": "workspace:*",
-        "@hyper/core": "workspace:*",
-        "@hyper/webhook": "workspace:*",
+        "@bunnyts/auth": "workspace:*",
+        "@bunnyts/core": "workspace:*",
+        "@bunnyts/webhook": "workspace:*",
         "@workos-inc/node": "^12.6.0",
       },
     },
@@ -862,6 +862,118 @@
 
     "@bufbuild/protobuf": ["@bufbuild/protobuf@2.17.0", "", {}, "sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw=="],
 
+    "@bunnyts/api-key": ["@bunnyts/api-key@workspace:packages/api-key"],
+
+    "@bunnyts/app-hello": ["@bunnyts/app-hello@workspace:apps/hello"],
+
+    "@bunnyts/arcjet": ["@bunnyts/arcjet@workspace:packages/arcjet"],
+
+    "@bunnyts/auth": ["@bunnyts/auth@workspace:packages/auth"],
+
+    "@bunnyts/auth-jwt": ["@bunnyts/auth-jwt@workspace:packages/auth-jwt"],
+
+    "@bunnyts/basic-auth": ["@bunnyts/basic-auth@workspace:packages/basic-auth"],
+
+    "@bunnyts/better-auth": ["@bunnyts/better-auth@workspace:packages/better-auth"],
+
+    "@bunnyts/billing": ["@bunnyts/billing@workspace:packages/billing"],
+
+    "@bunnyts/cache": ["@bunnyts/cache@workspace:packages/cache"],
+
+    "@bunnyts/circuit-breaker": ["@bunnyts/circuit-breaker@workspace:packages/circuit-breaker"],
+
+    "@bunnyts/clerk": ["@bunnyts/clerk@workspace:packages/clerk"],
+
+    "@bunnyts/cli": ["@bunnyts/cli@workspace:packages/cli"],
+
+    "@bunnyts/client": ["@bunnyts/client@workspace:packages/client"],
+
+    "@bunnyts/compress": ["@bunnyts/compress@workspace:packages/compress"],
+
+    "@bunnyts/context-storage": ["@bunnyts/context-storage@workspace:packages/context-storage"],
+
+    "@bunnyts/core": ["@bunnyts/core@workspace:packages/core"],
+
+    "@bunnyts/cors": ["@bunnyts/cors@workspace:packages/cors"],
+
+    "@bunnyts/cron": ["@bunnyts/cron@workspace:packages/cron"],
+
+    "@bunnyts/csp": ["@bunnyts/csp@workspace:packages/csp"],
+
+    "@bunnyts/dev-mcp": ["@bunnyts/dev-mcp@workspace:packages/dev-mcp"],
+
+    "@bunnyts/effect": ["@bunnyts/effect@workspace:packages/effect"],
+
+    "@bunnyts/env": ["@bunnyts/env@workspace:packages/env"],
+
+    "@bunnyts/etag": ["@bunnyts/etag@workspace:packages/etag"],
+
+    "@bunnyts/evlog": ["@bunnyts/evlog@workspace:packages/evlog"],
+
+    "@bunnyts/flags": ["@bunnyts/flags@workspace:packages/flags"],
+
+    "@bunnyts/health": ["@bunnyts/health@workspace:packages/health"],
+
+    "@bunnyts/idempotency": ["@bunnyts/idempotency@workspace:packages/idempotency"],
+
+    "@bunnyts/inngest": ["@bunnyts/inngest@workspace:packages/inngest"],
+
+    "@bunnyts/ip-filter": ["@bunnyts/ip-filter@workspace:packages/ip-filter"],
+
+    "@bunnyts/llms-txt": ["@bunnyts/llms-txt@workspace:packages/llms-txt"],
+
+    "@bunnyts/log": ["@bunnyts/log@workspace:packages/log"],
+
+    "@bunnyts/mcp": ["@bunnyts/mcp@workspace:packages/mcp"],
+
+    "@bunnyts/msgpack": ["@bunnyts/msgpack@workspace:packages/msgpack"],
+
+    "@bunnyts/oauth": ["@bunnyts/oauth@workspace:packages/oauth"],
+
+    "@bunnyts/openapi": ["@bunnyts/openapi@workspace:packages/openapi"],
+
+    "@bunnyts/openapi-arktype": ["@bunnyts/openapi-arktype@workspace:packages/openapi-arktype"],
+
+    "@bunnyts/openapi-valibot": ["@bunnyts/openapi-valibot@workspace:packages/openapi-valibot"],
+
+    "@bunnyts/openapi-zod": ["@bunnyts/openapi-zod@workspace:packages/openapi-zod"],
+
+    "@bunnyts/otel": ["@bunnyts/otel@workspace:packages/otel"],
+
+    "@bunnyts/polar": ["@bunnyts/polar@workspace:packages/polar"],
+
+    "@bunnyts/posthog": ["@bunnyts/posthog@workspace:packages/posthog"],
+
+    "@bunnyts/proxy": ["@bunnyts/proxy@workspace:packages/proxy"],
+
+    "@bunnyts/rate-limit": ["@bunnyts/rate-limit@workspace:packages/rate-limit"],
+
+    "@bunnyts/sentry": ["@bunnyts/sentry@workspace:packages/sentry"],
+
+    "@bunnyts/session": ["@bunnyts/session@workspace:packages/session"],
+
+    "@bunnyts/static": ["@bunnyts/static@workspace:packages/static"],
+
+    "@bunnyts/stripe": ["@bunnyts/stripe@workspace:packages/stripe"],
+
+    "@bunnyts/subscribe": ["@bunnyts/subscribe@workspace:packages/subscribe"],
+
+    "@bunnyts/supabase": ["@bunnyts/supabase@workspace:packages/supabase"],
+
+    "@bunnyts/testing": ["@bunnyts/testing@workspace:packages/testing"],
+
+    "@bunnyts/timing": ["@bunnyts/timing@workspace:packages/timing"],
+
+    "@bunnyts/trpc": ["@bunnyts/trpc@workspace:packages/trpc"],
+
+    "@bunnyts/upstash": ["@bunnyts/upstash@workspace:packages/upstash"],
+
+    "@bunnyts/webhook": ["@bunnyts/webhook@workspace:packages/webhook"],
+
+    "@bunnyts/website": ["@bunnyts/website@workspace:apps/website"],
+
+    "@bunnyts/workos": ["@bunnyts/workos@workspace:packages/workos"],
+
     "@clerk/backend": ["@clerk/backend@3.41.0", "", { "dependencies": { "@clerk/shared": "^4.55.0", "standardwebhooks": "^1.0.0" } }, "sha512-sDGzXhdLW5JvB/KgEZNrXwPnfP96ojq0M1xv33xnf0THYnqEjbYrx+paBezLoXm1ABMNMAROmdECypexDk63Yw=="],
 
     "@clerk/shared": ["@clerk/shared@4.55.0", "", { "dependencies": { "@tanstack/query-core": "^5.101.4", "dequal": "2.0.3", "glob-to-regexp": "0.4.1", "js-cookie": "3.0.8" }, "peerDependencies": { "react": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0", "react-dom": "^18.0.0 || ~19.0.3 || ~19.1.4 || ~19.2.3 || ~19.3.0-0" }, "optionalPeers": ["react", "react-dom"] }, "sha512-cOh2FU5tMyU0eyDArcdfSWJDyvpYzL/JeXcQnarBTDzI1p6QGLcdTEN1l56imR8Hs6Af7JQ7DrAXwGizVIai0g=="],
@@ -877,116 +989,6 @@
     "@grpc/grpc-js": ["@grpc/grpc-js@1.14.7", "", { "dependencies": { "@grpc/proto-loader": "^0.8.0", "@js-sdsl/ordered-map": "^4.4.2" } }, "sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ=="],
 
     "@grpc/proto-loader": ["@grpc/proto-loader@0.8.1", "", { "dependencies": { "lodash.camelcase": "^4.3.0", "long": "^5.0.0", "protobufjs": "^7.5.5", "yargs": "^17.7.2" }, "bin": { "proto-loader-gen-types": "build/bin/proto-loader-gen-types.js" } }, "sha512-wtF6h+DY6M3YaDBPAmvuuA6jV8Sif9MjtOI5euKFWRgCDl5PeDpPsHR9u2l6St5ceY8AZgoNDww5+HvEsXFsGg=="],
-
-    "@hyper/api-key": ["@hyper/api-key@workspace:packages/api-key"],
-
-    "@hyper/app-hello": ["@hyper/app-hello@workspace:apps/hello"],
-
-    "@hyper/arcjet": ["@hyper/arcjet@workspace:packages/arcjet"],
-
-    "@hyper/auth": ["@hyper/auth@workspace:packages/auth"],
-
-    "@hyper/auth-jwt": ["@hyper/auth-jwt@workspace:packages/auth-jwt"],
-
-    "@hyper/basic-auth": ["@hyper/basic-auth@workspace:packages/basic-auth"],
-
-    "@hyper/better-auth": ["@hyper/better-auth@workspace:packages/better-auth"],
-
-    "@hyper/billing": ["@hyper/billing@workspace:packages/billing"],
-
-    "@hyper/cache": ["@hyper/cache@workspace:packages/cache"],
-
-    "@hyper/circuit-breaker": ["@hyper/circuit-breaker@workspace:packages/circuit-breaker"],
-
-    "@hyper/clerk": ["@hyper/clerk@workspace:packages/clerk"],
-
-    "@hyper/client": ["@hyper/client@workspace:packages/client"],
-
-    "@hyper/compress": ["@hyper/compress@workspace:packages/compress"],
-
-    "@hyper/context-storage": ["@hyper/context-storage@workspace:packages/context-storage"],
-
-    "@hyper/core": ["@hyper/core@workspace:packages/core"],
-
-    "@hyper/cors": ["@hyper/cors@workspace:packages/cors"],
-
-    "@hyper/cron": ["@hyper/cron@workspace:packages/cron"],
-
-    "@hyper/csp": ["@hyper/csp@workspace:packages/csp"],
-
-    "@hyper/dev-mcp": ["@hyper/dev-mcp@workspace:packages/dev-mcp"],
-
-    "@hyper/effect": ["@hyper/effect@workspace:packages/effect"],
-
-    "@hyper/env": ["@hyper/env@workspace:packages/env"],
-
-    "@hyper/etag": ["@hyper/etag@workspace:packages/etag"],
-
-    "@hyper/evlog": ["@hyper/evlog@workspace:packages/evlog"],
-
-    "@hyper/flags": ["@hyper/flags@workspace:packages/flags"],
-
-    "@hyper/health": ["@hyper/health@workspace:packages/health"],
-
-    "@hyper/idempotency": ["@hyper/idempotency@workspace:packages/idempotency"],
-
-    "@hyper/inngest": ["@hyper/inngest@workspace:packages/inngest"],
-
-    "@hyper/ip-filter": ["@hyper/ip-filter@workspace:packages/ip-filter"],
-
-    "@hyper/llms-txt": ["@hyper/llms-txt@workspace:packages/llms-txt"],
-
-    "@hyper/log": ["@hyper/log@workspace:packages/log"],
-
-    "@hyper/mcp": ["@hyper/mcp@workspace:packages/mcp"],
-
-    "@hyper/msgpack": ["@hyper/msgpack@workspace:packages/msgpack"],
-
-    "@hyper/oauth": ["@hyper/oauth@workspace:packages/oauth"],
-
-    "@hyper/openapi": ["@hyper/openapi@workspace:packages/openapi"],
-
-    "@hyper/openapi-arktype": ["@hyper/openapi-arktype@workspace:packages/openapi-arktype"],
-
-    "@hyper/openapi-valibot": ["@hyper/openapi-valibot@workspace:packages/openapi-valibot"],
-
-    "@hyper/openapi-zod": ["@hyper/openapi-zod@workspace:packages/openapi-zod"],
-
-    "@hyper/otel": ["@hyper/otel@workspace:packages/otel"],
-
-    "@hyper/polar": ["@hyper/polar@workspace:packages/polar"],
-
-    "@hyper/posthog": ["@hyper/posthog@workspace:packages/posthog"],
-
-    "@hyper/proxy": ["@hyper/proxy@workspace:packages/proxy"],
-
-    "@hyper/rate-limit": ["@hyper/rate-limit@workspace:packages/rate-limit"],
-
-    "@hyper/sentry": ["@hyper/sentry@workspace:packages/sentry"],
-
-    "@hyper/session": ["@hyper/session@workspace:packages/session"],
-
-    "@hyper/static": ["@hyper/static@workspace:packages/static"],
-
-    "@hyper/stripe": ["@hyper/stripe@workspace:packages/stripe"],
-
-    "@hyper/subscribe": ["@hyper/subscribe@workspace:packages/subscribe"],
-
-    "@hyper/supabase": ["@hyper/supabase@workspace:packages/supabase"],
-
-    "@hyper/testing": ["@hyper/testing@workspace:packages/testing"],
-
-    "@hyper/timing": ["@hyper/timing@workspace:packages/timing"],
-
-    "@hyper/trpc": ["@hyper/trpc@workspace:packages/trpc"],
-
-    "@hyper/upstash": ["@hyper/upstash@workspace:packages/upstash"],
-
-    "@hyper/webhook": ["@hyper/webhook@workspace:packages/webhook"],
-
-    "@hyper/website": ["@hyper/website@workspace:apps/website"],
-
-    "@hyper/workos": ["@hyper/workos@workspace:packages/workos"],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 
@@ -1500,8 +1502,6 @@
 
     "@upstash/redis": ["@upstash/redis@1.41.1", "", { "dependencies": { "uncrypto": "^0.1.3" } }, "sha512-HT5ixMRbylOM058GETYbh1DKV0Q5qL5bRf7YpOzpp3VR2YZNoYqsWznPvFWNFQEBTPcGANWoCDvA1+M2f6ub4w=="],
 
-    "@usehyper/cli": ["@usehyper/cli@workspace:packages/cli"],
-
     "@vercel/analytics": ["@vercel/analytics@2.0.1", "", { "peerDependencies": { "@remix-run/react": "^2", "@sveltejs/kit": "^1 || ^2", "next": ">= 13", "nuxt": ">= 3", "react": "^18 || ^19 || ^19.0.0-rc", "svelte": ">= 4", "vue": "^3", "vue-router": "^4" }, "optionalPeers": ["@remix-run/react", "@sveltejs/kit", "next", "nuxt", "react", "svelte", "vue", "vue-router"] }, "sha512-MTQG6V9qQrt1tsDeF+2Uoo5aPjqbVPys1xvnIftXSJYG2SrwXRHnqEvVoYID7BTruDz4lCd2Z7rM1BdkUehk2g=="],
 
     "@vgpu/adapter-mock": ["@vgpu/adapter-mock@0.7.0", "", { "dependencies": { "@vgpu/core": "0.7.0" } }, "sha512-7EF20BrECSlJ1HZUPIGba48eS9XSyyWXc0kBZZqlyWEPHz62v61E1fmnX+ceBTqQTNXlCsWQA/+0eIWB1VQekg=="],
@@ -1580,7 +1580,7 @@
 
     "comma-separated-tokens": ["comma-separated-tokens@2.0.3", "", {}, "sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg=="],
 
-    "create-hyper": ["create-hyper@workspace:packages/create-hyper"],
+    "create-bunny": ["create-bunny@workspace:packages/create-bunny"],
 
     "cross-fetch": ["cross-fetch@4.1.0", "", { "dependencies": { "node-fetch": "^2.7.0" } }, "sha512-uKm5PU+MHTootlWEY+mZ4vvXoCn4fLQxT9dSc1sXVMSFkINTJVN8cAQROpwcKm8bJ/c7rgZVIBWzH5T78sNZZw=="],
 
@@ -2080,7 +2080,7 @@
 
     "zwitch": ["zwitch@2.0.4", "", {}, "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="],
 
-    "@hyper/website/typescript": ["typescript@7.1.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.1.2", "@typescript/typescript-android-arm64": "7.1.2", "@typescript/typescript-darwin-arm64": "7.1.2", "@typescript/typescript-darwin-x64": "7.1.2", "@typescript/typescript-freebsd-arm64": "7.1.2", "@typescript/typescript-freebsd-x64": "7.1.2", "@typescript/typescript-linux-arm": "7.1.2", "@typescript/typescript-linux-arm64": "7.1.2", "@typescript/typescript-linux-loong64": "7.1.2", "@typescript/typescript-linux-mips64el": "7.1.2", "@typescript/typescript-linux-ppc64": "7.1.2", "@typescript/typescript-linux-riscv64": "7.1.2", "@typescript/typescript-linux-s390x": "7.1.2", "@typescript/typescript-linux-x64": "7.1.2", "@typescript/typescript-netbsd-arm64": "7.1.2", "@typescript/typescript-netbsd-x64": "7.1.2", "@typescript/typescript-openbsd-arm64": "7.1.2", "@typescript/typescript-openbsd-x64": "7.1.2", "@typescript/typescript-sunos-x64": "7.1.2", "@typescript/typescript-win32-arm64": "7.1.2", "@typescript/typescript-win32-x64": "7.1.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog=="],
+    "@bunnyts/website/typescript": ["typescript@7.1.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.1.2", "@typescript/typescript-android-arm64": "7.1.2", "@typescript/typescript-darwin-arm64": "7.1.2", "@typescript/typescript-darwin-x64": "7.1.2", "@typescript/typescript-freebsd-arm64": "7.1.2", "@typescript/typescript-freebsd-x64": "7.1.2", "@typescript/typescript-linux-arm": "7.1.2", "@typescript/typescript-linux-arm64": "7.1.2", "@typescript/typescript-linux-loong64": "7.1.2", "@typescript/typescript-linux-mips64el": "7.1.2", "@typescript/typescript-linux-ppc64": "7.1.2", "@typescript/typescript-linux-riscv64": "7.1.2", "@typescript/typescript-linux-s390x": "7.1.2", "@typescript/typescript-linux-x64": "7.1.2", "@typescript/typescript-netbsd-arm64": "7.1.2", "@typescript/typescript-netbsd-x64": "7.1.2", "@typescript/typescript-openbsd-arm64": "7.1.2", "@typescript/typescript-openbsd-x64": "7.1.2", "@typescript/typescript-sunos-x64": "7.1.2", "@typescript/typescript-win32-arm64": "7.1.2", "@typescript/typescript-win32-x64": "7.1.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog=="],
 
     "@jridgewell/gen-mapping/@jridgewell/sourcemap-codec": ["@jridgewell/sourcemap-codec@1.5.5", "", {}, "sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og=="],
 

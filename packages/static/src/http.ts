@@ -4,7 +4,7 @@
  */
 
 import type { Stats } from "node:fs"
-import { acceptsEncoding } from "@hyper/core"
+import { acceptsEncoding } from "@bunnyts/core"
 import { type StaticSandbox, statSafe } from "./sandbox.ts"
 
 const PRECOMPRESSED_CANDIDATES: ReadonlyArray<readonly [string, string]> = [

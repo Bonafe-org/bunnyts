@@ -12,7 +12,7 @@ afterEach(async () => {
 })
 
 async function project(files: Record<string, string | Uint8Array>): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "hyper-compress-"))
+  const dir = await mkdtemp(join(tmpdir(), "bunny-compress-"))
   dirs.push(dir)
   for (const [path, body] of Object.entries(files)) {
     await mkdir(join(dir, path, ".."), { recursive: true })
@@ -21,7 +21,7 @@ async function project(files: Record<string, string | Uint8Array>): Promise<stri
   return dir
 }
 
-describe("hyper compress", () => {
+describe("bunny compress", () => {
   test("writes all three formats, and they decode to the original", async () => {
     const dir = await project({ "a.css": BODY, "deep/er/b.JS": BODY })
     const result = await compressDir(dir)

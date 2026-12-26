@@ -1,5 +1,5 @@
 /**
- * Wire-format types for the Hyper registry. Mirrors `tools/registry-types.ts`
+ * Wire-format types for the BunnyTS registry. Mirrors `tools/registry-types.ts`
  * one-to-one — kept here so the CLI has zero workspace deps on `tools/`.
  *
  * Anyone can host their own registry by serving JSON in this shape at:
@@ -26,7 +26,7 @@ export type PackagePerfScope = "hot-path" | "route" | "boot" | "dev" | "io"
 export interface PackagePerf {
   readonly tier: PackagePerfTier
   readonly scope: PackagePerfScope
-  /** True when `bundle` is standalone total rather than delta over `@hyper/core`. */
+  /** True when `bundle` is standalone total rather than delta over `@bunnyts/core`. */
   readonly standalone?: boolean
   readonly bundle: {
     readonly minKb: number
@@ -60,7 +60,7 @@ export interface RegistryComponent {
    * `${random:base64:N}` are resolved locally with `crypto.randomBytes`.
    */
   readonly envVars?: Readonly<Record<string, string>>
-  /** Markdown blurb printed after `hyper add`. */
+  /** Markdown blurb printed after `bunny add`. */
   readonly docs?: string
   /** Measured bundle delta and hot-path runtime impact. */
   readonly perf?: PackagePerf

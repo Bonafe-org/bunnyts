@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { type Middleware, Hyper, app, clientIp, created, ok, route } from "@hyper/core"
+import { type Middleware, Bunny, app, clientIp, created, ok, route } from "@bunnyts/core"
 import { auditMcp, formatAuditHuman, mcpServer, protectedResourceMetadata } from "../index.ts"
 
 function buildApp() {
@@ -18,7 +18,7 @@ function buildApp() {
   })
 }
 
-describe("@hyper/mcp", () => {
+describe("@bunnyts/mcp", () => {
   test("manifest contains only mcp-annotated routes", () => {
     const a = buildApp()
     const srv = mcpServer(a)
@@ -295,15 +295,15 @@ describe("@hyper/mcp", () => {
   })
 })
 
-describe("@hyper/mcp security", () => {
+describe("@bunnyts/mcp security", () => {
   const requireToken: Middleware = ({ req, next }) =>
     req.headers.get("authorization") === "Bearer good" || req.headers.get("cookie") === "sid=good"
       ? next()
       : Response.json({ error: "unauthorized" }, { status: 401 })
-  ;(requireToken as { __hyperTag?: string }).__hyperTag = "@hyper/auth-jwt"
+  ;(requireToken as { __bunnyTag?: string }).__bunnyTag = "@bunnyts/auth-jwt"
 
   const mcp = { description: "d" }
-  const built = new Hyper()
+  const built = new Bunny()
     .post("/open", { meta: { name: "open", mcp } }, () => ok({ ok: true }))
     .get("/boom", { meta: { name: "boom", mcp } }, () => {
       throw new Error("password=hunter2")
@@ -311,7 +311,7 @@ describe("@hyper/mcp security", () => {
     .get("/ip", { meta: { name: "ip", mcp } }, ({ req }) => ok({ ip: clientIp(req) }))
     .use(
       "/orders",
-      new Hyper()
+      new Bunny()
         .use(requireToken)
         .get("/:id", { meta: { name: "order", mcp } }, ({ params }) => ok({ id: params.id }))
         .delete("/:id", { meta: { name: "remove", mcp } }, () => ok({ ok: true })),
@@ -506,7 +506,7 @@ describe("@hyper/mcp security", () => {
   })
 })
 
-describe("@hyper/mcp OAuth 2.1 Resource Server (RFC 9728 / 8707 / 6750)", () => {
+describe("@bunnyts/mcp OAuth 2.1 Resource Server (RFC 9728 / 8707 / 6750)", () => {
   const buildOAuthMcp = () => {
     const a = buildApp()
     const oauthConfig = {
@@ -835,7 +835,7 @@ describe("@hyper/mcp OAuth 2.1 Resource Server (RFC 9728 / 8707 / 6750)", () => 
   })
 
   test("requireToolScopes guards config.toolScopes with Object.hasOwn against prototype keys", async () => {
-    const a = new Hyper().get("/ping", () => ({ ok: true })).build()
+    const a = new Bunny().get("/ping", () => ({ ok: true })).build()
     const srv = mcpServer(a, {
       oauth: {
         resource: "https://api.example.com/mcp",

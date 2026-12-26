@@ -1,21 +1,21 @@
-# @hyper/client
+# @bunnyts/client
 
-Typed RPC client + codegen for Hyper apps. Optional TanStack Query bindings at `@hyper/client/tanstack-query`.
+Typed RPC client + codegen for BunnyTS apps. Optional TanStack Query bindings at `@bunnyts/client/tanstack-query`.
 
 ## Install
 
 ```bash
-bunx hyper add client
+bunx bunny add client
 ```
 
-Wires the alias `@hyper/client` to `src/hyper/client/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/client` to `src/bunny/client/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 Runtime client:
 
 ```ts
-import { createClient, fetchTransport } from "@hyper/client"
+import { createClient, fetchTransport } from "@bunnyts/client"
 
 const c = createClient(fetchTransport({ baseUrl: "https://api.example.com" }))
 
@@ -25,7 +25,7 @@ const res = await c.call({ method: "GET", path: "/users/:id", params: { id: "abc
 Type-safe client via codegen:
 
 ```bash
-bun x hyper client ./src/generated
+bun x bunny client ./src/generated
 ```
 
 ```ts
@@ -35,7 +35,7 @@ const me = await api.users.get<User>({ params: { id: "abc" } })
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/client](https://hyperjs.ai/docs/packages/client)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/client](https://bunny.bonafe.org/docs/packages/client)**.
 
 ## License
 

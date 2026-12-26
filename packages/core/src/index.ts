@@ -1,8 +1,8 @@
 /**
- * `@hyper/core` — modular, Bun-first HTTP framework.
+ * `@bunnyts/core` — modular, Bun-first HTTP framework.
  */
 
-export { VERSION } from "./routing/hyper.ts"
+export { VERSION } from "./routing/bunny.ts"
 
 // Core types & augmentation surfaces
 export type {
@@ -17,7 +17,7 @@ export type {
   GroupConfigEntry,
   HandlerReturn,
   HttpMethod,
-  HyperApp,
+  BunnyApp,
   Infer,
   InternalHandlerCtx,
   PlainRouterConfig,
@@ -45,24 +45,24 @@ export {
   onSuccess,
   tagMiddleware,
 } from "./runtime/middleware.ts"
-export type { HyperPlugin } from "./runtime/plugins.ts"
+export type { BunnyPlugin } from "./runtime/plugins.ts"
 export type { ListenOptions, StartupMode } from "./runtime/server.ts"
 
 // Routing
 export {
-  HYPER_BUILDER_BRAND,
-  HYPER_PLUGIN_EXTEND,
-  Hyper,
-  hyper,
-  type HyperBuilderLike,
-  type HyperOptions,
-  type HyperPluginExtension,
+  BUNNY_BUILDER_BRAND,
+  BUNNY_PLUGIN_EXTEND,
+  Bunny,
+  bunny,
+  type BunnyBuilderLike,
+  type BunnyOptions,
+  type BunnyPluginExtension,
   type InferSchema,
   type PathParams,
   type RouteOpts,
   type UseArg,
   type VerbHandler,
-} from "./routing/hyper.ts"
+} from "./routing/bunny.ts"
 export {
   RouteBuilder,
   type BuilderState,
@@ -159,7 +159,7 @@ export {
   assertJsonDepth,
   assertNoProtoKeys,
 } from "./security/defaults.ts"
-export { type HyperErrorInit, HyperError, asHyperError, createError } from "./security/error.ts"
+export { type BunnyErrorInit, BunnyError, asBunnyError, createError } from "./security/error.ts"
 export {
   type ErrorFormatter,
   type ProblemInit,

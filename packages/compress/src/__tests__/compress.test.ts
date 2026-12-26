@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib"
-import { Hyper, app, middlewareTag, route } from "@hyper/core"
+import { Bunny, app, middlewareTag, route } from "@bunnyts/core"
 import { compress } from "../index.ts"
 
 const BIG = "x".repeat(4096)
 
-describe("@hyper/compress", () => {
+describe("@bunnyts/compress", () => {
   test("prefers zstd when client advertises it", async () => {
     const a = app({
       routes: [
@@ -36,7 +36,7 @@ describe("@hyper/compress", () => {
       new Request("http://local/t", { headers: { "accept-encoding": "zstd, br, gzip" } }),
     )
     expect(res.headers.get("content-encoding")).toBe("br")
-    expect(middlewareTag(compress())).toBe("@hyper/compress")
+    expect(middlewareTag(compress())).toBe("@bunnyts/compress")
   })
 
   test("gzips large text responses when accept-encoding allows", async () => {
@@ -158,7 +158,7 @@ describe("@hyper/compress", () => {
 
 describe("negotiation and responses left alone", () => {
   const send = (res: () => unknown, encodings: string, opts = {}) =>
-    new Hyper()
+    new Bunny()
       .use(compress(opts))
       .get("/", res as never)
       .fetch(new Request("http://local/", { headers: { "accept-encoding": encodings } }))

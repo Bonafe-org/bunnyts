@@ -1,12 +1,12 @@
 /**
- * @hyper/posthog — product analytics and error tracking with PostHog.
+ * @bunnyts/posthog — product analytics and error tracking with PostHog.
  *
  * Puts `ctx.posthog` on every request, already tied to the user. Events are sent in the
  * background, and whatever is left goes out on shutdown. For feature flags, use
- * `@hyper/flags` with PostHog's OpenFeature provider.
+ * `@bunnyts/flags` with PostHog's OpenFeature provider.
  */
 
-import { type HyperPlugin, type RequestArgs, isClientError } from "@hyper/core"
+import { type BunnyPlugin, type RequestArgs, isClientError } from "@bunnyts/core"
 import type { PostHog } from "posthog-node"
 
 export interface PostHogConfig {
@@ -26,7 +26,7 @@ export interface CaptureOptions {
   readonly groups?: Record<string, string | number>
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly posthog?: RequestPostHog
   }
@@ -42,7 +42,7 @@ export interface RequestPostHog {
 export function posthog(
   client: Pick<PostHog, "capture" | "captureException" | "shutdown">,
   config: PostHogConfig = {},
-): HyperPlugin {
+): BunnyPlugin {
   const { distinctId, captureErrors = true } = config
   const identify = (args: RequestArgs): string | undefined => {
     try {
@@ -55,7 +55,7 @@ export function posthog(
   }
 
   return {
-    name: "@hyper/posthog",
+    name: "@bunnyts/posthog",
     request: {
       before({ req, ctx }) {
         const posthog: RequestPostHog = {

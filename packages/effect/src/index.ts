@@ -1,5 +1,5 @@
 /**
- * @hyper/effect — idiomatic, opt-in Effect v4 integration for Hyper.
+ * @bunnyts/effect — idiomatic, opt-in Effect v4 integration for BunnyTS.
  *
  * Zero overhead when not used. Supports direct `function*` route & middleware
  * handlers, bottom-up service (`R`) & error (`E`) inference, zero-generic
@@ -7,10 +7,10 @@
  * 3.1/3.2 projection, fiber-interrupting SSE/streaming, and `.withLayer()` tests.
  */
 
-// Plugin, Effect-native Hyper builder, and server lifecycle
-export { EffectHyper } from "./hyper.ts"
-export { effectPlugin, hyperEffect } from "./plugin.ts"
-export { HyperServer, serveEffect, serverLayer } from "./server.ts"
+// Plugin, Effect-native BunnyTS builder, and server lifecycle
+export { EffectBunny } from "./bunny.ts"
+export { effectPlugin, bunnyEffect } from "./plugin.ts"
+export { BunnyServer, serveEffect, serverLayer } from "./server.ts"
 export type {
   EffectAnyHandlerReturn,
   EffectPlugin,
@@ -23,7 +23,7 @@ export type {
   ExtractMiddlewareError,
   ExtractMiddlewareProvides,
   ExtractMiddlewareRequirements,
-  HyperEffectOptions,
+  BunnyEffectOptions,
   RouteMiddlewareErrors,
   RouteMiddlewareRequirements,
   RouteProvidedServices,
@@ -57,8 +57,8 @@ export type {
 } from "./middleware.ts"
 
 // Request-scoped Effect services
-export { HyperContext, HyperHandlerContext, HyperRequest } from "./services.ts"
-export type { HyperRequestServices } from "./services.ts"
+export { BunnyContext, BunnyHandlerContext, BunnyRequest } from "./services.ts"
+export type { BunnyRequestServices } from "./services.ts"
 
 // Typed HTTP errors & Cause mapping
 export {

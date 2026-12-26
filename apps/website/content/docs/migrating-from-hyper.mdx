@@ -1,0 +1,121 @@
+---
+title: Migrating from Hyper
+seoTitle: Migrate a Hyper app to BunnyTS
+description: Every name that changed between Hyper and BunnyTS — packages, CLI, config files, identifiers, environment variables, and stored defaults — and how to move an existing app over.
+---
+
+BunnyTS is a fork of [Hyper](https://github.com/pontusab/hyper). The runtime, the route model, the registry design, and the security defaults are the same code. What changed is every name, and the infrastructure those names point at. Nothing in a BunnyTS project installs, calls, or fetches from Hyper.
+
+There is no compatibility layer: BunnyTS does not re-export Hyper's names. Migrating is a rename.
+
+## What changed
+
+### Packages and CLI
+
+| Hyper                        | BunnyTS                        |
+| ---------------------------- | ------------------------------ |
+| `bun create hyper my-api`    | `bun create bunny my-api`      |
+| `create-hyper` (npm)         | `create-bunny` (npm)           |
+| `@usehyper/cli` (npm)        | `@bunnyts/cli` (npm)           |
+| `hyper` (binary)             | `bunny` (binary)               |
+| `@hyper/<component>` (alias) | `@bunnyts/<component>` (alias) |
+| `https://hyperjs.ai`         | `https://bunny.bonafe.org`     |
+
+Hyper used two scopes: `@usehyper` on npm and `@hyper` as a local import alias. BunnyTS uses one. `@bunnyts/cli` is the only package installed from npm; every other `@bunnyts/*` import resolves to source in your repository through `tsconfig.json` paths.
+
+### Project files
+
+| Hyper               | BunnyTS             |
+| ------------------- | ------------------- |
+| `hyper.config.json` | `bunny.config.json` |
+| `hyper.lock.json`   | `bunny.lock.json`   |
+| `src/hyper/`        | `src/bunny/`        |
+| `.hyper/`           | `.bunny/`           |
+
+`baseDir` and `alias` are still configurable, so a project can keep `src/hyper` on disk if it has to. The defaults are what changed.
+
+### Identifiers
+
+Every exported name that contained `Hyper` now contains `Bunny`. The shapes and signatures are unchanged.
+
+| Hyper                          | BunnyTS                        |
+| ------------------------------ | ------------------------------ |
+| `new Hyper()`                  | `new Bunny()`                  |
+| `HyperError`, `HyperErrorInit` | `BunnyError`, `BunnyErrorInit` |
+| `HyperApp`, `HyperPlugin`      | `BunnyApp`, `BunnyPlugin`      |
+| `HyperContext`, `HyperRequest` | `BunnyContext`, `BunnyRequest` |
+| `HyperServer`, `HyperOptions`  | `BunnyServer`, `BunnyOptions`  |
+| `asHyperError`, `toHyperError` | `asBunnyError`, `toBunnyError` |
+| `HYPER_PLUGIN_EXTEND`          | `BUNNY_PLUGIN_EXTEND`          |
+| `hyperEffect`, `EffectHyper`   | `bunnyEffect`, `EffectBunny`   |
+| `hyperEnv`                     | `bunnyEnv`                     |
+| `trpcToHyper`                  | `trpcToBunny`                  |
+
+### Environment variables
+
+| Hyper                | BunnyTS              |
+| -------------------- | -------------------- |
+| `HYPER_REGISTRY_URL` | `BUNNY_REGISTRY_URL` |
+| `HYPER_NO_BANNER`    | `BUNNY_NO_BANNER`    |
+| `HYPER_SKIP_LISTEN`  | `BUNNY_SKIP_LISTEN`  |
+
+### Defaults that reach clients or storage
+
+These defaults are visible outside your process, so an upgrade changes them. Cookie names, file paths, and the MCP mount path are options you can set back to the old value. Table names are constants in the store file that `bunny add` copies into your repository: either rename the table in your database (`ALTER TABLE hyper_sessions RENAME TO bunny_sessions`) or edit the name in your copy.
+
+| Component     | Default                  | Hyper                     | BunnyTS                   |
+| ------------- | ------------------------ | ------------------------- | ------------------------- |
+| `session`     | Cookie name              | `hyper.sid`               | `bunny.sid`               |
+| `session`     | SQLite / Postgres table  | `hyper_sessions`          | `bunny_sessions`          |
+| `oauth`       | Transaction cookie       | `hyper.oauth`             | `bunny.oauth`             |
+| `cache`       | Table, SQLite path       | `hyper_cache`, `.hyper/…` | `bunny_cache`, `.bunny/…` |
+| `rate-limit`  | Table, SQLite path       | `hyper_rl`, `.hyper/…`    | `bunny_rl`, `.bunny/…`    |
+| `idempotency` | Tables, SQLite path      | `hyper_idempotency*`      | `bunny_idempotency*`      |
+| `dev-mcp`     | Mount path               | `/.hyper/mcp`             | `/.bunny/mcp`             |
+| `auth-jwt`    | `WWW-Authenticate` realm | `hyper`                   | `bunny`                   |
+| `client`      | TanStack Query key root  | `"hyper"`                 | `"bunny"`                 |
+
+## Breaking changes
+
+All of the above are breaking for an existing Hyper app. Three of them change behavior at runtime rather than at compile time, so the type checker will not point them out:
+
+- **Sessions.** A renamed session cookie signs every user out once. To avoid that, pass `cookieName: "hyper.sid"` to `session()` and rename the sessions table rather than letting a new one be created.
+- **Stored state.** Cache, rate-limit, and idempotency stores start empty under their new table names and file paths. For caches and rate limits that is harmless. For idempotency it means keys recorded before the upgrade are not recognised afterwards; rename the existing table instead if a replayed request must still be deduplicated across the deploy.
+- **MCP clients.** Anything configured to reach `/.hyper/mcp` needs the new path.
+
+## Migrating an app
+
+1. Replace the CLI dependency.
+
+   ```bash
+   bun remove @usehyper/cli
+   bun add -d @bunnyts/cli
+   ```
+
+2. Rename the project files and the component directory.
+
+   ```bash
+   git mv hyper.config.json bunny.config.json
+   git mv hyper.lock.json bunny.lock.json
+   git mv src/hyper src/bunny
+   ```
+
+3. In `bunny.config.json`, set `registryUrl` to `https://bunny.bonafe.org`, `baseDir` to `src/bunny`, and `alias` to `@bunnyts`. In `tsconfig.json`, replace the `@hyper/*` path entry with `"@bunnyts/*": ["./src/bunny/*", "./src/bunny/*/index.ts"]`.
+
+4. Rename imports and identifiers in your own source using the tables above: `@hyper/` to `@bunnyts/`, then each `Hyper…` name to its `Bunny…` equivalent.
+
+5. Replace the copied components with the BunnyTS versions. This overwrites `src/bunny/`, so commit first and re-apply any local edits from the diff.
+
+   ```bash
+   bunx bunny add core --force   # repeat for each installed component
+   bunx bunny doctor
+   ```
+
+6. Decide on each default in [Defaults that reach clients or storage](#defaults-that-reach-clients-or-storage), then run `bun check` and `bun test`.
+
+## Compatibility
+
+- **Bun.** Unchanged: BunnyTS requires Bun 1.5 or later.
+- **Versions.** BunnyTS continues Hyper's version numbers rather than restarting at 1.0, so a component version means the same code in both projects at the point of the fork.
+- **Registries.** The two registries are separate. A Hyper lockfile's checksums will not match BunnyTS components, because the rename changes the file contents.
+- **Licence.** Both projects are MIT. Hyper's copyright notice is kept in `LICENSE`.

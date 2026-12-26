@@ -1,10 +1,10 @@
 /**
- * @hyper/arcjet — Arcjet bot detection, shield WAF, and rate limiting wired to `clientIp()`.
+ * @bunnyts/arcjet — Arcjet bot detection, shield WAF, and rate limiting wired to `clientIp()`.
  *
  *   const aj = arcjetBun({ key: env.ARCJET_KEY, rules: [shield({ mode: "LIVE" })] })
- *   new Hyper().use(arcjet(aj)).get("/api/data", () => ({ ok: true }))
+ *   new Bunny().use(arcjet(aj)).get("/api/data", () => ({ ok: true }))
  *
- * Resolves the caller's address through Hyper's `clientIp()` and passes it to Arcjet via
+ * Resolves the caller's address through BunnyTS's `clientIp()` and passes it to Arcjet via
  * `ipSrc`, so untrusted `X-Forwarded-For` headers can never spoof another IP.
  */
 
@@ -12,11 +12,11 @@ import type { ArcjetDecision } from "@arcjet/bun"
 import {
   type AppContext,
   type ClientIpOptions,
-  HyperError,
+  BunnyError,
   type Middleware,
   clientIp,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 /** Any `@arcjet/bun` client created via `arcjet(...)` or `.withRule(...)`. */
 export interface ArcjetClient<P extends Record<string, unknown> = Record<string, unknown>> {
@@ -32,7 +32,7 @@ export interface ArcjetClient<P extends Record<string, unknown> = Record<string,
 
 export interface ArcjetConfig<P extends Record<string, unknown> = Record<string, unknown>> {
   /**
-   * How to find the caller's address behind a proxy. By default Hyper uses the socket address
+   * How to find the caller's address behind a proxy. By default BunnyTS uses the socket address
    * and ignores untrusted `X-Forwarded-For` headers.
    */
   readonly clientIp?: ClientIpOptions
@@ -69,9 +69,9 @@ const SPOOFABLE_IP_HEADERS = [
 ] as const
 
 /**
- * Protect Hyper routes with an `@arcjet/bun` instance.
+ * Protect BunnyTS routes with an `@arcjet/bun` instance.
  * Passes a bodyless copy of the request so downstream handlers can still read the body,
- * and sets `ipSrc` from Hyper's `clientIp()` so callers cannot spoof their IP.
+ * and sets `ipSrc` from BunnyTS's `clientIp()` so callers cannot spoof their IP.
  */
 export function arcjet<P extends Record<string, unknown> = Record<string, unknown>>(
   client: ArcjetClient<P>,
@@ -95,7 +95,7 @@ export function arcjet<P extends Record<string, unknown> = Record<string, unknow
 
     if (decision.isErrored()) {
       if (failClosed) {
-        throw new HyperError({
+        throw new BunnyError({
           status: 503,
           code: "security_check_unavailable",
           message: "Request protection check could not be completed.",
@@ -126,13 +126,13 @@ export function arcjet<P extends Record<string, unknown> = Record<string, unknow
         )
       }
       if (decision.reason.isEmail()) {
-        throw new HyperError({
+        throw new BunnyError({
           status: 400,
           code: "invalid_email",
           message: "Email address is not allowed.",
         })
       }
-      throw new HyperError({
+      throw new BunnyError({
         status: 403,
         code: decision.reason.isBot() ? "bot_detected" : "forbidden",
         message: "Request denied.",
@@ -141,5 +141,5 @@ export function arcjet<P extends Record<string, unknown> = Record<string, unknow
 
     return next()
   }
-  return tagMiddleware(mw, "@hyper/arcjet")
+  return tagMiddleware(mw, "@bunnyts/arcjet")
 }

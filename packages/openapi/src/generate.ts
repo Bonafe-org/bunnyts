@@ -1,5 +1,5 @@
 /**
- * Convert a Hyper app's route list into an OpenAPI 3.1 / 3.2 document,
+ * Convert a BunnyTS app's route list into an OpenAPI 3.1 / 3.2 document,
  * threading schemas through registered `SchemaConverter`s and built-in
  * Standard JSON Schema v1 (`~standard.jsonSchema`).
  *
@@ -8,7 +8,7 @@
  * JSON Pointer resolves validly against the OpenAPI document root.
  */
 
-import type { HyperApp, Route, RouteExample, StandardSchemaV1 } from "@hyper/core"
+import type { BunnyApp, Route, RouteExample, StandardSchemaV1 } from "@bunnyts/core"
 import {
   type JsonSchema,
   type SchemaConverter,
@@ -74,7 +74,7 @@ interface ComponentRegistry {
   readonly digests: Map<string, string>
 }
 
-export function generate(app: HyperApp, cfg: GenerateConfig = {}): OpenAPIDoc {
+export function generate(app: BunnyApp, cfg: GenerateConfig = {}): OpenAPIDoc {
   const converters = cfg.converters ?? []
   const openapiVersion: OpenAPIVersion = cfg.openapiVersion ?? "3.1.0"
   const dialect =
@@ -95,7 +95,7 @@ export function generate(app: HyperApp, cfg: GenerateConfig = {}): OpenAPIDoc {
     openapi: openapiVersion,
     ...(dialect !== undefined && { jsonSchemaDialect: dialect }),
     info: {
-      title: cfg.title ?? "Hyper API",
+      title: cfg.title ?? "BunnyTS API",
       version: cfg.version ?? "0.0.0",
       ...(cfg.description !== undefined && { description: cfg.description }),
     },

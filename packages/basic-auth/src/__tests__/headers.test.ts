@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { type BasicAuthConfig, basicAuth } from "../index.ts"
 
 const encode = (s: string) => Buffer.from(s).toString("base64")
 async function send(config: BasicAuthConfig, authorization?: string) {
   let reached = false
-  const app = new Hyper().use(basicAuth(config)).get("/", ({ ctx }) => {
+  const app = new Bunny().use(basicAuth(config)).get("/", ({ ctx }) => {
     reached = true
     return { user: ctx.basicUser }
   })
@@ -60,7 +60,7 @@ describe("basicAuth()", () => {
   })
 
   test("the realm can't break out of its quotes", async () => {
-    const res = await new Hyper()
+    const res = await new Bunny()
       .use(basicAuth({ ...config, realm: 'a", evil="1\r\nx: y' }))
       .get("/", () => ({}))
       .fetch(new Request("http://local/"))

@@ -1,32 +1,32 @@
-# @hyper/testing
+# @bunnyts/testing
 
-Testing helpers for Hyper apps — `call`, matchers, memory stores, fuzz.
+Testing helpers for BunnyTS apps — `call`, matchers, memory stores, fuzz.
 
 ## Install
 
 ```bash
-bunx hyper add testing
+bunx bunny add testing
 ```
 
-Wires the alias `@hyper/testing` to `src/hyper/testing/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/testing` to `src/bunny/testing/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { assertResponse, call } from "@hyper/testing"
+import { Bunny, ok } from "@bunnyts/core"
+import { assertResponse, call } from "@bunnyts/testing"
 
-const app = new Hyper().get("/", () => ok({ hello: "world" }))
+const app = new Bunny().get("/", () => ok({ hello: "world" }))
 
 const res = await call(app, "GET", "/")
 await assertResponse(res).hasStatus(200).hasJson({ hello: "world" })
 ```
 
-`call` accepts both `Hyper` instances and built `HyperApp` values, so the same helper works for unit and integration tests.
+`call` accepts both `Bunny` instances and built `BunnyApp` values, so the same helper works for unit and integration tests.
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/testing](https://hyperjs.ai/docs/packages/testing)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/testing](https://bunny.bonafe.org/docs/packages/testing)**.
 
 ## License
 

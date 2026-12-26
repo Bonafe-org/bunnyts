@@ -1,22 +1,22 @@
 ---
-title: "@hyper/subscribe"
-seoTitle: SSE Subscriptions for Hyper APIs
+title: "@bunnyts/subscribe"
+seoTitle: SSE Subscriptions for BunnyTS APIs
 description: Unified async-generator subscription routes projecting to Server-Sent Events (SSE), MCP, and tRPC.
 ---
 
-`@hyper/subscribe` defines streaming routes from a standard `async function*` generator, handling client aborts via `AbortSignal` and projecting to HTTP SSE out of the box.
+`@bunnyts/subscribe` defines streaming routes from a standard `async function*` generator, handling client aborts via `AbortSignal` and projecting to HTTP SSE out of the box.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add subscribe
+bunny add subscribe
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { subscribe } from "@hyper/subscribe"
+import { Bunny } from "@bunnyts/core"
+import { subscribe } from "@bunnyts/subscribe"
 
 const ticker = subscribe(
   "/events/ticks",
@@ -30,7 +30,7 @@ const ticker = subscribe(
   { name: "events.ticks", description: "Stream periodic heartbeat events" },
 )
 
-export default new Hyper().use(ticker)
+export default new Bunny().use(ticker)
 ```
 
 `signal` is aborted when the client disconnects. Pass it to whatever you wait for, such as `fetch` or a queue, so the generator stops. Events are produced about as fast as the client reads them, with at most around 1 KB ready in advance.
@@ -53,7 +53,7 @@ const orders = subscribe("/events/orders", async function* ({ signal, lastEventI
 
 ```ts title="test/subscribe.test.ts"
 import { expect, test } from "bun:test"
-import { collect } from "@hyper/subscribe"
+import { collect } from "@bunnyts/subscribe"
 
 test("collects bounded events", async () => {
   const events = await collect(async function* () {

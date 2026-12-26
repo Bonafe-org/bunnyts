@@ -1,17 +1,17 @@
-/** `@hyper/effect` plugin (`effectPlugin`), `hyperEffect()` factory, and core route transformation. */
+/** `@bunnyts/effect` plugin (`effectPlugin`), `bunnyEffect()` factory, and core route transformation. */
 
 import {
   type AppContext,
-  HYPER_PLUGIN_EXTEND,
+  BUNNY_PLUGIN_EXTEND,
   type HandlerReturn,
-  Hyper,
-  type HyperPlugin,
+  Bunny,
+  type BunnyPlugin,
   type InternalHandlerCtx,
   type Route,
   type RouteHandler,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { Effect, type Layer, type ManagedRuntime, type Scope } from "effect"
-import { EffectHyper } from "./hyper.ts"
+import { EffectBunny } from "./bunny.ts"
 import {
   type ActiveEffectEnv,
   EffectRuntimeHolder,
@@ -29,7 +29,7 @@ import {
 import type {
   EffectPlugin,
   EffectPluginOptions,
-  HyperEffectOptions,
+  BunnyEffectOptions,
   SharedEffectConfig,
 } from "./types.ts"
 
@@ -210,13 +210,13 @@ export function transformRouteForEffect<R>(
   return { ...r, handler: wrappedPlain }
 }
 
-/** Build the underlying `@hyper/core` `HyperPlugin` bound to `holder` and `cfg`. */
+/** Build the underlying `@bunnyts/core` `BunnyPlugin` bound to `holder` and `cfg`. */
 export function buildCoreEffectPlugin<R>(
   holder: EffectRuntimeHolder<R>,
   cfg: SharedEffectConfig,
-): HyperPlugin {
+): BunnyPlugin {
   return {
-    name: "@hyper/effect",
+    name: "@bunnyts/effect",
     transformRoute: (route: Route): Route => transformRouteForEffect(route, holder, cfg),
     ...(cfg.eager
       ? {
@@ -239,14 +239,14 @@ export function buildCoreEffectPlugin<R>(
 function buildIsolatedDirectPlugin<R>(
   rootHolder: EffectRuntimeHolder<R>,
   cfg: SharedEffectConfig,
-): HyperPlugin {
+): BunnyPlugin {
   let seenRoutes = new WeakSet<Route>()
   let activeHolder: EffectRuntimeHolder<R> = rootHolder
   let activeCfg: SharedEffectConfig = cfg
   const cloneHolders: EffectRuntimeHolder<R>[] = []
 
   return {
-    name: "@hyper/effect",
+    name: "@bunnyts/effect",
     transformRoute: (route: Route): Route => {
       if (seenRoutes.has(route)) {
         seenRoutes = new WeakSet<Route>()
@@ -275,7 +275,7 @@ function buildIsolatedDirectPlugin<R>(
   }
 }
 
-/** Create the opt-in `@hyper/effect` plugin. */
+/** Create the opt-in `@bunnyts/effect` plugin. */
 export function effectPlugin<R = never, E = never, Scoped extends boolean = false>(
   options: EffectPluginOptions<R, E, Scoped> = {},
 ): EffectPlugin<Scoped extends true ? R | Scope.Scope : R> {
@@ -304,9 +304,9 @@ export function effectPlugin<R = never, E = never, Scoped extends boolean = fals
   const corePlugin = buildCoreEffectPlugin(holder, cfg)
   const directPlugin = buildIsolatedDirectPlugin(holder, cfg)
 
-  const extend = <C extends AppContext>(instance: Hyper<C>): EffectHyper<C, ROut, never, never> => {
+  const extend = <C extends AppContext>(instance: Bunny<C>): EffectBunny<C, ROut, never, never> => {
     instance.plugin(corePlugin)
-    return new EffectHyper<C, ROut, never, never>(instance, holder, cfg)
+    return new EffectBunny<C, ROut, never, never>(instance, holder, cfg)
   }
 
   Object.defineProperty(extend, "name", { value: directPlugin.name, configurable: true })
@@ -314,15 +314,15 @@ export function effectPlugin<R = never, E = never, Scoped extends boolean = fals
     transformRoute: directPlugin.transformRoute,
     ...(directPlugin.build !== undefined && { build: directPlugin.build }),
     dispose: directPlugin.dispose,
-    [HYPER_PLUGIN_EXTEND]: true as const,
+    [BUNNY_PLUGIN_EXTEND]: true as const,
   })
   return extend as unknown as EffectPlugin<ROut>
 }
 
-/** Primary Effect v4 + Hyper factory for root apps and modular sub-apps. */
-export function hyperEffect<R = never, E = never, Scoped extends boolean = false>(
-  options: HyperEffectOptions<R, E, Scoped> = {},
-): EffectHyper<AppContext, Scoped extends true ? R | Scope.Scope : R, never, never> {
+/** Primary Effect v4 + BunnyTS factory for root apps and modular sub-apps. */
+export function bunnyEffect<R = never, E = never, Scoped extends boolean = false>(
+  options: BunnyEffectOptions<R, E, Scoped> = {},
+): EffectBunny<AppContext, Scoped extends true ? R | Scope.Scope : R, never, never> {
   const {
     layer,
     runtime,
@@ -334,10 +334,10 @@ export function hyperEffect<R = never, E = never, Scoped extends boolean = false
     trace,
     scoped,
     eager,
-    ...hyperOpts
+    ...bunnyOpts
   } = options
 
-  return new Hyper(hyperOpts).use(
+  return new Bunny(bunnyOpts).use(
     effectPlugin<R, E, Scoped>({
       ...(layer !== undefined && { layer }),
       ...(runtime !== undefined && { runtime }),

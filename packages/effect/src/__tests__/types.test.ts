@@ -1,5 +1,5 @@
 /**
- * Compile-time type safety tests for `@hyper/effect`.
+ * Compile-time type safety tests for `@bunnyts/effect`.
  *
  * Verifies:
  *  - Direct `function*` handlers infer `params`, `body`, `ctx`, `RMissing`, and `E`.
@@ -11,17 +11,17 @@
  */
 
 import { describe, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { Context, Data, Effect, Layer, Schema } from "effect"
 import { expectTypeOf } from "expect-type"
 import {
-  HyperContext,
-  HyperRequest,
+  BunnyContext,
+  BunnyRequest,
   effectMiddleware,
   effectPlugin,
   effectProvide,
   effectRoute,
-  hyperEffect,
+  bunnyEffect,
   serveEffect,
 } from "../index.ts"
 
@@ -40,14 +40,14 @@ class ConflictError extends Data.TaggedError("ConflictError")<{ readonly key: st
 const LayerA = Layer.succeed(ServiceA, { a: "ok" })
 const LayerB = Layer.succeed(ServiceB, { b: 42 })
 
-describe("@hyper/effect — type safety", () => {
+describe("@bunnyts/effect — type safety", () => {
   test("infers Ctx, params, Effect Schema body, and services in function* handlers", () => {
     const BodySchema = Schema.Struct({
       email: Schema.String,
       count: Schema.Number,
     })
 
-    const app = new Hyper()
+    const app = new Bunny()
       .decorate(() => ({ requestOrigin: "api" as const }))
       .use(effectPlugin({ layer: LayerA }))
       .provide(LayerB)
@@ -58,8 +58,8 @@ describe("@hyper/effect — type safety", () => {
 
         const a = yield* ServiceA
         const b = yield* ServiceB
-        const req = yield* HyperRequest
-        const hctx = yield* HyperContext
+        const req = yield* BunnyRequest
+        const hctx = yield* BunnyContext
         expectTypeOf(a).toEqualTypeOf<{ readonly a: string }>()
         expectTypeOf(b).toEqualTypeOf<{ readonly b: number }>()
         expectTypeOf(req).toEqualTypeOf<Request>()
@@ -72,13 +72,13 @@ describe("@hyper/effect — type safety", () => {
   })
 
   test("rejects unsatisfied Effect services at compile time on build/listen/serveEffect", () => {
-    const okApp = hyperEffect({ layer: LayerA }).get("/ok", function* () {
+    const okApp = bunnyEffect({ layer: LayerA }).get("/ok", function* () {
       const a = yield* ServiceA
       return a.a
     })
     expectTypeOf(okApp.build().fetch).toBeFunction()
 
-    const incomplete = hyperEffect({ layer: LayerA }).get("/bad", function* () {
+    const incomplete = bunnyEffect({ layer: LayerA }).get("/bad", function* () {
       const m = yield* MissingService
       return m.x
     })
@@ -115,7 +115,7 @@ describe("@hyper/effect — type safety", () => {
     })
 
     // Zero manual annotations on sub-app!
-    const sub = hyperEffect()
+    const sub = bunnyEffect()
       .get("/:id", function* ({ params }) {
         const b = yield* ServiceB
         if (params.id === "0") return yield* new ItemNotFound({ itemId: params.id })
@@ -128,13 +128,13 @@ describe("@hyper/effect — type safety", () => {
       })
 
     // Mounting sub on a root app missing ServiceB cannot build
-    const missingB = hyperEffect({ layer: LayerA }).use("/items", sub)
+    const missingB = bunnyEffect({ layer: LayerA }).use("/items", sub)
     // @ts-expect-error ServiceB required by sub is still missing
     const _badSubBuild = () => missingB.build()
     void _badSubBuild
 
     // Mounting sub and providing LayerA + LayerB satisfies everything (CurrentUser stays internal!)
-    const full = hyperEffect()
+    const full = bunnyEffect()
       .use("/items", sub)
       .catchTags({
         ItemNotFound: (e) => {
@@ -158,7 +158,7 @@ describe("@hyper/effect — type safety", () => {
     })
 
     // Per-route `{ use: [withB] }` satisfies ServiceB only for that route
-    const perRouteOk = hyperEffect({ layer: LayerA }).get(
+    const perRouteOk = bunnyEffect({ layer: LayerA }).get(
       "/with-b",
       { use: [withB] },
       function* () {
@@ -169,7 +169,7 @@ describe("@hyper/effect — type safety", () => {
     )
     expectTypeOf(perRouteOk.build().fetch).toBeFunction()
 
-    const perRouteMissing = hyperEffect({ layer: LayerA }).get("/without-b", function* () {
+    const perRouteMissing = bunnyEffect({ layer: LayerA }).get("/without-b", function* () {
       const b = yield* ServiceB
       return b
     })
@@ -200,14 +200,14 @@ describe("@hyper/effect — type safety", () => {
     })
 
     expectTypeOf(
-      hyperEffect({ layer: LayerA }).get("/direct", directProgram).build().fetch,
+      bunnyEffect({ layer: LayerA }).get("/direct", directProgram).build().fetch,
     ).toBeFunction()
-    const badDirect = hyperEffect({ layer: LayerA }).get("/direct-bad", missingProgram)
+    const badDirect = bunnyEffect({ layer: LayerA }).get("/direct-bad", missingProgram)
     // @ts-expect-error MissingService is not provided
     const _badDirectBuild = () => badDirect.build()
     void _badDirectBuild
 
-    const scopedApp = hyperEffect({ layer: LayerA, scoped: true }).get("/scoped", function* () {
+    const scopedApp = bunnyEffect({ layer: LayerA, scoped: true }).get("/scoped", function* () {
       const a = yield* ServiceA
       const handle = yield* Effect.acquireRelease(Effect.succeed(a.a), () => Effect.void)
       return { handle }
@@ -215,7 +215,7 @@ describe("@hyper/effect — type safety", () => {
     expectTypeOf(scopedApp.build().fetch).toBeFunction()
 
     // Forgetting `yield*` on a returned Effect inside `function*` is a compile-time error!
-    hyperEffect({ layer: LayerA }).get(
+    bunnyEffect({ layer: LayerA }).get(
       "/forgot-yield",
       // @ts-expect-error cannot return an unyielded Effect from a generator handler
       function* () {
@@ -229,7 +229,7 @@ describe("@hyper/effect — type safety", () => {
       const a = yield* ServiceA
       return yield* Effect.acquireRelease(Effect.succeed({ b: a.a.length }), () => Effect.void)
     })
-    const missingScope = hyperEffect({ layer: LayerA })
+    const missingScope = bunnyEffect({ layer: LayerA })
       .use(withTx)
       .get("/tx", function* () {
         const tx = yield* ServiceB
@@ -239,7 +239,7 @@ describe("@hyper/effect — type safety", () => {
     const _missingScopeBuild = () => missingScope.build()
     void _missingScopeBuild
 
-    const withScope = hyperEffect({ layer: LayerA, scoped: true })
+    const withScope = bunnyEffect({ layer: LayerA, scoped: true })
       .use(withTx)
       .get("/tx", function* () {
         const tx = yield* ServiceB

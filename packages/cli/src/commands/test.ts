@@ -1,5 +1,5 @@
 /**
- * `hyper test` — runs `.example()` contracts + `bun:test` + optional
+ * `bunny test` — runs `.example()` contracts + `bun:test` + optional
  * typecheck + fuzz harness.
  *
  * Order:
@@ -46,9 +46,9 @@ export async function runTest(args: ParsedArgs): Promise<number> {
   if (app) {
     // `runExamples` lives in core. Try the user's installed copy first, fall
     // back to the workspace package for monorepo dev.
-    const core = await loadComponentModule<typeof import("@hyper/core")>("core")
+    const core = await loadComponentModule<typeof import("@bunnyts/core")>("core")
     if (!core) {
-      console.error("error: core not loadable. Run `hyper add core` if you haven't already.")
+      console.error("error: core not loadable. Run `bunny add core` if you haven't already.")
       return 2
     }
     const t0 = performance.now()
@@ -80,12 +80,12 @@ export async function runTest(args: ParsedArgs): Promise<number> {
     }
 
     if (runFuzz) {
-      const fuzz = await loadComponentModule<typeof import("@hyper/testing/fuzz")>(
+      const fuzz = await loadComponentModule<typeof import("@bunnyts/testing/fuzz")>(
         "testing",
         "fuzz",
       )
       if (!fuzz) {
-        console.error("error: @hyper/testing not installed. Run `hyper add testing` first.")
+        console.error("error: @bunnyts/testing not installed. Run `bunny add testing` first.")
         return 2
       }
       const reports: string[] = []

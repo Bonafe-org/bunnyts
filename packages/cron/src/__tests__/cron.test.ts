@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { createCron, cron, parseCron } from "../index.ts"
 
-describe("@hyper/cron", () => {
+describe("@bunnyts/cron", () => {
   test("parses 5-field, 6-field, presets, and @every expressions accurately", () => {
     const daily = parseCron("@daily")
     const from = new Date("2026-06-15T10:30:00.000Z")
@@ -45,7 +45,7 @@ describe("@hyper/cron", () => {
 
   test("plugin attaches ctx.cron registry and supports trigger + stopAll", async () => {
     let ran = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         cron({
           name: "sync",

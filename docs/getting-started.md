@@ -1,6 +1,6 @@
 # Getting started
 
-This walks you from zero to a running Hyper app with one route, one test, and
+This walks you from zero to a running BunnyTS app with one route, one test, and
 a baseline bench run.
 
 ## Requirements
@@ -10,12 +10,12 @@ a baseline bench run.
 ## Scaffold a new app
 
 ```bash
-bun create hyper my-app
+bun create bunny my-app
 cd my-app
 bun run dev
 ```
 
-`bun create hyper` installs dependencies. `bun run dev` runs the entry
+`bun create bunny` installs dependencies. `bun run dev` runs the entry
 file under `bun --hot` with built-in type-checking via `bun --check`.
 Curl the default health route:
 
@@ -28,10 +28,10 @@ curl http://localhost:3000/health
 Add a validator with `bun add valibot`, then open `src/app.ts`:
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import * as v from "valibot"
 
-export default new Hyper().post("/users", { body: v.object({ name: v.string() }) }, ({ body }) =>
+export default new Bunny().post("/users", { body: v.object({ name: v.string() }) }, ({ body }) =>
   ok({ id: crypto.randomUUID(), name: body.name }),
 )
 ```
@@ -43,22 +43,22 @@ never binds a socket — `.fetch()` and `.build()` work in-process.
 
 ## Multi-file apps
 
-Hyper sub-apps compose through a single polymorphic `.use()`:
+BunnyTS sub-apps compose through a single polymorphic `.use()`:
 
 ```ts
 // src/routes/users.ts
-import { Hyper, ok } from "@hyper/core"
-export default new Hyper({ prefix: "/users" })
+import { Bunny, ok } from "@bunnyts/core"
+export default new Bunny({ prefix: "/users" })
   .get("/", () => ok([{ id: 1 }]))
   .get("/:id", ({ params }) => ok({ id: params.id }))
 ```
 
 ```ts
 // src/app.ts
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import users from "./routes/users.ts"
 
-export default new Hyper().use(users) // routes land at /users/*
+export default new Bunny().use(users) // routes land at /users/*
 // .use("/v1", users) // re-prefix → /v1/users/*
 ```
 
@@ -72,7 +72,7 @@ Create `src/__tests__/users.test.ts`:
 
 ```ts
 import { expect, test } from "bun:test"
-import { assertResponse, call } from "@hyper/testing"
+import { assertResponse, call } from "@bunnyts/testing"
 import api from "../app.ts"
 
 test("POST /users returns an id", async () => {
@@ -90,13 +90,13 @@ bun test
 ## Benchmark it
 
 ```bash
-hyper bench --path /users --method POST --n 5000
+bunny bench --path /users --method POST --n 5000
 ```
 
 Or sweep every route in one go:
 
 ```bash
-hyper bench --tests --p50 250 --p95 800
+bunny bench --tests --p50 250 --p95 800
 ```
 
 Use `--p50`/`--p95` as CI gates. Exits non-zero on miss.
@@ -104,7 +104,7 @@ Use `--p50`/`--p95` as CI gates. Exits non-zero on miss.
 ## Audit your security posture
 
 ```bash
-hyper security --check
+bunny security --check
 ```
 
 Checks default headers, timeout budgets, auth rate-limiting, CSRF coverage on
@@ -114,7 +114,7 @@ auth. `--json` for machine-readable output.
 ## Emit a typed client
 
 ```bash
-hyper client ./client-out
+bunny client ./client-out
 ```
 
 This writes `client.js` (runtime) + `client.d.ts` (types) based on your
@@ -122,7 +122,7 @@ registered routes. Opt into tagged-union error handling with
 `--result-types`:
 
 ```bash
-hyper client ./client-out --result-types
+bunny client ./client-out --result-types
 ```
 
 ## Next steps

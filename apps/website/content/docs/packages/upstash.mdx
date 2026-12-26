@@ -1,15 +1,15 @@
 ---
-title: "@hyper/upstash"
-seoTitle: Upstash QStash and Redis Stores for Hyper APIs
-description: Verify signed Upstash QStash HTTP jobs and back Hyper rate limiting, caching, and idempotency with Upstash Redis.
+title: "@bunnyts/upstash"
+seoTitle: Upstash QStash and Redis Stores for BunnyTS APIs
+description: Verify signed Upstash QStash HTTP jobs and back BunnyTS rate limiting, caching, and idempotency with Upstash Redis.
 ---
 
-`@hyper/upstash` provides signed [Upstash QStash](https://upstash.com/docs/qstash) HTTP job endpoints and drop-in Upstash Redis / Ratelimit store adapters for `@hyper/rate-limit`, `@hyper/cache`, and `@hyper/idempotency`.
+`@bunnyts/upstash` provides signed [Upstash QStash](https://upstash.com/docs/qstash) HTTP job endpoints and drop-in Upstash Redis / Ratelimit store adapters for `@bunnyts/rate-limit`, `@bunnyts/cache`, and `@bunnyts/idempotency`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add upstash
+bunny add upstash
 ```
 
 ## Signed QStash job endpoints
@@ -17,10 +17,10 @@ hyper add upstash
 `qstash()` verifies `Upstash-Signature` over the exact raw bytes and your configured public `origin` (never trusting `Host` headers), supports zero-downtime key rotation via `nextSigningKey`, and defaults `devMode` to `false` so a stray `QSTASH_DEV` environment variable cannot bypass production signature checks.
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { qstash } from "@hyper/upstash"
+import { Bunny } from "@bunnyts/core"
+import { qstash } from "@bunnyts/upstash"
 
-export default new Hyper().use(
+export default new Bunny().use(
   qstash<{ readonly userId: string }>({
     path: "/jobs/welcome",
     origin: "https://api.example.com",
@@ -35,14 +35,14 @@ export default new Hyper().use(
 
 ## Distributed Redis stores
 
-Plug Upstash directly into Hyper's built-in middleware so rate limits, cached responses, and idempotency keys share state across instances:
+Plug Upstash directly into BunnyTS's built-in middleware so rate limits, cached responses, and idempotency keys share state across instances:
 
 ```ts title="src/stores.ts"
-import { cache } from "@hyper/cache"
-import { Hyper } from "@hyper/core"
-import { idempotency } from "@hyper/idempotency"
-import { rateLimit } from "@hyper/rate-limit"
-import { upstashCacheStore, upstashIdempotencyStore, upstashRateLimitStore } from "@hyper/upstash"
+import { cache } from "@bunnyts/cache"
+import { Bunny } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { upstashCacheStore, upstashIdempotencyStore, upstashRateLimitStore } from "@bunnyts/upstash"
 import { Ratelimit } from "@upstash/ratelimit"
 import { Redis } from "@upstash/redis"
 
@@ -52,7 +52,7 @@ const limiter = new Ratelimit({
   limiter: Ratelimit.slidingWindow(60, "1 m"),
 })
 
-export default new Hyper()
+export default new Bunny()
   .use(rateLimit({ limit: 60, window: "1m", store: upstashRateLimitStore(limiter) }))
   .use(cache({ maxAge: 30, store: upstashCacheStore(redis) }))
   .use(idempotency({ store: upstashIdempotencyStore(redis) }))

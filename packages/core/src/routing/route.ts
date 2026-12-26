@@ -66,7 +66,7 @@ export interface TypedRoute<
   HeadersT = unknown,
   Output = unknown,
 > extends Route<M> {
-  readonly __hyperRoute?: {
+  readonly __bunnyRoute?: {
     readonly params: Params
     readonly query: Query
     readonly body: Body
@@ -245,7 +245,7 @@ export class RouteBuilder<
       return next()
     }
     return this.#clone<Params, Query, Body, HeadersT, Ctx & Readonly<A>>({
-      middleware: [...this.#state.middleware, tagMiddleware(mw, "@hyper/core:derive")],
+      middleware: [...this.#state.middleware, tagMiddleware(mw, "@bunnyts/core:derive")],
     })
   }
 

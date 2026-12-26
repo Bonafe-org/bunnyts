@@ -21,26 +21,26 @@ describe("resolveTarget", () => {
       file("C:\\x"),
     ]
     for (const f of outside) {
-      expect(() => resolveTarget(f, "evil", "src/hyper")).toThrow(/outside the project/)
+      expect(() => resolveTarget(f, "evil", "src/bunny")).toThrow(/outside the project/)
     }
   })
 
   test("places normal files", () => {
-    expect(resolveTarget(file("cors/index.ts"), "cors", "src/hyper").relPath).toBe(
-      "src/hyper/cors/index.ts",
+    expect(resolveTarget(file("cors/index.ts"), "cors", "src/bunny").relPath).toBe(
+      "src/bunny/cors/index.ts",
     )
-    expect(resolveTarget(file("x", "@root/AGENTS.md"), "x", "src/hyper").relPath).toBe("AGENTS.md")
+    expect(resolveTarget(file("x", "@root/AGENTS.md"), "x", "src/bunny").relPath).toBe("AGENTS.md")
   })
 
   test("rejects null bytes, empty paths, and dot paths, and returns normalized relPath", () => {
-    expect(() => resolveTarget(file("cors/a\0b.ts"), "cors", "src/hyper")).toThrow(/null byte/)
-    expect(() => resolveTarget(file("x", "@root/a\0b.ts"), "x", "src/hyper")).toThrow(/null byte/)
-    expect(() => resolveTarget(file(""), "evil", "src/hyper")).toThrow(/outside the project/)
-    expect(() => resolveTarget(file("."), "evil", "src/hyper")).toThrow(/outside the project/)
-    expect(() => resolveTarget(file("./"), "evil", "src/hyper")).toThrow(/outside the project/)
+    expect(() => resolveTarget(file("cors/a\0b.ts"), "cors", "src/bunny")).toThrow(/null byte/)
+    expect(() => resolveTarget(file("x", "@root/a\0b.ts"), "x", "src/bunny")).toThrow(/null byte/)
+    expect(() => resolveTarget(file(""), "evil", "src/bunny")).toThrow(/outside the project/)
+    expect(() => resolveTarget(file("."), "evil", "src/bunny")).toThrow(/outside the project/)
+    expect(() => resolveTarget(file("./"), "evil", "src/bunny")).toThrow(/outside the project/)
 
-    expect(resolveTarget(file("cors/./sub/../index.ts"), "cors", "src/hyper").relPath).toBe(
-      "src/hyper/cors/index.ts",
+    expect(resolveTarget(file("cors/./sub/../index.ts"), "cors", "src/bunny").relPath).toBe(
+      "src/bunny/cors/index.ts",
     )
   })
 })
@@ -48,8 +48,8 @@ describe("resolveTarget", () => {
 describe("resolveProjectPath", () => {
   test("stays strictly inside cwd and rejects traversal, absolute, null, empty, and dot paths", () => {
     const cwd = "/tmp/my-project"
-    expect(resolveProjectPath(cwd, "src/hyper/cors/index.ts")).toBe(
-      "/tmp/my-project/src/hyper/cors/index.ts",
+    expect(resolveProjectPath(cwd, "src/bunny/cors/index.ts")).toBe(
+      "/tmp/my-project/src/bunny/cors/index.ts",
     )
     expect(resolveProjectPath(cwd, "../other/file.ts")).toBeNull()
     expect(resolveProjectPath(cwd, "src/../../outside.ts")).toBeNull()

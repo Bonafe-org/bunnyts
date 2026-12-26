@@ -1,20 +1,20 @@
-# @hyper/upstash
+# @bunnyts/upstash
 
-Signed [Upstash](https://upstash.com) QStash HTTP job endpoints and Redis store adapters for `@hyper/rate-limit`, `@hyper/cache`, and `@hyper/idempotency`.
+Signed [Upstash](https://upstash.com) QStash HTTP job endpoints and Redis store adapters for `@bunnyts/rate-limit`, `@bunnyts/cache`, and `@bunnyts/idempotency`.
 
 ## Install
 
 ```bash
-hyper add upstash
+bunny add upstash
 ```
 
 ## Usage
 
 ```ts
-import { cache } from "@hyper/cache"
-import { Hyper } from "@hyper/core"
-import { rateLimit } from "@hyper/rate-limit"
-import { qstash, upstashCacheStore, upstashRateLimitStore } from "@hyper/upstash"
+import { cache } from "@bunnyts/cache"
+import { Bunny } from "@bunnyts/core"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { qstash, upstashCacheStore, upstashRateLimitStore } from "@bunnyts/upstash"
 import { Ratelimit } from "@upstash/ratelimit"
 import { Redis } from "@upstash/redis"
 
@@ -24,7 +24,7 @@ const limiter = new Ratelimit({
   limiter: Ratelimit.slidingWindow(60, "1 m"),
 })
 
-export default new Hyper()
+export default new Bunny()
   .use(rateLimit({ limit: 60, window: "1m", store: upstashRateLimitStore(limiter) }))
   .use(cache({ maxAge: 30, store: upstashCacheStore(redis) }))
   .use(

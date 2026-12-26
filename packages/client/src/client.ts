@@ -8,7 +8,7 @@
  *   await api.users.create({ title: "x" })
  */
 
-import type { HyperRpcError, Transport } from "./types.ts"
+import type { BunnyRpcError, Transport } from "./types.ts"
 
 // Stand-alone clone of the core PlainRouter shape to avoid a type dep.
 type CallableRouteLike = {
@@ -113,7 +113,7 @@ function encodeQuery(q: Record<string, unknown>): string {
 }
 
 /** Reads both `{ error: { code, message } }` and a top-level `{ code, message }`. */
-function extractError(data: unknown, status: number): HyperRpcError {
+function extractError(data: unknown, status: number): BunnyRpcError {
   const body = (data !== null && typeof data === "object" ? data : {}) as Record<string, unknown>
   const nested = body.error
   const e = (nested !== null && typeof nested === "object" ? nested : body) as Record<

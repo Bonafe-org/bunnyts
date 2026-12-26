@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok } from "../index.ts"
-import type { HyperPlugin, Middleware, StandardSchemaV1 } from "../index.ts"
+import { Bunny, ok } from "../index.ts"
+import type { BunnyPlugin, Middleware, StandardSchemaV1 } from "../index.ts"
 
 type Ctx = { user?: string; db?: object }
 
@@ -10,7 +10,7 @@ const identify: Middleware = ({ ctx, req, next }) => {
   if (user !== null) (ctx as Ctx).user = user
   return next()
 }
-const identifyPlugin: HyperPlugin = {
+const identifyPlugin: BunnyPlugin = {
   name: "identify",
   request: {
     before({ ctx, req }) {
@@ -31,13 +31,13 @@ const whoami = async ({ ctx }: { ctx: unknown }) => {
 }
 const db = {}
 
-const APPS: Record<string, () => Hyper> = {
-  middleware: () => new Hyper().use(identify),
-  "middleware + decorate": () => new Hyper().decorate(() => ({ db })).use(identify) as Hyper,
-  "middleware + derive": () => new Hyper().derive(() => ({ r: 1 })).use(identify) as Hyper,
+const APPS: Record<string, () => Bunny> = {
+  middleware: () => new Bunny().use(identify),
+  "middleware + decorate": () => new Bunny().decorate(() => ({ db })).use(identify) as Bunny,
+  "middleware + derive": () => new Bunny().derive(() => ({ r: 1 })).use(identify) as Bunny,
   "middleware, minimal security": () =>
-    new Hyper().security({ headers: false, rejectMethodOverride: false }).use(identify),
-  "plugin hooks": () => new Hyper().use(identifyPlugin),
+    new Bunny().security({ headers: false, rejectMethodOverride: false }).use(identify),
+  "plugin hooks": () => new Bunny().use(identifyPlugin),
 }
 const ROUTES = [
   ["GET", "/static"],
@@ -47,7 +47,7 @@ const ROUTES = [
   ["POST", "/validated"],
 ] as const
 
-function build(make: () => Hyper) {
+function build(make: () => Bunny) {
   return make()
     .get("/static", whoami)
     .get("/param/:id", whoami)
@@ -98,7 +98,7 @@ describe.each(Object.keys(APPS))("ctx is private to each request: %s", (name) =>
 
 test("decorated singletons keep their identity across requests", async () => {
   const seen: unknown[] = []
-  const app = new Hyper()
+  const app = new Bunny()
     .decorate(() => ({ db }))
     .get("/", ({ ctx }) => {
       seen.push(ctx.db)

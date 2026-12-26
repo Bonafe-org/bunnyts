@@ -9,9 +9,9 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@hyper/core": "workspace:*",
-    "@hyper/effect": "workspace:*",
-    "@hyper/openapi": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/effect": "workspace:*",
+    "@bunnyts/openapi": "workspace:*",
     "effect": "^4.2.1"
   },
   "devDependencies": {

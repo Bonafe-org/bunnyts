@@ -1,7 +1,7 @@
 /**
  * Component applier.
  *
- * Takes a fetched `RegistryComponent`, the user's `HyperConfig`, and writes
+ * Takes a fetched `RegistryComponent`, the user's `BunnyConfig`, and writes
  * the files into their repo. Handles:
  *
  *   - recursive `registryDeps` resolution (depth-first, deduplicated)
@@ -16,7 +16,7 @@
 
 import { lstat, mkdir, readFile, stat, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
-import type { HyperConfig, HyperLock, LockedComponent } from "../config/types.ts"
+import type { BunnyConfig, BunnyLock, LockedComponent } from "../config/types.ts"
 import { type RegistryClient, RegistryError } from "./client.ts"
 import { mergeEnvFile } from "./env-writer.ts"
 import {
@@ -36,9 +36,9 @@ import type { RegistryComponent, RegistryFile } from "./types.ts"
 
 export interface ApplyOptions {
   readonly cwd: string
-  readonly config: HyperConfig
+  readonly config: BunnyConfig
   readonly client: RegistryClient
-  readonly lock: HyperLock
+  readonly lock: BunnyLock
   readonly force: boolean
   readonly dryRun: boolean
   /** Pretend each component is at this version (snapshot/CI use case). */
@@ -63,7 +63,7 @@ export interface ApplyOutcome {
   /** Components touched, in install order (deps first). */
   readonly components: readonly RegistryComponent[]
   /** Updated lock — caller persists with `writeLock`. Original lock when conflicts exist. */
-  readonly lock: HyperLock
+  readonly lock: BunnyLock
   /** Peer deps surfaced after install. */
   readonly peerDeps: Readonly<Record<string, string>>
   readonly optionalPeerDeps: Readonly<Record<string, string>>
@@ -156,7 +156,7 @@ async function pathExists(p: string): Promise<boolean> {
 /**
  * Apply (or simulate applying) a list of root components.
  *
- * The roots come from the user (`hyper add cors auth-jwt` → `["cors", "auth-jwt"]`).
+ * The roots come from the user (`bunny add cors auth-jwt` → `["cors", "auth-jwt"]`).
  * Their transitive deps are resolved automatically.
  */
 export async function applyComponents(
@@ -411,7 +411,7 @@ export async function applyComponents(
     }
   }
 
-  const lock: HyperLock =
+  const lock: BunnyLock =
     conflicts.length > 0
       ? opts.lock
       : {
@@ -473,10 +473,10 @@ async function applyEnvVars(
   return { added: merge.added, preserved: merge.preserved }
 }
 
-/** Read the actual on-disk version of a registry file (for `hyper diff`). */
+/** Read the actual on-disk version of a registry file (for `bunny diff`). */
 export async function readLocalFile(
   cwd: string,
-  config: HyperConfig,
+  config: BunnyConfig,
   componentName: string,
   manifestFile: RegistryFile,
 ): Promise<string | null> {

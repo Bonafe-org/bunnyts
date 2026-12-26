@@ -7,7 +7,7 @@ describe("mergeEnvFile", () => {
     expect(r.added).toEqual(["FOO"])
     expect(r.preserved).toEqual([])
     expect(r.merged).toContain("FOO=bar\n")
-    expect(r.merged.startsWith("# Added by `hyper add`")).toBe(true)
+    expect(r.merged.startsWith("# Added by `bunny add`")).toBe(true)
   })
 
   test("preserves existing keys verbatim", () => {
@@ -77,7 +77,7 @@ BAR="value with # hash"
 
   test("preserves trailing-newline normalization", () => {
     const r = mergeEnvFile("EXIST=1\n\n\n", { NEW: "v" })
-    expect(r.merged).toContain("EXIST=1\n\n# Added by `hyper add`")
+    expect(r.merged).toContain("EXIST=1\n\n# Added by `bunny add`")
     expect(r.merged.endsWith("\n")).toBe(true)
   })
 

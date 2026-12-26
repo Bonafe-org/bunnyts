@@ -42,7 +42,7 @@ const PACKAGES = [
   "compress",
   "context-storage",
   "cors",
-  "create-hyper",
+  "create-bunny",
   "cron",
   "csp",
   "dev-mcp",
@@ -108,6 +108,11 @@ export const DOCS_NAV: readonly DocNavGroup[] = [
       { slug: "cli", title: "CLI", href: "/docs/cli" },
       { slug: "comparison", title: "Comparison", href: "/docs/comparison" },
       { slug: "benchmarks", title: "Benchmarks", href: "/docs/benchmarks" },
+      {
+        slug: "migrating-from-hyper",
+        title: "Migrating from Hyper",
+        href: "/docs/migrating-from-hyper",
+      },
     ],
   },
   {

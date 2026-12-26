@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import Stripe from "stripe"
 import { stripe, type StripeConfig } from "../index.ts"
 
@@ -22,7 +22,7 @@ const client = new Stripe("sk_test_x", {
 })
 const SECRET = "whsec_0123456789abcdef0123"
 const get = (config: StripeConfig, path: string) =>
-  new Hyper().use(stripe(client, config)).fetch(new Request(`http://local${path}`))
+  new Bunny().use(stripe(client, config)).fetch(new Request(`http://local${path}`))
 
 const products = {
   pro: { price: "price_pro", mode: "subscription" },
@@ -30,7 +30,7 @@ const products = {
 } as const
 const urls = { successUrl: "https://app.test/ok", returnUrl: "https://app.test/back" }
 
-describe("@hyper/stripe", () => {
+describe("@bunnyts/stripe", () => {
   test("starts a subscription tied to the user", async () => {
     const res = await get(
       {
@@ -89,7 +89,7 @@ describe("@hyper/stripe", () => {
 
   test("verifies webhooks with Stripe's SDK and types the event", async () => {
     const seen: string[] = []
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       stripe(client, {
         webhook: {
           secret: SECRET,
@@ -140,7 +140,7 @@ describe("@hyper/stripe", () => {
   test("accepts any secret in a rotation list", async () => {
     const oldSecret = "whsec_old_0123456789abcdef"
     const seen: string[] = []
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       stripe(client, {
         webhook: {
           secret: [SECRET, oldSecret],

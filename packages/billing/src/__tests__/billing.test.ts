@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { type BillingOptions, billing } from "../index.ts"
 
 type Customer = { id: string; account?: string }
 const calls: unknown[] = []
 const app = (options: BillingOptions<string, Customer>) =>
-  new Hyper().use(
+  new Bunny().use(
     billing<string, Customer>(
       {
         checkout: async (product, customer) => {
@@ -19,7 +19,7 @@ const app = (options: BillingOptions<string, Customer>) =>
   )
 const get = (path: string) => new Request(`http://local${path}`)
 
-describe("@hyper/billing", () => {
+describe("@bunnyts/billing", () => {
   test("redirects to checkout without letting anything cache it", async () => {
     const res = await app({ products: { pro: "p_1" }, customer: () => ({ id: "u1" }) }).fetch(
       get("/checkout/pro"),

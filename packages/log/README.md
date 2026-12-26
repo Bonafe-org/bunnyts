@@ -1,30 +1,30 @@
-# @hyper/log
+# @bunnyts/log
 
-Wide-event structured logger for Hyper — the reference plugin.
+Wide-event structured logger for BunnyTS — the reference plugin.
 
 One log event per request, attached to `ctx.log`. Pluggable drains (stdout, file, Axiom, memory, BYO). Secrets redacted by default.
 
 ## Install
 
 ```bash
-bunx hyper add log
+bunx bunny add log
 ```
 
-Wires the alias `@hyper/log` to `src/hyper/log/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/log` to `src/bunny/log/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { type LogBuilder, log } from "@hyper/log"
+import { Bunny } from "@bunnyts/core"
+import { type LogBuilder, log } from "@bunnyts/log"
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     log: LogBuilder
   }
 }
 
-export default new Hyper()
+export default new Bunny()
   .use(log({ service: "orders" }))
   .get("/health", ({ ctx }) => {
     ctx.log.set({ check: "health" })
@@ -35,7 +35,7 @@ export default new Hyper()
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/log](https://hyperjs.ai/docs/packages/log)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/log](https://bunny.bonafe.org/docs/packages/log)**.
 
 ## License
 

@@ -66,32 +66,32 @@ const AGENT_TOOL_TABS = [
   {
     id: "any",
     label: "Any agent",
-    command: "bunx hyper add agent-rules",
+    command: "bunx bunny add agent-rules",
     note: "Installs AGENTS.md. Point your agent at the docs index and registry MCP server too:",
     snippetTitle: "Terminal",
-    snippet: `bunx hyper add agent-rules
+    snippet: `bunx bunny add agent-rules
 
-# https://hyperjs.ai/llms.txt        structured docs index
-# https://hyperjs.ai/llms-full.txt   complete docs bundle
-# https://hyperjs.ai/mcp             registry MCP server (HTTP)`,
+# https://bunny.bonafe.org/llms.txt        structured docs index
+# https://bunny.bonafe.org/llms-full.txt   complete docs bundle
+# https://bunny.bonafe.org/mcp             registry MCP server (HTTP)`,
   },
   {
     id: "claude",
     label: "Claude Code",
-    command: "claude mcp add --transport http hyper https://hyperjs.ai/mcp",
+    command: "claude mcp add --transport http bunny https://bunny.bonafe.org/mcp",
     note: "Claude Code reads AGENTS.md automatically (or import it from CLAUDE.md with @AGENTS.md). Install rules and MCP:",
     snippetTitle: "Terminal",
-    snippet: `bunx hyper add agent-rules
-claude mcp add --transport http hyper https://hyperjs.ai/mcp`,
+    snippet: `bunx bunny add agent-rules
+claude mcp add --transport http bunny https://bunny.bonafe.org/mcp`,
   },
   {
     id: "grok-build",
     label: "Grok Build",
-    command: "grok mcp add --transport http hyper https://hyperjs.ai/mcp",
+    command: "grok mcp add --transport http bunny https://bunny.bonafe.org/mcp",
     note: "Installs AGENTS.md and connects the hosted registry MCP server:",
     snippetTitle: "Terminal",
-    snippet: `bunx hyper add agent-rules
-grok mcp add --transport http hyper https://hyperjs.ai/mcp`,
+    snippet: `bunx bunny add agent-rules
+grok mcp add --transport http bunny https://bunny.bonafe.org/mcp`,
   },
 ] as const
 
@@ -145,44 +145,44 @@ export function AgentToolSetup() {
 }
 
 function resolveInstallCommand(pkgName: string): string {
-  if (pkgName === "create-hyper") return "bun create hyper my-api"
-  if (pkgName === "cli") return "bun add -g @usehyper/cli"
-  return `hyper add ${pkgName}`
+  if (pkgName === "create-bunny") return "bun create bunny my-api"
+  if (pkgName === "cli") return "bun add -g @bunnyts/cli"
+  return `bunny add ${pkgName}`
 }
 
 function buildPackageAgentPrompt(pkgName: string, title: string, description: string): string {
-  const mdUrl = `https://hyperjs.ai/docs/packages/${pkgName}.md`
-  if (pkgName === "create-hyper") {
+  const mdUrl = `https://bunny.bonafe.org/docs/packages/${pkgName}.md`
+  if (pkgName === "create-bunny") {
     return [
-      "Scaffold a new Hyper API project and set up agent best practices:",
-      "1. Run `bun create hyper my-api` and enter the project directory.",
-      "2. Run `hyper add agent-rules` so AGENTS.md is present.",
+      "Scaffold a new BunnyTS API project and set up agent best practices:",
+      "1. Run `bun create bunny my-api` and enter the project directory.",
+      "2. Run `bunny add agent-rules` so AGENTS.md is present.",
       `3. Read ${mdUrl} and AGENTS.md before editing routes.`,
-      "4. Keep `export default new Hyper()` in src/app.ts, validate inputs with Standard Schema, return via @hyper/core helpers (`ok`, `created`, `notFound`), and verify with `bun check && bun test`.",
+      "4. Keep `export default new Bunny()` in src/app.ts, validate inputs with Standard Schema, return via @bunnyts/core helpers (`ok`, `created`, `notFound`), and verify with `bun check && bun test`.",
     ].join("\n")
   }
   if (pkgName === "cli") {
     return [
-      "Set up and use the Hyper CLI in this project:",
-      "1. Install with `bun add -g @usehyper/cli` (or run via `bunx @usehyper/cli`).",
-      `2. Read ${mdUrl} for available commands (\`hyper add\`, \`hyper routes\`, \`hyper build\`, \`hyper diff\`).`,
-      "3. Run `hyper add agent-rules` if AGENTS.md is not yet present, then verify routes with `hyper routes` and `bun test`.",
+      "Set up and use the BunnyTS CLI in this project:",
+      "1. Install with `bun add -g @bunnyts/cli` (or run via `bunx @bunnyts/cli`).",
+      `2. Read ${mdUrl} for available commands (\`bunny add\`, \`bunny routes\`, \`bunny build\`, \`bunny diff\`).`,
+      "3. Run `bunny add agent-rules` if AGENTS.md is not yet present, then verify routes with `bunny routes` and `bun test`.",
     ].join("\n")
   }
   if (pkgName === "agent-rules") {
     return [
-      "Install Hyper's official coding agent rules in this repository:",
-      "1. Run `hyper add agent-rules` to install AGENTS.md.",
+      "Install BunnyTS's official coding agent rules in this repository:",
+      "1. Run `bunny add agent-rules` to install AGENTS.md.",
       `2. Read ${mdUrl} and AGENTS.md, then follow those conventions for all routes, plugins, validation, and tests.`,
       "3. Verify the project passes `bun check && bun test`.",
     ].join("\n")
   }
 
   return [
-    `Add and wire ${title} into this Hyper app (${description}):`,
-    `1. Run \`hyper add ${pkgName}\` (and \`hyper add agent-rules\` if AGENTS.md is missing).`,
-    `2. Read the docs at ${mdUrl} (or call MCP tool \`getComponent({ name: "${pkgName}" })\` on https://hyperjs.ai/mcp) and inspect the installed source in \`src/hyper/${pkgName}/\`.`,
-    `3. Wire \`${title}\` cleanly into \`src/app.ts\` following AGENTS.md conventions (strict security defaults, Standard Schema validation, @hyper/core response helpers).`,
+    `Add and wire ${title} into this BunnyTS app (${description}):`,
+    `1. Run \`bunny add ${pkgName}\` (and \`bunny add agent-rules\` if AGENTS.md is missing).`,
+    `2. Read the docs at ${mdUrl} (or call MCP tool \`getComponent({ name: "${pkgName}" })\` on https://bunny.bonafe.org/mcp) and inspect the installed source in \`src/bunny/${pkgName}/\`.`,
+    `3. Wire \`${title}\` cleanly into \`src/app.ts\` following AGENTS.md conventions (strict security defaults, Standard Schema validation, @bunnyts/core response helpers).`,
     "4. Add or update an in-process test using `app.fetch(new Request(...))` and verify with `bun check && bun test`.",
   ].join("\n")
 }

@@ -1,15 +1,15 @@
 {
-  "name": "@hyper/auth-jwt",
+  "name": "@bunnyts/auth-jwt",
   "version": "1.2.2",
   "type": "module",
-  "description": "JWT auth middleware + .auth() route builder sugar for Hyper.",
-  "hyper": {
+  "description": "JWT auth middleware + .auth() route builder sugar for BunnyTS.",
+  "bunny": {
     "title": "JWT auth"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -28,10 +28,10 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*"
+    "@bunnyts/core": "workspace:*"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@types/bun": "1.5.0"
   },
   "engines": {

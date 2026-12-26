@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { createHmac } from "node:crypto"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import * as current from "@polar-sh/sdk/2026-10"
 import * as next from "@polar-sh/sdk/2027-01"
 import { polar } from "../index.ts"
@@ -38,7 +38,7 @@ function delivery(event: unknown, secret = SECRET): Request {
   })
 }
 
-describe("@hyper/polar", () => {
+describe("@bunnyts/polar", () => {
   // The component mustn't be tied to one API version, since Polar removes them.
   for (const [version, sdk] of [
     ["2026-10", current],
@@ -46,7 +46,7 @@ describe("@hyper/polar", () => {
   ] as const) {
     test(`checkout, portal, and webhooks work with ${version}`, async () => {
       const seen: string[] = []
-      const app = new Hyper().use(
+      const app = new Bunny().use(
         polar(sdk.createPolar(options), {
           products: { pro: "prod_1" },
           successUrl: "https://app.test/ok",
@@ -90,7 +90,7 @@ describe("@hyper/polar", () => {
   test("accepts any secret in a rotation list", async () => {
     const oldSecret = "polar_whs_old_0123456789abcdef"
     const seen: string[] = []
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       polar(current.createPolar(options), {
         webhook: {
           secret: [SECRET, oldSecret],

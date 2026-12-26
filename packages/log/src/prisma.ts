@@ -17,7 +17,7 @@ export interface PrismaOperationParams {
 }
 
 export interface PrismaLogExtension {
-  readonly name: "@hyper/log"
+  readonly name: "@bunnyts/log"
   readonly query: {
     readonly $allOperations: (params: PrismaOperationParams) => Promise<unknown>
   }
@@ -25,7 +25,7 @@ export interface PrismaLogExtension {
 
 export function prismaLogExtension(getLog: GetLog): PrismaLogExtension {
   return {
-    name: "@hyper/log",
+    name: "@bunnyts/log",
     query: {
       $allOperations: async ({
         model,

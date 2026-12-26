@@ -1,15 +1,15 @@
 /**
- * @hyper/better-auth — mounts Better Auth and puts its typed session on `ctx.auth`.
+ * @bunnyts/better-auth — mounts Better Auth and puts its typed session on `ctx.auth`.
  *
- *   new Hyper()
+ *   new Bunny()
  *     .use(betterAuth(auth))
  *     .get("/me", async ({ ctx }) => ({ user: (await ctx.auth.require()).user }))
  */
 
-import { type AuthExtension, authContext, authExtension } from "@hyper/auth"
-import { type ClientIpOptions, clientIp } from "@hyper/core"
+import { type AuthExtension, authContext, authExtension } from "@bunnyts/auth"
+import { type ClientIpOptions, clientIp } from "@bunnyts/core"
 
-export { requireSession } from "@hyper/auth"
+export { requireSession } from "@bunnyts/auth"
 
 /** The parts of a `betterAuth()` instance used here. */
 export interface BetterAuthInstance {

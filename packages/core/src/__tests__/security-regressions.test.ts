@@ -5,9 +5,9 @@
 
 import { afterEach, describe, expect, spyOn, test } from "bun:test"
 import {
-  Hyper,
-  HyperError,
-  type HyperPlugin,
+  Bunny,
+  BunnyError,
+  type BunnyPlugin,
   type Middleware,
   app,
   clientIp,
@@ -25,8 +25,8 @@ import {
 const auth: Middleware = ({ req, next }) =>
   req.headers.get("x-token") === "good" ? next() : new Response("denied", { status: 401 })
 
-let running: Hyper | undefined
-function serve(a: Hyper): string {
+let running: Bunny | undefined
+function serve(a: Bunny): string {
   running = a.listen({ port: 0, hostname: "127.0.0.1", banner: false, drain: false })
   return `http://127.0.0.1:${running.server!.port}`
 }
@@ -56,7 +56,7 @@ describe("unhandled errors", () => {
   test("the client gets a generic 500 and the original is logged", async () => {
     const logged = spyOn(console, "error").mockImplementation(() => {})
     const secret = "connect failed: postgres://admin:hunter2@db.internal"
-    const a = new Hyper()
+    const a = new Bunny()
       .get("/sync", () => {
         throw new Error(secret)
       })
@@ -81,10 +81,10 @@ describe("unhandled errors", () => {
     logged.mockRestore()
   })
 
-  test("HyperError messages still reach the client and aren't logged", async () => {
+  test("BunnyError messages still reach the client and aren't logged", async () => {
     const logged = spyOn(console, "error").mockImplementation(() => {})
-    const a = new Hyper().get("/", () => {
-      throw new HyperError({ status: 409, message: "Email is taken." })
+    const a = new Bunny().get("/", () => {
+      throw new BunnyError({ status: 409, message: "Email is taken." })
     })
     const res = await a.fetch(new Request("http://local/"))
     expect(res.status).toBe(409)
@@ -96,13 +96,13 @@ describe("unhandled errors", () => {
   test("a plugin that reports errors turns off core's own logging", async () => {
     const logged = spyOn(console, "error").mockImplementation(() => {})
     const seen: unknown[] = []
-    const reporter: HyperPlugin = {
+    const reporter: BunnyPlugin = {
       name: "reporter",
       reportsErrors: true,
       request: { onError: ({ error }) => void seen.push(error) },
     }
     const boom = new Error("boom")
-    const a = new Hyper().use(reporter).get("/", () => {
+    const a = new Bunny().use(reporter).get("/", () => {
       throw boom
     })
     expect((await a.fetch(new Request("http://local/"))).status).toBe(500)
@@ -115,7 +115,7 @@ describe("unhandled errors", () => {
 describe("middleware can't be skipped", () => {
   test("static responses behind middleware require it, natively too", async () => {
     const res = (): Response => new Response("secret")
-    const a = new Hyper()
+    const a = new Bunny()
       .get("/open", "public")
       .use(route.get("/on-route").use(auth).staticResponse(res()))
       .use(group("/group").use(auth).add(route.get("/x").staticResponse(res())))
@@ -134,12 +134,12 @@ describe("middleware can't be skipped", () => {
   })
 
   test("static responses run plugin hooks", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .use({
         name: "guard",
         request: {
           before: () => {
-            throw new HyperError({ status: 403, message: "no" })
+            throw new BunnyError({ status: 403, message: "no" })
           },
         },
       })
@@ -155,7 +155,7 @@ describe("middleware can't be skipped", () => {
         order.push(name)
         return next()
       }
-    const a = new Hyper()
+    const a = new Bunny()
       .use(mark("app-1"))
       .use(mark("app-2"))
       .get("/", { use: [mark("route")] }, () => "ok")
@@ -181,7 +181,7 @@ describe("middleware can't be skipped", () => {
 })
 
 describe("the fallback router agrees with Bun's", () => {
-  const guard: HyperPlugin = {
+  const guard: BunnyPlugin = {
     name: "guard",
     request: {
       preRoute: ({ req }) =>
@@ -191,7 +191,7 @@ describe("the fallback router agrees with Bun's", () => {
 
   test("a path guard can't be dodged with a trailing slash or fragment", async () => {
     // The wildcard is what used to send unmatched paths through the lenient trie.
-    const a = new Hyper()
+    const a = new Bunny()
       .use(guard)
       .get("/admin", () => "secret")
       .get("/files/*", () => "file")
@@ -202,7 +202,7 @@ describe("the fallback router agrees with Bun's", () => {
   })
 
   test("trailing slashes only match routes that declare one", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .get("/users/:id", ({ params }) => params.id)
       .get("/docs/:page/", ({ params }) => `slash ${params.page}`)
       .get("/files/*", () => "file")
@@ -215,7 +215,7 @@ describe("the fallback router agrees with Bun's", () => {
   })
 
   test("malformed percent escapes don't crash wildcard or mixed routes", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .get("/files/*", ({ params }) => (params as Record<string, string>)["*"]!)
       .get("/r/:name.json", ({ params }) => params.name)
     const base = serve(a)
@@ -226,7 +226,7 @@ describe("the fallback router agrees with Bun's", () => {
 
 describe("invoke()", () => {
   test("path params can't move the request to another route", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .get("/users/:id/profile", () => "mine")
       .get("/profile", { meta: { internal: true } }, () => "internal")
     for (const id of ["..", ".", ""]) {
@@ -239,7 +239,7 @@ describe("invoke()", () => {
 
 describe("body limits", () => {
   test("apply to every content type", async () => {
-    const a = new Hyper({ security: { bodyLimitBytes: 1000 } }).post("/", () => "ok")
+    const a = new Bunny({ security: { bodyLimitBytes: 1000 } }).post("/", () => "ok")
     const form = new FormData()
     form.set("file", new Blob(["x".repeat(5000)]))
     const small = new FormData()
@@ -261,7 +261,7 @@ describe("body limits", () => {
 
 describe("clientIp()", () => {
   test("uses the socket and ignores headers by default", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .get("/", ({ req }) => ({ ip: clientIp(req) }))
       .get("/w/*", ({ req }) => ({ ip: clientIp(req) }))
       .post("/", ({ req }) => ({ ip: clientIp(req) }))
@@ -300,7 +300,7 @@ test("sse() strips line breaks from id and event", async () => {
 
 describe("composition and re-entrant dispatch", () => {
   test(".router() does not publish unprefixed or unprotected duplicates under listen()", async () => {
-    const a = new Hyper({ prefix: "/api" }).use(auth).router({
+    const a = new Bunny({ prefix: "/api" }).use(auth).router({
       admin: {
         secret: route.get("/secret").handle(() => "top-secret"),
       },
@@ -316,10 +316,10 @@ describe("composition and re-entrant dispatch", () => {
   })
 
   test("mounted sub-apps enforce .derive() guards and scoped plugin hooks under listen()", async () => {
-    const sub = new Hyper()
+    const sub = new Bunny()
       .derive(({ req }) => {
         if (req.headers.get("x-token") !== "good") {
-          throw new HyperError({ status: 401, message: "unauthorized" })
+          throw new BunnyError({ status: 401, message: "unauthorized" })
         }
         return { user: "alice" }
       })
@@ -328,14 +328,14 @@ describe("composition and re-entrant dispatch", () => {
         request: {
           before: ({ req }) => {
             if (req.headers.get("x-blocked") === "1") {
-              throw new HyperError({ status: 429, message: "slow down" })
+              throw new BunnyError({ status: 429, message: "slow down" })
             }
           },
         },
       })
       .get("/me", ({ ctx }) => ({ user: (ctx as unknown as { user: string }).user }))
 
-    const root = new Hyper().use("/v1", sub)
+    const root = new Bunny().use("/v1", sub)
     const base = serve(root)
 
     expect((await fetch(`${base}/v1/me`)).status).toBe(401)
@@ -348,14 +348,14 @@ describe("composition and re-entrant dispatch", () => {
   })
 
   test("mounted sub-apps fail closed on root-only config", () => {
-    const withPreRoute = new Hyper().use({
+    const withPreRoute = new Bunny().use({
       name: "cors-like",
       request: { preRoute: () => undefined },
     })
-    expect(() => new Hyper().use("/api", withPreRoute)).toThrow(/app-wide hooks/)
+    expect(() => new Bunny().use("/api", withPreRoute)).toThrow(/app-wide hooks/)
 
-    const withSecurity = new Hyper({ security: { bodyLimitBytes: 128 } })
-    expect(() => new Hyper().use("/api", withSecurity)).toThrow(/security/)
+    const withSecurity = new Bunny({ security: { bodyLimitBytes: 128 } })
+    expect(() => new Bunny().use("/api", withSecurity)).toThrow(/security/)
   })
 
   test("calling next() twice never skips intermediate auth across chain lengths 2..4", async () => {
@@ -374,7 +374,7 @@ describe("composition and re-entrant dispatch", () => {
       for (let i = 0; i < extra; i++) chain.push(noop)
       chain.push(strictAuth)
 
-      const a = new Hyper().get("/x", { use: chain }, () => "leaked")
+      const a = new Bunny().get("/x", { use: chain }, () => "leaked")
       const base = serve(a)
       const res = await fetch(`${base}/x`)
       expect(res.status, `extra=${extra}`).toBe(401)
@@ -388,7 +388,7 @@ describe("composition and re-entrant dispatch", () => {
 
 describe("boundary hardening", () => {
   test("deeply nested JSON is rejected with 400 under both fetch() and listen()", async () => {
-    const a = new Hyper().post("/echo", ({ body }) => ({ ok: body !== undefined }))
+    const a = new Bunny().post("/echo", ({ body }) => ({ ok: body !== undefined }))
     const base = serve(a)
     const allowed64 = `${"[".repeat(64)}1${"]".repeat(64)}`
     const tooDeep65 = `${"[".repeat(65)}1${"]".repeat(65)}`
@@ -423,7 +423,7 @@ describe("boundary hardening", () => {
   })
 
   test("malformed Content-Length never drops bodies or bypasses bodyLimitBytes", async () => {
-    const a = new Hyper({ security: { bodyLimitBytes: 16 } }).post("/echo", ({ body }) => ({
+    const a = new Bunny({ security: { bodyLimitBytes: 16 } }).post("/echo", ({ body }) => ({
       got: body,
     }))
     for (const cl of ["", "-1", "1e2", "0"]) {
@@ -449,7 +449,7 @@ describe("boundary hardening", () => {
   })
 
   test("query parsing strips prototype-chain keys", async () => {
-    const a = new Hyper().get("/q", ({ query }) => ({
+    const a = new Bunny().get("/q", ({ query }) => ({
       keys: Object.keys(query),
       ok: query.ok,
     }))
@@ -466,7 +466,7 @@ describe("boundary hardening", () => {
       /control characters/,
     )
     expect(() => redirect("/safe\nHeader: x")).toThrow(/control characters/)
-    const a = new Hyper().get("/r", ({ query }) => redirect(String(query.to ?? "/")))
+    const a = new Bunny().get("/r", ({ query }) => redirect(String(query.to ?? "/")))
     const bad = await a.fetch(new Request("http://local/r?to=https://a.test%0d%0aX-Injected:1"))
     expect(bad.status).toBe(400)
   })
@@ -479,7 +479,7 @@ describe("boundary hardening", () => {
   })
 
   test("static string shorthand respects security: { headers: false }", async () => {
-    const a = new Hyper({ security: { headers: false } }).get("/hi", "hello")
+    const a = new Bunny({ security: { headers: false } }).get("/hi", "hello")
     const res = await a.fetch(new Request("http://local/hi"))
     expect(res.status).toBe(200)
     expect(await res.text()).toBe("hello")

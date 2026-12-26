@@ -2,7 +2,7 @@
  * A webhook endpoint with one typed handler per event type.
  */
 
-import { Hyper, HyperError, type RequestArgs, readBytesBody } from "@hyper/core"
+import { Bunny, BunnyError, type RequestArgs, readBytesBody } from "@bunnyts/core"
 import { assertValidSecrets, verifyWebhookSignature } from "./index.ts"
 
 export interface WebhookEvent {
@@ -74,7 +74,7 @@ function getUtf8Decoder(): TextDecoder {
  */
 export function webhookEvents<E extends WebhookEvent = WebhookEvent & Record<string, unknown>>(
   config: WebhookEventsConfig<E> | SignedWebhookEventsConfig<E>,
-): Hyper {
+): Bunny {
   const { path, on, maxBytes = DEFAULT_MAX_BYTES } = config
   const verify = "verify" in config ? config.verify : standardVerifier<E>(config)
   const handlers = new Map(Object.entries(on)) as Map<
@@ -82,7 +82,7 @@ export function webhookEvents<E extends WebhookEvent = WebhookEvent & Record<str
     ((event: E, args: WebhookEventArgs) => unknown) | undefined
   >
 
-  return new Hyper().post(
+  return new Bunny().post(
     path,
     { meta: { internal: true }, rawBody: true, bodyLimitBytes: maxBytes },
     async ({ req, ctx }) => {
@@ -91,7 +91,7 @@ export function webhookEvents<E extends WebhookEvent = WebhookEvent & Record<str
       try {
         delivery = await verify(body, req.headers)
       } catch (cause) {
-        throw new HyperError({
+        throw new BunnyError({
           status: 401,
           code: "invalid_webhook",
           message: "The webhook's signature isn't valid.",

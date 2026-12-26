@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { createCron, cron, parseCron } from "../index.ts"
 
 const NY = "America/New_York"
@@ -67,7 +67,7 @@ describe("parseCron", () => {
     "@every 999999999999999d",
     "SAT-MON",
   ])("refuses %p", (expression) => {
-    expect(() => parseCron(expression)).toThrow(/@hyper\/cron/)
+    expect(() => parseCron(expression)).toThrow(/@bunnyts\/cron/)
   })
 
   test("bounds timezone formatter cache cleanly across >128 timezones", () => {
@@ -169,12 +169,12 @@ describe("jobs", () => {
   test("the plugin refuses duplicate names and unknown triggers", async () => {
     const job = { name: "a", schedule: "@daily", run: () => {} }
     expect(() => cron([job, job])).toThrow(/duplicate/)
-    const app = new Hyper().use(cron({ ...job, autoStart: false })).get("/", async ({ ctx }) => {
+    const app = new Bunny().use(cron({ ...job, autoStart: false })).get("/", async ({ ctx }) => {
       const missing = await ctx.cron!.trigger("b").catch((e: Error) => e.message)
       return { active: ctx.cron!.get("a")!.isActive, missing }
     })
     const res = await app.fetch(new Request("http://local/"))
-    expect(await res.json()).toEqual({ active: false, missing: '@hyper/cron: unknown job "b".' })
+    expect(await res.json()).toEqual({ active: false, missing: '@bunnyts/cron: unknown job "b".' })
   })
 
   test("validates maxRuns and timezone eagerly and enforces maxRuns: 0 and concurrency bounds", async () => {

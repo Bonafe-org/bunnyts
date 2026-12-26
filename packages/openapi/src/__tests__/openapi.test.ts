@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { app, route } from "@hyper/core"
+import { app, route } from "@bunnyts/core"
 import {
   type SchemaConverter,
   DEFAULT_SCALAR_CDN_URL,
@@ -43,7 +43,7 @@ function assertAllRefsResolve(doc: Record<string, unknown>): number {
   return count
 }
 
-describe("@hyper/openapi", () => {
+describe("@bunnyts/openapi", () => {
   const bodySchema = {
     "~standard": {
       version: 1 as const,

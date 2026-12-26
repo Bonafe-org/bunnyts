@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { app } from "@hyper/core"
+import { app } from "@bunnyts/core"
 import { collect, subscribe } from "../index.ts"
 
-describe("@hyper/subscribe", () => {
+describe("@bunnyts/subscribe", () => {
   test("projects to SSE over HTTP", async () => {
     const r = subscribe<{ n: number }>("/ticks", async function* () {
       yield { data: { n: 1 } }

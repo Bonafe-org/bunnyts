@@ -1,9 +1,9 @@
 {
-  "name": "@hyper/better-auth",
+  "name": "@bunnyts/better-auth",
   "version": "1.0.0",
   "type": "module",
   "description": "Better Auth sign-in routes with a typed session on ctx and a guard for private routes.",
-  "hyper": {
+  "bunny": {
     "title": "Better Auth",
     "envVars": {
       "BETTER_AUTH_SECRET": "",
@@ -13,7 +13,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -31,14 +31,14 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*",
-    "@hyper/auth": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/auth": "workspace:*",
     "better-auth": "^1.7.31"
   },
   "devDependencies": {
-    "@hyper/auth": "workspace:*",
-    "@hyper/billing": "workspace:*",
-    "@hyper/core": "workspace:*",
+    "@bunnyts/auth": "workspace:*",
+    "@bunnyts/billing": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@types/bun": "1.5.0",
     "better-auth": "1.7.31"
   },

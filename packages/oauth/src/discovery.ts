@@ -1,9 +1,9 @@
 /**
  * OpenID Connect Discovery 1.0 client with in-memory TTL caching and
- * lazily compiled JWKS ID-token verification via `@hyper/auth-jwt`.
+ * lazily compiled JWKS ID-token verification via `@bunnyts/auth-jwt`.
  */
 
-import { type JwksVerifier, compileJwksVerifier } from "@hyper/auth-jwt"
+import { type JwksVerifier, compileJwksVerifier } from "@bunnyts/auth-jwt"
 import { assertSecureUrl } from "./crypto.ts"
 
 export interface OidcDiscoveryDocument {

@@ -1,5 +1,5 @@
 /**
- * @hyper/rate-limit — token-bucket rate limiting.
+ * @bunnyts/rate-limit — token-bucket rate limiting.
  *
  * Pluggable store (default: synchronous in-memory). Callers are told apart by socket
  * address. Behind a proxy, set `trustedProxies` or `trustedHeader`; to limit by user or
@@ -15,14 +15,14 @@ import {
   type AppContext,
   type ClientIpOptions,
   type HandlerReturn,
-  HyperError,
-  type HyperPlugin,
+  BunnyError,
+  type BunnyPlugin,
   type Middleware,
   clientIp,
   coerce,
   isThenable,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export interface RateLimitStore {
   take(key: string, limit: number, windowMs: number): RateLimitResult | Promise<RateLimitResult>
@@ -178,7 +178,7 @@ export function rateLimit(config: RateLimitConfig): Middleware {
     return attachRateLimitHeaders(out, limitStr, taken)
   }
 
-  return tagMiddleware(mw, "@hyper/rate-limit")
+  return tagMiddleware(mw, "@bunnyts/rate-limit")
 }
 
 let warned = false
@@ -190,7 +190,7 @@ function ipKey(opts: ClientIpOptions): (req: Request) => string {
     if (!warned) {
       warned = true
       console.warn(
-        "@hyper/rate-limit: can't see the caller's IP, so every caller shares one limit. " +
+        "@bunnyts/rate-limit: can't see the caller's IP, so every caller shares one limit. " +
           "Pass the server along (`fetch: (req, server) => app.fetch(req, server)`) or set `key`.",
       )
     }
@@ -258,7 +258,7 @@ export interface AuthRateLimitConfig extends ClientIpOptions {
   readonly key?: (req: Request, ctx: AppContext) => string
 }
 
-export function authRateLimit(config: AuthRateLimitConfig = {}): HyperPlugin {
+export function authRateLimit(config: AuthRateLimitConfig = {}): BunnyPlugin {
   const limit = config.limit ?? 10
   const window = config.window ?? "1m"
   const windowMs = typeof window === "string" ? parseDuration(window) : window
@@ -272,7 +272,7 @@ export function authRateLimit(config: AuthRateLimitConfig = {}): HyperPlugin {
     authState.set(req, { allowed: r.allowed, remaining: r.remaining, resetMs: r.resetMs })
     if (!r.allowed) {
       const retryAfter = Math.max(1, Math.ceil(r.resetMs / 1000))
-      throw new HyperError({
+      throw new BunnyError({
         status: 429,
         code: "rate_limit_exceeded",
         message: "Too many auth attempts. Back off and retry.",
@@ -284,7 +284,7 @@ export function authRateLimit(config: AuthRateLimitConfig = {}): HyperPlugin {
   }
 
   return {
-    name: "@hyper/rate-limit:auth",
+    name: "@bunnyts/rate-limit:auth",
     request: {
       before({ ctx, req, route }) {
         if (!route?.meta?.authEndpoint) return

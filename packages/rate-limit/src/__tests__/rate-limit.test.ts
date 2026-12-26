@@ -1,8 +1,8 @@
 import { describe, expect, spyOn, test } from "bun:test"
-import { Hyper, app, middlewareTag, ok, route, setClientIp } from "@hyper/core"
+import { Bunny, app, middlewareTag, ok, route, setClientIp } from "@bunnyts/core"
 import { authRateLimit, memoryLimiter, rateLimit } from "../index.ts"
 
-describe("@hyper/rate-limit", () => {
+describe("@bunnyts/rate-limit", () => {
   test("429s after limit is reached, with Retry-After", async () => {
     const r = route
       .get("/")
@@ -20,7 +20,7 @@ describe("@hyper/rate-limit", () => {
   })
 })
 
-describe("@hyper/rate-limit :: authRateLimit", () => {
+describe("@bunnyts/rate-limit :: authRateLimit", () => {
   test("auto-limits routes declaring meta.authEndpoint = true", async () => {
     const login = route
       .post("/auth/login")
@@ -80,7 +80,7 @@ describe("@hyper/rate-limit :: authRateLimit", () => {
   })
 })
 
-describe("@hyper/rate-limit keys", () => {
+describe("@bunnyts/rate-limit keys", () => {
   const statuses = async (
     config: Parameters<typeof rateLimit>[0],
     requests: readonly { ip: string; xff?: string }[],
@@ -130,11 +130,11 @@ describe("@hyper/rate-limit keys", () => {
 })
 
 describe("key(req, ctx)", () => {
-  const status = async (a: Hyper, user: string, method = "GET") =>
+  const status = async (a: Bunny, user: string, method = "GET") =>
     (await a.fetch(new Request("http://local/", { method, headers: { "x-user": user } }))).status
 
   test("rateLimit can count per signed-in user", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .use(({ ctx, req, next }) => {
         ;(ctx as { user?: unknown }).user = { sub: req.headers.get("x-user") }
         return next()
@@ -146,14 +146,14 @@ describe("key(req, ctx)", () => {
           key: (_req, ctx) => (ctx as unknown as { user: { sub: string } }).user.sub,
         }),
       )
-      .get("/", () => ok({})) as unknown as Hyper
+      .get("/", () => ok({})) as unknown as Bunny
     expect(await status(a, "ann")).toBe(200)
     expect(await status(a, "bob")).toBe(200)
     expect(await status(a, "ann")).toBe(429)
   })
 
   test("authRateLimit sees derived values", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .derive(({ req }) => ({ tenant: req.headers.get("x-user") ?? "" }))
       .use(
         authRateLimit({
@@ -161,7 +161,7 @@ describe("key(req, ctx)", () => {
           key: (_req, ctx) => (ctx as unknown as { tenant: string }).tenant,
         }),
       )
-      .post("/", { meta: { authEndpoint: true } }, () => ok({})) as unknown as Hyper
+      .post("/", { meta: { authEndpoint: true } }, () => ok({})) as unknown as Bunny
     expect(await status(a, "ann", "POST")).toBe(200)
     expect(await status(a, "bob", "POST")).toBe(200)
     expect(await status(a, "ann", "POST")).toBe(429)
@@ -176,7 +176,7 @@ describe("windows and stores", () => {
   test("an async store works, and its errors aren't swallowed", async () => {
     const quiet = spyOn(console, "error").mockImplementation(() => {})
     const make = (take: () => Promise<{ allowed: boolean; remaining: number; resetMs: number }>) =>
-      new Hyper()
+      new Bunny()
         .use(rateLimit({ window: 1000, limit: 1, key: () => "k", store: { take } }))
         .get("/", () => ok({}))
     const send = (a: ReturnType<typeof make>) => a.fetch(new Request("http://local/"))
@@ -191,7 +191,7 @@ describe("windows and stores", () => {
   })
 
   test("dual-stack IPv4-mapped IPv6 clients get separate IPv4 buckets and canonical IPv6 /64", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .use(rateLimit({ window: "1m", limit: 1 }))
       .get("/", () => ok({ ok: true }))
     const hit = (ip: string) => {
@@ -222,7 +222,7 @@ describe("windows and stores", () => {
   })
 
   test("handles immutable response headers, clamps Retry-After >= 1, and tags middleware", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .use(
         rateLimit({
           window: 1,
@@ -236,7 +236,7 @@ describe("windows and stores", () => {
     expect(res.status).toBe(302)
     expect(res.headers.get("ratelimit-limit")).toBe("1")
 
-    const b = new Hyper()
+    const b = new Bunny()
       .use(
         rateLimit({
           window: 1,
@@ -250,6 +250,6 @@ describe("windows and stores", () => {
     expect(limited.status).toBe(429)
     expect(limited.headers.get("retry-after")).toBe("1")
 
-    expect(middlewareTag(rateLimit({ window: "1m", limit: 10 }))).toBe("@hyper/rate-limit")
+    expect(middlewareTag(rateLimit({ window: "1m", limit: 10 }))).toBe("@bunnyts/rate-limit")
   })
 })

@@ -1,6 +1,6 @@
 /**
  * bun:sqlite-backed IdempotencyStore — persistent across process restarts
- * and suitable for single-node production. For multi-node, use `@hyper/idempotency/redis`.
+ * and suitable for single-node production. For multi-node, use `@bunnyts/idempotency/redis`.
  */
 
 import { Database } from "bun:sqlite"
@@ -20,7 +20,7 @@ export function sqliteIdempotency(opts: SqliteIdempotencyOptions = {}): Idempote
   readonly [Symbol.dispose]: () => void
   readonly [Symbol.asyncDispose]: () => Promise<void>
 } {
-  const path = opts.path ?? "./.hyper/idempotency.sqlite"
+  const path = opts.path ?? "./.bunny/idempotency.sqlite"
   const maxEntries = opts.maxEntries ?? 100_000
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true })
   const db = new Database(path, { create: true })
@@ -28,7 +28,7 @@ export function sqliteIdempotency(opts: SqliteIdempotencyOptions = {}): Idempote
   db.run("PRAGMA busy_timeout = 5000;")
   db.run("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")
   db.run(`
-    CREATE TABLE IF NOT EXISTS hyper_idempotency (
+    CREATE TABLE IF NOT EXISTS bunny_idempotency (
       k TEXT PRIMARY KEY,
       status INTEGER NOT NULL,
       headers TEXT NOT NULL,
@@ -38,49 +38,49 @@ export function sqliteIdempotency(opts: SqliteIdempotencyOptions = {}): Idempote
       fingerprint TEXT,
       encoding TEXT
     );
-    CREATE INDEX IF NOT EXISTS hyper_idempotency_expires_at ON hyper_idempotency (expires_at);
-    CREATE INDEX IF NOT EXISTS hyper_idempotency_created_at ON hyper_idempotency (created_at);
-    CREATE TABLE IF NOT EXISTS hyper_idempotency_locks (
+    CREATE INDEX IF NOT EXISTS bunny_idempotency_expires_at ON bunny_idempotency (expires_at);
+    CREATE INDEX IF NOT EXISTS bunny_idempotency_created_at ON bunny_idempotency (created_at);
+    CREATE TABLE IF NOT EXISTS bunny_idempotency_locks (
       k TEXT PRIMARY KEY,
       owner TEXT NOT NULL DEFAULT '',
       expires_at INTEGER NOT NULL
     );
   `)
-  const columns = db.query("PRAGMA table_info(hyper_idempotency)").all() as { name: string }[]
+  const columns = db.query("PRAGMA table_info(bunny_idempotency)").all() as { name: string }[]
   if (!columns.some((c) => c.name === "fingerprint")) {
-    db.run("ALTER TABLE hyper_idempotency ADD COLUMN fingerprint TEXT")
+    db.run("ALTER TABLE bunny_idempotency ADD COLUMN fingerprint TEXT")
   }
   if (!columns.some((c) => c.name === "encoding")) {
-    db.run("ALTER TABLE hyper_idempotency ADD COLUMN encoding TEXT")
+    db.run("ALTER TABLE bunny_idempotency ADD COLUMN encoding TEXT")
   }
-  const lockColumns = db.query("PRAGMA table_info(hyper_idempotency_locks)").all() as {
+  const lockColumns = db.query("PRAGMA table_info(bunny_idempotency_locks)").all() as {
     name: string
   }[]
   if (!lockColumns.some((c) => c.name === "owner")) {
-    db.run("ALTER TABLE hyper_idempotency_locks ADD COLUMN owner TEXT NOT NULL DEFAULT ''")
+    db.run("ALTER TABLE bunny_idempotency_locks ADD COLUMN owner TEXT NOT NULL DEFAULT ''")
   }
   const now = () => Date.now()
   const stmtGet = db.prepare(
-    "SELECT status, headers, body, fingerprint, encoding, created_at AS createdAt, expires_at AS expiresAt FROM hyper_idempotency WHERE k = ?",
+    "SELECT status, headers, body, fingerprint, encoding, created_at AS createdAt, expires_at AS expiresAt FROM bunny_idempotency WHERE k = ?",
   )
   const stmtSet = db.prepare(
-    "INSERT OR REPLACE INTO hyper_idempotency (k, status, headers, body, created_at, expires_at, fingerprint, encoding) VALUES (?,?,?,?,?,?,?,?)",
+    "INSERT OR REPLACE INTO bunny_idempotency (k, status, headers, body, created_at, expires_at, fingerprint, encoding) VALUES (?,?,?,?,?,?,?,?)",
   )
-  const stmtCount = db.prepare("SELECT COUNT(*) AS c FROM hyper_idempotency")
+  const stmtCount = db.prepare("SELECT COUNT(*) AS c FROM bunny_idempotency")
   const stmtPrune = db.prepare(
-    "DELETE FROM hyper_idempotency WHERE rowid IN (SELECT rowid FROM hyper_idempotency ORDER BY created_at ASC, rowid ASC LIMIT ?)",
+    "DELETE FROM bunny_idempotency WHERE rowid IN (SELECT rowid FROM bunny_idempotency ORDER BY created_at ASC, rowid ASC LIMIT ?)",
   )
   // One statement, so two processes sharing the file can't both take the lock.
   const stmtLock = db.prepare(
-    `INSERT INTO hyper_idempotency_locks (k, owner, expires_at) VALUES (?, ?, ?)
+    `INSERT INTO bunny_idempotency_locks (k, owner, expires_at) VALUES (?, ?, ?)
      ON CONFLICT(k) DO UPDATE SET owner = excluded.owner, expires_at = excluded.expires_at WHERE expires_at < ?`,
   )
   const stmtRenew = db.prepare(
-    "UPDATE hyper_idempotency_locks SET expires_at = ? WHERE k = ? AND owner = ?",
+    "UPDATE bunny_idempotency_locks SET expires_at = ? WHERE k = ? AND owner = ?",
   )
-  const stmtLockDel = db.prepare("DELETE FROM hyper_idempotency_locks WHERE k = ? AND owner = ?")
-  const stmtSweep = db.prepare("DELETE FROM hyper_idempotency WHERE expires_at < ?")
-  const stmtSweepLocks = db.prepare("DELETE FROM hyper_idempotency_locks WHERE expires_at < ?")
+  const stmtLockDel = db.prepare("DELETE FROM bunny_idempotency_locks WHERE k = ? AND owner = ?")
+  const stmtSweep = db.prepare("DELETE FROM bunny_idempotency WHERE expires_at < ?")
+  const stmtSweepLocks = db.prepare("DELETE FROM bunny_idempotency_locks WHERE expires_at < ?")
 
   const held = new Map<string, string[]>()
   let approxCount = (stmtCount.get() as { c: number } | undefined)?.c ?? 0

@@ -1,11 +1,11 @@
 /**
- * @hyper/flags — feature flags on `ctx.flags`, from any OpenFeature provider.
+ * @bunnyts/flags — feature flags on `ctx.flags`, from any OpenFeature provider.
  *
  * OpenFeature is the open standard for flags. LaunchDarkly, PostHog, Datadog, and others
  * have providers for it, so you can switch services without touching your routes.
  */
 
-import type { HyperPlugin, RequestArgs } from "@hyper/core"
+import type { BunnyPlugin, RequestArgs } from "@bunnyts/core"
 import type { Client, EvaluationContext, JsonValue } from "@openfeature/server-sdk"
 
 /** The parts of the OpenFeature SDK used here. Pass `OpenFeature` itself. */
@@ -35,18 +35,18 @@ export interface RequestFlags {
   object<T extends JsonValue>(key: string, defaultValue: T): Promise<T>
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly flags?: RequestFlags
   }
 }
 
 /** Add `ctx.flags`. Set the provider with `OpenFeature.setProviderAndWait()` first. */
-export function flags(sdk: OpenFeatureSdk, config: FlagsConfig = {}): HyperPlugin {
+export function flags(sdk: OpenFeatureSdk, config: FlagsConfig = {}): BunnyPlugin {
   const client = sdk.getClient()
 
   return {
-    name: "@hyper/flags",
+    name: "@bunnyts/flags",
     request: {
       before({ req, ctx }) {
         let loading: Promise<EvaluationContext | null> | undefined

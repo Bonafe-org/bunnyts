@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { app, route } from "@hyper/core"
+import { app, route } from "@bunnyts/core"
 import { auditApp } from "../commands/security.ts"
 
-describe("hyper security --check — auditApp", () => {
+describe("bunny security --check — auditApp", () => {
   test("clean app passes", async () => {
     const a = app({ routes: [route.get("/").handle(() => "ok")] })
     const findings = await auditApp(a)
@@ -52,10 +52,10 @@ describe("hyper security --check — auditApp", () => {
   })
 
   test("warns when session() middleware is present on a mutating route without csrfGuard()", async () => {
-    const fakeSession: import("@hyper/core").Middleware = Object.assign(
+    const fakeSession: import("@bunnyts/core").Middleware = Object.assign(
       async ({ next }: { next: () => Promise<unknown> }) => next() as Promise<Response>,
-      { __hyperTag: "@hyper/session" },
-    ) as unknown as import("@hyper/core").Middleware
+      { __bunnyTag: "@bunnyts/session" },
+    ) as unknown as import("@bunnyts/core").Middleware
     const a = app({
       routes: [
         route
@@ -70,14 +70,14 @@ describe("hyper security --check — auditApp", () => {
   })
 
   test("passes sec-csrf when session + csrfGuard are chained", async () => {
-    const fakeSession: import("@hyper/core").Middleware = Object.assign(
+    const fakeSession: import("@bunnyts/core").Middleware = Object.assign(
       async ({ next }: { next: () => Promise<unknown> }) => next() as Promise<Response>,
-      { __hyperTag: "@hyper/session" },
-    ) as unknown as import("@hyper/core").Middleware
-    const fakeCsrf: import("@hyper/core").Middleware = Object.assign(
+      { __bunnyTag: "@bunnyts/session" },
+    ) as unknown as import("@bunnyts/core").Middleware
+    const fakeCsrf: import("@bunnyts/core").Middleware = Object.assign(
       async ({ next }: { next: () => Promise<unknown> }) => next() as Promise<Response>,
-      { __hyperTag: "@hyper/session:csrf" },
-    ) as unknown as import("@hyper/core").Middleware
+      { __bunnyTag: "@bunnyts/session:csrf" },
+    ) as unknown as import("@bunnyts/core").Middleware
     const a = app({
       routes: [
         route
@@ -124,13 +124,13 @@ describe("hyper security --check — auditApp", () => {
   })
 
   test("passes sec-auth-rate when authRateLimit is mounted on a sub-app", async () => {
-    const authSub = new (await import("@hyper/core")).Hyper()
+    const authSub = new (await import("@bunnyts/core")).Bunny()
       .use({
-        name: "@hyper/rate-limit:auth",
+        name: "@bunnyts/rate-limit:auth",
         request: { before: () => {} },
       })
       .post("/login", { meta: { authEndpoint: true } }, () => "ok")
-    const root = new (await import("@hyper/core")).Hyper().use("/auth", authSub).build()
+    const root = new (await import("@bunnyts/core")).Bunny().use("/auth", authSub).build()
     const f = (await auditApp(root)).find((x) => x.id === "sec-auth-rate")!
     expect(f.level).toBe("pass")
   })

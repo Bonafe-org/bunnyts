@@ -8,7 +8,7 @@ import { Terminal } from "./terminal"
 const EXAMPLES = {
   Routes: {
     filename: "src/app.ts",
-    code: `import { Hyper, created, notFound, ok } from "@hyper/core"
+    code: `import { Bunny, created, notFound, ok } from "@bunnyts/core"
 import * as v from "valibot"
 
 const CreateUser = v.object({
@@ -16,9 +16,9 @@ const CreateUser = v.object({
   email: v.pipe(v.string(), v.email()),
 })
 
-const users = new Map([["1", { id: "1", name: "Ada", email: "ada@hyperjs.ai" }]])
+const users = new Map([["1", { id: "1", name: "Ada", email: "ada@bunny.bonafe.org" }]])
 
-export default new Hyper()
+export default new Bunny()
   .get("/health", () => ok({ ok: true }))
   .get("/users", () => ok([...users.values()]))
   .get("/users/:id", ({ params }) => {
@@ -48,7 +48,7 @@ describe("users", () => {
       new Request("http://localhost/users", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: "Grace", email: "grace@hyperjs.ai" }),
+        body: JSON.stringify({ name: "Grace", email: "grace@bunny.bonafe.org" }),
       }),
     )
     expect(res.status).toBe(201)
@@ -57,7 +57,7 @@ describe("users", () => {
   },
   Client: {
     filename: "src/client.ts",
-    code: `// bunx hyper add client && bunx hyper client ./client
+    code: `// bunx bunny add client && bunx bunny client ./client
 import { build } from "./client/client.js"
 
 const api = build({ baseUrl: "http://localhost:3000" })
@@ -65,30 +65,30 @@ const api = build({ baseUrl: "http://localhost:3000" })
 const users = await api.getUsers()
 const ada = await api.getUsersById({ params: { id: "1" } })
 const grace = await api.postUsers({
-  body: { name: "Grace", email: "grace@hyperjs.ai" },
+  body: { name: "Grace", email: "grace@bunny.bonafe.org" },
 })`,
   },
   OpenAPI: {
     filename: "src/docs.ts",
-    code: `// bunx hyper add openapi && bunx hyper openapi openapi.json
-import { Hyper } from "@hyper/core"
-import { openapiHandlers } from "@hyper/openapi"
+    code: `// bunx bunny add openapi && bunx bunny openapi openapi.json
+import { Bunny } from "@bunnyts/core"
+import { openapiHandlers } from "@bunnyts/openapi"
 import api from "./app.ts"
 
 const docs = openapiHandlers(api.build(), { title: "Users API", version: "1.0.0" })
 
-export default new Hyper()
+export default new Bunny()
   .use(api)
   .get("/openapi.json", ({ req }) => docs.spec(req))
   .get("/docs", ({ req }) => docs.docs(req))`,
   },
   MCP: {
     filename: "src/mcp.ts",
-    code: `// bunx hyper add mcp && bunx hyper mcp
-import { Hyper, ok } from "@hyper/core"
-import { mcpServer } from "@hyper/mcp"
+    code: `// bunx bunny add mcp && bunx bunny mcp
+import { Bunny, ok } from "@bunnyts/core"
+import { mcpServer } from "@bunnyts/mcp"
 
-const api = new Hyper().get(
+const api = new Bunny().get(
   "/users",
   { meta: { name: "users.list", mcp: { description: "List all users" } } },
   () => ok([...users.values()]),
@@ -99,12 +99,12 @@ Bun.serve({ port: 5174, fetch: mcp.handle })`,
   },
   Build: {
     filename: "terminal · app/",
-    code: `bunx hyper build
+    code: `bunx bunny build
 PORT=3000 ./dist/app
 
-bunx hyper build --explain
-bunx hyper build --bundle --minify`,
-    copyText: "bunx hyper build\nPORT=3000 ./dist/app",
+bunx bunny build --explain
+bunx bunny build --bundle --minify`,
+    copyText: "bunx bunny build\nPORT=3000 ./dist/app",
   },
 } as const
 

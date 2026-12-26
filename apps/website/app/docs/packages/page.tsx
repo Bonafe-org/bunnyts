@@ -7,7 +7,7 @@ import { docJsonLd } from "@/lib/structured-data"
 export const dynamic = "force-static"
 
 const DESCRIPTION =
-  "Browse all official Hyper packages: auth, rate limiting, CORS, caching, OpenAPI, MCP, and more, with API docs and install commands."
+  "Browse all official BunnyTS packages: auth, rate limiting, CORS, caching, OpenAPI, MCP, and more, with API docs and install commands."
 
 export const metadata = pageMetadata({
   title: "Bun API Middleware and Packages",
@@ -37,7 +37,7 @@ export default function PackagesPage() {
           All packages.
         </h1>
         <p className="mt-3 text-[15px] leading-relaxed text-zinc-400">
-          Every official Hyper package — click any card for installation, configuration, and
+          Every official BunnyTS package — click any card for installation, configuration, and
           complete API documentation.
         </p>
       </header>

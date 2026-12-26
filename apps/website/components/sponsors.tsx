@@ -138,7 +138,7 @@ export function Sponsors() {
       <div className="home-heading">
         <h2>Backed by our sponsors.</h2>
         <p className="max-w-lg text-sm leading-relaxed text-zinc-400 sm:text-base">
-          Hyper is MIT-licensed and made possible by the people and companies supporting it.
+          Bunny is MIT-licensed and made possible by the people and companies supporting it.
         </p>
       </div>
 

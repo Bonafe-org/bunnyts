@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, HyperError, middlewareTag, ok } from "@hyper/core"
+import { Bunny, BunnyError, middlewareTag, ok } from "@bunnyts/core"
 import {
   AlwaysOnSampler,
   BasicTracerProvider,
@@ -22,11 +22,11 @@ function setup(acceptTraceparent?: boolean) {
     spanProcessors: [new SimpleSpanProcessor(exporter)],
   })
   const tracer = provider.getTracer("test")
-  const app = new Hyper()
+  const app = new Bunny()
     .use(otel({ tracer, ...(acceptTraceparent !== undefined && { acceptTraceparent }) }))
     .get("/", (c) => ok(traceHeaders(c)))
     .get("/fail", () => {
-      throw new HyperError({ status: 503, message: "down" })
+      throw new BunnyError({ status: 503, message: "down" })
     })
   const send = async (headers: Record<string, string> = {}, path = "/") => {
     const res = await app.fetch(new Request(`http://local${path}`, { headers }))
@@ -124,17 +124,17 @@ describe("traceHeaders without a tracer", () => {
       traceparent: sampled.traceparent,
     })
 
-    const defaultApp = new Hyper().use(otel()).get("/", (c) => ok(traceHeaders(c)))
+    const defaultApp = new Bunny().use(otel()).get("/", (c) => ok(traceHeaders(c)))
     const defaultRes = await defaultApp.fetch(new Request("http://local/", { headers: sampled }))
     expect(await defaultRes.json()).toEqual({})
 
-    const optInApp = new Hyper()
+    const optInApp = new Bunny()
       .use(otel({ acceptTraceparent: true }))
       .get("/", (c) => ok(traceHeaders(c)))
     const optInRes = await optInApp.fetch(new Request("http://local/", { headers: sampled }))
     expect(await optInRes.json()).toEqual(sampled)
 
-    expect(middlewareTag(otel())).toBe("@hyper/otel")
+    expect(middlewareTag(otel())).toBe("@bunnyts/otel")
   })
 })
 

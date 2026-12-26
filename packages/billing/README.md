@@ -1,20 +1,20 @@
-# @hyper/billing
+# @bunnyts/billing
 
-Checkout and customer portal routes, shared by Hyper's billing providers.
+Checkout and customer portal routes, shared by BunnyTS's billing providers.
 
 ## Install
 
 ```bash
-bunx hyper add billing
+bunx bunny add billing
 ```
 
 ## Usage
 
 ```ts
-import { billing } from "@hyper/billing"
-import { Hyper } from "@hyper/core"
+import { billing } from "@bunnyts/billing"
+import { Bunny } from "@bunnyts/core"
 
-export default new Hyper().use(
+export default new Bunny().use(
   billing(
     {
       checkout: async (priceId: string, customer) => createCheckout(priceId, customer?.id),
@@ -31,7 +31,7 @@ export default new Hyper().use(
 )
 ```
 
-See the [documentation](https://hyperjs.ai/docs/packages/billing) for all options.
+See the [documentation](https://bunny.bonafe.org/docs/packages/billing) for all options.
 
 ## License
 

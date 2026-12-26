@@ -1,27 +1,27 @@
-# @hyper/compress
+# @bunnyts/compress
 
-Content-negotiated gzip/brotli compression plugin for Hyper.
+Content-negotiated gzip/brotli compression plugin for BunnyTS.
 
 ## Install
 
 ```bash
-bunx hyper add compress
+bunx bunny add compress
 ```
 
-Wires the alias `@hyper/compress` to `src/hyper/compress/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/compress` to `src/bunny/compress/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { compress } from "@hyper/compress"
+import { Bunny } from "@bunnyts/core"
+import { compress } from "@bunnyts/compress"
 
-export default new Hyper().use(compress()).listen(3000)
+export default new Bunny().use(compress()).listen(3000)
 ```
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/compress](https://hyperjs.ai/docs/packages/compress)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/compress](https://bunny.bonafe.org/docs/packages/compress)**.
 
 ## License
 

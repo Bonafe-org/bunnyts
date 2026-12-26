@@ -1,8 +1,9 @@
 node_modules/
 dist/
-.hyper/
+.bunny/
 *.log
 .DS_Store
+.idea/
 .env
 .env.*
 !.env.example
@@ -25,8 +26,8 @@ apps/website/lib/registry-data.ts
 next-env.d.ts
 
 # Vendored registry components in examples — bootstrapped by each example's
-# postinstall (which calls `hyper add`). Treat them as build output, not
+# postinstall (which calls `bunny add`). Treat them as build output, not
 # source.
-apps/examples/*/src/hyper/
+apps/examples/*/src/bunny/
 
 tools/.docs-check/

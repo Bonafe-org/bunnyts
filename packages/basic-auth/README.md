@@ -1,20 +1,20 @@
-# @hyper/basic-auth
+# @bunnyts/basic-auth
 
-Constant-time HTTP Basic Authentication middleware for Hyper.
+Constant-time HTTP Basic Authentication middleware for BunnyTS.
 
 ## Install
 
 ```bash
-bunx hyper add basic-auth
+bunx bunny add basic-auth
 ```
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { basicAuth } from "@hyper/basic-auth"
+import { Bunny, ok } from "@bunnyts/core"
+import { basicAuth } from "@bunnyts/basic-auth"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     basicAuth({
       username: "admin",

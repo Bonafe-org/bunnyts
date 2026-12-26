@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, HyperError, middlewareTag, ok } from "@hyper/core"
+import { Bunny, BunnyError, middlewareTag, ok } from "@bunnyts/core"
 import { type CircuitState, circuitBreaker, createCircuitBreaker } from "../index.ts"
 
-describe("@hyper/circuit-breaker", () => {
+describe("@bunnyts/circuit-breaker", () => {
   test("trips open after threshold failures and recovers via half-open", async () => {
     let now = 1_000
     let shouldFail = true
@@ -18,7 +18,7 @@ describe("@hyper/circuit-breaker", () => {
       },
     })
 
-    const app = new Hyper().use(breaker.middleware()).get("/work", () => {
+    const app = new Bunny().use(breaker.middleware()).get("/work", () => {
       if (shouldFail) return new Response("boom", { status: 500 })
       return ok({ ok: true })
     })
@@ -55,7 +55,7 @@ describe("@hyper/circuit-breaker", () => {
     ).rejects.toThrow("db down")
     expect(breaker.state).toBe("open")
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         circuitBreaker({
           failureThreshold: 1,
@@ -74,7 +74,7 @@ describe("@hyper/circuit-breaker", () => {
 test("client errors don't trip the breaker", async () => {
   const breaker = createCircuitBreaker({ failureThreshold: 2 })
   const notFound = () => {
-    throw new HyperError({ status: 404, message: "nope" })
+    throw new BunnyError({ status: 404, message: "nope" })
   }
   for (let i = 0; i < 5; i++) expect(() => breaker.execute(notFound)).toThrow()
   await expect(breaker.execute(async () => notFound())).rejects.toThrow()
@@ -119,6 +119,6 @@ test("stale timed-out half-open probe cannot corrupt newer circuit state, and mi
   await expect(hung).rejects.toThrow("late failure")
   expect(breaker.state).toBe("closed")
 
-  expect(middlewareTag(breaker.middleware())).toBe("@hyper/circuit-breaker")
-  expect(middlewareTag(circuitBreaker())).toBe("@hyper/circuit-breaker")
+  expect(middlewareTag(breaker.middleware())).toBe("@bunnyts/circuit-breaker")
+  expect(middlewareTag(circuitBreaker())).toBe("@bunnyts/circuit-breaker")
 })

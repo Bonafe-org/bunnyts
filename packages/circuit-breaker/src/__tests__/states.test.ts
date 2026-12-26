@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { type CircuitBreakerConfig, circuitBreaker, createCircuitBreaker } from "../index.ts"
 
 function setup(config: CircuitBreakerConfig = {}) {
@@ -118,7 +118,7 @@ describe("states", () => {
 
 test("the middleware answers 503 with Retry-After without calling the handler", async () => {
   let calls = 0
-  const app = new Hyper()
+  const app = new Bunny()
     .use(circuitBreaker({ failureThreshold: 1, resetTimeoutMs: 5000 }))
     .get("/", () => {
       calls++

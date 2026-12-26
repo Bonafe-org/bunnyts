@@ -1,17 +1,17 @@
 /**
- * @hyper/supabase — Supabase Auth on `ctx.auth` and signed database webhooks.
+ * @bunnyts/supabase — Supabase Auth on `ctx.auth` and signed database webhooks.
  *
- *   new Hyper()
+ *   new Bunny()
  *     .use(supabaseAuth(supabase))
  *     .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
  */
 
-import { type AuthExtension, authContext } from "@hyper/auth"
-import type { Hyper } from "@hyper/core"
-import { type WebhookEvent, type WebhookHandlers, webhookEvents } from "@hyper/webhook"
+import { type AuthExtension, authContext } from "@bunnyts/auth"
+import type { Bunny } from "@bunnyts/core"
+import { type WebhookEvent, type WebhookHandlers, webhookEvents } from "@bunnyts/webhook"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-export { requireSession } from "@hyper/auth"
+export { requireSession } from "@bunnyts/auth"
 
 /** Verified claims returned by `supabase.auth.getClaims()`. */
 export type SupabaseJwtClaims = NonNullable<
@@ -119,7 +119,7 @@ export interface SupabaseWebhookConfig<E extends WebhookEvent = SupabaseDatabase
  */
 export function supabaseWebhook<E extends WebhookEvent = SupabaseDatabaseEvent>(
   config: SupabaseWebhookConfig<E>,
-): Hyper {
+): Bunny {
   return webhookEvents<E>({
     path: config.path ?? "/webhooks/supabase",
     secret: config.secret,

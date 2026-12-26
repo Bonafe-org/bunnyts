@@ -1,10 +1,16 @@
 ---
 title: Benchmarks
-seoTitle: Hyper vs Hono, Elysia, Fastify Benchmarks
-description: Throughput, memory, and bundle size for Hyper, Elysia, Hono, h3, Fastify, Express, Koa, Nest, Gin, Echo, and Laravel, with the full method.
+seoTitle: BunnyTS vs Hono, Elysia, Fastify Benchmarks
+description: Throughput, memory, and bundle size for BunnyTS, Elysia, Hono, h3, Fastify, Express, Koa, Nest, Gin, Echo, and Laravel, with the full method.
 ---
 
-Hyper had the highest throughput of the 12 framework builds in Plain text, JSON, Params + query, and the Params + POST average (Elysia v2 RC edged out JSON POST by 1.4%, while Hyper keeps body size limits, JSON depth caps, and prototype-pollution guards enabled even in minimal mode). Hyper also had the lowest memory use of the JavaScript/TypeScript frameworks — only Go's Echo and Gin used less — while h3 and Hono ship smaller hello-world bundles.
+BunnyTS had the highest throughput of the 12 framework builds in Plain text, JSON, Params + query, and the Params + POST average (Elysia v2 RC edged out JSON POST by 1.4%, while BunnyTS keeps body size limits, JSON depth caps, and prototype-pollution guards enabled even in minimal mode). BunnyTS also had the lowest memory use of the JavaScript/TypeScript frameworks — only Go's Echo and Gin used less — while h3 and Hono ship smaller hello-world bundles.
+
+<Callout>
+  These results were measured on Hyper, the project BunnyTS is forked from, at the commit of the
+  fork. The runtime code is unchanged, but the numbers have not been re-run under the BunnyTS name.
+  Run `bun run bench:tfb` to reproduce them.
+</Callout>
 
 ## Results
 
@@ -25,22 +31,22 @@ The **Params + POST** tab on the homepage is the average of the `Params + query`
 
 ## Security setting
 
-The Hyper build in this table runs in minimal mode (turning off response security headers, method-override checks, HSTS, and request timeouts while keeping body size limits, JSON nesting depth caps, and prototype-pollution guards on). That matches the baseline of frameworks that don't add security headers out of the box (and is the preset used behind an edge proxy like Cloudflare or Nginx).
+The BunnyTS build in this table runs in minimal mode (turning off response security headers, method-override checks, HSTS, and request timeouts while keeping body size limits, JSON nesting depth caps, and prototype-pollution guards on). That matches the baseline of frameworks that don't add security headers out of the box (and is the preset used behind an edge proxy like Cloudflare or Nginx).
 
-Running `bun run bench:tfb` locally also benchmarks Hyper with all out-of-the-box protections enabled (`hyper-default`).
+Running `bun run bench:tfb` locally also benchmarks BunnyTS with all out-of-the-box protections enabled (`bunny-default`).
 
 ## How to read these numbers
 
 - **The load generator shares the machine with the server.** Absolute numbers will differ on your hardware. Compare rows, not totals.
-- **Runtimes differ.** Hyper, Elysia, Hono, and h3 run as Bun AOT builds. Fastify, Koa, Express, and Nest run on Node.js. Part of the gap between those groups comes from the runtime, not the framework.
+- **Runtimes differ.** BunnyTS, Elysia, Hono, and h3 run as Bun AOT builds. Fastify, Koa, Express, and Nest run on Node.js. Part of the gap between those groups comes from the runtime, not the framework.
 - **Handlers do almost no work.** Once a route queries a database or runs schema validation, that work dominates response time and the gap between frameworks shrinks.
 
 ## Run it yourself
 
-The suite is in the Hyper repository as [`tools/bench-techempower.ts`](https://github.com/pontusab/hyper/blob/main/tools/bench-techempower.ts). These settings match the published run:
+The suite is in the BunnyTS repository as [`tools/bench-techempower.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-techempower.ts). These settings match the published run:
 
 ```bash title="Terminal"
-git clone https://github.com/pontusab/hyper && cd hyper
+git clone https://github.com/Bonafe-org/bunnyts && cd bunny
 bun install
 TFB_SERVER_WORKERS=1 TFB_LOAD_WORKERS=2 TFB_CONNS=64 TFB_DURATION_MS=2000 bun run bench:tfb
 ```
@@ -49,10 +55,10 @@ Results are written to `bench-reports/techempower.json`.
 
 ## Package impact
 
-Every package doc page, registry manifest (`/r/<name>.json`, `/r/index.json`), `/mcp` response, and `hyper add <pkg> --info` output includes measured bundle delta and runtime impact from [`tools/bench-packages.ts`](https://github.com/pontusab/hyper/blob/main/tools/bench-packages.ts):
+Every package doc page, registry manifest (`/r/<name>.json`, `/r/index.json`), `/mcp` response, and `bunny add <pkg> --info` output includes measured bundle delta and runtime impact from [`tools/bench-packages.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-packages.ts):
 
-- **Bundle delta** — minified (`Bun.build({ minify: true, target: "bun" })`) and level-9 gzipped KB added on top of `@hyper/core`, with required npm peer SDKs marked external and counted separately (`core`, `client`, `cli`, and `create-hyper` report standalone totals; `agent-rules` ships `0 B` runtime JS).
-- **Hot-path latency** — median per-request overhead (`+µs/req`) across 7 interleaved rounds of 50,000 in-process `app.fetch()` calls against bare `@hyper/core`, with preflight assertions verifying each middleware actually ran.
+- **Bundle delta** — minified (`Bun.build({ minify: true, target: "bun" })`) and level-9 gzipped KB added on top of `@bunnyts/core`, with required npm peer SDKs marked external and counted separately (`core`, `client`, `cli`, and `create-bunny` report standalone totals; `agent-rules` ships `0 B` runtime JS).
+- **Hot-path latency** — median per-request overhead (`+µs/req`) across 7 interleaved rounds of 50,000 in-process `app.fetch()` calls against bare `@bunnyts/core`, with preflight assertions verifying each middleware actually ran.
 - **Execution scope** — packages that only run at boot, build, or dev time report `0 µs/req`; route-scoped handlers report `route`; external SDK wrappers report `Network I/O` instead of synthetic req/s figures.
 
 ```bash title="Terminal"

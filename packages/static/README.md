@@ -1,20 +1,20 @@
-# @hyper/static
+# @bunnyts/static
 
-Zero-copy static file & SPA server plugin for Hyper powered by `Bun.file()`.
+Zero-copy static file & SPA server plugin for BunnyTS powered by `Bun.file()`.
 
 ## Install
 
 ```bash
-bunx hyper add static
+bunx bunny add static
 ```
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { staticFiles } from "@hyper/static"
+import { Bunny } from "@bunnyts/core"
+import { staticFiles } from "@bunnyts/static"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     staticFiles({
       root: "./public",

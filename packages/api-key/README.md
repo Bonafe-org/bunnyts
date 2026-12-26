@@ -1,20 +1,20 @@
-# @hyper/api-key
+# @bunnyts/api-key
 
-Constant-time API key & Bearer token authentication middleware for Hyper.
+Constant-time API key & Bearer token authentication middleware for BunnyTS.
 
 ## Install
 
 ```bash
-bunx hyper add api-key
+bunx bunny add api-key
 ```
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { apiKey } from "@hyper/api-key"
+import { Bunny, ok } from "@bunnyts/core"
+import { apiKey } from "@bunnyts/api-key"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     apiKey({
       prefix: "sk_live_",

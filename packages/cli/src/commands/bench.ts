@@ -1,5 +1,5 @@
 /**
- * `hyper bench` — minimal, reproducible in-process latency benchmark.
+ * `bunny bench` — minimal, reproducible in-process latency benchmark.
  */
 
 import { type ParsedArgs, boolFlag, isJson, stringFlag } from "../args.ts"
@@ -29,12 +29,12 @@ export async function runBench(args: ParsedArgs): Promise<number> {
   const entry = await resolveEntry(args.positional)
   if (!entry) {
     if (isJson(args.flags)) console.log(JSON.stringify({ error: "no entry file found" }))
-    else ui.error("No entry file found", { hint: `Run ${ui.err.cmd("hyper bench src/app.ts")}` })
+    else ui.error("No entry file found", { hint: `Run ${ui.err.cmd("bunny bench src/app.ts")}` })
     return 2
   }
   const app = await loadApp(entry)
   if (!app) {
-    ui.error("Entry did not export a Hyper app")
+    ui.error("Entry did not export a BunnyTS app")
     return 2
   }
 

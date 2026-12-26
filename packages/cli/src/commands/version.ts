@@ -1,4 +1,4 @@
-/** `hyper version` — print CLI, Bun runtime, and platform version details. */
+/** `bunny version` — print CLI, Bun runtime, and platform version details. */
 
 import { readFile } from "node:fs/promises"
 import { type ParsedArgs, isJson } from "../args.ts"
@@ -20,7 +20,7 @@ export async function runVersion(args: ParsedArgs): Promise<number> {
   const mode = resolveMode(args.flags)
   const ui = createUI(mode)
   const info = {
-    hyper: await readCliVersion(),
+    bunny: await readCliVersion(),
     bun: typeof Bun !== "undefined" ? Bun.version : "unknown",
     platform: process.platform,
     arch: process.arch,
@@ -31,7 +31,7 @@ export async function runVersion(args: ParsedArgs): Promise<number> {
   }
   const s = ui.out
   console.log(
-    `${s.bold(s.cyan("hyper"))} ${s.bold(info.hyper)}  ${s.gray(s.sym.dot)}  ${s.dim("bun")} ${info.bun}  ${s.gray(s.sym.dot)}  ${s.dim(`${info.platform}-${info.arch}`)}`,
+    `${s.bold(s.cyan("bunny"))} ${s.bold(info.bunny)}  ${s.gray(s.sym.dot)}  ${s.dim("bun")} ${info.bun}  ${s.gray(s.sym.dot)}  ${s.dim(`${info.platform}-${info.arch}`)}`,
   )
   return 0
 }

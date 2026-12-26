@@ -1,5 +1,5 @@
 /**
- * Logger configuration resolution and Hyper `env.secrets` redaction wiring for `@hyper/evlog`.
+ * Logger configuration resolution and BunnyTS `env.secrets` redaction wiring for `@bunnyts/evlog`.
  */
 
 import {

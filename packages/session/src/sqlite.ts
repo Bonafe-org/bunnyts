@@ -1,6 +1,6 @@
 /**
  * bun:sqlite-backed SessionStore — persistent, single-node production.
- * For multi-node, use `@hyper/session/redis`.
+ * For multi-node, use `@bunnyts/session/redis`.
  */
 
 import { Database } from "bun:sqlite"
@@ -16,29 +16,29 @@ export function sqliteSessions(opts: SqliteSessionOptions = {}): SessionStore & 
   readonly sweep: () => void
   readonly close: () => void
 } {
-  const path = opts.path ?? "./.hyper/sessions.sqlite"
+  const path = opts.path ?? "./.bunny/sessions.sqlite"
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true })
   const db = new Database(path, { create: true })
   // Wait for another process to finish its write instead of failing the request.
   db.run("PRAGMA busy_timeout = 5000;")
   db.run("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")
   db.run(`
-    CREATE TABLE IF NOT EXISTS hyper_sessions (
+    CREATE TABLE IF NOT EXISTS bunny_sessions (
       id TEXT PRIMARY KEY,
       data TEXT NOT NULL,
       expires INTEGER NOT NULL
     );
-    CREATE INDEX IF NOT EXISTS hyper_sessions_expires ON hyper_sessions (expires);
+    CREATE INDEX IF NOT EXISTS bunny_sessions_expires ON bunny_sessions (expires);
   `)
-  const stmtGet = db.prepare("SELECT data, expires FROM hyper_sessions WHERE id = ?")
+  const stmtGet = db.prepare("SELECT data, expires FROM bunny_sessions WHERE id = ?")
   const stmtSet = db.prepare(
-    "INSERT OR REPLACE INTO hyper_sessions (id, data, expires) VALUES (?, ?, ?)",
+    "INSERT OR REPLACE INTO bunny_sessions (id, data, expires) VALUES (?, ?, ?)",
   )
-  const stmtDel = db.prepare("DELETE FROM hyper_sessions WHERE id = ?")
+  const stmtDel = db.prepare("DELETE FROM bunny_sessions WHERE id = ?")
   const stmtTouch = db.prepare(
-    "UPDATE hyper_sessions SET expires = ? WHERE id = ? AND expires >= ?",
+    "UPDATE bunny_sessions SET expires = ? WHERE id = ? AND expires >= ?",
   )
-  const stmtSweep = db.prepare("DELETE FROM hyper_sessions WHERE expires < ?")
+  const stmtSweep = db.prepare("DELETE FROM bunny_sessions WHERE expires < ?")
 
   const sweep = (): void => {
     stmtSweep.run(Date.now())

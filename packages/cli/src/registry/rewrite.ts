@@ -9,13 +9,13 @@
  *    `<baseDir>/<componentName>/<rel>` for package-derived files or the
  *    project root for hand-authored ones.
  *
- * 2. `rewriteFile(contents, ctx)` rewrites `@hyper/<x>` imports in source
+ * 2. `rewriteFile(contents, ctx)` rewrites `@bunnyts/<x>` imports in source
  *    files to whatever alias the user configured:
- *      alias: "@hyper"      — pass-through (most projects)
- *      alias: "@/lib/hyper" — `@hyper/core` → `@/lib/hyper/core`
- *      alias: "relative"    — `@hyper/core` → computed relative path
+ *      alias: "@bunnyts"      — pass-through (most projects)
+ *      alias: "@/lib/bunny" — `@bunnyts/core` → `@/lib/bunny/core`
+ *      alias: "relative"    — `@bunnyts/core` → computed relative path
  *
- *    Subpath aliases declared by each component (`@hyper/core/bun` →
+ *    Subpath aliases declared by each component (`@bunnyts/core/bun` →
  *    `core/adapters/bun`) are applied via the `subpathsByComponent` map.
  *
  * Both are pure functions — no I/O.
@@ -25,13 +25,13 @@ import { lstat, realpath } from "node:fs/promises"
 import { isAbsolute, posix, resolve, sep } from "node:path"
 import type { RegistryFile } from "./types.ts"
 
-const MANIFEST_ALIAS = "@hyper"
+const MANIFEST_ALIAS = "@bunnyts"
 
 /** File extensions whose contents go through `rewriteFile`. */
 const REWRITABLE_EXTS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"])
 
 export interface RewriteContext {
-  /** User-configured alias (`@hyper`, `@/lib/hyper`, or `"relative"`). */
+  /** User-configured alias (`@bunnyts`, `@/lib/bunny`, or `"relative"`). */
   readonly alias: string
   /** Where the file ends up, relative to the project root. Used for relative mode. */
   readonly targetPath: string
@@ -39,7 +39,7 @@ export interface RewriteContext {
   readonly baseDir: string
   /**
    * Subpath maps for every component being processed in this batch. Lets
-   * `@hyper/core/bun` resolve to `core/adapters/bun` (since that's where
+   * `@bunnyts/core/bun` resolve to `core/adapters/bun` (since that's where
    * the file lives in the manifest).
    *
    * Already accounted for in the manifest itself for cross-component refs,
@@ -82,7 +82,7 @@ export function rewriteFile(contents: string, ctx: RewriteContext): string {
       return `${prefix}${relPath}${trailingQuote}`
     }
 
-    // Custom alias — `@/lib/hyper`, `~/hyper`, etc.
+    // Custom alias — `@/lib/bunny`, `~/bunny`, etc.
     const tail = resolvedSub ? `/${pkg}/${resolvedSub}` : `/${pkg}`
     return `${prefix}${ctx.alias}${tail}${trailingQuote}`
   })
@@ -127,8 +127,8 @@ const DENIED_ROOT_FILES = new Set([
   ".bunfig.toml",
   ".npmrc",
   "package.json",
-  "hyper.config.json",
-  "hyper.lock.json",
+  "bunny.config.json",
+  "bunny.lock.json",
 ])
 
 export function isDeniedControlPath(relPath: string): boolean {

@@ -1,23 +1,23 @@
 ---
-title: "@hyper/arcjet"
-seoTitle: Arcjet Bot Detection and Shield WAF for Hyper APIs
-description: Protect Hyper routes with Arcjet bot detection, shield WAF, email validation, and rate limiting wired safely to clientIp().
+title: "@bunnyts/arcjet"
+seoTitle: Arcjet Bot Detection and Shield WAF for BunnyTS APIs
+description: Protect BunnyTS routes with Arcjet bot detection, shield WAF, email validation, and rate limiting wired safely to clientIp().
 ---
 
-`@hyper/arcjet` runs [Arcjet](https://arcjet.com) rules (`shield`, `detectBot`, `tokenBucket`, `fixedWindow`, `validateEmail`, and more) as Hyper middleware. It resolves the caller's address through Hyper's `clientIp()` and forwards it via `ipSrc` — stripping untrusted forwarding headers whenever no verified IP is present — so clients cannot spoof `X-Forwarded-For`.
+`@bunnyts/arcjet` runs [Arcjet](https://arcjet.com) rules (`shield`, `detectBot`, `tokenBucket`, `fixedWindow`, `validateEmail`, and more) as BunnyTS middleware. It resolves the caller's address through BunnyTS's `clientIp()` and forwards it via `ipSrc` — stripping untrusted forwarding headers whenever no verified IP is present — so clients cannot spoof `X-Forwarded-For`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add arcjet
+bunny add arcjet
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
 import arcjetBun, { detectBot, shield, tokenBucket } from "@arcjet/bun"
-import { arcjet } from "@hyper/arcjet"
-import { Hyper } from "@hyper/core"
+import { arcjet } from "@bunnyts/arcjet"
+import { Bunny } from "@bunnyts/core"
 
 const aj = arcjetBun({
   key: process.env.ARCJET_KEY!,
@@ -28,7 +28,7 @@ const aj = arcjetBun({
   ],
 })
 
-export default new Hyper()
+export default new Bunny()
   .use(arcjet(aj, { props: () => ({ requested: 1 }) }))
   .get("/api/data", () => ({ ok: true }))
 ```
@@ -39,7 +39,7 @@ Rate-limit denials return `429` with `Retry-After`; bot, shield, and email denia
 
 | Option       | Default        | Description                                                                  |
 | ------------ | -------------- | ---------------------------------------------------------------------------- |
-| `clientIp`   | Socket address | Proxy trust options forwarded to Hyper's `clientIp()`.                       |
+| `clientIp`   | Socket address | Proxy trust options forwarded to BunnyTS's `clientIp()`.                     |
 | `props`      | —              | Per-request properties passed to `aj.protect()`, such as `{ requested: 1 }`. |
 | `failClosed` | `false`        | Return `503` instead of allowing traffic when Arcjet's decision API errors.  |
 | `onDenied`   | `429` / `403`  | Custom handler returning a `Response` when `decision.isDenied()` is `true`.  |

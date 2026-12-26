@@ -1,5 +1,5 @@
 /**
- * @hyper/basic-auth — constant-time HTTP Basic Authentication for Hyper.
+ * @bunnyts/basic-auth — constant-time HTTP Basic Authentication for BunnyTS.
  *
  * Pre-hashes static credentials with SHA-256 and always executes a
  * constant-time `timingSafeEqual` check (even for unknown usernames) to
@@ -7,7 +7,7 @@
  */
 
 import { createHash, timingSafeEqual } from "node:crypto"
-import { type Middleware, isThenable, tagMiddleware } from "@hyper/core"
+import { type Middleware, isThenable, tagMiddleware } from "@bunnyts/core"
 
 export interface BasicAuthConfig {
   /** Single static username (paired with `password`). */
@@ -22,7 +22,7 @@ export interface BasicAuthConfig {
   readonly realm?: string
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly basicUser?: string
   }
@@ -31,7 +31,7 @@ declare module "@hyper/core" {
 let dummyDigest: Buffer | null = null
 
 function getDummyDigest(): Buffer {
-  return (dummyDigest ??= createHash("sha256").update("hyper:basic-auth:dummy").digest())
+  return (dummyDigest ??= createHash("sha256").update("bunny:basic-auth:dummy").digest())
 }
 
 function digestOf(value: string): Buffer {
@@ -69,7 +69,7 @@ export function basicAuth(config: BasicAuthConfig): Middleware {
 
   if (!hasSingle && !hasUsers && !hasVerify) {
     throw new Error(
-      "@hyper/basic-auth: supply `username`/`password`, `users`, or `verify`. " +
+      "@bunnyts/basic-auth: supply `username`/`password`, `users`, or `verify`. " +
         "Why: basicAuth() has no credentials to check against. " +
         'Fix: pass `{ username, password }`, `{ users: { admin: "..." } }`, or `{ verify }`.',
     )
@@ -78,7 +78,7 @@ export function basicAuth(config: BasicAuthConfig): Middleware {
   const passwords = [...(hasSingle ? [config.password] : []), ...Object.values(config.users ?? {})]
   if (passwords.some((p) => typeof p !== "string" || p === "")) {
     throw new Error(
-      "@hyper/basic-auth: a password is empty. " +
+      "@bunnyts/basic-auth: a password is empty. " +
         "Why: this usually means an environment variable isn't set. " +
         "Fix: set the variable, or remove the user.",
     )
@@ -137,5 +137,5 @@ export function basicAuth(config: BasicAuthConfig): Middleware {
     ;(ctx as { basicUser?: string }).basicUser = creds.username
     return next()
   }
-  return tagMiddleware(mw, "@hyper/basic-auth")
+  return tagMiddleware(mw, "@bunnyts/basic-auth")
 }

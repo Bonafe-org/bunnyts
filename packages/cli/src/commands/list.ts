@@ -1,8 +1,8 @@
 /**
- * `hyper list [query]` / `hyper search <query>` — browse the registry catalog.
+ * `bunny list [query]` / `bunny search <query>` — browse the registry catalog.
  *
  * Groups components by category when listing the full catalog, marks already
- * installed components from `hyper.lock.json`, and supports filtering by
+ * installed components from `bunny.lock.json`, and supports filtering by
  * substring query, `--category`, and `--installed`.
  */
 
@@ -135,6 +135,6 @@ export async function runList(args: ParsedArgs): Promise<number> {
     }
   }
 
-  console.log(`${s.dim("Add with")} ${s.cmd("hyper add")}`)
+  console.log(`${s.dim("Add with")} ${s.cmd("bunny add")}`)
   return 0
 }

@@ -5,7 +5,7 @@
 import { copyHeadersSafe } from "../http/response.ts"
 import { extractPathname } from "../http/url.ts"
 import { DEFAULT_RESPONSE_HEADERS } from "./defaults.ts"
-import type { HyperError } from "./error.ts"
+import type { BunnyError } from "./error.ts"
 
 const PROBLEM_CONTENT_TYPE = "application/problem+json; charset=utf-8"
 
@@ -42,10 +42,10 @@ const STATUS_TITLES: Readonly<Record<number, string>> = {
 }
 
 /**
- * Formats an already-sanitized `HyperError` into an HTTP `Response`.
- * Unknown thrown errors are converted to a generic 500 `HyperError` first.
+ * Formats an already-sanitized `BunnyError` into an HTTP `Response`.
+ * Unknown thrown errors are converted to a generic 500 `BunnyError` first.
  */
-export type ErrorFormatter = (error: HyperError, req?: Request) => Response
+export type ErrorFormatter = (error: BunnyError, req?: Request) => Response
 
 export interface ProblemJsonOptions {
   /** Base URI prepended to `error.code` for RFC 9457 `type`. Default: `"about:blank"`. */
@@ -70,11 +70,11 @@ function resolveTypeUri(code: string | undefined, typeBase: string | undefined):
   return `${typeBase.replace(/\/+$/, "")}/${encodeURIComponent(code)}`
 }
 
-/** Build an `ErrorFormatter` serializing all Hyper errors as RFC 9457 `application/problem+json`. */
+/** Build an `ErrorFormatter` serializing all BunnyTS errors as RFC 9457 `application/problem+json`. */
 export function problemJson(options: ProblemJsonOptions = {}): ErrorFormatter {
   const { typeBase, includeInstance = true } = options
 
-  return (err: HyperError, req?: Request): Response => {
+  return (err: BunnyError, req?: Request): Response => {
     const body: Record<string, unknown> = {
       type: resolveTypeUri(err.code, typeBase),
       title: err.message || STATUS_TITLES[err.status] || "Error",

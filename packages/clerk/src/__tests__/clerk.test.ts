@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { generateKeyPairSync, sign } from "node:crypto"
 import { createClerkClient } from "@clerk/backend"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { clerk, requireSession } from "../index.ts"
 
 const keys = generateKeyPairSync("rsa", { modulusLength: 2048 })
@@ -32,7 +32,7 @@ function token(claims: Record<string, unknown> = {}, key = keys.privateKey, cat?
   return `${input}.${sign("RSA-SHA256", Buffer.from(input), key).toString("base64url")}`
 }
 
-const app = new Hyper()
+const app = new Bunny()
   .use(clerk(client, { authorizedParties: ["https://example.com"], jwtKey }))
   .use(requireSession())
   .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
@@ -49,7 +49,7 @@ const call = (bearer?: string, init: RequestInit = {}) =>
     }),
   )
 
-describe("@hyper/clerk", () => {
+describe("@bunnyts/clerk", () => {
   test("accepts a valid session token, also after the body was read", async () => {
     expect(await (await call(token())).json()).toEqual({ id: "user_ada" })
     const post = await call(token(), { method: "POST", body: '{"a":1}' })
@@ -86,7 +86,7 @@ describe("@hyper/clerk", () => {
         return client.authenticateRequest(req, opts)
       },
     }
-    const spyApp = new Hyper()
+    const spyApp = new Bunny()
       .use(clerk(spy, { authorizedParties: ["https://example.com"], jwtKey }))
       .post("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
     const res = await spyApp.fetch(

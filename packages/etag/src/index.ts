@@ -1,10 +1,10 @@
 /**
- * @hyper/etag — standalone xxHash3 ETag & RFC 9110 conditional 304 middleware.
+ * @bunnyts/etag — standalone xxHash3 ETag & RFC 9110 conditional 304 middleware.
  *
- * Uses Bun's native SIMD `xxHash3` (via `@hyper/core`'s `xxh3`) to compute
+ * Uses Bun's native SIMD `xxHash3` (via `@bunnyts/core`'s `xxh3`) to compute
  * ETags at gigabytes per second without server-side response caching.
  *
- *   new Hyper().use(etag()).get("/profile", () => ok({ id: 1 }))
+ *   new Bunny().use(etag()).get("/profile", () => ok({ id: 1 }))
  */
 
 import {
@@ -14,7 +14,7 @@ import {
   isThenable,
   tagMiddleware,
   xxh3,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export interface ETagConfig {
   /** Emit weak ETags (`W/"..."`). Default: true (RFC 9110 recommended for dynamic responses). */
@@ -177,8 +177,8 @@ export function etag(config: ETagConfig = {}): Middleware {
     return processResponse(req, out)
   }
 
-  return tagMiddleware(mw, "@hyper/etag")
+  return tagMiddleware(mw, "@bunnyts/etag")
 }
 
-/** Alias for {@link etag} when `@hyper/core`'s `etag()` helper is also in scope. */
+/** Alias for {@link etag} when `@bunnyts/core`'s `etag()` helper is also in scope. */
 export const etagMiddleware: typeof etag = etag

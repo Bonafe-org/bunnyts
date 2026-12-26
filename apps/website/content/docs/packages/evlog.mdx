@@ -1,15 +1,15 @@
 ---
-title: "@hyper/evlog"
-seoTitle: evlog Wide-Event Observability for Hyper APIs
-description: Native evlog integration for Hyper with one-line config, typed ctx.log, AsyncLocalStorage useLogger(), structured errors, streaming deferral, and drains.
+title: "@bunnyts/evlog"
+seoTitle: evlog Wide-Event Observability for BunnyTS APIs
+description: Native evlog integration for BunnyTS with one-line config, typed ctx.log, AsyncLocalStorage useLogger(), structured errors, streaming deferral, and drains.
 ---
 
-`@hyper/evlog` wires [evlog](https://www.evlog.dev) wide-event observability into Hyper in one line. Every request emits a single structured event with your route context, audit trail, error `why`/`fix` fields, duration, and status, routed to any evlog drain (Axiom, OTLP, Sentry, Datadog, PostHog, Better Stack, HyperDX, Loki, ClickHouse, or local `.evlog/logs`).
+`@bunnyts/evlog` wires [evlog](https://www.evlog.dev) wide-event observability into BunnyTS in one line. Every request emits a single structured event with your route context, audit trail, error `why`/`fix` fields, duration, and status, routed to any evlog drain (Axiom, OTLP, Sentry, Datadog, PostHog, Better Stack, HyperDX, Loki, ClickHouse, or local `.evlog/logs`).
 
 ## Install
 
 ```bash title="Terminal"
-hyper add evlog
+bunny add evlog
 ```
 
 ## Quick start
@@ -31,8 +31,8 @@ export default defineEvlog({
 ```
 
 ```ts title="src/app.ts"
-import { hyper } from "@hyper/core"
-import { evlog, useLogger } from "@hyper/evlog"
+import { bunny } from "@bunnyts/core"
+import { evlog, useLogger } from "@bunnyts/evlog"
 import config from "./evlog.config.ts"
 
 async function loadOrder(id: string) {
@@ -40,7 +40,7 @@ async function loadOrder(id: string) {
   return { id, status: "paid" }
 }
 
-export default hyper()
+export default bunny()
   .use(evlog(config))
   .get("/orders/:id", async ({ params, ctx }) => {
     ctx.log.set({ actor: { role: "member" } })
@@ -51,11 +51,11 @@ export default hyper()
 You can also configure inline without a config file:
 
 ```ts title="src/app.ts"
-import { hyper } from "@hyper/core"
-import { evlog } from "@hyper/evlog"
+import { bunny } from "@bunnyts/core"
+import { evlog } from "@bunnyts/evlog"
 import { createFsDrain } from "evlog/fs"
 
-export default hyper()
+export default bunny()
   .use(evlog({ service: "orders-api", drain: createFsDrain() }))
   .get("/health", "ok")
 ```
@@ -69,14 +69,14 @@ export default hyper()
 
 ## Structured errors
 
-Both `@hyper/core`'s `createError()` (`HyperError`) and `evlog`'s `createError()` (`EvlogError`) work seamlessly. Both share `status`, `code`, `message`, `why`, and `fix`:
+Both `@bunnyts/core`'s `createError()` (`BunnyError`) and `evlog`'s `createError()` (`EvlogError`) work seamlessly. Both share `status`, `code`, `message`, `why`, and `fix`:
 
 ```ts title="src/routes/tickets.ts"
-import { hyper } from "@hyper/core"
-import { evlog } from "@hyper/evlog"
+import { bunny } from "@bunnyts/core"
+import { evlog } from "@bunnyts/evlog"
 import { createError } from "evlog"
 
-export default hyper()
+export default bunny()
   .use(evlog({ service: "tickets" }))
   .post("/tickets", ({ ctx }) => {
     ctx.log.set({ actor: { id: "bot_7", role: "viewer" } })
@@ -91,7 +91,7 @@ export default hyper()
   })
 ```
 
-`EvlogError` is bridged to a `HyperError` wire response (compatible with `formatError: problemJson()` for RFC 9457), while `internal` is stripped from the HTTP response and kept only in the emitted wide event. Non-`EvlogError`, non-`HyperError` exceptions remain masked as `500 Internal Server Error` on the wire.
+`EvlogError` is bridged to a `BunnyError` wire response (compatible with `formatError: problemJson()` for RFC 9457), while `internal` is stripped from the HTTP response and kept only in the emitted wide event. Non-`EvlogError`, non-`BunnyError` exceptions remain masked as `500 Internal Server Error` on the wire.
 
 ## Streaming responses
 
@@ -99,7 +99,7 @@ SSE (`sse()`), NDJSON (`application/x-ndjson`), and Vercel AI SDK UI message str
 
 ## Security defaults
 
-- **PII and secret redaction is on by default** (`redact: true`), and any keys declared in Hyper's `env.secrets` are automatically added to `redact.paths`. Pass `redact: false` only if you explicitly accept logging unredacted fields.
+- **PII and secret redaction is on by default** (`redact: true`), and any keys declared in BunnyTS's `env.secrets` are automatically added to `redact.paths`. Pass `redact: false` only if you explicitly accept logging unredacted fields.
 - **Incoming `X-Request-Id` headers are sanitized** (printable ASCII, no quotes, whitespace, or control characters, max 128 chars) before entering logs; invalid values are replaced with a fresh UUIDv7.
 - **Sensitive HTTP headers** (`authorization`, `cookie`, `set-cookie`, `x-api-key`) are stripped from drain and enricher contexts.
 - **Graceful shutdown** flushes buffered `createDrainPipeline` batches when `app.dispose()` or `SIGTERM`/`SIGINT` fires.
@@ -111,7 +111,7 @@ All options from evlog's `EvlogConfig` (`service`, `environment`, `drain`, `enri
 | Option                | Default | Description                                                                                              |
 | --------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
 | `includeRoutePattern` | `true`  | Attach the matched route pattern (e.g. `"/orders/:id"`) as `route` alongside the concrete `path`.        |
-| `bridgeEvlogErrors`   | `true`  | Convert thrown `EvlogError`s to `HyperError` wire responses (stripping `internal`). Set `false` to mask. |
+| `bridgeEvlogErrors`   | `true`  | Convert thrown `EvlogError`s to `BunnyError` wire responses (stripping `internal`). Set `false` to mask. |
 | `logUnmatched`        | `true`  | Emit wide events for unmatched `404`, `405`, and `preRoute` responses (respects `include`/`exclude`).    |
 | `honorRequestId`      | `true`  | Honor sanitized incoming `X-Request-Id` headers; otherwise generate a UUIDv7.                            |
 | `setRequestIdHeader`  | `false` | Echo the resolved request ID on the response `X-Request-Id` header when absent.                          |

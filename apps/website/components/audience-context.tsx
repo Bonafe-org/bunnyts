@@ -5,7 +5,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useS
 
 export type Audience = "human" | "agent"
 
-const STORAGE_KEY = "hyper:audience"
+const STORAGE_KEY = "bunny:audience"
 
 interface AudienceContextValue {
   readonly audience: Audience

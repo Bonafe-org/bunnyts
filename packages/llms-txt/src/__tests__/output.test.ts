@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, route } from "@hyper/core"
+import { Bunny, route } from "@bunnyts/core"
 import { type LlmsTxtConfig, generateLlmsTxt, llmsTxt } from "../index.ts"
 
 const routes = [
@@ -48,7 +48,7 @@ describe("generateLlmsTxt", () => {
 
 describe("llmsTxt()", () => {
   const send = (config: LlmsTxtConfig, path: string, init?: RequestInit) =>
-    new Hyper()
+    new Bunny()
       .use(llmsTxt(config))
       .get("/", () => ({}))
       .fetch(new Request(`http://local${path}`, init))

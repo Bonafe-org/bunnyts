@@ -12,10 +12,10 @@ export const sql = new SQL(process.env.DATABASE_URL!)
 Decorate the app:
 
 ```ts
-import { Hyper, notFound, ok } from "@hyper/core"
+import { Bunny, notFound, ok } from "@bunnyts/core"
 import { sql } from "./sql.ts"
 
-export default new Hyper()
+export default new Bunny()
   .decorate(() => ({ sql }))
   .get("/users/:id", async ({ ctx, params }) => {
     const rows = await ctx.sql`SELECT id, email FROM users WHERE id = ${params.id}`
@@ -31,18 +31,18 @@ request ID it belongs to. Pass the logger as a function, because `ctx.log` is se
 after `.derive()` runs:
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { type LogBuilder, log } from "@hyper/log"
-import { wrapBunSql } from "@hyper/log/bun-sql"
+import { Bunny, ok } from "@bunnyts/core"
+import { type LogBuilder, log } from "@bunnyts/log"
+import { wrapBunSql } from "@bunnyts/log/bun-sql"
 import { sql } from "./sql.ts"
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     log: LogBuilder
   }
 }
 
-export default new Hyper()
+export default new Bunny()
   .use(log({ service: "api" }))
   .derive(({ ctx }) => ({ db: wrapBunSql(sql, () => ctx.log) }))
   .get("/users", async ({ ctx }) => ok(await ctx.db`SELECT id, email FROM users`))
@@ -52,7 +52,7 @@ export default new Hyper()
 ## Connection lifecycle
 
 ```ts
-new Hyper().decorate(() => ({
+new Bunny().decorate(() => ({
   sql,
   [Symbol.asyncDispose]: () => sql.close(),
 }))

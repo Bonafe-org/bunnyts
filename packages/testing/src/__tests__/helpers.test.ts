@@ -1,13 +1,13 @@
 /** A test helper that hides a failure is worse than none. */
 import { describe, expect, test } from "bun:test"
-import { Hyper, createError, invoke, route } from "@hyper/core"
+import { Bunny, createError, invoke, route } from "@bunnyts/core"
 import * as v from "valibot"
 import { fuzzRoute } from "../fuzz.ts"
 import { asUser, call, captureEvents, snapshotManifest } from "../index.ts"
 import { expectRoute } from "../types.ts"
 
 test("asUser() signs in invoke()", async () => {
-  const app = new Hyper().get("/me", ({ ctx }) => ({
+  const app = new Bunny().get("/me", ({ ctx }) => ({
     user: (ctx as { user?: { id: string } }).user?.id ?? null,
   }))
   const me = await invoke(app, { method: "GET", path: "/me", ctx: asUser("ann") as never })
@@ -15,7 +15,7 @@ test("asUser() signs in invoke()", async () => {
 })
 
 test("captureEvents() sees every response, with the route's path", async () => {
-  const base = new Hyper()
+  const base = new Bunny()
     .get("/users/:id", ({ params }) => {
       if (params.id === "0") throw createError({ status: 409, code: "taken", message: "taken" })
       return "ok"
@@ -42,7 +42,7 @@ test("captureEvents() sees every response, with the route's path", async () => {
 })
 
 test("captureEvents() supports Symbol.dispose and Symbol.asyncDispose", async () => {
-  const base = new Hyper().get("/ping", () => "pong").build()
+  const base = new Bunny().get("/ping", () => "pong").build()
   const syncRes = captureEvents(base)
   {
     using _c = syncRes.capture
@@ -60,7 +60,7 @@ test("captureEvents() supports Symbol.dispose and Symbol.asyncDispose", async ()
   expect(asyncRes.capture.events).toHaveLength(1)
 })
 
-test("expectRoute() checks __hyperRoute input and output with mutual type equality", () => {
+test("expectRoute() checks __bunnyRoute input and output with mutual type equality", () => {
   const r = route
     .post("/users")
     .body(v.object({ name: v.string() }))
@@ -87,7 +87,7 @@ test("expectRoute() checks __hyperRoute input and output with mutual type equali
 
 describe("snapshotManifest()", () => {
   const snapshot = (body: v.GenericSchema) =>
-    JSON.stringify(snapshotManifest(new Hyper().post("/users", { body }, () => "ok").build()))
+    JSON.stringify(snapshotManifest(new Bunny().post("/users", { body }, () => "ok").build()))
   const base = snapshot(v.object({ name: v.string() }))
 
   test("changes with a schema that can't describe itself", () => {
@@ -99,7 +99,7 @@ describe("snapshotManifest()", () => {
   })
 
   test("uses converters when given", () => {
-    const app = new Hyper().post("/users", { body: v.object({ a: v.string() }) }, () => "ok")
+    const app = new Bunny().post("/users", { body: v.object({ a: v.string() }) }, () => "ok")
     const converter = {
       canHandle: () => true,
       toJsonSchema: () => ({ type: "object", title: "T" }),
@@ -118,7 +118,7 @@ describe("snapshotManifest()", () => {
 
 describe("fuzzRoute()", () => {
   test("a healthy GET route passes", async () => {
-    const app = new Hyper().get("/users/:id", () => "ok").build()
+    const app = new Bunny().get("/users/:id", () => "ok").build()
     const report = await fuzzRoute(app, "GET /users/:id")
     expect(report.failed).toEqual([])
     expect(report.passed.length).toBeGreaterThan(3)
@@ -128,13 +128,13 @@ describe("fuzzRoute()", () => {
     const crash = () => {
       throw createError({ status: 500, code: "x", message: "x" })
     }
-    const app = new Hyper().get("/", crash).post("/", crash).build()
+    const app = new Bunny().get("/", crash).post("/", crash).build()
     expect((await fuzzRoute(app, "GET /")).ok).toBe(false)
     expect((await fuzzRoute(app, "POST /")).ok).toBe(false)
   })
 
   test("reports disabled security guards instead of passing on 200", async () => {
-    const app = new Hyper({
+    const app = new Bunny({
       security: { rejectMethodOverride: false, rejectProtoKeys: false, maxJsonDepth: 0 },
     })
       .post("/items", ({ body }) => ({ received: Boolean(body) }))

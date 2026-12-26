@@ -3,7 +3,7 @@ import { afterEach, expect, spyOn, test } from "bun:test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { type LogDrain, type LogEvent, axiomDrain, fileDrain, log } from "../index.ts"
 
 const realFetch = globalThis.fetch
@@ -23,7 +23,7 @@ test("closing the app sends what axiomDrain still holds", async () => {
     return new Response("{}")
   }) as never
   const drain = axiomDrain({ dataset: "d", token: "t", flushIntervalMs: 60_000 })
-  const app = new Hyper().use(log({ drains: [drain] })).get("/", () => "ok")
+  const app = new Bunny().use(log({ drains: [drain] })).get("/", () => "ok")
   await app.fetch(new Request("http://x/"))
   expect(sent).toHaveLength(0)
   await app.close()
@@ -47,7 +47,7 @@ test("a drain that fails to close doesn't stop the others", async () => {
   const broken = () => {
     throw new Error("disk full")
   }
-  const app = new Hyper()
+  const app = new Bunny()
     .use(
       log({
         drains: [
@@ -70,7 +70,7 @@ test("a drain that fails to close doesn't stop the others", async () => {
 })
 
 test("fileDrain keeps writing after a flush with nothing to write", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "hyper-log-"))
+  const dir = await mkdtemp(join(tmpdir(), "bunny-log-"))
   try {
     const path = join(dir, "app.log")
     const drain = fileDrain(path)

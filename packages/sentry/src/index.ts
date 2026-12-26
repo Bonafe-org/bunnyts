@@ -1,14 +1,14 @@
 /**
- * @hyper/sentry — reports unexpected errors to Sentry.
+ * @bunnyts/sentry — reports unexpected errors to Sentry.
  *
- * Hyper turns every error into a response, so Sentry's own `Bun.serve` instrumentation
+ * BunnyTS turns every error into a response, so Sentry's own `Bun.serve` instrumentation
  * traces requests but never sees what a handler threw. This plugin reports it, named after
  * the route. Errors meant for the caller, such as a `404` or failed validation, are left out.
  *
  * Call `Sentry.init()` in a file loaded with `--preload`, before the app is imported.
  */
 
-import { type HyperPlugin, type RequestArgs, getRequestId, isClientError } from "@hyper/core"
+import { type BunnyPlugin, type RequestArgs, getRequestId, isClientError } from "@bunnyts/core"
 import type * as SentryBun from "@sentry/bun"
 
 /** The parts of the Sentry SDK used here. Pass the whole module: `sentry(Sentry)`. */
@@ -28,11 +28,11 @@ export interface SentryConfig {
 }
 
 /** Report unexpected errors to Sentry. They're still printed to stderr. */
-export function sentry(sdk: SentrySdk, config: SentryConfig = {}): HyperPlugin {
+export function sentry(sdk: SentrySdk, config: SentryConfig = {}): BunnyPlugin {
   const { user, ignore, flushTimeoutMs = 2_000 } = config
 
   return {
-    name: "@hyper/sentry",
+    name: "@bunnyts/sentry",
     request: {
       before({ route }) {
         if (!route) return
@@ -57,7 +57,7 @@ export function sentry(sdk: SentrySdk, config: SentryConfig = {}): HyperPlugin {
             // Losing the name is better than losing the report.
             console.error("sentry: `user` failed", e)
           }
-          sdk.captureException(error, { mechanism: { type: "auto.http.hyper", handled: false } })
+          sdk.captureException(error, { mechanism: { type: "auto.http.bunny", handled: false } })
         })
       },
     },

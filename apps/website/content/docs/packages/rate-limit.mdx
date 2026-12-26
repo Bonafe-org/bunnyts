@@ -1,30 +1,30 @@
 ---
-title: "@hyper/rate-limit"
+title: "@bunnyts/rate-limit"
 seoTitle: Rate Limiting Middleware for Bun
 description: Fixed-window rate limiting middleware, SQLite store, and automatic auth-endpoint protection plugin.
 ---
 
-`@hyper/rate-limit` caps request throughput per key (IP or custom extractor), emits `429 Too Many Requests` with `Retry-After`, and provides `authRateLimit` to automatically guard routes marked `meta.authEndpoint = true`.
+`@bunnyts/rate-limit` caps request throughput per key (IP or custom extractor), emits `429 Too Many Requests` with `Retry-After`, and provides `authRateLimit` to automatically guard routes marked `meta.authEndpoint = true`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add rate-limit
+bunny add rate-limit
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { authRateLimit, rateLimit } from "@hyper/rate-limit"
-import { sqliteRateLimit } from "@hyper/rate-limit/sqlite"
+import { Bunny, ok } from "@bunnyts/core"
+import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
+import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     rateLimit({
       window: "1m",
       limit: 120,
-      store: sqliteRateLimit({ path: "./.hyper/ratelimit.sqlite" }),
+      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
     }),
   )
   .use(authRateLimit({ window: "1m", limit: 5 }))
@@ -53,21 +53,21 @@ rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
 The in-memory and SQLite stores belong to one machine. With several servers, each would allow the full limit. Count in Redis instead:
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { rateLimit } from "@hyper/rate-limit"
-import { redisRateLimit } from "@hyper/rate-limit/redis"
+import { Bunny } from "@bunnyts/core"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { redisRateLimit } from "@bunnyts/rate-limit/redis"
 
-export default new Hyper().use(rateLimit({ window: "1m", limit: 120, store: redisRateLimit() }))
+export default new Bunny().use(rateLimit({ window: "1m", limit: 120, store: redisRateLimit() }))
 ```
 
 It uses Bun's built-in client and reads `REDIS_URL`. Pass `client` for another connection, and `prefix` to change what keys start with. If Redis is down, requests that need it fail with a `500`.
 
 ## Exports
 
-| Export                                       | Entrypoint                 | Purpose                                                                               |
-| -------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------- |
-| `rateLimit({ window, limit, store?, key? })` | `@hyper/rate-limit`        | Route/app rate-limit middleware.                                                      |
-| `authRateLimit({ window, limit, store? })`   | `@hyper/rate-limit`        | Automatically rate-limits routes with `meta.authEndpoint = true` in isolated buckets. |
-| `memoryLimiter({ maxEntries? })`             | `@hyper/rate-limit`        | Bounded in-memory limiter store (default: `100_000` keys).                            |
-| `sqliteRateLimit({ path? })`                 | `@hyper/rate-limit/sqlite` | WAL-mode `bun:sqlite` store persistent across restarts.                               |
-| `redisRateLimit({ client?, prefix? })`       | `@hyper/rate-limit/redis`  | One limit shared by several servers.                                                  |
+| Export                                       | Entrypoint                   | Purpose                                                                               |
+| -------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------- |
+| `rateLimit({ window, limit, store?, key? })` | `@bunnyts/rate-limit`        | Route/app rate-limit middleware.                                                      |
+| `authRateLimit({ window, limit, store? })`   | `@bunnyts/rate-limit`        | Automatically rate-limits routes with `meta.authEndpoint = true` in isolated buckets. |
+| `memoryLimiter({ maxEntries? })`             | `@bunnyts/rate-limit`        | Bounded in-memory limiter store (default: `100_000` keys).                            |
+| `sqliteRateLimit({ path? })`                 | `@bunnyts/rate-limit/sqlite` | WAL-mode `bun:sqlite` store persistent across restarts.                               |
+| `redisRateLimit({ client?, prefix? })`       | `@bunnyts/rate-limit/redis`  | One limit shared by several servers.                                                  |

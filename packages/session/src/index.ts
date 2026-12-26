@@ -1,5 +1,5 @@
 /**
- * @hyper/session — signed-cookie session middleware.
+ * @bunnyts/session — signed-cookie session middleware.
  *
  * - Cookie stores a short opaque id; payload lives in the pluggable
  *   `SessionStore` (in-memory by default).
@@ -9,7 +9,13 @@
  */
 
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto"
-import { type HandlerReturn, type Middleware, coerce, isThenable, tagMiddleware } from "@hyper/core"
+import {
+  type HandlerReturn,
+  type Middleware,
+  coerce,
+  isThenable,
+  tagMiddleware,
+} from "@bunnyts/core"
 import { CSRF_TOKEN, readCookieValue } from "./csrf.ts"
 
 export { csrfGuard, type CsrfConfig } from "./csrf.ts"
@@ -116,13 +122,13 @@ export function validateSessionSecret(
   const bytes = typeof secret === "string" ? new TextEncoder().encode(secret).byteLength : 0
   if (bytes === 0) {
     throw new Error(
-      `@hyper/session: secret is missing or empty; minimum is ${MIN_SESSION_SECRET_BYTES} bytes. Why: an empty HMAC secret allows anyone to forge session cookies and CSRF tokens. Fix: generate a 32+ byte secret (e.g., \`openssl rand -base64 48\`).`,
+      `@bunnyts/session: secret is missing or empty; minimum is ${MIN_SESSION_SECRET_BYTES} bytes. Why: an empty HMAC secret allows anyone to forge session cookies and CSRF tokens. Fix: generate a 32+ byte secret (e.g., \`openssl rand -base64 48\`).`,
     )
   }
   if (opts.allowShort) return
   if (bytes < MIN_SESSION_SECRET_BYTES) {
     throw new Error(
-      `@hyper/session: secret is ${bytes} bytes; minimum is ${MIN_SESSION_SECRET_BYTES}. Why: short HMAC secrets let an attacker forge session ids with modest compute. Fix: generate a 32+ byte secret (e.g., \`openssl rand -base64 48\`) or pass \`allowShortSecret: true\` to opt out.`,
+      `@bunnyts/session: secret is ${bytes} bytes; minimum is ${MIN_SESSION_SECRET_BYTES}. Why: short HMAC secrets let an attacker forge session ids with modest compute. Fix: generate a 32+ byte secret (e.g., \`openssl rand -base64 48\`) or pass \`allowShortSecret: true\` to opt out.`,
     )
   }
 }
@@ -136,7 +142,7 @@ export interface SessionHandle {
   readonly dirty: boolean
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly session?: SessionHandle
   }
@@ -272,7 +278,7 @@ class SessionHandleImpl implements SessionHandle {
 export function session(config: SessionConfig): Middleware {
   validateSessionSecret(config.secret, { allowShort: config.allowShortSecret ?? false })
   const store = config.store ?? memorySessions()
-  const name = config.cookieName ?? "hyper.sid"
+  const name = config.cookieName ?? "bunny.sid"
   const ttl = config.ttlMs ?? WEEK
   const rolling = config.rolling ?? true
   const secure = config.secure ?? true
@@ -330,7 +336,7 @@ export function session(config: SessionConfig): Middleware {
     }
     return runWithData(undefined)
   }
-  return tagMiddleware(mw, "@hyper/session")
+  return tagMiddleware(mw, "@bunnyts/session")
 }
 
 function readSignedCookieSync(req: Request, name: string, secretBuf: Buffer): string | null {

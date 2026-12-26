@@ -7,7 +7,7 @@
  */
 
 import { createHash, createHmac, randomBytes } from "node:crypto"
-import { timingSafeEqualStr } from "@hyper/core"
+import { timingSafeEqualStr } from "@bunnyts/core"
 
 export const MIN_OAUTH_SECRET_BYTES = 32
 
@@ -18,7 +18,7 @@ export function validateOAuthSecret(
   const bytes = secret === undefined ? 0 : Buffer.byteLength(secret, "utf8")
   if (bytes === 0) {
     throw new Error(
-      "@hyper/oauth: cookieSecret must not be empty. " +
+      "@bunnyts/oauth: cookieSecret must not be empty. " +
         "Why: an empty HMAC secret lets anyone forge OAuth transaction cookies. " +
         "Fix: pass a non-empty 32+ byte secret (e.g. `openssl rand -base64 48`).",
     )
@@ -26,7 +26,7 @@ export function validateOAuthSecret(
   if (opts.allowShort) return
   if (bytes < MIN_OAUTH_SECRET_BYTES) {
     throw new Error(
-      `@hyper/oauth: cookieSecret is ${bytes} bytes; minimum is ${MIN_OAUTH_SECRET_BYTES}. ` +
+      `@bunnyts/oauth: cookieSecret is ${bytes} bytes; minimum is ${MIN_OAUTH_SECRET_BYTES}. ` +
         "Why: short HMAC secrets let attackers forge OAuth transaction cookies and bypass CSRF/PKCE checks. " +
         "Fix: pass a 32+ byte secret (e.g. `openssl rand -base64 48`) or set `allowShortSecret: true` for local tests.",
     )
@@ -51,14 +51,14 @@ export function assertSecureUrl(
   try {
     url = new URL(raw)
   } catch {
-    throw new Error(`@hyper/oauth: ${label} must be a valid absolute URL (got "${raw}").`)
+    throw new Error(`@bunnyts/oauth: ${label} must be a valid absolute URL (got "${raw}").`)
   }
   if (url.protocol === "https:") return url
   if (url.protocol === "http:" && (opts.allowInsecureHttp || isLoopbackUrl(url))) {
     return url
   }
   throw new Error(
-    `@hyper/oauth: ${label} must use https:// (got "${raw}"). ` +
+    `@bunnyts/oauth: ${label} must use https:// (got "${raw}"). ` +
       "Why: OAuth authorization codes and tokens sent over plaintext HTTP can be intercepted. " +
       "Fix: use an https:// URL, or pass `allowInsecureHttp: true` for non-loopback local testing.",
   )
@@ -161,8 +161,8 @@ export function sanitizeReturnTo(raw: string | null | undefined, fallback: strin
   if (hasControlChars(raw) || raw.includes("\\")) return fallback
   if (!raw.startsWith("/") || raw.startsWith("//")) return fallback
   try {
-    const parsed = new URL(raw, "https://hyper.invalid")
-    if (parsed.origin !== "https://hyper.invalid") return fallback
+    const parsed = new URL(raw, "https://bunny.invalid")
+    if (parsed.origin !== "https://bunny.invalid") return fallback
   } catch {
     return fallback
   }
@@ -180,12 +180,12 @@ export function validateRedirectTarget(
   opts: { readonly allowInsecureHttp?: boolean | undefined } = {},
 ): string {
   if (hasControlChars(raw)) {
-    throw new Error(`@hyper/oauth: ${label} must not contain control characters.`)
+    throw new Error(`@bunnyts/oauth: ${label} must not contain control characters.`)
   }
   if (raw.startsWith("/")) {
     const safe = sanitizeReturnTo(raw, "")
     if (!safe) {
-      throw new Error(`@hyper/oauth: ${label} must be a safe relative path (got "${raw}").`)
+      throw new Error(`@bunnyts/oauth: ${label} must be a safe relative path (got "${raw}").`)
     }
     return safe
   }

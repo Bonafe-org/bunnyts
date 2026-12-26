@@ -1,4 +1,4 @@
-import { effectProvide } from "@hyper/effect"
+import { effectProvide } from "@bunnyts/effect"
 import { AuthService, CurrentUser } from "./services.ts"
 
 export const requireAuth = effectProvide(CurrentUser, function* ({ req }) {

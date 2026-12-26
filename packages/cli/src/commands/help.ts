@@ -1,7 +1,7 @@
 /**
  * Top-level and per-command help following clig.dev principles:
  *   - Scannable groups, examples upfront, web docs link
- *   - `hyper <command> --help` and `hyper help <command>` show rich command help
+ *   - `bunny <command> --help` and `bunny help <command>` show rich command help
  */
 
 import type { ParsedArgs } from "../args.ts"
@@ -19,14 +19,14 @@ interface CommandHelp {
 
 export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
   init: {
-    usage: "hyper init [template] [options]",
+    usage: "bunny init [template] [options]",
     summary: "Scaffold a new app. Templates: minimal, api, ai, production.",
     options: [
       ["-t, --template <name>", "Template name"],
       ["-d, --dir <path>", "Target directory"],
       ["--add <a,b,...>", "Extra components to install"],
-      ["--alias <alias>", "Import alias (default: @hyper)"],
-      ["--base-dir <dir>", "Source directory (default: src/hyper)"],
+      ["--alias <alias>", "Import alias (default: @bunnyts)"],
+      ["--base-dir <dir>", "Source directory (default: src/bunny)"],
       ["--agent-rules", "Install AGENTS.md"],
       ["--git / --no-git", "Initialize git"],
       ["--no-components", "Skip registry components"],
@@ -36,15 +36,15 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--json", "JSON summary"],
     ],
     examples: [
-      "hyper init",
-      "hyper init api --dir my-api",
-      "hyper init production --dir billing-api --agent-rules -y",
-      "hyper init minimal --dir demo --add cors,openapi,auth-jwt",
+      "bunny init",
+      "bunny init api --dir my-api",
+      "bunny init production --dir billing-api --agent-rules -y",
+      "bunny init minimal --dir demo --add cors,openapi,auth-jwt",
     ],
-    docs: "https://hyperjs.ai/docs/quick-start",
+    docs: "https://bunny.bonafe.org/docs/quick-start",
   },
   add: {
-    usage: "hyper add [component...] [options]",
+    usage: "bunny add [component...] [options]",
     summary: "Copy components into your repo. No args opens the picker.",
     options: [
       ["-a, --all", "Install every component"],
@@ -58,16 +58,16 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--json", "JSON outcome"],
     ],
     examples: [
-      "hyper add",
-      "hyper add cors rate-limit",
-      "hyper add openapi --info",
-      "hyper add auth-jwt --diff",
-      "hyper add testing --install",
+      "bunny add",
+      "bunny add cors rate-limit",
+      "bunny add openapi --info",
+      "bunny add auth-jwt --diff",
+      "bunny add testing --install",
     ],
-    docs: "https://hyperjs.ai/docs/registry",
+    docs: "https://bunny.bonafe.org/docs/registry",
   },
   remove: {
-    usage: "hyper remove [component...] [options]",
+    usage: "bunny remove [component...] [options]",
     summary: "Remove installed components. Alias: rm.",
     options: [
       ["-n, --dry-run", "Preview files to remove"],
@@ -75,10 +75,10 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["-y, --yes", "Skip confirmation"],
       ["--json", "JSON outcome"],
     ],
-    examples: ["hyper remove", "hyper remove cors", "hyper rm rate-limit --yes"],
+    examples: ["bunny remove", "bunny remove cors", "bunny rm rate-limit --yes"],
   },
   list: {
-    usage: "hyper list [query] [options]",
+    usage: "bunny list [query] [options]",
     summary: "Browse or search the registry. Aliases: search, ls.",
     options: [
       ["--installed", "Only installed components"],
@@ -88,14 +88,14 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--json", "JSON array"],
     ],
     examples: [
-      "hyper list",
-      "hyper search auth",
-      "hyper list --installed",
-      "hyper list --category api",
+      "bunny list",
+      "bunny search auth",
+      "bunny list --installed",
+      "bunny list --category api",
     ],
   },
   diff: {
-    usage: "hyper diff [component...] [options]",
+    usage: "bunny diff [component...] [options]",
     summary: "Diff local component files against the registry.",
     options: [
       ["--stat", "Counts only, no hunks"],
@@ -103,10 +103,10 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--offline", "Use the bundled snapshot"],
       ["--json", "JSON report"],
     ],
-    examples: ["hyper diff", "hyper diff core", "hyper diff cors --stat"],
+    examples: ["bunny diff", "bunny diff core", "bunny diff cors --stat"],
   },
   update: {
-    usage: "hyper update [component...] [options]",
+    usage: "bunny update [component...] [options]",
     summary: "Update installed components to the latest registry versions.",
     options: [
       ["--check", "Report outdated components"],
@@ -115,29 +115,29 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["-y, --yes", "Skip confirmation"],
       ["--json", "JSON summary"],
     ],
-    examples: ["hyper update", "hyper update --check", "hyper update core --yes"],
+    examples: ["bunny update", "bunny update --check", "bunny update core --yes"],
   },
   doctor: {
-    usage: "hyper doctor [options]",
+    usage: "bunny doctor [options]",
     summary: "Diagnose toolchain, tsconfig, drift, and peer deps.",
     options: [
       ["--fix", "Repair tsconfig paths and DOM libs"],
       ["--offline", "Skip the registry check"],
       ["--json", "JSON report"],
     ],
-    examples: ["hyper doctor", "hyper doctor --fix", "hyper doctor --json"],
+    examples: ["bunny doctor", "bunny doctor --fix", "bunny doctor --json"],
   },
   dev: {
-    usage: "hyper dev [entry] [options]",
+    usage: "bunny dev [entry] [options]",
     summary: "Run the app with hot reload and typechecking.",
     options: [
       ["--test", "Also run bun test --watch"],
       ["--no-types", "Skip typechecking on reload"],
     ],
-    examples: ["hyper dev", "hyper dev src/app.ts --test"],
+    examples: ["bunny dev", "bunny dev src/app.ts --test"],
   },
   build: {
-    usage: "hyper build [entry] [options]",
+    usage: "bunny build [entry] [options]",
     summary: "Compile a native binary, or emit a JS bundle.",
     options: [
       ["--outDir <dir>", "Output directory (default: dist)"],
@@ -154,10 +154,10 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--aot-record-order", "Record layout order"],
       ["--json", "JSON summary"],
     ],
-    examples: ["hyper build", "hyper build src/app.ts --strict", "hyper build --bundle --minify"],
+    examples: ["bunny build", "bunny build src/app.ts --strict", "bunny build --bundle --minify"],
   },
   routes: {
-    usage: "hyper routes [entry] [options]",
+    usage: "bunny routes [entry] [options]",
     summary: "Print the route graph.",
     options: [
       ["-m, --method <METHOD>", "Filter by HTTP method (GET, POST, etc.)"],
@@ -166,42 +166,42 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["-q, --quiet", "Print `METHOD /path` lines only"],
       ["--json", "Emit JSON route list"],
     ],
-    examples: ["hyper routes", "hyper routes --method POST", "hyper routes --mcp --json"],
+    examples: ["bunny routes", "bunny routes --method POST", "bunny routes --mcp --json"],
   },
   security: {
-    usage: "hyper security [entry] [options]",
+    usage: "bunny security [entry] [options]",
     summary: "Audit secure-by-default settings.",
     options: [
       ["--check", "Run security audit (default)"],
       ["--json", "Emit JSON audit report for CI"],
     ],
-    examples: ["hyper security", "hyper security --check src/app.ts --json"],
+    examples: ["bunny security", "bunny security --check src/app.ts --json"],
   },
   test: {
-    usage: "hyper test [entry] [options]",
+    usage: "bunny test [entry] [options]",
     summary: "Run route contracts and bun:test.",
     options: [
       ["--aot", "Run bun:test under AOT mode"],
-      ["--fuzz", "Run per-route attack corpus (requires @hyper/testing)"],
+      ["--fuzz", "Run per-route attack corpus (requires @bunnyts/testing)"],
       ["--types", "Also run `bun check`"],
       ["--reporter=junit", "Write JUnit XML report (default: ./test-report.xml)"],
       ["--junit <path>", "Custom JUnit XML output path"],
       ["--json", "Emit JSON results"],
     ],
-    examples: ["hyper test", "hyper test --types --fuzz", "hyper test --reporter=junit"],
+    examples: ["bunny test", "bunny test --types --fuzz", "bunny test --reporter=junit"],
   },
   typecheck: {
-    usage: "hyper typecheck [files...] [options]",
+    usage: "bunny typecheck [files...] [options]",
     summary: "Run bun check.",
     options: [
       ["-p <tsconfig>", "Path to tsconfig.json (default: tsconfig.json)"],
       ["--aot", "Enable AOT typecheck mode"],
       ["--explain[=<mode>]", "Print checker diagnostics"],
     ],
-    examples: ["hyper typecheck", "hyper typecheck --aot"],
+    examples: ["bunny typecheck", "bunny typecheck --aot"],
   },
   openapi: {
-    usage: "hyper openapi [out] [options]",
+    usage: "bunny openapi [out] [options]",
     summary: "Emit an OpenAPI spec.",
     options: [
       ["--title <name>", "Override OpenAPI info.title"],
@@ -209,10 +209,10 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--openapi-version <v>", "Spec version: 3.1.0, 3.1.1, or 3.2.0"],
       ["--json", "Compact JSON output when writing to stdout"],
     ],
-    examples: ["hyper openapi", "hyper openapi ./openapi.json --openapi-version=3.2.0"],
+    examples: ["bunny openapi", "bunny openapi ./openapi.json --openapi-version=3.2.0"],
   },
   client: {
-    usage: "hyper client <outDir> [entry] [options]",
+    usage: "bunny client <outDir> [entry] [options]",
     summary: "Generate a typed RPC client.",
     options: [
       ["--baseUrl <url>", "Default base URL baked into the client"],
@@ -220,10 +220,10 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--result-types", "Emit Result<T, E> tagged union return types"],
       ["--json", "Emit JSON summary"],
     ],
-    examples: ["hyper client ./sdk", "hyper client ./sdk src/app.ts --result-types"],
+    examples: ["bunny client ./sdk", "bunny client ./sdk src/app.ts --result-types"],
   },
   mcp: {
-    usage: "hyper mcp [entry] [options]",
+    usage: "bunny mcp [entry] [options]",
     summary: "Serve or audit the MCP tool surface.",
     options: [
       ["--audit", "Print the exposed MCP tool surface without serving"],
@@ -231,20 +231,20 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--port <port>", "Server port (default: 5174)"],
       ["--json", "Emit JSON audit report"],
     ],
-    examples: ["hyper mcp --audit", "hyper mcp --port 5174"],
+    examples: ["bunny mcp --audit", "bunny mcp --port 5174"],
   },
   env: {
-    usage: "hyper env [entry] [options]",
+    usage: "bunny env [entry] [options]",
     summary: "Validate declared environment variables.",
     options: [
       ["--check", "Validate env and print variable names only (default)"],
       ["--unsafe-print", "Print resolved schema values without redaction"],
       ["--json", "Emit JSON output"],
     ],
-    examples: ["hyper env --check", "hyper env --check --json"],
+    examples: ["bunny env --check", "bunny env --check --json"],
   },
   bench: {
-    usage: "hyper bench [entry] [options]",
+    usage: "bunny bench [entry] [options]",
     summary: "Benchmark latency and throughput.",
     options: [
       ["--path <path>", "Route path to benchmark (default: first route or /)"],
@@ -256,20 +256,20 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--tests", "Benchmark every static route in the app"],
       ["--json", "Emit JSON report for CI perf gates"],
     ],
-    examples: ["hyper bench --path /health", "hyper bench --tests --json"],
+    examples: ["bunny bench --path /health", "bunny bench --tests --json"],
   },
   compress: {
-    usage: "hyper compress <dir> [--json]",
+    usage: "bunny compress <dir> [--json]",
     summary: "Precompress static assets.",
     options: [["--json", "Emit JSON summary"]],
-    examples: ["hyper compress public"],
-    docs: "https://hyperjs.ai/docs/packages/static",
+    examples: ["bunny compress public"],
+    docs: "https://bunny.bonafe.org/docs/packages/static",
   },
   version: {
-    usage: "hyper version [--json]",
+    usage: "bunny version [--json]",
     summary: "Print CLI, Bun, and platform versions.",
     options: [["--json", "Emit JSON version info"]],
-    examples: ["hyper version", "hyper -v"],
+    examples: ["bunny version", "bunny -v"],
   },
 }
 
@@ -280,10 +280,10 @@ const ALIAS_TO_CANONICAL: Readonly<Record<string, string>> = {
   ls: "list",
 }
 
-export const HELP_TEXT = `hyper — API framework for Bun
+export const HELP_TEXT = `bunny — API framework for Bun
 
 Usage:
-  hyper <command> [options]
+  bunny <command> [options]
 
 Getting Started:
   init [template]       Scaffold a new app
@@ -322,12 +322,12 @@ Global Options:
   -h, --help            Show help
 
 Examples:
-  hyper init
-  hyper add
-  hyper add cors auth-jwt
-  hyper doctor --fix
+  bunny init
+  bunny add
+  bunny add cors auth-jwt
+  bunny doctor --fix
 
-Docs: https://hyperjs.ai/docs`
+Docs: https://bunny.bonafe.org/docs`
 
 export async function runHelp(args?: ParsedArgs, targetCommand?: string): Promise<number> {
   const mode = resolveMode(args?.flags ?? {})
@@ -341,12 +341,12 @@ export async function runHelp(args?: ParsedArgs, targetCommand?: string): Promis
     if (!info) {
       ui.error(`No help entry for "${rawTarget}"`, {
         suggestions: suggest(rawTarget, Object.keys(COMMAND_HELP)),
-        hint: `Run ${ui.err.cmd("hyper --help")} to see all commands.`,
+        hint: `Run ${ui.err.cmd("bunny --help")} to see all commands.`,
       })
       return 2
     }
 
-    console.log(`${s.bold(s.cyan(`hyper ${canonical}`))}  ${s.dim(s.sym.dot)}  ${info.summary}\n`)
+    console.log(`${s.bold(s.cyan(`bunny ${canonical}`))}  ${s.dim(s.sym.dot)}  ${info.summary}\n`)
     console.log(`${s.bold("Usage:")}\n  ${s.cyan(info.usage)}\n`)
     if (info.options.length > 0) {
       console.log(s.bold("Options:"))
@@ -372,12 +372,12 @@ export async function runHelp(args?: ParsedArgs, targetCommand?: string): Promis
     return 0
   }
 
-  // Stylized top-level help for color TTYs — opens with the signature Hyper banner.
-  if (!process.env.CI && !process.env.HYPER_NO_BANNER) {
+  // Stylized top-level help for color TTYs — opens with the signature BunnyTS banner.
+  if (!process.env.CI && !process.env.BUNNY_NO_BANNER) {
     const version = await readCliVersion()
     process.stdout.write(renderBanner(version, { color: s.enabled, unicode: s.unicode }))
   } else {
-    console.log(`${s.bold(s.cyan("hyper"))}  ${s.gray(s.sym.dot)}  API framework for Bun\n`)
+    console.log(`${s.bold(s.cyan("bunny"))}  ${s.gray(s.sym.dot)}  API framework for Bun\n`)
   }
 
   const section = (title: string, items: ReadonlyArray<readonly [string, string]>): void => {
@@ -388,7 +388,7 @@ export async function runHelp(args?: ParsedArgs, targetCommand?: string): Promis
     console.log()
   }
 
-  console.log(`${s.bold("Usage:")}\n  ${s.cyan("hyper <command> [options]")}\n`)
+  console.log(`${s.bold("Usage:")}\n  ${s.cyan("bunny <command> [options]")}\n`)
 
   section("Getting Started", [
     ["init [template]", "Scaffold a new app"],
@@ -428,10 +428,10 @@ export async function runHelp(args?: ParsedArgs, targetCommand?: string): Promis
   ])
 
   console.log(s.bold("Examples:"))
-  console.log(`  ${s.dim("$")} ${s.cyan("hyper init")}`)
-  console.log(`  ${s.dim("$")} ${s.cyan("hyper add")}`)
-  console.log(`  ${s.dim("$")} ${s.cyan("hyper add cors auth-jwt")}`)
-  console.log(`  ${s.dim("$")} ${s.cyan("hyper doctor --fix")}`)
-  console.log(`\n${s.dim("Docs:")} ${s.underline("https://hyperjs.ai/docs")}`)
+  console.log(`  ${s.dim("$")} ${s.cyan("bunny init")}`)
+  console.log(`  ${s.dim("$")} ${s.cyan("bunny add")}`)
+  console.log(`  ${s.dim("$")} ${s.cyan("bunny add cors auth-jwt")}`)
+  console.log(`  ${s.dim("$")} ${s.cyan("bunny doctor --fix")}`)
+  console.log(`\n${s.dim("Docs:")} ${s.underline("https://bunny.bonafe.org/docs")}`)
   return 0
 }

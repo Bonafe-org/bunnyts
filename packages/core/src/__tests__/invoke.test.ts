@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import {
-  Hyper,
-  type HyperPlugin,
+  Bunny,
+  type BunnyPlugin,
   app,
   decorate,
   defineEnv,
@@ -23,9 +23,9 @@ const stringObjSchema = <T extends Record<string, string>>(): StandardSchemaV1<u
 })
 
 describe("standalone invoke() invariants", () => {
-  test("accepts both HyperApp and Hyper builder with identical security headers and lifecycle hooks", async () => {
+  test("accepts both BunnyApp and BunnyTS builder with identical security headers and lifecycle hooks", async () => {
     const order: string[] = []
-    const plugin: HyperPlugin = {
+    const plugin: BunnyPlugin = {
       name: "trace",
       request: {
         preRoute() {
@@ -50,7 +50,7 @@ describe("standalone invoke() invariants", () => {
     })
 
     const built = app({ routes: [r], plugins: [plugin] })
-    const builder = new Hyper().use(plugin).use(r)
+    const builder = new Bunny().use(plugin).use(r)
 
     const resA = await invoke(built, { method: "GET", path: "/items/:id", params: { id: "42" } })
     const orderA = [...order]
@@ -138,7 +138,7 @@ describe("standalone invoke() invariants", () => {
 })
 
 describe("resource cleanup and scoped plugins", () => {
-  test("HyperApp supports `await using` via Symbol.asyncDispose", async () => {
+  test("BunnyApp supports `await using` via Symbol.asyncDispose", async () => {
     let disposed = 0
     {
       await using api = app({
@@ -196,10 +196,10 @@ describe("resource cleanup and scoped plugins", () => {
     expect(await a.json()).toEqual({ name: "alpha" })
     expect(await b.json()).toEqual({ name: "beta" })
 
-    const subWithEnv = new Hyper().use(
+    const subWithEnv = new Bunny().use(
       defineEnv({ schema: stringObjSchema<{ X: string }>(), source: { X: "1" } }),
     )
-    expect(() => new Hyper().use("/sub", subWithEnv)).toThrow(/root/i)
+    expect(() => new Bunny().use("/sub", subWithEnv)).toThrow(/root/i)
   })
 
   test("disposing a testApp() clone does not dispose the parent app's decorate() resources", async () => {
@@ -241,8 +241,8 @@ describe("resource cleanup and scoped plugins", () => {
   })
 
   test("testApp({ env }) preserves process.env when base defineEnv() has no explicit source", async () => {
-    const prev = process.env.HYPER_TEST_BASE_KEY
-    process.env.HYPER_TEST_BASE_KEY = "from-process-env"
+    const prev = process.env.BUNNY_TEST_BASE_KEY
+    process.env.BUNNY_TEST_BASE_KEY = "from-process-env"
     try {
       const schema: StandardSchemaV1<unknown, { BASE: string; OVER: string }> = {
         "~standard": {
@@ -250,10 +250,10 @@ describe("resource cleanup and scoped plugins", () => {
           vendor: "test",
           validate(v) {
             const raw = v as Record<string, string | undefined>
-            if (!raw.HYPER_TEST_BASE_KEY || !raw.HYPER_TEST_OVERRIDE) {
+            if (!raw.BUNNY_TEST_BASE_KEY || !raw.BUNNY_TEST_OVERRIDE) {
               return { issues: [{ message: "missing env" }] }
             }
-            return { value: { BASE: raw.HYPER_TEST_BASE_KEY, OVER: raw.HYPER_TEST_OVERRIDE } }
+            return { value: { BASE: raw.BUNNY_TEST_BASE_KEY, OVER: raw.BUNNY_TEST_OVERRIDE } }
           },
         },
       }
@@ -261,13 +261,13 @@ describe("resource cleanup and scoped plugins", () => {
         plugins: [defineEnv({ schema })],
         routes: [route.get("/env").handle(() => useEnv())],
       })
-      await using clone = testApp(base, { env: { HYPER_TEST_OVERRIDE: "from-override" } })
+      await using clone = testApp(base, { env: { BUNNY_TEST_OVERRIDE: "from-override" } })
       const res = await clone.fetch(new Request("http://local/env"))
       expect(res.status).toBe(200)
       expect(await res.json()).toEqual({ BASE: "from-process-env", OVER: "from-override" })
     } finally {
-      if (prev === undefined) delete process.env.HYPER_TEST_BASE_KEY
-      else process.env.HYPER_TEST_BASE_KEY = prev
+      if (prev === undefined) delete process.env.BUNNY_TEST_BASE_KEY
+      else process.env.BUNNY_TEST_BASE_KEY = prev
     }
   })
 })

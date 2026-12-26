@@ -4,7 +4,7 @@ seoTitle: Middleware and Request Lifecycle
 description: Route middleware, static decoration, per-request derivation, plugin hooks, and graceful resource disposal.
 ---
 
-Hyper separates three concerns so hot paths stay fast and types stay exact:
+BunnyTS separates three concerns so hot paths stay fast and types stay exact:
 
 1. **`.decorate()`** — Constructed once at boot (database pools, caches, loggers).
 2. **`.derive()`** — Runs once per request to compute typed per-request context (authenticated user, request ID).
@@ -12,13 +12,13 @@ Hyper separates three concerns so hot paths stay fast and types stay exact:
 
 ## Static decoration & per-request derivation
 
-Both `.decorate()` and `.derive()` widen the `Ctx` type parameter on the returned `Hyper` instance:
+Both `.decorate()` and `.derive()` widen the `Ctx` type parameter on the returned `Bunny` instance:
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { SQL } from "bun"
 
-const api = new Hyper()
+const api = new Bunny()
   .decorate(() => ({
     db: new SQL(process.env.DATABASE_URL!),
   }))
@@ -55,7 +55,7 @@ export function createDb(url: string) {
 Middleware has the signature `({ ctx, input, req, path, params, next }) => Response | Promise<Response>`. Call `next()` to run the rest of the chain, or return a response early to short-circuit.
 
 ```ts title="src/middleware/timing.ts"
-import { type Middleware } from "@hyper/core"
+import { type Middleware } from "@bunnyts/core"
 
 export const serverTiming: Middleware = async ({ next }) => {
   const start = performance.now()
@@ -70,10 +70,10 @@ export const serverTiming: Middleware = async ({ next }) => {
 Attach middleware globally via `.use(mw)` or on individual routes via `route.get(...).use(mw)`:
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { serverTiming } from "./middleware/timing"
 
-export default new Hyper().use(serverTiming).get("/ping", () => ({ pong: true }))
+export default new Bunny().use(serverTiming).get("/ping", () => ({ pong: true }))
 ```
 
 App and sub-app middleware runs first, then the route's own, whichever was added first. Auth on the app therefore always runs before, say, a cache on a route.
@@ -82,7 +82,7 @@ Middleware runs after the body is parsed. Read it from `input.body`; the `req` s
 
 ### Lifecycle middleware helpers
 
-For non-wrapping hooks, `@hyper/core` exports four lightweight helpers:
+For non-wrapping hooks, `@bunnyts/core` exports four lightweight helpers:
 
 | Helper          | Fires                                      | Arguments                           |
 | --------------- | ------------------------------------------ | ----------------------------------- |
@@ -93,12 +93,12 @@ For non-wrapping hooks, `@hyper/core` exports four lightweight helpers:
 
 ## Plugins
 
-Plugins (`HyperPlugin`) hook into app-wide request stages, including `preRoute` before route matching:
+Plugins (`BunnyPlugin`) hook into app-wide request stages, including `preRoute` before route matching:
 
 ```ts title="src/plugins/cors-gate.ts"
-import type { HyperPlugin } from "@hyper/core"
+import type { BunnyPlugin } from "@bunnyts/core"
 
-export const healthGate: HyperPlugin = {
+export const healthGate: BunnyPlugin = {
   name: "health-gate",
   request: {
     preRoute({ req }) {
@@ -126,7 +126,7 @@ export const healthGate: HyperPlugin = {
 | `build(app)`                                  | Once when `app()` finalizes             | No                        |
 | `context(env)`                                | Once at boot to extend `ctx`            | No                        |
 | `request.preRoute({ req })`                   | Before route lookup                     | Yes — return a `Response` |
-| `request.before({ req, ctx, route })`         | After route match, before handler       | Throw `HyperError`        |
+| `request.before({ req, ctx, route })`         | After route match, before handler       | Throw `BunnyError`        |
 | `request.after({ req, ctx, res, route })`     | After handler produces `Response`       | Mutate headers            |
 | `request.onError({ req, ctx, error, route })` | When a route or middleware throws       | Observe/log               |
 | `request.onNotFound({ req })`                 | No route answers, before `404` or `405` | Yes — return a `Response` |

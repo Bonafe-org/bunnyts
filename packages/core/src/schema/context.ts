@@ -1,9 +1,9 @@
 /**
  * Static context decoration (`decorate`) and per-request derivation (`derive`)
- * exposed as stateless, composable `HyperPlugin`s.
+ * exposed as stateless, composable `BunnyPlugin`s.
  */
 
-import type { HyperPlugin } from "../runtime/plugins.ts"
+import type { BunnyPlugin } from "../runtime/plugins.ts"
 import type { AppContext } from "../types.ts"
 
 export type DecorateFactory<Env = unknown, Added = unknown> = (env: Env) => Added | Promise<Added>
@@ -25,9 +25,9 @@ export type DeriveFactory<
  */
 export function decorate<Env = unknown, Added extends object = object>(
   factory: DecorateFactory<Env, Added>,
-): HyperPlugin {
+): BunnyPlugin {
   return {
-    name: "@hyper/core:decorate",
+    name: "@bunnyts/core:decorate",
     scope: "scoped",
     context(env) {
       return factory(env as Env)
@@ -43,9 +43,9 @@ export function derive<
   Env = unknown,
   CtxIn extends AppContext = AppContext,
   Added extends object = object,
->(factory: DeriveFactory<Env, CtxIn, Added>): HyperPlugin {
+>(factory: DeriveFactory<Env, CtxIn, Added>): BunnyPlugin {
   return {
-    name: "@hyper/core:derive",
+    name: "@bunnyts/core:derive",
     scope: "scoped",
     derive(args) {
       return factory(args as { readonly ctx: CtxIn; readonly env: Env; readonly req: Request })

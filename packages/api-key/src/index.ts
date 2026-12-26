@@ -1,5 +1,5 @@
 /**
- * @hyper/api-key — constant-time API key & Bearer token auth for Hyper.
+ * @bunnyts/api-key — constant-time API key & Bearer token auth for BunnyTS.
  *
  * Extracts credentials from `Authorization: Bearer <key>` and/or custom
  * headers (default: `x-api-key`), validates against SHA-256 pre-hashed
@@ -8,7 +8,7 @@
  */
 
 import { createHash, timingSafeEqual } from "node:crypto"
-import { type Middleware, isThenable, tagMiddleware } from "@hyper/core"
+import { type Middleware, isThenable, tagMiddleware } from "@bunnyts/core"
 
 export interface ApiKeyInfo {
   readonly id: string
@@ -49,7 +49,7 @@ export interface ApiKeyConfig {
   readonly realm?: string
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly apiKey?: ApiKeyInfo
   }
@@ -114,7 +114,7 @@ function normalizeVerifyResult(res: ApiKeyInfo | boolean | null | undefined): Ap
 export function apiKey(config: ApiKeyConfig): Middleware {
   if (config.keys === undefined && config.verify === undefined) {
     throw new Error(
-      "@hyper/api-key: supply either `keys` or `verify`. " +
+      "@bunnyts/api-key: supply either `keys` or `verify`. " +
         "Why: apiKey() cannot authenticate requests without a key source. " +
         "Fix: pass a static `keys` array/map or a `verify(key, req)` callback.",
     )
@@ -123,7 +123,7 @@ export function apiKey(config: ApiKeyConfig): Middleware {
   const staticKeys = Array.isArray(config.keys) ? config.keys : Object.keys(config.keys ?? {})
   if (staticKeys.some((k) => typeof k !== "string" || k.trim() === "")) {
     throw new Error(
-      "@hyper/api-key: `keys` contains an empty key. " +
+      "@bunnyts/api-key: `keys` contains an empty key. " +
         "Why: this usually means an environment variable isn't set. " +
         "Fix: set the variable, or leave the entry out.",
     )
@@ -257,5 +257,5 @@ export function apiKey(config: ApiKeyConfig): Middleware {
     if (digestHex !== null && info !== null) writeCache(digestHex, info)
     return finish(info, ctx, next)
   }
-  return tagMiddleware(mw, "@hyper/api-key")
+  return tagMiddleware(mw, "@bunnyts/api-key")
 }

@@ -1,23 +1,23 @@
-# @hyper/polar
+# @bunnyts/polar
 
 [Polar](https://polar.sh) checkout, customer portal, and typed webhooks.
 
 ## Install
 
 ```bash
-bunx hyper add polar
+bunx bunny add polar
 ```
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { polar } from "@hyper/polar"
+import { Bunny } from "@bunnyts/core"
+import { polar } from "@bunnyts/polar"
 import { createPolar, webhooks } from "@polar-sh/sdk/2026-10"
 
 const client = createPolar({ accessToken: process.env.POLAR_ACCESS_TOKEN! })
 
-export default new Hyper()
+export default new Bunny()
   // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
   .use(
     polar(client, {
@@ -41,7 +41,7 @@ export default new Hyper()
   )
 ```
 
-See the [documentation](https://hyperjs.ai/docs/packages/polar) for all options.
+See the [documentation](https://bunny.bonafe.org/docs/packages/polar) for all options.
 
 ## License
 

@@ -1,92 +1,92 @@
 # Registry & CLI
 
-Hyper is distributed as a component registry, not as npm dependencies.
-The CLI (`@usehyper/cli`, an npm package) fetches manifests from a
+BunnyTS is distributed as a component registry, not as npm dependencies.
+The CLI (`@bunnyts/cli`, an npm package) fetches manifests from a
 registry, rewrites imports to your project's alias, and copies the
 source into your repo. You own the files.
 
 ## Quickstart
 
 ```bash
-bun add -D @usehyper/cli
-hyper init my-app --template api
+bun add -D @bunnyts/cli
+bunny init my-app --template api
 cd my-app
 bun install
 bun run dev
 ```
 
-`hyper init` writes:
+`bunny init` writes:
 
-- `src/app.ts`, `src/hyper/core/*.ts`, `src/hyper/log/*.ts` (auto-installed)
-- `tsconfig.json` patched with `paths: { "@hyper/*": [...] }`
-- `hyper.config.json` — registry URL + base directory + alias
-- `hyper.lock.json` — per-file SHA-256 of installed components
-- `package.json` with **no** `@usehyper/*` runtime deps
+- `src/app.ts`, `src/bunny/core/*.ts`, `src/bunny/log/*.ts` (auto-installed)
+- `tsconfig.json` patched with `paths: { "@bunnyts/*": [...] }`
+- `bunny.config.json` — registry URL + base directory + alias
+- `bunny.lock.json` — per-file SHA-256 of installed components
+- `package.json` with **no** `@bunnyts/*` runtime deps
 
 Then:
 
 ```bash
-hyper add cors auth-jwt           # transitive deps resolved
-hyper diff log                    # inspect drift before pulling updates
-hyper update                      # bump installed components to latest
-hyper add --info session          # show readme/files/deps without installing
-hyper list redis                  # search the catalog
+bunny add cors auth-jwt           # transitive deps resolved
+bunny diff log                    # inspect drift before pulling updates
+bunny update                      # bump installed components to latest
+bunny add --info session          # show readme/files/deps without installing
+bunny list redis                  # search the catalog
 ```
 
-## Configuration: `hyper.config.json`
+## Configuration: `bunny.config.json`
 
 ```json
 {
-  "$schema": "https://hyperjs.ai/schema.json",
-  "registryUrl": "https://hyperjs.ai",
-  "baseDir": "src/hyper",
-  "alias": "@hyper",
+  "$schema": "https://bunny.bonafe.org/schema.json",
+  "registryUrl": "https://bunny.bonafe.org",
+  "baseDir": "src/bunny",
+  "alias": "@bunnyts",
   "tsx": false
 }
 ```
 
-| field         | default              | meaning                                                              |
-| ------------- | -------------------- | -------------------------------------------------------------------- |
-| `registryUrl` | `https://hyperjs.ai` | Base URL. Override with `HYPER_REGISTRY_URL` env var.                |
-| `baseDir`     | `src/hyper`          | Where components are installed, relative to project root.            |
-| `alias`       | `@hyper`             | Import alias. Use `"relative"` to rewrite imports to relative paths. |
-| `tsx`         | `false`              | Reserved.                                                            |
+| field         | default                    | meaning                                                              |
+| ------------- | -------------------------- | -------------------------------------------------------------------- |
+| `registryUrl` | `https://bunny.bonafe.org` | Base URL. Override with `BUNNY_REGISTRY_URL` env var.                |
+| `baseDir`     | `src/bunny`                | Where components are installed, relative to project root.            |
+| `alias`       | `@bunnyts`                 | Import alias. Use `"relative"` to rewrite imports to relative paths. |
+| `tsx`         | `false`                    | Reserved.                                                            |
 
 Switch to a custom alias:
 
 ```json
-{ "baseDir": "src/lib/hyper", "alias": "@/lib/hyper" }
+{ "baseDir": "src/lib/bunny", "alias": "@/lib/bunny" }
 ```
 
-The CLI re-rewrites every install accordingly — `import { ok } from "@hyper/core"`
-in the manifest becomes `import { ok } from "@/lib/hyper/core"` on disk.
+The CLI re-rewrites every install accordingly — `import { ok } from "@bunnyts/core"`
+in the manifest becomes `import { ok } from "@/lib/bunny/core"` on disk.
 
-## Lockfile: `hyper.lock.json`
+## Lockfile: `bunny.lock.json`
 
 ```json
 {
   "schema": 1,
-  "registryUrl": "https://hyperjs.ai",
+  "registryUrl": "https://bunny.bonafe.org",
   "components": {
     "core": {
       "version": "1.0.0",
       "installedAt": "2026-05-24T08:58:45.541Z",
-      "alias": "@hyper",
+      "alias": "@bunnyts",
       "files": [
-        { "path": "src/hyper/core/index.ts", "sha256": "…" },
-        { "path": "src/hyper/core/app.ts", "sha256": "…" }
+        { "path": "src/bunny/core/index.ts", "sha256": "…" },
+        { "path": "src/bunny/core/app.ts", "sha256": "…" }
       ]
     }
   }
 }
 ```
 
-`hyper diff` compares each installed file's content-hash to:
+`bunny diff` compares each installed file's content-hash to:
 
 - the lockfile (to detect _local edits_) and
 - the registry (to detect _upstream updates_).
 
-`hyper update` only overwrites files that are clean against the
+`bunny update` only overwrites files that are clean against the
 lockfile. Edited files are reported as conflicts unless you pass
 `--force`. Always commit before `--force`. It never installs an older version than the
 lockfile has, which matters when the registry is unreachable and the CLI falls back to its
@@ -94,10 +94,10 @@ bundled copy.
 
 ## CLI commands
 
-### `hyper init [template]`
+### `bunny init [template]`
 
 Templates: `minimal`, `api`. Skips files that already exist; never
-clobbers. Auto-runs `hyper add <components>` for the template's
+clobbers. Auto-runs `bunny add <components>` for the template's
 component set.
 
 Flags:
@@ -108,11 +108,11 @@ Flags:
 - `--agent-rules` — also install the `agent-rules` component
 - `--json`
 
-### `hyper add <component>...`
+### `bunny add <component>...`
 
 Resolves each component's transitive `registryDeps`, fetches manifests,
-rewrites imports per `hyper.config.json` `alias`, writes files into
-`<baseDir>/<component>/`. Updates `hyper.lock.json`.
+rewrites imports per `bunny.config.json` `alias`, writes files into
+`<baseDir>/<component>/`. Updates `bunny.lock.json`.
 
 Flags:
 
@@ -122,12 +122,12 @@ Flags:
 - `--list` — list the entire registry catalog
 - `--json`
 
-### `hyper remove <component>...`
+### `bunny remove <component>...`
 
 Deletes the component's files and its lockfile entry. Refuses when another component needs it or
 when you edited a file, unless you pass `--force`.
 
-### `hyper diff <component>`
+### `bunny diff <component>`
 
 Shows per-file status:
 
@@ -137,13 +137,13 @@ Shows per-file status:
 
 Exits non-zero on any drift, useful as a CI gate.
 
-### `hyper update [component...]`
+### `bunny update [component...]`
 
 For each installed component, fetches the latest manifest. If the
 version is newer, re-applies (subject to drift protection). Without
 positionals, updates everything in the lockfile.
 
-### `hyper list [query]` / `hyper search <query>`
+### `bunny list [query]` / `bunny search <query>`
 
 Prints the registry index. Substring filter on name, description, deps.
 `--json` for machine output.
@@ -156,8 +156,8 @@ Every component is one JSON file at:
 <registryUrl>/r/<name>.json              # latest alias (mutable)
 <registryUrl>/r/<name>@<version>.json    # immutable
 <registryUrl>/r/index.json               # catalog
-<registryUrl>/schema.json                # JSON Schema for hyper.config.json (alias)
-<registryUrl>/schema/hyper-config.json   # JSON Schema for hyper.config.json
+<registryUrl>/schema.json                # JSON Schema for bunny.config.json (alias)
+<registryUrl>/schema/bunny-config.json   # JSON Schema for bunny.config.json
 <registryUrl>/schema/registry-item.json  # JSON Schema for component manifests
 <registryUrl>/schema/registry.json       # JSON Schema for the index
 ```
@@ -166,7 +166,7 @@ Manifest shape:
 
 ```ts
 interface RegistryComponent {
-  $schema?: string // "https://hyperjs.ai/schema/registry-item.json"
+  $schema?: string // "https://bunny.bonafe.org/schema/registry-item.json"
   name: string // "core" | "cors" | "log" | …
   version: string // "1.0.0"
   title?: string // human-readable display name (browse UI, MCP, list)
@@ -178,7 +178,7 @@ interface RegistryComponent {
   subpaths: Record<string, string> // e.g. {"bun": "adapters/bun"}
   files: Array<{
     path: string // "<name>/<rel>" (or any relative path for hand-authored)
-    contents: string // verbatim, with imports normalized to "@hyper/*"
+    contents: string // verbatim, with imports normalized to "@bunnyts/*"
     sha256: string // SHA-256 of `contents`
     target?: string // optional override: "@base/<rel>", "@root/<rel>", "@grok/<rel>", "~/<rel>"
   }>
@@ -191,7 +191,7 @@ Index shape:
 
 ```ts
 interface RegistryIndex {
-  $schema?: string // "https://hyperjs.ai/schema/registry.json"
+  $schema?: string // "https://bunny.bonafe.org/schema/registry.json"
   schema: 1
   generatedAt: string // ISO-8601
   source: string // upstream repo URL
@@ -211,7 +211,7 @@ JSON Schemas for IDE validation:
 ```
 <registryUrl>/schema/registry-item.json   # component manifest schema
 <registryUrl>/schema/registry.json        # index schema
-<registryUrl>/schema/hyper-config.json    # hyper.config.json (also at /schema.json)
+<registryUrl>/schema/bunny-config.json    # bunny.config.json (also at /schema.json)
 ```
 
 Every served manifest carries a `$schema` URL pointing at the appropriate
@@ -250,20 +250,20 @@ Anything else is written through verbatim.
 
 ### `docs`
 
-Short markdown printed by `hyper add` after a successful install — setup
+Short markdown printed by `bunny add` after a successful install — setup
 notes, security caveats, links to the README. Re-runs don't re-print
 docs for components that were already up-to-date.
 
 ### Authoring fields in `package.json`
 
 Package-derived components can carry the new fields under a top-level
-`hyper` key, keeping npm tooling unaware:
+`bunny` key, keeping npm tooling unaware:
 
 ```json
 {
-  "name": "@hyper/auth-jwt",
+  "name": "@bunnyts/auth-jwt",
   "version": "0.2.0",
-  "hyper": {
+  "bunny": {
     "title": "JWT auth",
     "envVars": { "JWT_SECRET": "${random:hex:32}" },
     "docs": "Mount with `app.use(authJwt({ secret }))`. Verifies HS256 by default."
@@ -303,13 +303,13 @@ Wire it into Grok Build or Claude Code:
 
 ```bash
 # Grok Build
-grok mcp add --transport http hyper https://hyperjs.ai/mcp
+grok mcp add --transport http bunny https://bunny.bonafe.org/mcp
 
 # Claude Code
-claude mcp add --transport http hyper https://hyperjs.ai/mcp
+claude mcp add --transport http bunny https://bunny.bonafe.org/mcp
 ```
 
-Now any AI agent can browse + install Hyper components conversationally
+Now any AI agent can browse + install BunnyTS components conversationally
 ("install the rate-limiting plugin and a session middleware backed by
 SQLite").
 
@@ -324,22 +324,22 @@ The wire format is dependency-free JSON. To host your own registry:
    read from a generated TypeScript module (`apps/website/lib/registry-data.ts`)
    that the `vercel-build` hook regenerates on every deploy. No JSON is
    committed, nothing is served from disk at request time.
-3. Configure `HYPER_REGISTRY_URL=https://your-domain` (or set
-   `registryUrl` in `hyper.config.json`).
+3. Configure `BUNNY_REGISTRY_URL=https://your-domain` (or set
+   `registryUrl` in `bunny.config.json`).
 
 The CLI ships with a bundled offline snapshot
 (`packages/cli/src/registry/snapshot.ts`, also generated, also gitignored)
-as a fallback — `hyper add` keeps working when the registry is unreachable.
+as a fallback — `bunny add` keeps working when the registry is unreachable.
 Self-hosters can regenerate that snapshot from their own fork by running
 `bun run build:snapshots` against the upstream sources they want to bake in.
 
 ## Trade-offs
 
 - **No version ranges yet.** Each install pins a specific version in
-  the lockfile. `hyper update` is the only path to a newer version. We
+  the lockfile. `bunny update` is the only path to a newer version. We
   may add `^` / `~` range pinning later if there's demand.
 - **No tests in components.** `__tests__/` directories aren't copied.
   We may add `--with-tests` if there's interest.
-- **No JSX-aware components.** Hyper is server-side; there's no
+- **No JSX-aware components.** BunnyTS is server-side; there's no
   story for installing React-ish UI components alongside framework
   source.

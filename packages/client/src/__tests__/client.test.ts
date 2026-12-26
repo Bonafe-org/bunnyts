@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { join } from "node:path"
-import { Hyper, app, created, notFound, ok, route, toClientManifest } from "@hyper/core"
+import { Bunny, app, created, notFound, ok, route, toClientManifest } from "@bunnyts/core"
 import { applyPathParams, createClient, routerToClient } from "../client.ts"
 import { generateClient } from "../codegen.ts"
 import { schemaToTs } from "../schema-to-ts.ts"
@@ -134,7 +134,7 @@ describe("codegen", () => {
   test("resultTypes: true emits Result<T, Errors> tagged unions", () => {
     const stubSchema = {
       "~standard": { version: 1, vendor: "test", validate: (v: unknown) => ({ value: v }) },
-    } as unknown as import("@hyper/core").StandardSchemaV1
+    } as unknown as import("@bunnyts/core").StandardSchemaV1
     const a = app({
       routes: [
         route
@@ -165,9 +165,9 @@ describe("generated client", () => {
         validate: (value: unknown) => ({ value }),
         jsonSchema: { input: () => schema, output: () => schema },
       },
-    }) as unknown as import("@hyper/core").StandardSchemaV1
+    }) as unknown as import("@bunnyts/core").StandardSchemaV1
 
-  const a = new Hyper()
+  const a = new Bunny()
     .get("/users", () => ok([]))
     .get("/users/:id", ({ params }) =>
       params.id === "x" ? notFound({ code: "user_missing", message: "nope" }) : ok(params),
@@ -234,8 +234,8 @@ describe("generated client", () => {
     expect(await api.getUsersById({ params: { id: 7 } })).toEqual({ id: "7" })
     const key = (leaf: any, input?: any) => JSON.stringify(queryOptions(leaf, input).queryKey)
     const input = { params: { id: "1" }, signal: new AbortController().signal }
-    expect(key(api.getUsers)).toBe('["hyper","GET","/users",{}]')
-    expect(key(api.getUsersById, input)).toBe('["hyper","GET","/users/:id",{"params":{"id":"1"}}]')
+    expect(key(api.getUsers)).toBe('["bunny","GET","/users",{}]')
+    expect(key(api.getUsersById, input)).toBe('["bunny","GET","/users/:id",{"params":{"id":"1"}}]')
   })
 
   test("result types report the server's error code", async () => {
@@ -256,7 +256,7 @@ describe("generated client", () => {
   test("refuses two routes with the same name, and a name inside another", () => {
     const named = (x: string, y: string) =>
       toClientManifest(
-        new Hyper()
+        new Bunny()
           .get("/a", { meta: { name: x } }, () => ok({}))
           .get("/b", { meta: { name: y } }, () => ok({})),
       )
@@ -272,7 +272,7 @@ describe("generated client", () => {
   test("inputs are type-checked", async () => {
     const { types } = await load(
       false,
-      `import { queryOptions } from "@hyper/client/tanstack-query"
+      `import { queryOptions } from "@bunnyts/client/tanstack-query"
 import { api } from "./client.js"
 const ok1: Promise<{ id: string }> = api.getUsersById<{ id: string }>({ params: { id: "1" } })
 const ok2 = api.users.create({ body: { email: "a@b.c", role: "admin" } })

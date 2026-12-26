@@ -1,5 +1,5 @@
 /**
- * @hyper/ip-filter — pre-compiled IPv4/IPv6 CIDR allowlist & denylist.
+ * @bunnyts/ip-filter — pre-compiled IPv4/IPv6 CIDR allowlist & denylist.
  *
  * Compiles all IP and CIDR rules at boot into 32-bit unsigned masks (IPv4)
  * and 128-bit BigInt masks (IPv6, normalizing IPv4-mapped `::ffff:a.b.c.d`
@@ -9,11 +9,11 @@
 
 import {
   type ClientIpOptions,
-  type HyperPlugin,
+  type BunnyPlugin,
   type Middleware,
   clientIp,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 /**
  * Checks the socket address by default. Behind a proxy, set `trustedProxies` or
@@ -189,14 +189,14 @@ export function compileIpMatcher(rules: readonly string[]): CompiledIpMatcher {
     // `Number("")` is 0, so "10.0.0.0/" would otherwise match every address.
     if (prefixStr !== null && !/^\d{1,3}$/.test(prefixStr)) {
       throw new Error(
-        `@hyper/ip-filter: invalid CIDR prefix in "${raw}". Fix: write a number after the slash, such as "10.0.0.0/8".`,
+        `@bunnyts/ip-filter: invalid CIDR prefix in "${raw}". Fix: write a number after the slash, such as "10.0.0.0/8".`,
       )
     }
 
     const parsed = parseIpNormalized(addr)
     if (parsed === null) {
       throw new Error(
-        `@hyper/ip-filter: invalid IP or CIDR rule "${raw}". ` +
+        `@bunnyts/ip-filter: invalid IP or CIDR rule "${raw}". ` +
           'Fix: provide valid IPv4/IPv6 addresses or CIDRs (e.g. "10.0.0.0/8", "::1").',
       )
     }
@@ -207,7 +207,7 @@ export function compileIpMatcher(rules: readonly string[]): CompiledIpMatcher {
       const bits = prefixStr === null ? 32 : Number(prefixStr) - offset
       if (!Number.isInteger(bits) || bits < 0 || bits > 32) {
         throw new Error(
-          `@hyper/ip-filter: invalid IPv4 CIDR prefix "${raw}" (must be ${offset}..${offset + 32}).`,
+          `@bunnyts/ip-filter: invalid IPv4 CIDR prefix "${raw}" (must be ${offset}..${offset + 32}).`,
         )
       }
       const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0
@@ -215,7 +215,7 @@ export function compileIpMatcher(rules: readonly string[]): CompiledIpMatcher {
     } else {
       const bits = prefixStr === null ? 128 : Number(prefixStr)
       if (!Number.isInteger(bits) || bits < 0 || bits > 128) {
-        throw new Error(`@hyper/ip-filter: invalid IPv6 CIDR prefix "${raw}" (must be 0..128).`)
+        throw new Error(`@bunnyts/ip-filter: invalid IPv6 CIDR prefix "${raw}" (must be 0..128).`)
       }
       const mask = bits === 0 ? 0n : (V6_ALL_ONES << BigInt(128 - bits)) & V6_ALL_ONES
       v6Rules.push({ net: parsed.value & mask, mask })
@@ -297,14 +297,14 @@ export function ipFilter(config: IpFilterConfig): Middleware {
     if (blocked !== undefined) return blocked
     return next()
   }
-  return tagMiddleware(mw, "@hyper/ip-filter")
+  return tagMiddleware(mw, "@bunnyts/ip-filter")
 }
 
 /** App-wide IP filter plugin running in `preRoute` before dynamic route matching. */
-export function ipFilterPlugin(config: IpFilterConfig): HyperPlugin {
+export function ipFilterPlugin(config: IpFilterConfig): BunnyPlugin {
   const check = createChecker(config)
   return {
-    name: "@hyper/ip-filter",
+    name: "@bunnyts/ip-filter",
     request: {
       preRoute({ req }) {
         return check(req)

@@ -21,8 +21,8 @@ export interface TransportResponse {
   readonly headers: Headers
 }
 
-/** Standard error shape emitted by Hyper's HTTP layer. */
-export interface HyperRpcError {
+/** Standard error shape emitted by BunnyTS's HTTP layer. */
+export interface BunnyRpcError {
   readonly status: number
   readonly code: string
   readonly message: string
@@ -32,5 +32,5 @@ export interface HyperRpcError {
 }
 
 /** Result union for `.throws()`/`.errors()`. */
-export type Result<T, E = HyperRpcError> =
+export type Result<T, E = BunnyRpcError> =
   { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: E }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test"
 import {
-  Hyper,
-  HyperError,
+  Bunny,
+  BunnyError,
   MINIMAL_SECURITY,
   type StandardSchemaV1,
   acceptsEncoding,
@@ -91,7 +91,7 @@ describe("ctx.cookies() & ctx.responseHeaders flushing", () => {
         route.get("/error-drops-side-effects").handle(({ cookies, responseHeaders }) => {
           cookies().set("leaked", "nope")
           responseHeaders.set("x-leaked", "nope")
-          throw new HyperError({ status: 403, code: "denied", message: "Denied" })
+          throw new BunnyError({ status: 403, code: "denied", message: "Denied" })
         }),
         route
           .post("/post-json")
@@ -142,7 +142,7 @@ describe("ctx.cookies() & ctx.responseHeaders flushing", () => {
     expect(rImm.headers.get("x-from")).toBe("redirect")
     expect(rImm.headers.getSetCookie().some((c) => c.startsWith("flash=saved"))).toBe(true)
 
-    // Hyper redirect() helper
+    // BunnyTS redirect() helper
     const rRedir = await api.fetch(new Request("http://local/helper-redirect"))
     expect(rRedir.status).toBe(303)
     expect(rRedir.headers.get("location")).toBe("/dashboard")
@@ -264,7 +264,7 @@ describe("RouteBuilder.derive()", () => {
         greeting: ctx.greeting,
       }))
 
-    expect(r.middlewareTags).toContain("@hyper/core:derive")
+    expect(r.middlewareTags).toContain("@bunnyts/core:derive")
 
     const api = app({ routes: [r] })
     const res1 = await api.fetch(
@@ -288,7 +288,7 @@ describe("RouteBuilder.derive()", () => {
     expect(inv.data).toEqual({ actor: "grace", greeting: "hi grace on 7" })
   })
 
-  test("short-circuits with client-safe error when derive throws HyperError", async () => {
+  test("short-circuits with client-safe error when derive throws BunnyError", async () => {
     let handlerRan = false
     const api = app({
       routes: [
@@ -296,7 +296,7 @@ describe("RouteBuilder.derive()", () => {
           .get("/protected")
           .derive(({ req }) => {
             if (!req.headers.get("authorization")) {
-              throw new HyperError({ status: 401, code: "unauth", message: "Missing token" })
+              throw new BunnyError({ status: 401, code: "unauth", message: "Missing token" })
             }
             return { userId: "u1" }
           })
@@ -394,7 +394,7 @@ describe("validateResponses() plugin", () => {
 
   test("logs without failing in log mode and preserves .listen() parity", async () => {
     errSpy = spyOn(console, "error").mockImplementation(() => {})
-    const api = new Hyper()
+    const api = new Bunny()
       .use(validateResponses({ mode: "log" }))
       .get("/bad", { responses: { 200: stripUserSchema } }, () => ({ bad: true }))
 
@@ -466,7 +466,7 @@ describe("validateResponses() plugin", () => {
 describe("audit regressions: sub-app isolation, route.derive context, static headers, group.call, ws depth", () => {
   test("sub-app decorate() is strictly scoped to its sub-app and disposes on parent close", async () => {
     const disposed: string[] = []
-    const subA = new Hyper()
+    const subA = new Bunny()
       .decorate(() => ({
         service: "alpha",
         handle: {
@@ -478,7 +478,7 @@ describe("audit regressions: sub-app isolation, route.derive context, static hea
       .derive(({ ctx }) => ({ seenInDerive: ctx.service }))
       .get("/info", ({ ctx }) => ({ service: ctx.service, seenInDerive: ctx.seenInDerive }))
 
-    const subB = new Hyper()
+    const subB = new Bunny()
       .decorate(() => ({
         service: "beta",
         handle: {
@@ -490,7 +490,7 @@ describe("audit regressions: sub-app isolation, route.derive context, static hea
       .derive(({ ctx }) => ({ seenInDerive: ctx.service }))
       .get("/info", ({ ctx }) => ({ service: ctx.service, seenInDerive: ctx.seenInDerive }))
 
-    const root = new Hyper()
+    const root = new Bunny()
       .get("/root", ({ ctx }) => ({ service: ctx.service ?? null }))
       .use("/a", subA)
       .use("/b", subB)

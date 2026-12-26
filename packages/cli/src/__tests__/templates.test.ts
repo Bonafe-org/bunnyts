@@ -1,4 +1,4 @@
-/** Runs every `hyper init` template against the components in this repo. */
+/** Runs every `bunny init` template against the components in this repo. */
 
 import { afterAll, describe, expect, test } from "bun:test"
 import { mkdtemp, rm } from "node:fs/promises"
@@ -9,7 +9,7 @@ import { TEMPLATES } from "../templates.ts"
 type App = { fetch(req: Request): Response | Promise<Response> }
 
 const PACKAGES = resolve(import.meta.dir, "../../..")
-const root = await mkdtemp(join(tmpdir(), "hyper-templates-"))
+const root = await mkdtemp(join(tmpdir(), "bunny-templates-"))
 afterAll(() => rm(root, { recursive: true, force: true }))
 
 async function load(name: string): Promise<App> {
@@ -18,7 +18,9 @@ async function load(name: string): Promise<App> {
   await Bun.write(join(dir, "src/app.ts"), app)
   await Bun.write(
     join(dir, "tsconfig.json"),
-    JSON.stringify({ compilerOptions: { paths: { "@hyper/*": [`${PACKAGES}/*/src/index.ts`] } } }),
+    JSON.stringify({
+      compilerOptions: { paths: { "@bunnyts/*": [`${PACKAGES}/*/src/index.ts`] } },
+    }),
   )
   return ((await import(join(dir, "src/app.ts"))) as { default: App }).default
 }

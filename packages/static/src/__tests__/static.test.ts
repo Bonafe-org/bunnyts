@@ -3,15 +3,15 @@ import { mkdir, mkdtemp, rm, symlink, utimes, writeFile } from "node:fs/promises
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { gzipSync } from "node:zlib"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { staticFiles } from "../index.ts"
 
-describe("@hyper/static", () => {
+describe("@bunnyts/static", () => {
   let root = ""
 
   beforeAll(async () => {
-    root = await mkdtemp(join(tmpdir(), "hyper-static-"))
-    await writeFile(join(root, "index.html"), "<h1>Hello Hyper</h1>")
+    root = await mkdtemp(join(tmpdir(), "bunny-static-"))
+    await writeFile(join(root, "index.html"), "<h1>Hello Bunny</h1>")
     const js = "console.log('hi');".repeat(100)
     await writeFile(join(root, "app.js"), js)
     await writeFile(join(root, "app.js.gz"), gzipSync(js))
@@ -25,13 +25,13 @@ describe("@hyper/static", () => {
   })
 
   test("serves index.html, files, ETag 304, and falls through to API routes", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(staticFiles({ root, maxAge: 3600, immutable: true }))
       .get("/api/ping", () => ok({ pong: true }))
 
     const home = await app.fetch(new Request("http://local/"))
     expect(home.status).toBe(200)
-    expect(await home.text()).toBe("<h1>Hello Hyper</h1>")
+    expect(await home.text()).toBe("<h1>Hello Bunny</h1>")
     expect(home.headers.get("cache-control")).toBe("public, max-age=3600, immutable")
     const etag = home.headers.get("etag")
     expect(etag).toBeTruthy()
@@ -48,7 +48,7 @@ describe("@hyper/static", () => {
   })
 
   test("supports prefix mounting and precompressed sidecar negotiation", async () => {
-    const app = new Hyper().use(staticFiles({ root, prefix: "/assets", precompressed: true }))
+    const app = new Bunny().use(staticFiles({ root, prefix: "/assets", precompressed: true }))
 
     const res = await app.fetch(
       new Request("http://local/assets/app.js", {
@@ -61,7 +61,7 @@ describe("@hyper/static", () => {
   })
 
   test("supports HTTP Range (206) and invalid Range (416)", async () => {
-    const app = new Hyper().use(staticFiles({ root }))
+    const app = new Bunny().use(staticFiles({ root }))
 
     const partial = await app.fetch(
       new Request("http://local/sub/data.txt", { headers: { range: "bytes=2-5" } }),
@@ -78,7 +78,7 @@ describe("@hyper/static", () => {
   })
 
   test("blocks dotfiles and path traversal by default", async () => {
-    const app = new Hyper().use(staticFiles({ root }))
+    const app = new Bunny().use(staticFiles({ root }))
 
     const dot = await app.fetch(new Request("http://local/.env"))
     expect(dot.status).toBe(403)
@@ -88,18 +88,18 @@ describe("@hyper/static", () => {
   })
 
   test("SPA fallback serves index.html for client routes but not missing assets", async () => {
-    const app = new Hyper().use(staticFiles({ root, spa: true }))
+    const app = new Bunny().use(staticFiles({ root, spa: true }))
 
     const routeRes = await app.fetch(new Request("http://local/dashboard/settings"))
     expect(routeRes.status).toBe(200)
-    expect(await routeRes.text()).toBe("<h1>Hello Hyper</h1>")
+    expect(await routeRes.text()).toBe("<h1>Hello Bunny</h1>")
 
     const missingAsset = await app.fetch(new Request("http://local/missing.js"))
     expect(missingAsset.status).toBe(404)
   })
 
   test("HEAD returns headers with empty body", async () => {
-    const app = new Hyper().use(staticFiles({ root }))
+    const app = new Bunny().use(staticFiles({ root }))
     const head = await app.fetch(new Request("http://local/sub/data.txt", { method: "HEAD" }))
     expect(head.status).toBe(200)
     expect(head.headers.get("content-length")).toBe("16")
@@ -108,7 +108,7 @@ describe("@hyper/static", () => {
 
   describe("precompressed", () => {
     const get = async (path: string, encodings: string) =>
-      new Hyper()
+      new Bunny()
         .use(staticFiles({ root, precompressed: true }))
         .fetch(new Request(`http://local/${path}`, { headers: { "accept-encoding": encodings } }))
 
@@ -157,19 +157,19 @@ describe("@hyper/static", () => {
 
   test("refuses dotfiles, and hides them with dotfiles: ignore", async () => {
     for (const path of ["/.env", "/%2eenv", "/sub/.git/config"]) {
-      const res = await new Hyper()
+      const res = await new Bunny()
         .use(staticFiles({ root }))
         .fetch(new Request(`http://local${path}`))
       expect(res.status, path).toBe(403)
     }
-    const hidden = await new Hyper()
+    const hidden = await new Bunny()
       .use(staticFiles({ root, dotfiles: "ignore" }))
       .fetch(new Request("http://local/.env"))
     expect(hidden.status).toBe(404)
   })
 
   test("a null byte or broken escape is refused, not a crash", async () => {
-    const app = new Hyper().use(staticFiles({ root }))
+    const app = new Bunny().use(staticFiles({ root }))
     for (const path of ["/index.html%00.js", "/%E0%A4%A"]) {
       const res = await app.fetch(new Request(`http://local${path}`))
       expect(res.status, path).toBeGreaterThanOrEqual(400)
@@ -178,14 +178,14 @@ describe("@hyper/static", () => {
   })
 
   test("a prefix only matches whole segments", async () => {
-    const app = new Hyper().use(staticFiles({ root, prefix: "/assets" }))
+    const app = new Bunny().use(staticFiles({ root, prefix: "/assets" }))
     expect((await app.fetch(new Request("http://local/assets/app.js"))).status).toBe(200)
     expect((await app.fetch(new Request("http://local/assetsapp.js"))).status).toBe(404)
     expect((await app.fetch(new Request("http://local/app.js"))).status).toBe(404)
   })
 
   test("If-Modified-Since and suffix ranges", async () => {
-    const app = new Hyper().use(staticFiles({ root }))
+    const app = new Bunny().use(staticFiles({ root }))
     const url = "http://local/sub/data.txt"
     const lastModified = (await app.fetch(new Request(url))).headers.get("last-modified")!
     const same = await app.fetch(
@@ -202,7 +202,7 @@ describe("@hyper/static", () => {
   })
 
   test("refuses symlinks pointing outside root by default (including precompressed sidecars)", async () => {
-    const outside = await mkdtemp(join(tmpdir(), "hyper-outside-"))
+    const outside = await mkdtemp(join(tmpdir(), "bunny-outside-"))
     const secret = join(outside, "secret.txt")
     const escapeLink = join(root, "escape.txt")
     const insideLink = join(root, "inside-link.txt")
@@ -215,7 +215,7 @@ describe("@hyper/static", () => {
       await writeFile(precompBase, "plain".repeat(100))
       await symlink(secret, precompGz)
 
-      const locked = new Hyper().use(staticFiles({ root, precompressed: true }))
+      const locked = new Bunny().use(staticFiles({ root, precompressed: true }))
       const escaped = await locked.fetch(new Request("http://local/escape.txt"))
       expect(escaped.status).toBe(403)
       expect(await escaped.text()).not.toContain("TOP_SECRET")
@@ -234,7 +234,7 @@ describe("@hyper/static", () => {
       expect(await pre.text()).toBe("plain".repeat(100))
 
       // Explicit opt-in still allows following symlinks when intentionally configured.
-      const optedIn = new Hyper().use(staticFiles({ root, followSymlinks: true }))
+      const optedIn = new Bunny().use(staticFiles({ root, followSymlinks: true }))
       expect((await optedIn.fetch(new Request("http://local/escape.txt"))).status).toBe(200)
     } finally {
       await rm(escapeLink, { force: true })
@@ -246,7 +246,7 @@ describe("@hyper/static", () => {
   })
 
   test("does not poison realRootPromise when root is created after the first request", async () => {
-    const base = await mkdtemp(join(tmpdir(), "hyper-static-late-"))
+    const base = await mkdtemp(join(tmpdir(), "bunny-static-late-"))
     const realParent = join(base, "real-parent")
     const linkParent = join(base, "link-parent")
     const lateRoot = join(linkParent, "public")
@@ -254,7 +254,7 @@ describe("@hyper/static", () => {
       await mkdir(realParent, { recursive: true })
       await symlink(realParent, linkParent)
 
-      const app = new Hyper().use(staticFiles({ root: lateRoot }))
+      const app = new Bunny().use(staticFiles({ root: lateRoot }))
 
       // First request before lateRoot exists should not poison realRootPromise.
       const before = await app.fetch(new Request("http://local/hello.txt"))
@@ -276,16 +276,16 @@ describe("@hyper/static", () => {
     try {
       await symlink(join(root, ".env"), dotLink)
 
-      const denied = new Hyper().use(staticFiles({ root }))
+      const denied = new Bunny().use(staticFiles({ root }))
       const resDenied = await denied.fetch(new Request("http://local/public-alias.txt"))
       expect(resDenied.status).toBe(403)
       expect(await resDenied.text()).not.toContain("SECRET=1")
 
-      const ignored = new Hyper().use(staticFiles({ root, dotfiles: "ignore" }))
+      const ignored = new Bunny().use(staticFiles({ root, dotfiles: "ignore" }))
       const resIgnored = await ignored.fetch(new Request("http://local/public-alias.txt"))
       expect(resIgnored.status).toBe(404)
 
-      const allowed = new Hyper().use(staticFiles({ root, dotfiles: "allow" }))
+      const allowed = new Bunny().use(staticFiles({ root, dotfiles: "allow" }))
       const resAllowed = await allowed.fetch(new Request("http://local/public-alias.txt"))
       expect(resAllowed.status).toBe(200)
       expect(await resAllowed.text()).toBe("SECRET=1")
@@ -295,7 +295,7 @@ describe("@hyper/static", () => {
   })
 
   test("merges config.headers safely: skips server and appends vary/set-cookie", async () => {
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       staticFiles({
         root,
         precompressed: true,
@@ -320,7 +320,7 @@ describe("@hyper/static", () => {
   })
 
   test("416 returns minimal headers without content-encoding, etag, or immutable cache-control", async () => {
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       staticFiles({ root, precompressed: true, maxAge: 31_536_000, immutable: true }),
     )
 
@@ -339,7 +339,7 @@ describe("@hyper/static", () => {
   })
 
   test("parseByteRange rejects hex, scientific notation, and unsafe integers with 416", async () => {
-    const app = new Hyper().use(staticFiles({ root }))
+    const app = new Bunny().use(staticFiles({ root }))
     for (const badRange of [
       "bytes=0x0-5",
       "bytes=0-1e2",

@@ -1,22 +1,22 @@
-# @hyper/session
+# @bunnyts/session
 
-Signed-cookie session middleware for Hyper. Pluggable stores.
+Signed-cookie session middleware for BunnyTS. Pluggable stores.
 
 ## Install
 
 ```bash
-bunx hyper add session
+bunx bunny add session
 ```
 
-Wires the alias `@hyper/session` to `src/hyper/session/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/session` to `src/bunny/session/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { csrfGuard, session } from "@hyper/session"
+import { Bunny } from "@bunnyts/core"
+import { csrfGuard, session } from "@bunnyts/session"
 
-export default new Hyper()
+export default new Bunny()
   .use(session({ secret: process.env.SESSION_SECRET! }))
   .use(csrfGuard())
   .get("/me", ({ ctx }) => ({ session: ctx.session }))
@@ -25,7 +25,7 @@ export default new Hyper()
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/session](https://hyperjs.ai/docs/packages/session)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/session](https://bunny.bonafe.org/docs/packages/session)**.
 
 ## License
 

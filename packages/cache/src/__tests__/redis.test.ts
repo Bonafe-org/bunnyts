@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { type TestRedis, hasRedis, startRedis } from "../../../../tools/test-redis.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { cache } from "../index.ts"
 import { redisCache } from "../redis.ts"
 
 let redis: TestRedis
-describe.skipIf(!hasRedis)("@hyper/cache/redis", () => {
+describe.skipIf(!hasRedis)("@bunnyts/cache/redis", () => {
   beforeAll(async () => {
     redis = await startRedis()
   })
@@ -16,7 +16,7 @@ describe.skipIf(!hasRedis)("@hyper/cache/redis", () => {
     let calls = 0
     const bytes = new Uint8Array([0, 255, 128, 10, 13, 200])
     const server = () =>
-      new Hyper().use(cache({ maxAge: 60, store: store() })).get("/image", () => {
+      new Bunny().use(cache({ maxAge: 60, store: store() })).get("/image", () => {
         calls++
         return new Response(bytes, { headers: { "content-type": "image/png" } })
       })
@@ -31,7 +31,7 @@ describe.skipIf(!hasRedis)("@hyper/cache/redis", () => {
   test("Redis drops an entry once it's too old to serve", async () => {
     const client = redis.connect()
     const prefix = `${redis.prefix}ttl:`
-    const app = new Hyper()
+    const app = new Bunny()
       .use(cache({ maxAge: 5, staleWhileRevalidate: 5, store: redisCache({ client, prefix }) }))
       .get("/", () => "hi")
     await app.fetch(new Request("http://x/"))

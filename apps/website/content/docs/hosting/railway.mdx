@@ -1,15 +1,15 @@
 ---
 title: Railway
-seoTitle: Deploy a Hyper API to Railway
-description: Deploy Hyper to Railway with zero-config Railpack Bun detection, railway.json /readyz health checks, trustedProxies, and the railway() env preset.
+seoTitle: Deploy a BunnyTS API to Railway
+description: Deploy BunnyTS to Railway with zero-config Railpack Bun detection, railway.json /readyz health checks, trustedProxies, and the railway() env preset.
 ---
 
-Railway's Railpack builder detects `bun.lock` automatically and runs your Hyper service in a long-lived container — supporting WebSockets, `@hyper/cron`, and persistent volumes with zero Dockerfile required.
+Railway's Railpack builder detects `bun.lock` automatically and runs your BunnyTS service in a long-lived container — supporting WebSockets, `@bunnyts/cron`, and persistent volumes with zero Dockerfile required.
 
 ## 1. Validate env with `railway()`
 
 ```ts title="src/env.ts"
-import { createEnv, e, railway, secret } from "@hyper/env"
+import { createEnv, e, railway, secret } from "@bunnyts/env"
 
 export const env = createEnv({
   extends: [railway()],
@@ -27,18 +27,18 @@ The `railway()` preset types `RAILWAY_ENVIRONMENT`, `RAILWAY_ENVIRONMENT_NAME`, 
 Railway injects `PORT` at runtime and forwards traffic through its edge proxy (1 hop):
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { hyperEnv } from "@hyper/env"
-import { health } from "@hyper/health"
-import { log } from "@hyper/log"
-import { rateLimit } from "@hyper/rate-limit"
+import { Bunny, ok } from "@bunnyts/core"
+import { bunnyEnv } from "@bunnyts/env"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
 import { env } from "./env"
 
-export default new Hyper({
+export default new Bunny({
   port: env.PORT,
   hostname: "0.0.0.0",
 })
-  .env(hyperEnv(env))
+  .env(bunnyEnv(env))
   .use(log())
   .use(health({ cacheMs: 2_000 }))
   .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
@@ -55,7 +55,7 @@ export default new Hyper({
 ```json title="package.json"
 {
   "scripts": {
-    "build": "hyper build src/app.ts --bundle --minify",
+    "build": "bunny build src/app.ts --bundle --minify",
     "start": "bun run dist/app.js"
   },
   "engines": {

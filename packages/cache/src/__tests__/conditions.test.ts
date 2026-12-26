@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { type CacheConfig, cache } from "../index.ts"
 
 function setup(
@@ -7,7 +7,7 @@ function setup(
   config: Partial<CacheConfig> = {},
 ) {
   const seen = { calls: 0 }
-  const app = new Hyper().use(cache({ maxAge: 60, ...config })).get("/", ({ req }) => {
+  const app = new Bunny().use(cache({ maxAge: 60, ...config })).get("/", ({ req }) => {
     seen.calls++
     return make(req)
   })

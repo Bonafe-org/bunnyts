@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { apiKey } from "../index.ts"
 
-describe("@hyper/api-key", () => {
+describe("@bunnyts/api-key", () => {
   test("authenticates static keys via Bearer or x-api-key header", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         apiKey({
           keys: {
@@ -37,7 +37,7 @@ describe("@hyper/api-key", () => {
   })
 
   test("enforces required scopes and returns 403 when insufficient", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         apiKey({
           keys: {
@@ -62,7 +62,7 @@ describe("@hyper/api-key", () => {
 
   test("supports async verify callback with TTL caching", async () => {
     let calls = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         apiKey({
           cacheTtlMs: 60_000,
@@ -103,7 +103,7 @@ test("rejects every falsy return value from verify (0, empty string, NaN)", asyn
     ["nan", Number.NaN],
     ["active", 1],
   ])
-  const app = new Hyper()
+  const app = new Bunny()
     .use(apiKey({ verify: (key) => rows.get(key) as never }))
     .get("/", ({ ctx }) => ok({ id: ctx.apiKey?.id }))
 
@@ -119,7 +119,7 @@ test("rejects every falsy return value from verify (0, empty string, NaN)", asyn
 })
 
 test("strips CR/LF and quotes from realm in WWW-Authenticate", async () => {
-  const app = new Hyper()
+  const app = new Bunny()
     .use(apiKey({ keys: ["k1"], realm: 'my"realm\r\nX-Evil: 1' }))
     .get("/", () => ok({ ok: true }))
   const res = await app.fetch(new Request("http://local/"))

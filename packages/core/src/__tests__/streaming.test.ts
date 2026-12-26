@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, sse, stream } from "../index.ts"
+import { Bunny, sse, stream } from "../index.ts"
 
 /** Counts what a source was asked for, and whether it was told to stop. */
 function counter(limit = Number.POSITIVE_INFINITY) {
@@ -111,7 +111,7 @@ describe("sse() and stream()", () => {
 
   test("a client that disconnects from a live server stops the source", async () => {
     const seen = { produced: 0, stopped: false }
-    const app = new Hyper().get("/", () =>
+    const app = new Bunny().get("/", () =>
       sse(
         (async function* () {
           try {
@@ -180,7 +180,7 @@ describe("keeping an idle event stream open", () => {
   })
 
   test("the connection outlives Bun's idle timeout", async () => {
-    const app = new Hyper().get("/", () => sse(oneThenWait(4500), { keepAliveMs: 500 })).build()
+    const app = new Bunny().get("/", () => sse(oneThenWait(4500), { keepAliveMs: 500 })).build()
     const server = Bun.serve({ port: 0, idleTimeout: 2, fetch: app.fetch })
     try {
       const text = await (await fetch(server.url)).text()

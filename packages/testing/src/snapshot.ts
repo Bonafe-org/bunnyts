@@ -5,13 +5,13 @@
  */
 
 import {
-  type HyperApp,
+  type BunnyApp,
   type ManifestConfig,
   type Route,
   toClientManifest,
   toMCPManifest,
   toOpenAPI,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export interface ManifestSnapshot {
   readonly openapi: unknown
@@ -25,7 +25,7 @@ export interface ManifestSnapshot {
  * Pass `converters` for validators without JSON Schema support, such as Valibot, to get real
  * JSON Schema in the snapshot. Without one, their structure is recorded, so changes still show.
  */
-export function snapshotManifest(app: HyperApp, config: ManifestConfig = {}): ManifestSnapshot {
+export function snapshotManifest(app: BunnyApp, config: ManifestConfig = {}): ManifestSnapshot {
   const schemas = undescribedSchemas(app.routeList, config)
   return {
     openapi: toOpenAPI(app, { title: "snapshot", version: "0.0.0", ...config }),

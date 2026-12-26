@@ -1,26 +1,26 @@
 ---
-title: "@hyper/core"
-seoTitle: "@hyper/core API Reference"
+title: "@bunnyts/core"
+seoTitle: "@bunnyts/core API Reference"
 description: Core HTTP runtime, Bun.serve({ routes }) compiler, Standard Schema validation, security defaults, and response helpers.
 ---
 
-`@hyper/core` is the runtime foundation of every Hyper app. It compiles verb chains, route builders, static responses (with default security headers baked in for both `app.fetch()` and `.listen()`), and sub-apps onto `Bun.serve({ routes })`.
+`@bunnyts/core` is the runtime foundation of every BunnyTS app. It compiles verb chains, route builders, static responses (with default security headers baked in for both `app.fetch()` and `.listen()`), and sub-apps onto `Bun.serve({ routes })`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add core
+bunny add core
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, created, notFound, ok } from "@hyper/core"
+import { Bunny, created, notFound, ok } from "@bunnyts/core"
 import * as v from "valibot"
 
 const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
 
-export default new Hyper()
+export default new Bunny()
   .get("/health", "ok")
   .get("/users/:id", ({ params }) =>
     params.id === "1" ? ok({ id: "1" }) : notFound({ code: "user_not_found" }),
@@ -34,16 +34,16 @@ export default new Hyper()
 
 | Export                                                                | Purpose                                                                                                                                                       |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Hyper` / `hyper(opts?)`                                              | Chainable app builder with `.get()`, `.post()`, `.ws()`, `.use()`, `.decorate()`, `.derive()`, `.ready()`, `.listen()` (with `startup: "strict" \| "retry"`). |
-| `app(config)`                                                         | Low-level immutable app compiler returning `HyperApp` (`fetch`, `routes`, `websocket`, `routeList`, `config`, `ready`, `dispose`, `Symbol.asyncDispose`).     |
+| `Bunny` / `bunny(opts?)`                                              | Chainable app builder with `.get()`, `.post()`, `.ws()`, `.use()`, `.decorate()`, `.derive()`, `.ready()`, `.listen()` (with `startup: "strict" \| "retry"`). |
+| `app(config)`                                                         | Low-level immutable app compiler returning `BunnyApp` (`fetch`, `routes`, `websocket`, `routeList`, `config`, `ready`, `dispose`, `Symbol.asyncDispose`).     |
 | `route.<verb>(path)`                                                  | Immutable `RouteBuilder` with `.params()`, `.query()`, `.body()`, `.headers()`, `.derive()`, `.responses()`, `.throws()`, `.meta()`, `.handle()`.             |
 | `group(prefix)` / `resource(...)`                                     | Modular route groups and REST resource builders.                                                                                                              |
 | `defineEnv(cfg)` / `decorate(fn)` / `derive(fn)`                      | Composable plugins for validated boot-time env (`useEnv()`), static `ctx` singletons, and per-request `ctx` derivation.                                       |
 | `validateResponses(opts?)`                                            | Composable scoped plugin that validates and strips undeclared fields against `.responses()` Standard Schemas (`mode: "throw" \| "log"`).                      |
-| `invoke(api, input)` / `testApp(api, overrides)`                      | Standalone in-process route invocation and isolated scoped test clones accepting either `HyperApp` or `Hyper`.                                                |
-| `toOpenAPI` / `toMCPManifest` / `toClientManifest`                    | Standalone contract projections accepting `HyperApp`, `Hyper`, or `readonly Route[]`.                                                                         |
+| `invoke(api, input)` / `testApp(api, overrides)`                      | Standalone in-process route invocation and isolated scoped test clones accepting either `BunnyApp` or `Bunny`.                                                |
+| `toOpenAPI` / `toMCPManifest` / `toClientManifest`                    | Standalone contract projections accepting `BunnyApp`, `Bunny`, or `readonly Route[]`.                                                                         |
 | `ok`, `created`, `noContent`, `text`, `html`, `sse`, `stream`, `file` | Zero-allocation prebaked response helpers.                                                                                                                    |
-| `HyperError` / `createError` / `asHyperError`                         | Structured wire errors with `status`, `code`, `why`, `fix`.                                                                                                   |
+| `BunnyError` / `createError` / `asBunnyError`                         | Structured wire errors with `status`, `code`, `why`, `fix`.                                                                                                   |
 | `problemJson(opts?)` / `problem(status, init?)`                       | RFC 9457 `application/problem+json` error formatter (`formatError`) and response helper.                                                                      |
 | `acceptsEncoding(header, encoding)`                                   | Whether an `Accept-Encoding` header allows an encoding, including `q=0` and `*`.                                                                              |
 | `onStart`, `onSuccess`, `onError`, `onFinish`                         | Non-wrapping lifecycle middleware helpers.                                                                                                                    |

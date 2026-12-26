@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { assertResponse, call } from "@hyper/testing"
+import { assertResponse, call } from "@bunnyts/testing"
 import { createTestApp, loginAs } from "./helpers.ts"
 
 describe("auth routes", () => {
@@ -33,7 +33,7 @@ describe("auth routes", () => {
     expect(meBody.user.email).toBe("linus@acme.dev")
   })
 
-  test("rejects duplicate registration with structured 409 HyperError", async () => {
+  test("rejects duplicate registration with structured 409 BunnyError", async () => {
     const { app } = createTestApp()
 
     const res = await call(app, "POST", "/api/v1/auth/register", {

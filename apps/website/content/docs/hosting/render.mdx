@@ -1,7 +1,7 @@
 ---
 title: Render
-seoTitle: Deploy a Hyper API to Render
-description: Deploy Hyper natively on Render with Bun 1.5, render.yaml Blueprints, /readyz health checks, and the render() env preset.
+seoTitle: Deploy a BunnyTS API to Render
+description: Deploy BunnyTS natively on Render with Bun 1.5, render.yaml Blueprints, /readyz health checks, and the render() env preset.
 ---
 
 Render provides native Bun support with **Bun 1.5** as the default runtime — no Dockerfile required unless you want custom OS packages.
@@ -9,7 +9,7 @@ Render provides native Bun support with **Bun 1.5** as the default runtime — n
 ## 1. Validate env with `render()`
 
 ```ts title="src/env.ts"
-import { createEnv, e, render, secret } from "@hyper/env"
+import { createEnv, e, render, secret } from "@bunnyts/env"
 
 export const env = createEnv({
   extends: [render()],
@@ -27,18 +27,18 @@ The `render()` preset types `RENDER`, `RENDER_EXTERNAL_URL`, `RENDER_EXTERNAL_HO
 Render binds web services to `PORT` (default `10000` on Render) and terminates TLS at its edge proxy (`trustedProxies: 1`):
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { hyperEnv } from "@hyper/env"
-import { health } from "@hyper/health"
-import { log } from "@hyper/log"
-import { rateLimit } from "@hyper/rate-limit"
+import { Bunny, ok } from "@bunnyts/core"
+import { bunnyEnv } from "@bunnyts/env"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
 import { env } from "./env"
 
-export default new Hyper({
+export default new Bunny({
   port: env.PORT,
   hostname: "0.0.0.0",
 })
-  .env(hyperEnv(env))
+  .env(bunnyEnv(env))
   .use(log())
   .use(health({ cacheMs: 2_000 }))
   .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
@@ -55,9 +55,9 @@ export default new Hyper({
 ```yaml title="render.yaml"
 services:
   - type: web
-    name: my-hyper-api
+    name: my-bunny-api
     runtime: node
-    buildCommand: bun install --frozen-lockfile && bunx hyper build src/app.ts --bundle --minify
+    buildCommand: bun install --frozen-lockfile && bunx bunny build src/app.ts --bundle --minify
     startCommand: bun run dist/app.js
     healthCheckPath: /readyz
     envVars:
@@ -67,7 +67,7 @@ services:
         sync: false
 ```
 
-Render ships Bun 1.5 pre-installed inside the default native runtime, so `bun install`, `hyper build`, and `bun run` execute natively without a custom container.
+Render ships Bun 1.5 pre-installed inside the default native runtime, so `bun install`, `bunny build`, and `bun run` execute natively without a custom container.
 
 If you prefer an explicit Alpine container, switch `runtime: docker` and use the [minimal Dockerfile](/docs/hosting/docker).
 

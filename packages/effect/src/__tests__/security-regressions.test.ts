@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
-  Hyper,
+  Bunny,
   type Middleware,
   app,
   clientIp,
@@ -9,7 +9,7 @@ import {
   route,
   tagMiddleware,
   testApp,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { Cause, Context, Data, Effect, Layer, Schema, Stream } from "effect"
 import {
   EffectRuntimeHolder,
@@ -21,7 +21,7 @@ import {
   effectRoute,
   effectSse,
   effectStream,
-  hyperEffect,
+  bunnyEffect,
   toStandardSchema,
 } from "../index.ts"
 
@@ -32,9 +32,9 @@ class ParentOnlyErr extends Data.TaggedError("ParentOnlyErr")<{ readonly info: s
 class RouteOnlyErr extends Data.TaggedError("RouteOnlyErr")<{ readonly info: string }> {}
 class FlakyErr extends Data.TaggedError("FlakyErr")<{ readonly attempt: number }> {}
 
-describe("@hyper/effect — security & correctness regressions", () => {
-  test("EffectHyper.fetch forwards server argument so clientIp() works under Bun.serve / export default", async () => {
-    const api = hyperEffect().get("/ip", ({ req }) => Effect.succeed({ ip: clientIp(req) }))
+describe("@bunnyts/effect — security & correctness regressions", () => {
+  test("EffectBunny.fetch forwards server argument so clientIp() works under Bun.serve / export default", async () => {
+    const api = bunnyEffect().get("/ip", ({ req }) => Effect.succeed({ ip: clientIp(req) }))
     const req = new Request("http://local/ip")
     const fakeServer = {
       requestIP: (r: Request) =>
@@ -45,7 +45,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
     expect(await res.json()).toEqual({ ip: "203.0.113.42" })
   })
 
-  test("EffectHyper middleware covers EVERY route registration path and propagates middlewareTags", async () => {
+  test("EffectBunny middleware covers EVERY route registration path and propagates middlewareTags", async () => {
     const authGuard = tagMiddleware(
       effectProvide(Tenant, function* ({ req }) {
         const tenant = req.headers.get("x-tenant")
@@ -58,10 +58,10 @@ describe("@hyper/effect — security & correctness regressions", () => {
         }
         return { id: tenant }
       }),
-      "@hyper/auth",
+      "@bunnyts/auth",
     )
 
-    const plainSub = new Hyper({ prefix: "/sub" })
+    const plainSub = new Bunny({ prefix: "/sub" })
       .get("/static", "sub-static-secret")
       .get("/dyn", () => ok({ from: "plain-sub" }))
 
@@ -78,7 +78,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
       },
     }
 
-    const api = hyperEffect()
+    const api = bunnyEffect()
       .use(authGuard)
       .use(er)
       .use([arrRoute])
@@ -93,10 +93,10 @@ describe("@hyper/effect — security & correctness regressions", () => {
 
     const built = api.build()
 
-    // Every single route must surface "@hyper/auth" in middlewareTags for security/MCP audits
+    // Every single route must surface "@bunnyts/auth" in middlewareTags for security/MCP audits
     expect(built.routeList.length).toBe(7)
     for (const r of built.routeList) {
-      expect(r.middlewareTags).toContain("@hyper/auth")
+      expect(r.middlewareTags).toContain("@bunnyts/auth")
     }
 
     const paths = [
@@ -165,7 +165,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
         return Effect.succeed(ok({ ok: true }))
       })
 
-    const api = hyperEffect()
+    const api = bunnyEffect()
       .use(plain("p1"))
       .use(provideTenant)
       .use(plain("p2"))
@@ -207,7 +207,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
 
     trace.length = 0
     expect(standalone.middlewareTags).toEqual(["eff:er1", "plain:er2", "eff:er3"])
-    const plainParent = new Hyper().use(standalone)
+    const plainParent = new Bunny().use(standalone)
     const r2 = await plainParent.fetch(new Request("http://local/er-order"))
     expect(r2.status).toBe(200)
     expect(trace).toEqual([
@@ -222,39 +222,39 @@ describe("@hyper/effect — security & correctness regressions", () => {
   })
 
   test("fail-closed sub-app mounting rejects root-only config and preserves scoped decorate/derive/hooks/dispose", async () => {
-    const subWithEnv = hyperEffect()
+    const subWithEnv = bunnyEffect()
       .env({ schema: Schema.Struct({ FOO: Schema.String }), source: { FOO: "bar" } })
       .get("/x", () => ok({ ok: true }))
-    expect(() => hyperEffect().use("/sub", subWithEnv)).toThrow(/root/i)
+    expect(() => bunnyEffect().use("/sub", subWithEnv)).toThrow(/root/i)
 
-    const subWithSecurity = hyperEffect({ security: { bodyLimitBytes: 1024 } }).get("/x", () =>
+    const subWithSecurity = bunnyEffect({ security: { bodyLimitBytes: 1024 } }).get("/x", () =>
       ok({ ok: true }),
     )
-    expect(() => hyperEffect().use("/sub", subWithSecurity)).toThrow(/security/i)
+    expect(() => bunnyEffect().use("/sub", subWithSecurity)).toThrow(/security/i)
 
-    const subWithFormatError = hyperEffect({
+    const subWithFormatError = bunnyEffect({
       formatError: () => new Response("custom", { status: 500 }),
     }).get("/x", () => ok({ ok: true }))
-    expect(() => hyperEffect().use("/sub", subWithFormatError)).toThrow(/formatError/i)
+    expect(() => bunnyEffect().use("/sub", subWithFormatError)).toThrow(/formatError/i)
 
-    const subWithWs = hyperEffect({ websocket: { maxPayloadLength: 1024 } }).get("/x", () =>
+    const subWithWs = bunnyEffect({ websocket: { maxPayloadLength: 1024 } }).get("/x", () =>
       ok({ ok: true }),
     )
-    expect(() => hyperEffect().use("/sub", subWithWs)).toThrow(/websocket/i)
+    expect(() => bunnyEffect().use("/sub", subWithWs)).toThrow(/websocket/i)
 
-    const subWithRootPlugin = hyperEffect()
+    const subWithRootPlugin = bunnyEffect()
       .plugin({
         name: "root-only-guard",
         scope: "root",
         request: { preRoute: () => undefined },
       })
       .get("/x", () => ok({ ok: true }))
-    expect(() => hyperEffect().use("/sub", subWithRootPlugin)).toThrow(/root-only-guard/i)
+    expect(() => bunnyEffect().use("/sub", subWithRootPlugin)).toThrow(/root-only-guard/i)
 
     // Scoped decorate(), derive(), request.before/after/onError, and dispose MUST be preserved
     const hookLog: string[] = []
     let disposed = false
-    const scopedSub = hyperEffect()
+    const scopedSub = bunnyEffect()
       .decorate(() => ({ decorated: "sub-boot" }))
       .derive(({ req }) => ({ derived: req.headers.get("x-d") ?? "none" }))
       .plugin({
@@ -276,7 +276,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
         return ok({ decorated: ctx.decorated, derived: ctx.derived, repo: repo.label })
       })
 
-    const parent = hyperEffect({ layer: Layer.succeed(Repo, { label: "parent-repo" }) }).use(
+    const parent = bunnyEffect({ layer: Layer.succeed(Repo, { label: "parent-repo" }) }).use(
       "/scoped",
       scopedSub,
     )
@@ -296,8 +296,8 @@ describe("@hyper/effect — security & correctness regressions", () => {
     expect(disposed).toBe(true)
   })
 
-  test("mounted EffectHyper sub-app error mappers stay scoped to sub-app routes and never leak to parent siblings", async () => {
-    const sub = hyperEffect()
+  test("mounted EffectBunny sub-app error mappers stay scoped to sub-app routes and never leak to parent siblings", async () => {
+    const sub = bunnyEffect()
       .catchTag("SubOnlyErr", (e: SubOnlyErr) => ({
         status: 418,
         code: "sub_teapot",
@@ -320,7 +320,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
       .get("/sub-on-err", () => Effect.fail(new Error("sub-fallback")))
       .get("/sub-defect", () => Effect.die(new Error("sub-defect")))
 
-    const parent = hyperEffect()
+    const parent = bunnyEffect()
       .use("/sub", sub)
       .catchTag("ParentOnlyErr", (e: ParentOnlyErr) => ({
         status: 404,
@@ -357,7 +357,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
     expect(rSiblingDefect.status).toBe(500)
   })
 
-  test("EffectHyper.test(), testApp(effectHyper), and testApp(app({ plugins: [effectPlugin] })) isolate ManagedRuntime disposal", async () => {
+  test("EffectBunny.test(), testApp(effectBunny), and testApp(app({ plugins: [effectPlugin] })) isolate ManagedRuntime disposal", async () => {
     const makeTrackedLayer = (released: number[]) => {
       let nextId = 1
       return Layer.effect(
@@ -375,10 +375,10 @@ describe("@hyper/effect — security & correctness regressions", () => {
       )
     }
 
-    // 1. EffectHyper.test()
+    // 1. EffectBunny.test()
     {
       const released: number[] = []
-      const prod = hyperEffect({ layer: makeTrackedLayer(released) }).get("/id", function* () {
+      const prod = bunnyEffect({ layer: makeTrackedLayer(released) }).get("/id", function* () {
         const repo = yield* Repo
         return ok({ label: repo.label })
       })
@@ -403,10 +403,10 @@ describe("@hyper/effect — security & correctness regressions", () => {
       expect(released).toEqual([2, 1])
     }
 
-    // 2. testApp(effectHyper)
+    // 2. testApp(effectBunny)
     {
       const released: number[] = []
-      const prod = hyperEffect({ layer: makeTrackedLayer(released) }).get("/id", function* () {
+      const prod = bunnyEffect({ layer: makeTrackedLayer(released) }).get("/id", function* () {
         const repo = yield* Repo
         return ok({ label: repo.label })
       })
@@ -467,7 +467,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
   })
 
   test("effectSse sanitizes id/event/retry/data against SSE frame injection and handles undefined data", async () => {
-    const api = hyperEffect().get("/sse", () =>
+    const api = bunnyEffect().get("/sse", () =>
       effectSse(
         Stream.make(
           {
@@ -517,7 +517,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
       ),
     )
 
-    const api = hyperEffect().get("/bp", () => effectStream(source))
+    const api = bunnyEffect().get("/bp", () => effectStream(source))
     const res = await api.fetch(new Request("http://local/bp"))
     expect(res.status).toBe(200)
 
@@ -540,7 +540,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
   test("tracing spans emit url.path and url.scheme and NEVER leak query-string tokens", async () => {
     let capturedAttrs: Record<string, unknown> = {}
 
-    const api = hyperEffect({ trace: true }).get("/secret/:id", function* () {
+    const api = bunnyEffect({ trace: true }).get("/secret/:id", function* () {
       const span = yield* Effect.currentSpan
       capturedAttrs = Object.fromEntries(span.attributes.entries())
       return ok({ ok: true })
@@ -558,7 +558,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
   })
 
   test("504 TimeoutError never leaks internal error message onto the wire", async () => {
-    const api = hyperEffect().get("/timeout-leak", () =>
+    const api = bunnyEffect().get("/timeout-leak", () =>
       Effect.fail(new Cause.TimeoutError("SECRET_INTERNAL_SQL_TIMEOUT_HOST=10.0.0.9")),
     )
 
@@ -586,7 +586,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
         return ok({ repo: repo.label })
       })
 
-    const api = hyperEffect({ layer: Layer.succeed(Repo, { label: "app-repo" }) })
+    const api = bunnyEffect({ layer: Layer.succeed(Repo, { label: "app-repo" }) })
       .catchTag("ParentOnlyErr", (e: ParentOnlyErr) => ({
         status: 404,
         code: "parent_err",
@@ -624,7 +624,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
       throw new Error("SYNC_MW_BOOM")
     })
 
-    const api = hyperEffect()
+    const api = bunnyEffect()
       .get("/retry", { use: [retrier, innerMw] }, () => Effect.succeed(ok({ attempts })))
       .get("/sync-throw", { use: [syncThrowMw] }, () => Effect.succeed(ok({ ok: true })))
       .catchError((err) => {
@@ -675,7 +675,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
 
   test("pre-aborted Request short-circuits with 499 BEFORE running Effect handler", async () => {
     let executed = false
-    const api = hyperEffect().get("/abort-early", () =>
+    const api = bunnyEffect().get("/abort-early", () =>
       Effect.sync(() => {
         executed = true
         return ok({ ok: true })
@@ -717,7 +717,7 @@ describe("@hyper/effect — security & correctness regressions", () => {
     const onErrorCalls: unknown[] = []
     let formatErrorCalled = false
 
-    const api = hyperEffect({
+    const api = bunnyEffect({
       formatError: (err) => {
         formatErrorCalled = true
         return Response.json({ custom: err.code }, { status: err.status })

@@ -97,8 +97,8 @@ describe("resolveMode", () => {
 
 describe("UI helpers (ANSI, fuzzy suggest, LCS diff)", () => {
   test("stripAnsi and visibleWidth ignore ANSI escape codes", () => {
-    const colored = "\x1b[1m\x1b[36mhyper\x1b[39m\x1b[22m"
-    expect(stripAnsi(colored)).toBe("hyper")
+    const colored = "\x1b[1m\x1b[36mbunny\x1b[39m\x1b[22m"
+    expect(stripAnsi(colored)).toBe("bunny")
     expect(visibleWidth(colored)).toBe(5)
   })
 
@@ -134,12 +134,12 @@ describe("UI helpers (ANSI, fuzzy suggest, LCS diff)", () => {
 })
 
 describe("banner", () => {
-  test("renders aligned 53-col Unicode wordmark, hairline, and metadata", () => {
+  test("renders aligned 57-col Unicode wordmark, hairline, and metadata", () => {
     const plain = renderBanner("1.0.1", { color: false, unicode: true })
     const nonEmpty = plain.split("\n").filter((l) => l.trim().length > 0)
     expect(nonEmpty.length).toBe(7)
     for (const line of nonEmpty) {
-      expect(line.length).toBe(55)
+      expect(line.length).toBe(59)
     }
 
     const tc = renderBanner("1.0.1", { color: true, unicode: true, depth: "truecolor" })
@@ -170,11 +170,11 @@ describe("templates", () => {
   })
 })
 
-describe("hyper doctor --fix", () => {
+describe("bunny doctor --fix", () => {
   test("detects missing DOM libs and alias in tsconfig.json and repairs with --fix", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-doctor-"))
+    const dir = await mkdtemp(join(tmpdir(), "bunny-doctor-"))
     await writeConfig(
-      { registryUrl: "https://example.invalid", baseDir: "src/hyper", alias: "@hyper" },
+      { registryUrl: "https://example.invalid", baseDir: "src/bunny", alias: "@bunnyts" },
       dir,
     )
     await writeFile(
@@ -202,18 +202,18 @@ describe("hyper doctor --fix", () => {
     }
     expect(patched.compilerOptions.lib).toContain("DOM")
     expect(patched.compilerOptions.lib).toContain("DOM.Iterable")
-    expect(patched.compilerOptions.paths["@hyper/*"]).toEqual([
-      "./src/hyper/*",
-      "./src/hyper/*/index.ts",
+    expect(patched.compilerOptions.paths["@bunnyts/*"]).toEqual([
+      "./src/bunny/*",
+      "./src/bunny/*/index.ts",
     ])
   })
 })
 
-describe("hyper remove", () => {
+describe("bunny remove", () => {
   test("removes a leaf component and refuses to remove a required dependency without --force", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-rm-"))
+    const dir = await mkdtemp(join(tmpdir(), "bunny-rm-"))
     await writeConfig(
-      { registryUrl: "https://example.invalid", baseDir: "src/hyper", alias: "@hyper" },
+      { registryUrl: "https://example.invalid", baseDir: "src/bunny", alias: "@bunnyts" },
       dir,
     )
     await withCwd(dir, async () => {
@@ -235,7 +235,7 @@ describe("hyper remove", () => {
       })
       expect(ok).toBe(0)
 
-      const existsAfter = await stat(join(dir, "src/hyper/cors/index.ts"))
+      const existsAfter = await stat(join(dir, "src/bunny/cors/index.ts"))
         .then(() => true)
         .catch(() => false)
       expect(existsAfter).toBe(false)
@@ -283,8 +283,8 @@ describe("spinner", () => {
 })
 
 describe("CLI perf telemetry output", () => {
-  test("hyper add --info prints perf line and hyper list --json includes perf", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-perf-cli-"))
+  test("bunny add --info prints perf line and bunny list --json includes perf", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "bunny-perf-cli-"))
     const logs: string[] = []
     const origLog = console.log
     console.log = (...args: unknown[]) => {

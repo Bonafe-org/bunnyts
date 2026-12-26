@@ -74,7 +74,7 @@ export function Callout({
   readonly tone?: "note" | "warn"
   readonly children: ReactNode
 }) {
-  const accent = tone === "warn" ? "border-l-amber-400/80" : "border-l-[#4f8fff]"
+  const accent = tone === "warn" ? "border-l-amber-400/80" : "border-l-clover"
   return (
     <aside
       className={`my-6 border border-white/6 border-l-2 ${accent} bg-bg-deep px-4 py-3.5 text-sm leading-relaxed text-zinc-300`}

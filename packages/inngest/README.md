@@ -1,18 +1,18 @@
-# @hyper/inngest
+# @bunnyts/inngest
 
-Serve durable [Inngest](https://inngest.com) functions and background workflows on Hyper.
+Serve durable [Inngest](https://inngest.com) functions and background workflows on BunnyTS.
 
 ## Install
 
 ```bash
-hyper add inngest
+bunny add inngest
 ```
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { inngest } from "@hyper/inngest"
+import { Bunny } from "@bunnyts/core"
+import { inngest } from "@bunnyts/inngest"
 import { Inngest } from "inngest"
 
 const client = new Inngest({ id: "my-app" })
@@ -25,5 +25,5 @@ const sendWelcome = client.createFunction(
   },
 )
 
-export default new Hyper().use(inngest({ client, functions: [sendWelcome] }))
+export default new Bunny().use(inngest({ client, functions: [sendWelcome] }))
 ```

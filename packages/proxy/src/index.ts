@@ -1,5 +1,5 @@
 /**
- * @hyper/proxy — zero-buffering streaming HTTP reverse proxy for Hyper.
+ * @bunnyts/proxy — zero-buffering streaming HTTP reverse proxy for BunnyTS.
  *
  * Streams request and response bodies directly through Bun's native `fetch()`,
  * strips RFC 9110 hop-by-hop headers, appends `X-Forwarded-*` headers,
@@ -7,7 +7,7 @@
  * errors, and locks upstream origins against SSRF.
  */
 
-import { type HyperPlugin, clientIp, requestPathname } from "@hyper/core"
+import { type BunnyPlugin, clientIp, requestPathname } from "@bunnyts/core"
 
 /** Forwards a request. Pass the handler's `body` for methods that have one. */
 export type Forward = (req: Request, body?: unknown) => Promise<Response>
@@ -85,13 +85,13 @@ function validateTarget(target: string): URL {
     url = new URL(target)
   } catch {
     throw new Error(
-      `@hyper/proxy: invalid target URL "${target}". ` +
+      `@bunnyts/proxy: invalid target URL "${target}". ` +
         'Fix: provide an absolute http(s) URL such as `"https://api.internal:8080"`.',
     )
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(
-      `@hyper/proxy: unsupported protocol "${url.protocol}" in target "${target}". ` +
+      `@bunnyts/proxy: unsupported protocol "${url.protocol}" in target "${target}". ` +
         "Why: reverse proxying only permits http: and https: upstreams to prevent SSRF.",
     )
   }
@@ -124,9 +124,9 @@ const FORWARDED_HEADERS = [
  * is needed because core has read it by then. JSON is sent on re-serialized; to pass on
  * the exact bytes, for example for a signature check, use `prefix`.
  */
-export function proxy(config: ProxyPluginConfig): HyperPlugin
+export function proxy(config: ProxyPluginConfig): BunnyPlugin
 export function proxy(config: ProxyConfig): Forward
-export function proxy(config: ProxyConfig | ProxyPluginConfig): HyperPlugin | Forward {
+export function proxy(config: ProxyConfig | ProxyPluginConfig): BunnyPlugin | Forward {
   return "prefix" in config ? prefixProxy(config) : createForwarder(config)
 }
 
@@ -140,7 +140,7 @@ function restoreBody(req: Request, body: unknown, headers: Headers): BodyInit | 
     const length = req.headers.get("content-length")
     if (req.bodyUsed && length !== "0") {
       throw new TypeError(
-        "@hyper/proxy: the request body was already read. Fix: pass it along, " +
+        "@bunnyts/proxy: the request body was already read. Fix: pass it along, " +
           "`({ req, body }) => forward(req, body)`, or use `proxy({ prefix, target })`.",
       )
     }
@@ -273,7 +273,7 @@ function createForwarder(config: ProxyConfig): Forward {
   }
 }
 
-function prefixProxy(config: ProxyPluginConfig): HyperPlugin {
+function prefixProxy(config: ProxyPluginConfig): BunnyPlugin {
   const prefix = normalizePrefix(config.prefix)
   const prefixWithSlash = prefix === "/" ? "/" : `${prefix}/`
   const stripPrefix = config.stripPrefix ?? false
@@ -291,7 +291,7 @@ function prefixProxy(config: ProxyPluginConfig): HyperPlugin {
   })
 
   return {
-    name: "@hyper/proxy",
+    name: "@bunnyts/proxy",
     request: {
       preRoute({ req }) {
         const pathname = requestPathname(req)

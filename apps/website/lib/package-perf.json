@@ -8,7 +8,7 @@
   "coreBaseline": {
     "p50Us": 0.37,
     "rps": 2711840,
-    "minKb": 77.6,
+    "minKb": 77.7,
     "gzipKb": 26.5
   },
   "packages": {
@@ -175,8 +175,8 @@
       "scope": "dev",
       "standalone": true,
       "bundle": {
-        "minKb": 1297.6,
-        "gzipKb": 348.5,
+        "minKb": 1380.2,
+        "gzipKb": 356.9,
         "externalDeps": 0
       },
       "runtime": {
@@ -233,7 +233,7 @@
       "scope": "hot-path",
       "standalone": true,
       "bundle": {
-        "minKb": 77.6,
+        "minKb": 77.7,
         "gzipKb": 26.5,
         "externalDeps": 0
       },
@@ -257,7 +257,7 @@
       },
       "tags": ["0 deps", "pre-compiled", "AOT"]
     },
-    "create-hyper": {
+    "create-bunny": {
       "tier": "zero",
       "scope": "dev",
       "standalone": true,
@@ -276,7 +276,7 @@
       "tier": "zero",
       "scope": "boot",
       "bundle": {
-        "minKb": 7.3,
+        "minKb": 7.4,
         "gzipKb": 3.2,
         "externalDeps": 0
       },
@@ -290,7 +290,7 @@
       "tier": "sub-us",
       "scope": "hot-path",
       "bundle": {
-        "minKb": 2.3,
+        "minKb": 2.4,
         "gzipKb": 1.1,
         "externalDeps": 0
       },
@@ -462,7 +462,7 @@
       "tier": "sub-us",
       "scope": "hot-path",
       "bundle": {
-        "minKb": 8.3,
+        "minKb": 8.4,
         "gzipKb": 3.7,
         "externalDeps": 0
       },
@@ -504,7 +504,7 @@
       "tier": "route",
       "scope": "route",
       "bundle": {
-        "minKb": 27.8,
+        "minKb": 27.9,
         "gzipKb": 8.9,
         "externalDeps": 0
       },
@@ -661,7 +661,7 @@
       "tier": "us",
       "scope": "hot-path",
       "bundle": {
-        "minKb": 5.8,
+        "minKb": 5.9,
         "gzipKb": 2.6,
         "externalDeps": 0
       },
@@ -748,7 +748,7 @@
       "tier": "sub-us",
       "scope": "hot-path",
       "bundle": {
-        "minKb": 2.7,
+        "minKb": 2.8,
         "gzipKb": 1.2,
         "externalDeps": 0
       },
