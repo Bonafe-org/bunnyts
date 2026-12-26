@@ -3,6 +3,7 @@ dist/
 .bunny/
 *.log
 .DS_Store
+.idea/
 .env
 .env.*
 !.env.example
