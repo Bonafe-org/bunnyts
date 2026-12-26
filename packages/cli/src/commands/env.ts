@@ -1,15 +1,15 @@
-/** `hyper env` — validate declared env schemas against the environment without leaking values. */
+/** `bunny env` — validate declared env schemas against the environment without leaking values. */
 
-import type { StandardSchemaV1 } from "@hyper/core"
+import type { StandardSchemaV1 } from "@bunnyts/core"
 import { type ParsedArgs, isJson } from "../args.ts"
 import { resolveEntry } from "../entry.ts"
 import { loadApp, loadComponentModule } from "../load-app.ts"
 
 /**
- * `hyper env --check` — validate declared env schemas against the environment
+ * `bunny env --check` — validate declared env schemas against the environment
  * and print variable names only (never values, so secrets can't leak to CI logs).
  *
- * `hyper env --unsafe-print` — resolve env against declared schemas and print
+ * `bunny env --unsafe-print` — resolve env against declared schemas and print
  * the merged values. Explicit opt-in for local debugging.
  */
 export async function runEnvCheck(args: ParsedArgs): Promise<number> {
@@ -26,9 +26,9 @@ export async function runEnvCheck(args: ParsedArgs): Promise<number> {
   const unsafe = args.flags["unsafe-print"] === true || args.flags.unsafePrint === true
 
   try {
-    const core = await loadComponentModule<typeof import("@hyper/core")>("core")
+    const core = await loadComponentModule<typeof import("@bunnyts/core")>("core")
     if (!core) {
-      console.error("error: cannot find @hyper/core (run `hyper add core` first?)")
+      console.error("error: cannot find @bunnyts/core (run `bunny add core` first?)")
       return 2
     }
     const cfg = app.config

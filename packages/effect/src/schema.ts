@@ -1,12 +1,12 @@
 /** Effect Schema ↔ Standard Schema + OpenAPI JSON Schema adapters. */
 
-import { type StandardSchemaV1, isStandardSchema } from "@hyper/core"
+import { type StandardSchemaV1, isStandardSchema } from "@bunnyts/core"
 import { Schema } from "effect"
 
 /** Any Effect Schema whose decoding requires no external services (`RD = never`). */
 export type EffectDecoderSchema<T = unknown> = Schema.Decoder<T, never>
 
-/** Union accepted by `EffectHyper` and `effectRoute` schema slots. */
+/** Union accepted by `EffectBunny` and `effectRoute` schema slots. */
 export type EffectOrStandardSchema = StandardSchemaV1 | EffectDecoderSchema<unknown>
 
 /**
@@ -34,15 +34,15 @@ export function isEffectSchema(u: unknown): u is EffectDecoderSchema<unknown> {
 
 /**
  * Convert an Effect `Schema` into a `StandardSchemaV1` + `StandardJSONSchemaV1`
- * compatible with every Hyper validation surface (`params`, `query`, `body`,
- * `headers`, `env`) AND automatic `@hyper/openapi` Draft 2020-12 projection
+ * compatible with every BunnyTS validation surface (`params`, `query`, `body`,
+ * `headers`, `env`) AND automatic `@bunnyts/openapi` Draft 2020-12 projection
  * (even without explicitly passing `effectSchemaConverter`).
  */
 export function effectSchema<S extends EffectDecoderSchema<unknown>>(
   schema: S,
 ): StandardSchemaV1<S["Encoded"], S["Type"]> & S {
   const std = Schema.toStandardSchemaV1(schema)
-  // Attach Standard JSON Schema v1 lazily so `@hyper/openapi` auto-converts
+  // Attach Standard JSON Schema v1 lazily so `@bunnyts/openapi` auto-converts
   // Effect schemas without extra configuration and without upfront cost.
   const stdMeta = (std as unknown as { "~standard": Record<string, unknown> })["~standard"]
   if (stdMeta && typeof stdMeta === "object" && !("jsonSchema" in stdMeta)) {
@@ -105,7 +105,7 @@ export function convertSchemaRecord<K extends string | number>(
   return converted
 }
 
-/** Structural mirror of `@hyper/openapi`'s `SchemaConverter` (avoids hard dep). */
+/** Structural mirror of `@bunnyts/openapi`'s `SchemaConverter` (avoids hard dep). */
 export interface EffectOpenApiConverter {
   readonly name: string
   readonly canHandle: (s: unknown) => boolean

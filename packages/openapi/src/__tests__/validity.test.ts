@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, type StandardSchemaV1 } from "@hyper/core"
+import { Bunny, type StandardSchemaV1 } from "@bunnyts/core"
 import { generate } from "../index.ts"
 
 const schema = (
@@ -18,7 +18,7 @@ const schema = (
 
 describe("path parameters", () => {
   test("always have a schema, which OpenAPI requires", () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .get("/items/:id/parts/:part", () => "ok")
       .get("/typed/:id", { params: schema(() => true) }, () => "ok")
       .build()
@@ -33,7 +33,7 @@ describe("path parameters", () => {
 
 describe("request bodies", () => {
   const required = (body: StandardSchemaV1<unknown, unknown>) => {
-    const doc = generate(new Hyper().post("/", { body }, () => "ok").build())
+    const doc = generate(new Bunny().post("/", { body }, () => "ok").build())
     return doc.paths["/"]!.post!.requestBody!.required
   }
 

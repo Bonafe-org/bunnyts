@@ -1,13 +1,13 @@
 ---
 title: Vercel
-seoTitle: Deploy a Hyper API to Vercel Functions
-description: Run Hyper on Vercel Functions with the native Bun runtime, Fluid compute, vercel.json bunVersion, stateless stores, and the vercel() env preset.
+seoTitle: Deploy a BunnyTS API to Vercel Functions
+description: Run BunnyTS on Vercel Functions with the native Bun runtime, Fluid compute, vercel.json bunVersion, stateless stores, and the vercel() env preset.
 ---
 
 Vercel Functions supports a **native Bun runtime** (Beta on all plans) with Fluid compute and `Bun.serve()` entrypoints.
 
 <Callout title="Bun runtime version note">
-  Vercel's Bun runtime currently supports `"bunVersion": "1.4.x"` (and `"1.x"`). Hyper targets
+  Vercel's Bun runtime currently supports `"bunVersion": "1.4.x"` (and `"1.x"`). BunnyTS targets
   `bun >= 1.5.0` for AOT builds and latest Bun APIs — verify your app against Vercel's active Bun
   version before deploying to production, or use [Fly.io](/docs/hosting/fly),
   [Railway](/docs/hosting/railway), or [Render](/docs/hosting/render) for full Bun 1.5 support.
@@ -24,12 +24,12 @@ Enable the native Bun runtime in `vercel.json`:
 }
 ```
 
-## 2. Export your Hyper app from `server.ts`
+## 2. Export your BunnyTS app from `server.ts`
 
 Vercel's Bun preset detects `server.ts` (or `src/server.ts`) alongside `bun.lock` and invokes the default export's `fetch` handler natively under Fluid compute:
 
 ```ts title="src/env.ts"
-import { createEnv, e, secret, vercel } from "@hyper/env"
+import { createEnv, e, secret, vercel } from "@bunnyts/env"
 
 export const env = createEnv({
   extends: [vercel()],
@@ -42,11 +42,11 @@ export const env = createEnv({
 ```
 
 ```ts title="server.ts"
-import { Hyper, ok } from "@hyper/core"
-import { hyperEnv } from "@hyper/env"
-import { log } from "@hyper/log"
-import { rateLimit } from "@hyper/rate-limit"
-import { upstashRateLimitStore } from "@hyper/upstash"
+import { Bunny, ok } from "@bunnyts/core"
+import { bunnyEnv } from "@bunnyts/env"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { upstashRateLimitStore } from "@bunnyts/upstash"
 import { Redis } from "@upstash/redis"
 import { env } from "./src/env"
 
@@ -55,8 +55,8 @@ const redis = new Redis({
   token: env.UPSTASH_REDIS_REST_TOKEN,
 })
 
-const app = new Hyper()
-  .env(hyperEnv(env))
+const app = new Bunny()
+  .env(bunnyEnv(env))
   .use(log())
   .use(
     rateLimit({
@@ -83,13 +83,13 @@ export default {
 
 Because Vercel Functions scale to zero and run across isolated instances, replace in-memory primitives with external stores:
 
-| Feature             | On long-lived Bun hosts            | On Vercel Functions                                                                                                           |
-| ------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Rate limiting       | `memoryLimiter()` or Redis         | [`upstashRateLimitStore()`](/docs/packages/upstash)                                                                           |
-| Cache & idempotency | In-memory or Redis                 | [`upstashCacheStore()` / `upstashIdempotencyStore()`](/docs/packages/upstash)                                                 |
-| Sessions            | `memorySessions()` or SQLite       | Redis store (`@hyper/session`) or signed JWT (`@hyper/auth-jwt`)                                                              |
-| Background / cron   | `@hyper/cron` in-process           | Vercel Cron Jobs hitting a signed route, or [`@hyper/inngest`](/docs/packages/inngest) / [`qstash()`](/docs/packages/upstash) |
-| `port` / `hostname` | Configured on `new Hyper({ ... })` | Managed by Vercel (ignored at runtime)                                                                                        |
+| Feature             | On long-lived Bun hosts            | On Vercel Functions                                                                                                             |
+| ------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Rate limiting       | `memoryLimiter()` or Redis         | [`upstashRateLimitStore()`](/docs/packages/upstash)                                                                             |
+| Cache & idempotency | In-memory or Redis                 | [`upstashCacheStore()` / `upstashIdempotencyStore()`](/docs/packages/upstash)                                                   |
+| Sessions            | `memorySessions()` or SQLite       | Redis store (`@bunnyts/session`) or signed JWT (`@bunnyts/auth-jwt`)                                                            |
+| Background / cron   | `@bunnyts/cron` in-process         | Vercel Cron Jobs hitting a signed route, or [`@bunnyts/inngest`](/docs/packages/inngest) / [`qstash()`](/docs/packages/upstash) |
+| `port` / `hostname` | Configured on `new Bunny({ ... })` | Managed by Vercel (ignored at runtime)                                                                                          |
 
 ## 4. Deploy
 

@@ -9,13 +9,13 @@ import { isForbiddenJsonKey } from "../security/defaults.ts"
 describe("bun compile --trim", () => {
   // One "constructor" literal or `node:crypto` import anywhere in core undoes this.
   test("a core app does not keep eval or node:crypto", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-trim-"))
+    const dir = await mkdtemp(join(tmpdir(), "bunny-trim-"))
     try {
       const entry = join(dir, "app.ts")
       const core = JSON.stringify(join(import.meta.dir, "../index.ts"))
       await writeFile(
         entry,
-        `import { Hyper } from ${core}\nnew Hyper().get("/", () => "hi").listen()\n`,
+        `import { Bunny } from ${core}\nnew Bunny().get("/", () => "hi").listen()\n`,
       )
       const p = Bun.spawn(
         [
@@ -40,8 +40,8 @@ describe("bun compile --trim", () => {
     }
   }, 60_000)
 
-  test("bare GET app() tree-shakes body parsing, ws, env, projections, invoke, testApp, and Hyper", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-bundle-"))
+  test("bare GET app() tree-shakes body parsing, ws, env, projections, invoke, testApp, and BunnyTS", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "bunny-bundle-"))
     try {
       const entry = join(dir, "hello.ts")
       const core = JSON.stringify(join(import.meta.dir, "../index.ts"))
@@ -72,7 +72,7 @@ describe("bun compile --trim", () => {
         "tooling/projection.ts",
         "runtime/sub-app.ts",
         "runtime/server.ts",
-        "routing/hyper.ts",
+        "routing/bunny.ts",
       ]) {
         expect(kept.some((p) => p.endsWith(dropped))).toBe(false)
       }

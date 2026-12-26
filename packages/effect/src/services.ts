@@ -1,48 +1,48 @@
-/** Request-scoped and server-scoped Effect services provided by `@hyper/effect`. */
+/** Request-scoped and server-scoped Effect services provided by `@bunnyts/effect`. */
 
-import type { AppContext, InternalHandlerCtx } from "@hyper/core"
+import type { AppContext, InternalHandlerCtx } from "@bunnyts/core"
 import type { Server } from "bun"
 import { Context } from "effect"
 
 /** Service identifier for the active Web `Request`. */
-export interface HyperRequest {
-  readonly _tag: "@hyper/effect/HyperRequest"
+export interface BunnyRequest {
+  readonly _tag: "@bunnyts/effect/BunnyRequest"
 }
 
 /** The active Web `Request` for the current HTTP invocation. */
-export const HyperRequest: Context.Service<HyperRequest, Request> = Context.Service<
-  HyperRequest,
+export const BunnyRequest: Context.Service<BunnyRequest, Request> = Context.Service<
+  BunnyRequest,
   Request
->("@hyper/effect/HyperRequest")
+>("@bunnyts/effect/BunnyRequest")
 
-/** Service identifier for Hyper's decorated / derived `AppContext`. */
-export interface HyperContext {
-  readonly _tag: "@hyper/effect/HyperContext"
+/** Service identifier for BunnyTS's decorated / derived `AppContext`. */
+export interface BunnyContext {
+  readonly _tag: "@bunnyts/effect/BunnyContext"
 }
 
-/** Hyper's decorated / derived `AppContext` for the current request. */
-export const HyperContext: Context.Service<HyperContext, AppContext> = Context.Service<
-  HyperContext,
+/** BunnyTS's decorated / derived `AppContext` for the current request. */
+export const BunnyContext: Context.Service<BunnyContext, AppContext> = Context.Service<
+  BunnyContext,
   AppContext
->("@hyper/effect/HyperContext")
+>("@bunnyts/effect/BunnyContext")
 
-/** Service identifier for the full Hyper handler context. */
-export interface HyperHandlerContext {
-  readonly _tag: "@hyper/effect/HyperHandlerContext"
+/** Service identifier for the full BunnyTS handler context. */
+export interface BunnyHandlerContext {
+  readonly _tag: "@bunnyts/effect/BunnyHandlerContext"
 }
 
-/** The full Hyper handler context (`req`, `url`, `params`, `query`, `body`, `headers`, `cookies`, `ctx`). */
-export const HyperHandlerContext: Context.Service<HyperHandlerContext, InternalHandlerCtx> =
-  Context.Service<HyperHandlerContext, InternalHandlerCtx>("@hyper/effect/HyperHandlerContext")
+/** The full BunnyTS handler context (`req`, `url`, `params`, `query`, `body`, `headers`, `cookies`, `ctx`). */
+export const BunnyHandlerContext: Context.Service<BunnyHandlerContext, InternalHandlerCtx> =
+  Context.Service<BunnyHandlerContext, InternalHandlerCtx>("@bunnyts/effect/BunnyHandlerContext")
 
 /** Service identifier for the live `Bun.Server` managed by `serverLayer(...)`. */
-export interface HyperServer {
-  readonly _tag: "@hyper/effect/HyperServer"
+export interface BunnyServer {
+  readonly _tag: "@bunnyts/effect/BunnyServer"
 }
 
 /** Effect `Context.Service` tag exposing the running `Bun.Server` inside `serverLayer(...)`. */
-export const HyperServer: Context.Service<HyperServer, Server<unknown> | undefined> =
-  Context.Service<HyperServer, Server<unknown> | undefined>("@hyper/effect/HyperServer")
+export const BunnyServer: Context.Service<BunnyServer, Server<unknown> | undefined> =
+  Context.Service<BunnyServer, Server<unknown> | undefined>("@bunnyts/effect/BunnyServer")
 
 /** Union of built-in request-scoped services automatically provided per request. */
-export type HyperRequestServices = HyperRequest | HyperContext | HyperHandlerContext
+export type BunnyRequestServices = BunnyRequest | BunnyContext | BunnyHandlerContext

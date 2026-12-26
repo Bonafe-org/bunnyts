@@ -1,9 +1,9 @@
 {
-  "name": "@hyper/polar",
+  "name": "@bunnyts/polar",
   "version": "1.0.0",
   "type": "module",
   "description": "Polar checkout, customer portal, and typed webhooks.",
-  "hyper": {
+  "bunny": {
     "title": "Polar",
     "envVars": {
       "POLAR_ACCESS_TOKEN": "",
@@ -13,7 +13,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -31,15 +31,15 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*",
-    "@hyper/billing": "workspace:*",
-    "@hyper/webhook": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/billing": "workspace:*",
+    "@bunnyts/webhook": "workspace:*",
     "@polar-sh/sdk": "^1.9.0"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
-    "@hyper/billing": "workspace:*",
-    "@hyper/webhook": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/billing": "workspace:*",
+    "@bunnyts/webhook": "workspace:*",
     "@types/bun": "1.5.0",
     "@polar-sh/sdk": "1.9.0"
   },

@@ -1,26 +1,26 @@
-# @hyper/clerk
+# @bunnyts/clerk
 
 Verify [Clerk](https://clerk.com) sessions, with the user and organization on `ctx.auth`.
 
 ## Install
 
 ```bash
-bunx hyper add clerk
+bunx bunny add clerk
 ```
 
 ## Usage
 
 ```ts
 import { createClerkClient } from "@clerk/backend"
-import { clerk, requireSession } from "@hyper/clerk"
-import { Hyper } from "@hyper/core"
+import { clerk, requireSession } from "@bunnyts/clerk"
+import { Bunny } from "@bunnyts/core"
 
 const client = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY!,
   publishableKey: process.env.CLERK_PUBLISHABLE_KEY!,
 })
 
-export default new Hyper()
+export default new Bunny()
   .use(clerk(client, { authorizedParties: ["https://example.com"] }))
   .use(requireSession())
   .get("/me", async ({ ctx }) => {
@@ -29,7 +29,7 @@ export default new Hyper()
   })
 ```
 
-See the [documentation](https://hyperjs.ai/docs/packages/clerk) for all options.
+See the [documentation](https://bunny.bonafe.org/docs/packages/clerk) for all options.
 
 ## License
 

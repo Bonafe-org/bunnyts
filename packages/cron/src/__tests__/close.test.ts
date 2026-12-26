@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test"
-import { Hyper, testApp } from "@hyper/core"
+import { Bunny, testApp } from "@bunnyts/core"
 import { createCron, cron } from "../index.ts"
 
 test("closing the app stops its jobs and awaits in-flight runs", async () => {
   let started = 0
   let finished = 0
-  const app = new Hyper()
+  const app = new Bunny()
     .use(
       cron({
         name: "tick",
@@ -47,7 +47,7 @@ test("CronJob supports drain() and Symbol.asyncDispose", async () => {
 
 test("cloned apps isolate cron job state and disposal", async () => {
   let runs = 0
-  const base = new Hyper()
+  const base = new Bunny()
     .use(
       cron({
         name: "isolated",

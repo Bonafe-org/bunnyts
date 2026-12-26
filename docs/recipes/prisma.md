@@ -9,10 +9,10 @@ export const prisma = new PrismaClient()
 Wire it into `.decorate()`:
 
 ```ts
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { prisma } from "./prisma.ts"
 
-export default new Hyper().decorate(() => ({ prisma })).listen(3000)
+export default new Bunny().decorate(() => ({ prisma })).listen(3000)
 ```
 
 ## Query timing
@@ -22,18 +22,18 @@ duration of each query. Pass the logger as a function, because `ctx.log` is set
 after `.derive()` runs:
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { type LogBuilder, log } from "@hyper/log"
-import { prismaLogExtension } from "@hyper/log/prisma"
+import { Bunny } from "@bunnyts/core"
+import { type LogBuilder, log } from "@bunnyts/log"
+import { prismaLogExtension } from "@bunnyts/log/prisma"
 import { prisma } from "./prisma.ts"
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     log: LogBuilder
   }
 }
 
-export default new Hyper()
+export default new Bunny()
   .use(log({ service: "api" }))
   .derive(({ ctx }) => ({ prisma: prisma.$extends(prismaLogExtension(() => ctx.log)) }))
   .listen(3000)
@@ -41,13 +41,13 @@ export default new Hyper()
 
 ## Graceful shutdown
 
-Prisma holds connections. Hyper's `Symbol.asyncDispose` pattern makes
+Prisma holds connections. BunnyTS's `Symbol.asyncDispose` pattern makes
 shutdown tidy:
 
 ```ts
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 
-export default new Hyper().decorate(() => ({
+export default new Bunny().decorate(() => ({
   prisma,
   [Symbol.asyncDispose]: () => prisma.$disconnect(),
 }))

@@ -1,18 +1,18 @@
 ---
 title: Testing
-seoTitle: Testing Hyper APIs In-Process
-description: Test Hyper apps in-process with app.fetch(), @hyper/testing helpers, fake clocks, and scoped test clones.
+seoTitle: Testing BunnyTS APIs In-Process
+description: Test BunnyTS apps in-process with app.fetch(), @bunnyts/testing helpers, fake clocks, and scoped test clones.
 ---
 
-Hyper routes run completely in-process with `bun test` — no bound sockets, no supertest, no background server orchestration.
+BunnyTS routes run completely in-process with `bun test` — no bound sockets, no supertest, no background server orchestration.
 
 ## Direct `app.fetch()` tests
 
 ```ts title="test/app.test.ts"
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 
-const api = new Hyper().get("/users/:id", ({ params }) => ok({ id: params.id }))
+const api = new Bunny().get("/users/:id", ({ params }) => ok({ id: params.id }))
 
 describe("users", () => {
   test("GET /users/:id returns 200", async () => {
@@ -23,13 +23,13 @@ describe("users", () => {
 })
 ```
 
-## `@hyper/testing` helpers
+## `@bunnyts/testing` helpers
 
-Install `@hyper/testing` as a dev dependency (or add via `hyper add testing`):
+Install `@bunnyts/testing` as a dev dependency (or add via `bunny add testing`):
 
 ```ts title="test/orders.test.ts"
 import { describe, expect, test } from "bun:test"
-import { assertResponse, call, testClock, useTestClock } from "@hyper/testing"
+import { assertResponse, call, testClock, useTestClock } from "@bunnyts/testing"
 import api from "../src/app"
 
 describe("orders", () => {
@@ -68,8 +68,8 @@ Create an isolated clone of your app with overridden env vars, decorators, or sw
 
 ```ts title="test/billing.test.ts"
 import { test, expect } from "bun:test"
-import { testApp } from "@hyper/core"
-import { memoryDb } from "@hyper/testing"
+import { testApp } from "@bunnyts/core"
+import { memoryDb } from "@bunnyts/testing"
 import api from "../src/app"
 
 test("uses in-memory db override", async () => {
@@ -88,7 +88,7 @@ test("uses in-memory db override", async () => {
 
 ```bash title="Terminal"
 bun test                 # Standard fast unit & integration tests
-hyper test --types       # Type-level route & client assertions
-hyper test --fuzz        # Property-based fuzzing against route schemas
-hyper test --aot         # Verify compiled AOT binary passes the test suite
+bunny test --types       # Type-level route & client assertions
+bunny test --fuzz        # Property-based fuzzing against route schemas
+bunny test --aot         # Verify compiled AOT binary passes the test suite
 ```

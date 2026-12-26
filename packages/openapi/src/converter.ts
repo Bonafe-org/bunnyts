@@ -2,13 +2,13 @@
  * SchemaConverter — the pluggable boundary.
  *
  * A converter inspects a Standard Schema value and returns an OpenAPI
- * JSON Schema fragment. The base @hyper/openapi package ships
+ * JSON Schema fragment. The base @bunnyts/openapi package ships
  * `standardJsonSchemaConverter` (automatic for Zod v4+, Effect v4, ArkType v2.1+)
  * and `fallbackConverter` (`{ type: "object" }`). Integrations like
- * `@hyper/openapi-zod` / `-valibot` / `-arktype` extend this for older versions.
+ * `@bunnyts/openapi-zod` / `-valibot` / `-arktype` extend this for older versions.
  */
 
-import type { StandardSchemaV1 } from "@hyper/core"
+import type { StandardSchemaV1 } from "@bunnyts/core"
 
 export type JsonSchema = Record<string, unknown>
 

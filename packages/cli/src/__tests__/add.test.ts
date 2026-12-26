@@ -18,12 +18,12 @@ async function withCwd<T>(dir: string, fn: () => Promise<T>): Promise<T> {
 }
 
 async function setupProject(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "hyper-add-"))
+  const dir = await mkdtemp(join(tmpdir(), "bunny-add-"))
   await writeConfig(
     {
       registryUrl: "https://example.invalid",
-      baseDir: "src/hyper",
-      alias: "@hyper",
+      baseDir: "src/bunny",
+      alias: "@bunnyts",
     },
     dir,
   )
@@ -49,7 +49,7 @@ describe("registry client (snapshot fallback)", () => {
   })
 })
 
-describe("hyper add", () => {
+describe("bunny add", () => {
   test("copies cors + transitive core deps into the project", async () => {
     const dir = await setupProject()
     await withCwd(dir, async () => {
@@ -60,9 +60,9 @@ describe("hyper add", () => {
         flags: {},
       })
       expect(code).toBe(0)
-      const corsBody = await readFile(join(dir, "src/hyper/cors/index.ts"), "utf8")
-      expect(corsBody).toContain("@hyper/core")
-      const coreIndex = await readFile(join(dir, "src/hyper/core/index.ts"), "utf8")
+      const corsBody = await readFile(join(dir, "src/bunny/cors/index.ts"), "utf8")
+      expect(corsBody).toContain("@bunnyts/core")
+      const coreIndex = await readFile(join(dir, "src/bunny/core/index.ts"), "utf8")
       expect(coreIndex).toContain("export")
     })
   })
@@ -71,7 +71,7 @@ describe("hyper add", () => {
     const dir = await setupProject()
     await withCwd(dir, async () => {
       await runAdd({ command: "add", positional: ["cors"], flags: {} })
-      await writeFile(join(dir, "src/hyper/cors/index.ts"), "// drifted\n")
+      await writeFile(join(dir, "src/bunny/cors/index.ts"), "// drifted\n")
       const code = await runAdd({ command: "add", positional: ["cors"], flags: {} })
       expect(code).toBe(1)
     })
@@ -81,14 +81,14 @@ describe("hyper add", () => {
     const dir = await setupProject()
     await withCwd(dir, async () => {
       await runAdd({ command: "add", positional: ["cors"], flags: {} })
-      await writeFile(join(dir, "src/hyper/cors/index.ts"), "// drifted\n")
+      await writeFile(join(dir, "src/bunny/cors/index.ts"), "// drifted\n")
       const code = await runAdd({
         command: "add",
         positional: ["cors"],
         flags: { force: true },
       })
       expect(code).toBe(0)
-      const after = await readFile(join(dir, "src/hyper/cors/index.ts"), "utf8")
+      const after = await readFile(join(dir, "src/bunny/cors/index.ts"), "utf8")
       expect(after).not.toBe("// drifted\n")
     })
   })
@@ -104,7 +104,7 @@ describe("hyper add", () => {
       expect(code).toBe(0)
       const agents = await readFile(join(dir, "AGENTS.md"), "utf8")
       expect(agents).toContain("AGENTS.md")
-      const lock = JSON.parse(await readFile(join(dir, "hyper.lock.json"), "utf8"))
+      const lock = JSON.parse(await readFile(join(dir, "bunny.lock.json"), "utf8"))
       const paths = lock.components["agent-rules"].files.map((f: { path: string }) => f.path)
       expect(paths).toEqual(["AGENTS.md"])
     })
@@ -118,29 +118,29 @@ describe("conflicts", () => {
       const add = (name: string, flags = {}) =>
         runAdd({ command: "add", positional: [name], flags })
       expect(await add("core")).toBe(0)
-      const edited = join(dir, "src/hyper/core/index.ts")
+      const edited = join(dir, "src/bunny/core/index.ts")
       await writeFile(edited, "// mine\n")
-      const lock = await readFile(join(dir, "hyper.lock.json"), "utf8")
+      const lock = await readFile(join(dir, "bunny.lock.json"), "utf8")
 
       expect(await add("cors")).toBe(1)
-      expect(await Bun.file(join(dir, "src/hyper/cors/index.ts")).exists()).toBe(false)
+      expect(await Bun.file(join(dir, "src/bunny/cors/index.ts")).exists()).toBe(false)
       expect(await readFile(edited, "utf8")).toBe("// mine\n")
-      expect(await readFile(join(dir, "hyper.lock.json"), "utf8")).toBe(lock)
+      expect(await readFile(join(dir, "bunny.lock.json"), "utf8")).toBe(lock)
 
       expect(await add("cors", { force: true })).toBe(0)
-      expect(await Bun.file(join(dir, "src/hyper/cors/index.ts")).exists()).toBe(true)
+      expect(await Bun.file(join(dir, "src/bunny/cors/index.ts")).exists()).toBe(true)
     })
   })
 })
 
-describe("hyper diff", () => {
+describe("bunny diff", () => {
   test("detects drift against the registry", async () => {
     const dir = await setupProject()
     await withCwd(dir, async () => {
       await runAdd({ command: "add", positional: ["cors"], flags: {} })
       const clean = await runDiff({ command: "diff", positional: ["cors"], flags: {} })
       expect(clean).toBe(0)
-      await writeFile(join(dir, "src/hyper/cors/index.ts"), "// drifted\n")
+      await writeFile(join(dir, "src/bunny/cors/index.ts"), "// drifted\n")
       const drift = await runDiff({ command: "diff", positional: ["cors"], flags: {} })
       expect(drift).toBe(1)
     })

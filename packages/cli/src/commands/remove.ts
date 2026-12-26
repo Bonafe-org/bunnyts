@@ -1,6 +1,6 @@
 /**
- * `hyper remove [component...]` (alias: `hyper rm`) — remove installed
- * registry components from the project and update `hyper.lock.json`.
+ * `bunny remove [component...]` (alias: `bunny rm`) — remove installed
+ * registry components from the project and update `bunny.lock.json`.
  *
  * Refuses to remove a component that another installed component still
  * depends on, or whose files were edited (unless `--force` is passed).
@@ -41,13 +41,13 @@ export async function runRemove(args: ParsedArgs): Promise<number> {
         console.log(JSON.stringify({ error: "missing component names", installed }))
       } else {
         ui.error("No component specified to remove", {
-          hint: `Installed: ${installed.join(", ")}. Run ${ui.err.cmd("hyper remove <component>")}.`,
+          hint: `Installed: ${installed.join(", ")}. Run ${ui.err.cmd("bunny remove <component>")}.`,
         })
       }
       return 2
     }
 
-    ui.intro("hyper remove")
+    ui.intro("bunny remove")
     const picked = await ui.multiselect({
       message: "Remove components",
       searchable: true,
@@ -137,7 +137,7 @@ export async function runRemove(args: ParsedArgs): Promise<number> {
     } else {
       ui.error("Refusing to remove protected or unsafe paths outside the project root", {
         detail: plan.unsafePaths.map((p) => `${p.path} (${p.component})`).join(", "),
-        hint: "Inspect hyper.lock.json for tampered or corrupted file paths.",
+        hint: "Inspect bunny.lock.json for tampered or corrupted file paths.",
       })
     }
     return 1
@@ -149,7 +149,7 @@ export async function runRemove(args: ParsedArgs): Promise<number> {
       return 1
     }
     ui.error("Remove blocked by local modifications", {
-      hint: `Inspect with ${ui.err.cmd("hyper diff")} or delete them anyway with ${ui.err.cmd("hyper remove --force")}.`,
+      hint: `Inspect with ${ui.err.cmd("bunny diff")} or delete them anyway with ${ui.err.cmd("bunny remove --force")}.`,
     })
     for (const f of plan.conflicts) {
       console.error(

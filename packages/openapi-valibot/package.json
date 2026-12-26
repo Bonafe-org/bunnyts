@@ -1,15 +1,15 @@
 {
-  "name": "@hyper/openapi-valibot",
+  "name": "@bunnyts/openapi-valibot",
   "version": "1.2.0",
   "type": "module",
-  "description": "SchemaConverter for Valibot to @hyper/openapi.",
-  "hyper": {
+  "description": "SchemaConverter for Valibot to @bunnyts/openapi.",
+  "bunny": {
     "title": "OpenAPI · Valibot"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -28,10 +28,10 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/openapi": "workspace:*"
+    "@bunnyts/openapi": "workspace:*"
   },
   "devDependencies": {
-    "@hyper/openapi": "workspace:*",
+    "@bunnyts/openapi": "workspace:*",
     "@types/bun": "1.5.0",
     "valibot": "1.6.0"
   },

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import {
-  HyperError,
+  BunnyError,
   PrototypePollutionError,
   SchemaValidationError,
   errorWireStatus,
@@ -12,15 +12,15 @@ import {
 } from "../index.ts"
 
 test("isClientError and errorWireStatus separate caller mistakes from server faults", () => {
-  expect(isClientError(new HyperError({ status: 404, message: "no" }))).toBe(true)
+  expect(isClientError(new BunnyError({ status: 404, message: "no" }))).toBe(true)
   expect(isClientError(new SchemaValidationError([]))).toBe(true)
   expect(isClientError(new PrototypePollutionError("__proto__", []))).toBe(true)
   expect(isClientError(new Error("Request body exceeded maxRequestBodySize"))).toBe(true)
   expect(errorWireStatus(new Error("Request body exceeded maxRequestBodySize"))).toBe(413)
   expect(errorWireStatus(new SchemaValidationError([]))).toBe(400)
 
-  expect(isClientError(new HyperError({ status: 503, message: "down" }))).toBe(false)
-  expect(isClientError(new HyperError({ message: "defaults to 500" }))).toBe(false)
+  expect(isClientError(new BunnyError({ status: 503, message: "down" }))).toBe(false)
+  expect(isClientError(new BunnyError({ message: "defaults to 500" }))).toBe(false)
   expect(isClientError(new Error("boom"))).toBe(false)
   expect(isClientError("thrown string")).toBe(false)
   expect(isClientError(undefined)).toBe(false)

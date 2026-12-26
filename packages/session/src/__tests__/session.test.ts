@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, app, route } from "@hyper/core"
+import { Bunny, app, route } from "@bunnyts/core"
 import { csrfGuard, memorySessions, session, validateSessionSecret } from "../index.ts"
 
 const SECRET = "s".repeat(32)
 
-describe("@hyper/session", () => {
+describe("@bunnyts/session", () => {
   const store = memorySessions()
   const mw = session({ secret: SECRET, secure: false, store })
   const login = route
@@ -23,7 +23,7 @@ describe("@hyper/session", () => {
   test("issues signed cookie and round-trips data", async () => {
     const r1 = await a.fetch(new Request("http://local/login", { method: "POST" }))
     const cookie = r1.headers.get("set-cookie")
-    expect(cookie).toContain("hyper.sid=")
+    expect(cookie).toContain("bunny.sid=")
     expect(cookie).toContain("HttpOnly")
     const c = cookie!.split(";")[0]!
     const r2 = await a.fetch(new Request("http://local/me", { headers: { cookie: c } }))
@@ -33,7 +33,7 @@ describe("@hyper/session", () => {
 
   test("tampered cookie yields no session", async () => {
     const r = await a.fetch(
-      new Request("http://local/me", { headers: { cookie: "hyper.sid=tampered.value" } }),
+      new Request("http://local/me", { headers: { cookie: "bunny.sid=tampered.value" } }),
     )
     const b = (await r.json()) as { userId: string | null }
     expect(b.userId ?? null).toBe(null)
@@ -48,7 +48,7 @@ describe("@hyper/session", () => {
   })
 })
 
-describe("@hyper/session CSRF double-submit", () => {
+describe("@bunnyts/session CSRF double-submit", () => {
   const store = memorySessions()
   const mw = session({ secret: SECRET, secure: false, store })
   const csrf = csrfGuard({ secure: false })
@@ -75,7 +75,7 @@ describe("@hyper/session CSRF double-submit", () => {
   test("issues a csrf cookie alongside the session cookie on login", async () => {
     const r = await a.fetch(new Request("http://local/login", { method: "POST" }))
     const setCookies = r.headers.getSetCookie()
-    expect(setCookies.some((c) => c.startsWith("hyper.sid="))).toBe(true)
+    expect(setCookies.some((c) => c.startsWith("bunny.sid="))).toBe(true)
     expect(setCookies.some((c) => c.startsWith("csrf="))).toBe(true)
   })
 
@@ -83,7 +83,7 @@ describe("@hyper/session CSRF double-submit", () => {
     const r1 = await a.fetch(new Request("http://local/login", { method: "POST" }))
     const sid = r1.headers
       .getSetCookie()
-      .find((c) => c.startsWith("hyper.sid="))!
+      .find((c) => c.startsWith("bunny.sid="))!
       .split(";")[0]!
     const csrf = r1.headers
       .getSetCookie()
@@ -104,7 +104,7 @@ describe("@hyper/session CSRF double-submit", () => {
     const r1 = await a.fetch(new Request("http://local/login", { method: "POST" }))
     const sid = r1.headers
       .getSetCookie()
-      .find((c) => c.startsWith("hyper.sid="))!
+      .find((c) => c.startsWith("bunny.sid="))!
       .split(";")[0]!
     const csrfPair = r1.headers
       .getSetCookie()
@@ -124,7 +124,7 @@ describe("@hyper/session CSRF double-submit", () => {
     const r1 = await a.fetch(new Request("http://local/login", { method: "POST" }))
     const sid = r1.headers
       .getSetCookie()
-      .find((c) => c.startsWith("hyper.sid="))!
+      .find((c) => c.startsWith("bunny.sid="))!
       .split(";")[0]!
     const r2 = await a.fetch(new Request("http://local/safe", { headers: { cookie: sid } }))
     expect(r2.status).toBe(200)
@@ -132,7 +132,7 @@ describe("@hyper/session CSRF double-submit", () => {
 
   test("rejects a CSRF token planted before login and rotates on regenerate()", async () => {
     const s = memorySessions()
-    const appWithRegen = new Hyper()
+    const appWithRegen = new Bunny()
       .use(session({ secret: SECRET, secure: false, store: s }))
       .use(csrfGuard({ secure: false }))
       .post("/login", ({ ctx }) => {
@@ -151,7 +151,7 @@ describe("@hyper/session CSRF double-submit", () => {
 
     const login1 = await post("/login", { cookie: "csrf=planted" })
     const cookies1 = login1.headers.getSetCookie()
-    const sid1 = cookies1.find((c) => c.startsWith("hyper.sid="))!.split(";")[0]!
+    const sid1 = cookies1.find((c) => c.startsWith("bunny.sid="))!.split(";")[0]!
     const csrf1Pair = cookies1.find((c) => c.startsWith("csrf="))!.split(";")[0]!
     const csrf1 = csrf1Pair.split("=", 2)[1]!
     expect(csrf1).not.toBe("planted")
@@ -177,7 +177,7 @@ describe("@hyper/session CSRF double-submit", () => {
     })
     expect(login2.status).toBe(200)
     const cookies2 = login2.headers.getSetCookie()
-    const sid2 = cookies2.find((c) => c.startsWith("hyper.sid="))!.split(";")[0]!
+    const sid2 = cookies2.find((c) => c.startsWith("bunny.sid="))!.split(";")[0]!
     const csrf2Pair = cookies2.find((c) => c.startsWith("csrf="))!.split(";")[0]!
     const csrf2 = csrf2Pair.split("=", 2)[1]!
     expect(csrf2).not.toBe(csrf1)
@@ -204,14 +204,14 @@ describe("@hyper/session CSRF double-submit", () => {
   })
 })
 
-describe("@hyper/session lifecycle", () => {
+describe("@bunnyts/session lifecycle", () => {
   test("a logout isn't undone by a slower request that already loaded the session", async () => {
     const store = memorySessions()
     let release = (): void => {}
     const gate = new Promise<void>((resolve) => {
       release = resolve
     })
-    const a = new Hyper()
+    const a = new Bunny()
       .use(session({ secret: SECRET, secure: false, store }))
       .post("/login", ({ ctx }) => {
         ctx.session?.set("uid", "u1")
@@ -255,7 +255,7 @@ describe("@hyper/session lifecycle", () => {
 
   test("SessionHandle encapsulates internal state and never exposes the signing secret", async () => {
     const SECRET = "super-secret-session-signing-key-value-32chars"
-    const a = new Hyper()
+    const a = new Bunny()
       .use(session({ secret: SECRET }))
       .get("/inspect", ({ ctx }) => {
         ctx.session?.set("uid", "u1")

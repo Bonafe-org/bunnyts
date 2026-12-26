@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { Hyper, setClientIp } from "@hyper/core"
+import { Bunny, setClientIp } from "@bunnyts/core"
 import { type TestRedis, hasRedis, startRedis } from "../../../../tools/test-redis.ts"
 import { type IdempotencyStore, idempotency, memoryStore } from "../index.ts"
 import { redisIdempotency } from "../redis.ts"
@@ -21,7 +21,7 @@ describe("a handler slower than lockMs", () => {
   for (const [name, make] of stores) {
     test.skipIf(name === "redis" && !hasRedis)(`runs once with the ${name} store`, async () => {
       let charges = 0
-      const app = new Hyper({ security: { requestTimeoutMs: 50 } })
+      const app = new Bunny({ security: { requestTimeoutMs: 50 } })
         .use(idempotency({ store: make(), lockMs: 200 }))
         .post("/pay", async () => {
           await Bun.sleep(600)
@@ -53,7 +53,7 @@ describe("a handler slower than lockMs", () => {
         return store.renew!(key, ttlMs)
       },
     }
-    const app = new Hyper()
+    const app = new Bunny()
       .use(idempotency({ store: counting, lockMs: 20 }))
       .post("/", async () => {
         await Bun.sleep(60)
@@ -79,7 +79,7 @@ describe("a handler slower than lockMs", () => {
     let renewals = 0
     const { renew: _, ...old } = memoryStore()
     for (const store of [{ ...memoryStore(), renew: () => void renewals++ }, old]) {
-      const app = new Hyper().use(idempotency({ store, lockMs: 1e12 })).post("/", async () => {
+      const app = new Bunny().use(idempotency({ store, lockMs: 1e12 })).post("/", async () => {
         await Bun.sleep(20)
         return "ok"
       })

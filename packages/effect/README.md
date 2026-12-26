@@ -1,23 +1,23 @@
-# @hyper/effect
+# @bunnyts/effect
 
-Opt-in [Effect v4](https://effect.website) plugin for Hyper — direct `function*` handlers, zero-generic `effectProvide`, bottom-up service (`R`) & error (`E`) inference, auto-typed `.catchTags()`, Effect `Schema` OpenAPI 3.1/3.2 projection, streaming/SSE, and abort-driven fiber interruption.
+Opt-in [Effect v4](https://effect.website) plugin for BunnyTS — direct `function*` handlers, zero-generic `effectProvide`, bottom-up service (`R`) & error (`E`) inference, auto-typed `.catchTags()`, Effect `Schema` OpenAPI 3.1/3.2 projection, streaming/SSE, and abort-driven fiber interruption.
 
 ## Install
 
 ```bash
-bunx hyper add effect
+bunx bunny add effect
 bun add effect
 ```
 
-Wires `@hyper/effect` to `src/hyper/effect/`. See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires `@bunnyts/effect` to `src/bunny/effect/`. See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { ok } from "@hyper/core"
-import { hyperEffect } from "@hyper/effect"
+import { ok } from "@bunnyts/core"
+import { bunnyEffect } from "@bunnyts/effect"
 
-export default hyperEffect()
+export default bunnyEffect()
   .get("/health", "OK")
   .get("/users/:id", function* ({ params }) {
     const repo = yield* UserRepo
@@ -33,7 +33,7 @@ See [`apps/examples/effect`](../../apps/examples/effect) for a complete runnable
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/effect](https://hyperjs.ai/docs/packages/effect)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/effect](https://bunny.bonafe.org/docs/packages/effect)**.
 
 ## License
 

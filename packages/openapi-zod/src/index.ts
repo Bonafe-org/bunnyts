@@ -1,7 +1,7 @@
 /**
- * @hyper/openapi-zod — SchemaConverter for Zod v3 and v4 (including zod/v4-mini).
+ * @bunnyts/openapi-zod — SchemaConverter for Zod v3 and v4 (including zod/v4-mini).
  *
- *   import { zodConverter } from "@hyper/openapi-zod"
+ *   import { zodConverter } from "@bunnyts/openapi-zod"
  *   openapiHandlers(app, { converters: [zodConverter] })
  *
  * Prefers Zod v4's native Standard JSON Schema v1 (`~standard.jsonSchema`,
@@ -10,7 +10,11 @@
  * import-time.
  */
 
-import { type JsonSchema, type SchemaConverter, standardJsonSchemaConverter } from "@hyper/openapi"
+import {
+  type JsonSchema,
+  type SchemaConverter,
+  standardJsonSchemaConverter,
+} from "@bunnyts/openapi"
 
 interface ZodDef {
   readonly typeName?: string

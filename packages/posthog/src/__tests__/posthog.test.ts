@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, spyOn, test } from "bun:test"
-import { Hyper, HyperError } from "@hyper/core"
+import { Bunny, BunnyError } from "@bunnyts/core"
 import { PostHog } from "posthog-node"
 import { posthog, type PostHogConfig } from "../index.ts"
 
@@ -15,7 +15,7 @@ afterAll(() => stderr.mockRestore())
 /** Runs requests against the real SDK and returns what it sent once the app shut down. */
 async function run(
   config: PostHogConfig,
-  build: (app: Hyper) => { fetch: (r: Request) => Response | Promise<Response> },
+  build: (app: Bunny) => { fetch: (r: Request) => Response | Promise<Response> },
   paths: string[],
 ): Promise<Sent[]> {
   const sent: Sent[] = []
@@ -31,14 +31,14 @@ async function run(
   })
   const client = new PostHog("phc_test", { host: `http://localhost:${server.port}` })
   const plugin = posthog(client, config)
-  const app = build(new Hyper().use(plugin))
+  const app = build(new Bunny().use(plugin))
   for (const path of paths) await app.fetch(new Request(`http://local${path}`))
   await plugin.dispose!()
   await server.stop(true)
   return sent
 }
 
-describe("@hyper/posthog", () => {
+describe("@bunnyts/posthog", () => {
   test("captures events for the current user and delivers them on shutdown", async () => {
     const sent = await run(
       { distinctId: ({ req }) => new URL(req.url).searchParams.get("u") },
@@ -67,7 +67,7 @@ describe("@hyper/posthog", () => {
             throw new Error("boom")
           })
           .get("/missing", () => {
-            throw new HyperError({ status: 404, message: "no" })
+            throw new BunnyError({ status: 404, message: "no" })
           }),
       ["/users/42?token=secret", "/missing", "/nowhere"],
     )

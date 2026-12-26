@@ -1,22 +1,22 @@
-# @hyper/mcp
+# @bunnyts/mcp
 
-Model Context Protocol (MCP) adapter for Hyper — turn any Hyper app into an MCP server.
+Model Context Protocol (MCP) adapter for BunnyTS — turn any BunnyTS app into an MCP server.
 
 ## Install
 
 ```bash
-bunx hyper add mcp
+bunx bunny add mcp
 ```
 
-Wires the alias `@hyper/mcp` to `src/hyper/mcp/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/mcp` to `src/bunny/mcp/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { mcpServer } from "@hyper/mcp"
+import { Bunny, ok } from "@bunnyts/core"
+import { mcpServer } from "@bunnyts/mcp"
 
-const app = new Hyper().get("/ping", () => ok({ pong: true }))
+const app = new Bunny().get("/ping", () => ok({ pong: true }))
 
 const server = mcpServer(app.build())
 Bun.serve({ port: 5174, fetch: server.handle })
@@ -26,7 +26,7 @@ Pass `oauth` to enable OAuth 2.1 Resource Server protection (RFC 9728 `/.well-kn
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/mcp](https://hyperjs.ai/docs/packages/mcp)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/mcp](https://bunny.bonafe.org/docs/packages/mcp)**.
 
 ## License
 

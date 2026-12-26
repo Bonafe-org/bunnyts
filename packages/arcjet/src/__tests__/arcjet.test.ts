@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { ArcjetDecision } from "@arcjet/bun"
-import { Hyper, route } from "@hyper/core"
+import { Bunny, route } from "@bunnyts/core"
 import { type ArcjetClient, arcjet } from "../index.ts"
 
 function fakeDecision(opts: {
@@ -24,7 +24,7 @@ function fakeDecision(opts: {
   } as unknown as ArcjetDecision
 }
 
-describe("@hyper/arcjet", () => {
+describe("@bunnyts/arcjet", () => {
   test("passes verified clientIp via ipSrc and preserves request body for POST handlers", async () => {
     let seenProps: Record<string, unknown> | undefined
     let seenHeaders: Headers | undefined
@@ -36,7 +36,7 @@ describe("@hyper/arcjet", () => {
       },
     }
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         arcjet(client, {
           clientIp: { trustedHeader: "cf-connecting-ip" },
@@ -80,9 +80,9 @@ describe("@hyper/arcjet", () => {
       .get("/ok")
       .use(mw)
       .handle(() => ({ ok: true }))
-    expect(tagged.middlewareTags).toContain("@hyper/arcjet")
+    expect(tagged.middlewareTags).toContain("@bunnyts/arcjet")
 
-    const app = new Hyper().use(mw).get("/ok", () => ({ ok: true }))
+    const app = new Bunny().use(mw).get("/ok", () => ({ ok: true }))
     const res = await app.fetch(new Request("http://localhost/ok"))
     expect(res.status).toBe(200)
     expect(seenProps).toEqual({ requested: 1 })
@@ -100,7 +100,7 @@ describe("@hyper/arcjet", () => {
       },
     }
 
-    const app = new Hyper().use(arcjet(client)).get("/ok", () => ({ ok: true }))
+    const app = new Bunny().use(arcjet(client)).get("/ok", () => ({ ok: true }))
     const res = await app.fetch(
       new Request("http://localhost/ok", {
         headers: {
@@ -137,7 +137,7 @@ describe("@hyper/arcjet", () => {
       },
     }
 
-    const app = new Hyper().use(arcjet(client)).get("/data", () => ({ ok: true }))
+    const app = new Bunny().use(arcjet(client)).get("/data", () => ({ ok: true }))
 
     const rRate = await app.fetch(new Request("http://localhost/data"))
     expect(rRate.status).toBe(429)
@@ -163,7 +163,7 @@ describe("@hyper/arcjet", () => {
     expect((await app.fetch(new Request("http://localhost/data"))).status).toBe(200)
 
     // Errored fails closed with 503 when failClosed: true
-    const closedApp = new Hyper()
+    const closedApp = new Bunny()
       .use(arcjet(client, { failClosed: true }))
       .get("/data", () => ({ ok: true }))
     expect((await closedApp.fetch(new Request("http://localhost/data"))).status).toBe(503)

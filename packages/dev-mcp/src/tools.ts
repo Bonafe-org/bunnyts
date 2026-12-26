@@ -5,7 +5,7 @@
  * routes (meta.internal) are never surfaced here.
  */
 
-import { type HttpMethod, type HyperApp, HyperError, type Route, invoke } from "@hyper/core"
+import { type HttpMethod, type BunnyApp, BunnyError, type Route, invoke } from "@bunnyts/core"
 import type { DevRecorder, RecordedRequest } from "./recorder.ts"
 
 export interface DevTool {
@@ -27,8 +27,8 @@ const ALLOWED_METHODS: ReadonlySet<string> = new Set<HttpMethod>([
 
 const MAX_MASK_DEPTH = 64
 
-function badParams(message: string): HyperError {
-  return new HyperError({ status: 400, code: "invalid_params", message })
+function badParams(message: string): BunnyError {
+  return new BunnyError({ status: 400, code: "invalid_params", message })
 }
 
 function requireMethod(raw: unknown): HttpMethod {
@@ -97,7 +97,7 @@ function segmentMatchesPattern(patternSeg: string, targetSeg: string): boolean {
   if (patternSeg === targetSeg) return true
   if (patternSeg.startsWith(":")) return targetSeg.length > 0
   if (!patternSeg.includes(":")) return false
-  // Match mixed intra-segment patterns (e.g. `export-:id.csv`) like `@hyper/core`'s Router.
+  // Match mixed intra-segment patterns (e.g. `export-:id.csv`) like `@bunnyts/core`'s Router.
   let source = "^"
   let hasParam = false
   for (const m of patternSeg.matchAll(/:([A-Za-z_]\w*)|[^:]+/g)) {
@@ -126,7 +126,7 @@ function routePatternMatches(pattern: string, pathname: string): boolean {
 }
 
 function assertAllowedTarget(
-  app: HyperApp,
+  app: BunnyApp,
   method: HttpMethod,
   rawPath: string,
   params: Record<string, string> | undefined,
@@ -140,7 +140,7 @@ function assertAllowedTarget(
     normalizedResolved === normalizedBase ||
     normalizedResolved.startsWith(`${normalizedBase}/`)
   ) {
-    throw new HyperError({
+    throw new BunnyError({
       status: 403,
       code: "forbidden_route",
       message: "Refusing to invoke dev-mcp endpoint.",
@@ -154,7 +154,7 @@ function assertAllowedTarget(
       routePatternMatches(r.path, resolvedPathname) ||
       routePatternMatches(r.path, rawPathname)
     ) {
-      throw new HyperError({
+      throw new BunnyError({
         status: 403,
         code: "forbidden_route",
         message: "Refusing to invoke internal route.",
@@ -164,11 +164,11 @@ function assertAllowedTarget(
 }
 
 export function buildTools(
-  app: HyperApp,
+  app: BunnyApp,
   rec: DevRecorder,
   opts?: { readonly basePath?: string },
 ): readonly DevTool[] {
-  const basePath = opts?.basePath ?? "/.hyper/mcp"
+  const basePath = opts?.basePath ?? "/.bunny/mcp"
   return [
     {
       name: "list_routes",
@@ -348,7 +348,7 @@ function mask(value: unknown, depth = 0): unknown {
   )
 }
 
-function publicRoutes(app: HyperApp): readonly Route[] {
+function publicRoutes(app: BunnyApp): readonly Route[] {
   return app.routeList.filter((r) => !r.meta.internal)
 }
 

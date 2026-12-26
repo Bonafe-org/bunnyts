@@ -1,26 +1,26 @@
-# @hyper/core
+# @bunnyts/core
 
-Hyper core — the only hard dependency across the Hyper ecosystem. Zero runtime dependencies. Bun-native.
+BunnyTS core — the only hard dependency across the BunnyTS ecosystem. Zero runtime dependencies. Bun-native.
 
 ## Install
 
 ```bash
-bunx hyper add core
+bunx bunny add core
 ```
 
-Wires `@hyper/core` to `src/hyper/core/`. See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires `@bunnyts/core` to `src/bunny/core/`. See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 
-export default new Hyper().get("/", () => ok({ hello: "world" })).listen(3000)
+export default new Bunny().get("/", () => ok({ hello: "world" })).listen(3000)
 ```
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/core](https://hyperjs.ai/docs/packages/core)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/core](https://bunny.bonafe.org/docs/packages/core)**.
 
 ## License
 

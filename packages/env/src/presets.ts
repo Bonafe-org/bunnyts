@@ -1,6 +1,6 @@
 /**
  * Reusable environment presets for Bun-native hosting platforms and first-party
- * Hyper integrations. Compose them via `createEnv({ extends: [...] })`.
+ * BunnyTS integrations. Compose them via `createEnv({ extends: [...] })`.
  */
 
 import { type EnvSchema, type StandardSchemaV1, e, secret } from "./schemas.ts"
@@ -168,7 +168,7 @@ export type StripeEnvShape = {
   readonly STRIPE_WEBHOOK_SECRET: EnvSchema<string>
 }
 
-/** First-party preset for `@hyper/stripe`. */
+/** First-party preset for `@bunnyts/stripe`. */
 export function stripeEnv(): EnvPreset<StripeEnvShape> {
   return defineEnvPreset("stripe", {
     STRIPE_SECRET_KEY: secret(e.string({ minLength: 10 }), {
@@ -187,7 +187,7 @@ export type UpstashEnvShape = {
   readonly UPSTASH_REDIS_REST_TOKEN: EnvSchema<string>
 }
 
-/** First-party preset for `@hyper/upstash`. */
+/** First-party preset for `@bunnyts/upstash`. */
 export function upstashEnv(): EnvPreset<UpstashEnvShape> {
   return defineEnvPreset("upstash", {
     UPSTASH_REDIS_REST_URL: e.url({
@@ -207,7 +207,7 @@ export type SentryEnvShape = {
   readonly SENTRY_RELEASE: EnvSchema<string | undefined>
 }
 
-/** First-party preset for `@hyper/sentry`. */
+/** First-party preset for `@bunnyts/sentry`. */
 export function sentryEnv(): EnvPreset<SentryEnvShape> {
   return defineEnvPreset("sentry", {
     SENTRY_DSN: e.url({
@@ -226,7 +226,7 @@ export type SupabaseEnvShape = {
   readonly SUPABASE_JWT_SECRET: EnvSchema<string>
 }
 
-/** First-party preset for `@hyper/supabase`. */
+/** First-party preset for `@bunnyts/supabase`. */
 export function supabaseEnv(): EnvPreset<SupabaseEnvShape> {
   return defineEnvPreset("supabase", {
     SUPABASE_URL: e.url({
@@ -245,7 +245,7 @@ export type ClerkEnvShape = {
   readonly CLERK_PUBLISHABLE_KEY: EnvSchema<string | undefined>
 }
 
-/** First-party preset for `@hyper/clerk`. */
+/** First-party preset for `@bunnyts/clerk`. */
 export function clerkEnv(): EnvPreset<ClerkEnvShape> {
   return defineEnvPreset("clerk", {
     CLERK_SECRET_KEY: secret(e.string({ minLength: 10 }), {

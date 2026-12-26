@@ -1,22 +1,22 @@
 ---
-title: "@hyper/openapi-arktype"
+title: "@bunnyts/openapi-arktype"
 seoTitle: ArkType to OpenAPI Converter
-description: Zero-dependency ArkType v2 SchemaConverter plugin for @hyper/openapi.
+description: Zero-dependency ArkType v2 SchemaConverter plugin for @bunnyts/openapi.
 ---
 
-`@hyper/openapi-arktype` structurally detects ArkType v2 schemas and delegates to their native `.toJsonSchema()` method without requiring ArkType as a runtime dependency.
+`@bunnyts/openapi-arktype` structurally detects ArkType v2 schemas and delegates to their native `.toJsonSchema()` method without requiring ArkType as a runtime dependency.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add openapi-arktype
+bunny add openapi-arktype
 ```
 
 ## Usage
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@hyper/openapi"
-import { arktypeConverter } from "@hyper/openapi-arktype"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { arktypeConverter } from "@bunnyts/openapi-arktype"
 import { api } from "./app"
 
 export const oa = openapiHandlers(api.build(), {

@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
 import { BrandAssetsButton } from "./brand-assets"
 import { CreateCommand } from "./create-command"
+import { UPSTREAM_NAME, UPSTREAM_URL } from "@/lib/site"
 import { ThemeToggle } from "./theme-toggle"
 
 const groups = [
@@ -27,10 +28,9 @@ const groups = [
   {
     title: "Community",
     links: [
-      ["GitHub", "https://github.com/pontusab/hyper"],
-      ["Issues", "https://github.com/pontusab/hyper/issues"],
-      ["X", "https://x.com/pontusab"],
-      ["Sponsor", "https://github.com/sponsors/pontusab"],
+      ["GitHub", "https://github.com/Bonafe-org/bunnyts"],
+      ["Issues", "https://github.com/Bonafe-org/bunnyts/issues"],
+      ["Migrating from Hyper", "/docs/migrating-from-hyper"],
     ],
   },
 ] as const
@@ -72,7 +72,12 @@ export function Footer() {
         </nav>
       </div>
       <div className="wide-shell flex flex-wrap items-center justify-between gap-4 pb-10 text-left font-mono text-xs text-zinc-400 sm:pb-14 sm:text-sm">
-        <span>© {new Date().getFullYear()} Hyper · MIT</span>
+        <span>
+          © {new Date().getFullYear()} BunnyTS · MIT · a fork of{" "}
+          <a href={UPSTREAM_URL} target="_blank" rel="noreferrer" className="underline">
+            {UPSTREAM_NAME}
+          </a>
+        </span>
         <ThemeToggle />
       </div>
     </footer>

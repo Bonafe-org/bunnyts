@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ...(integration && {
       ogImage: {
         url: `/og/${integration.slug}`,
-        alt: `Hyper × ${integration.name} — ${integration.tagline}`,
+        alt: `BunnyTS × ${integration.name} — ${integration.tagline}`,
       },
     }),
   })

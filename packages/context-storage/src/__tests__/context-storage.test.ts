@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import {
-  Hyper,
+  Bunny,
   getRequestId as getCoreRequestId,
   middlewareTag,
   ok,
   setRequestId,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { contextStorage, getContext, getRequest, getRequestId, tryGetContext } from "../index.ts"
 
 async function deepHelper(): Promise<{
@@ -21,9 +21,9 @@ async function deepHelper(): Promise<{
   }
 }
 
-describe("@hyper/context-storage", () => {
+describe("@bunnyts/context-storage", () => {
   test("propagates ctx, req, and generated UUIDv7 requestId across concurrent async calls", async () => {
-    const app = new Hyper().use(contextStorage()).get("/trace", async () => ok(await deepHelper()))
+    const app = new Bunny().use(contextStorage()).get("/trace", async () => ok(await deepHelper()))
 
     const [r1, r2] = await Promise.all([
       app.fetch(new Request("http://local/trace?n=1")),
@@ -49,7 +49,7 @@ describe("@hyper/context-storage", () => {
     expect(tryGetContext()).toBeUndefined()
     expect(() => getContext()).toThrow(/outside of an active request/)
 
-    const app = new Hyper().use(contextStorage()).get("/id", ({ ctx }) => ok({ id: ctx.requestId }))
+    const app = new Bunny().use(contextStorage()).get("/id", ({ ctx }) => ok({ id: ctx.requestId }))
 
     const res = await app.fetch(
       new Request("http://local/id", { headers: { "x-request-id": 'bad "quoted" id' } }),
@@ -60,7 +60,7 @@ describe("@hyper/context-storage", () => {
   })
 
   test("reuses existing core request ID, handles immutable headers, and tags middleware", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(({ ctx, next }) => {
         setRequestId(ctx, "preexisting-core-id")
         return next()
@@ -83,6 +83,6 @@ describe("@hyper/context-storage", () => {
     expect(redir.status).toBe(302)
     expect(redir.headers.get("x-request-id")).toBe("preexisting-core-id")
 
-    expect(middlewareTag(contextStorage())).toBe("@hyper/context-storage")
+    expect(middlewareTag(contextStorage())).toBe("@bunnyts/context-storage")
   })
 })

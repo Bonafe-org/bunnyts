@@ -1,5 +1,5 @@
 /**
- * `hyper diff [component...]` — inspect drift between local files and the
+ * `bunny diff [component...]` — inspect drift between local files and the
  * registry version of one or more components (or all installed components
  * when called with no arguments).
  *
@@ -59,7 +59,7 @@ export async function runDiff(args: ParsedArgs): Promise<number> {
         console.log(JSON.stringify({ files: [], driftCount: 0 }))
       } else {
         ui.error("No components installed to diff", {
-          hint: `Pass a component name (${ui.err.cmd("hyper diff core")}) or install one first (${ui.err.cmd("hyper add core")}).`,
+          hint: `Pass a component name (${ui.err.cmd("bunny diff core")}) or install one first (${ui.err.cmd("bunny add core")}).`,
         })
       }
       return 2
@@ -89,7 +89,7 @@ export async function runDiff(args: ParsedArgs): Promise<number> {
       } else {
         ui.error(`Unknown component: "${name}"`, {
           ...(suggestions.length > 0 && { suggestions }),
-          hint: `Run ${ui.err.cmd("hyper list")} to see all available components.`,
+          hint: `Run ${ui.err.cmd("bunny list")} to see all available components.`,
         })
       }
       return 2

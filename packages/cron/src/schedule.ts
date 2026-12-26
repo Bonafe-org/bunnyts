@@ -64,7 +64,7 @@ export function validateTimezone(timezone: string): void {
   try {
     getTzFormatter(timezone)
   } catch {
-    throw new Error(`@hyper/cron: invalid timezone "${timezone}".`)
+    throw new Error(`@bunnyts/cron: invalid timezone "${timezone}".`)
   }
 }
 
@@ -119,7 +119,7 @@ function getWallParts(date: Date, timezone?: string): WallParts {
 export function parseCron(expression: string): CronSchedule {
   const trimmed = expression.trim()
   if (!trimmed) {
-    throw new Error("@hyper/cron: schedule expression cannot be empty.")
+    throw new Error("@bunnyts/cron: schedule expression cannot be empty.")
   }
 
   if (trimmed.toLowerCase().startsWith("@every ")) {
@@ -206,7 +206,7 @@ export function parseCron(expression: string): CronSchedule {
         }
         return d
       }
-      throw new Error(`@hyper/cron: no matching date found within 4 years for "${expression}".`)
+      throw new Error(`@bunnyts/cron: no matching date found within 4 years for "${expression}".`)
     },
   }
 }

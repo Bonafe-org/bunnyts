@@ -1,5 +1,5 @@
 /**
- * @hyper/health — Kubernetes & load-balancer health probe plugin for Hyper.
+ * @bunnyts/health — Kubernetes & load-balancer health probe plugin for BunnyTS.
  *
  * Mounts `/livez`, `/readyz`, and `/healthz` in `preRoute`:
  *   - `/livez`   — zero-alloc fast liveness check (200 while event loop is alive)
@@ -11,7 +11,7 @@
  * rolling deploys.
  */
 
-import { type HyperPlugin, requestPathname } from "@hyper/core"
+import { type BunnyPlugin, requestPathname } from "@bunnyts/core"
 
 export type HealthCheckFn = () =>
   | void
@@ -74,7 +74,7 @@ export interface HealthController {
   runChecks(): Promise<HealthReport>
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly health?: HealthController
   }
@@ -179,7 +179,7 @@ export function createHealthController(config: HealthConfig = {}): HealthControl
       }
       if (res.required !== false) allOk = false
       // Log once per outage: probes run every few seconds.
-      if (!failing.has(name)) console.error(`hyper: health check "${name}" failed:`, res.message)
+      if (!failing.has(name)) console.error(`bunny: health check "${name}" failed:`, res.message)
       failing.add(name)
       const { message: _hiddenMessage, details: _hiddenDetails, ...safe } = res
       checks[name] = exposeErrors ? res : safe
@@ -247,10 +247,10 @@ export function createHealthController(config: HealthConfig = {}): HealthControl
 }
 
 /**
- * Hyper plugin serving `/livez`, `/readyz`, and `/healthz` probes via `preRoute`
+ * BunnyTS plugin serving `/livez`, `/readyz`, and `/healthz` probes via `preRoute`
  * and exposing `ctx.health` for graceful draining.
  */
-export function health(config: HealthConfig = {}): HyperPlugin {
+export function health(config: HealthConfig = {}): BunnyPlugin {
   const healthPath = config.path === undefined ? "/healthz" : config.path
   const livenessPath = config.livenessPath === undefined ? "/livez" : config.livenessPath
   const readinessPath = config.readinessPath === undefined ? "/readyz" : config.readinessPath
@@ -258,7 +258,7 @@ export function health(config: HealthConfig = {}): HyperPlugin {
   const startedAt = Date.now()
 
   return {
-    name: "@hyper/health",
+    name: "@bunnyts/health",
     context() {
       return { health: controller }
     },

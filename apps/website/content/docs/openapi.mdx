@@ -4,16 +4,16 @@ seoTitle: Generate OpenAPI Specs from TypeScript Routes
 description: Emit OpenAPI 3.1 / 3.2 JSON specs and serve Scalar API Reference directly from declared routes and Standard Schema validators.
 ---
 
-`@hyper/openapi` converts your Hyper route table and Standard Schema inputs into an OpenAPI 3.1 (`3.1.0` / `3.1.1`) or OpenAPI `3.2.0` document without maintaining separate YAML files or decorators.
+`@bunnyts/openapi` converts your BunnyTS route table and Standard Schema inputs into an OpenAPI 3.1 (`3.1.0` / `3.1.1`) or OpenAPI `3.2.0` document without maintaining separate YAML files or decorators.
 
-Schemas implementing **Standard JSON Schema v1** (`~standard.jsonSchema`, supported natively by Zod v4+, `@hyper/effect` v4, and ArkType v2.1+) are converted automatically with zero extra configuration.
+Schemas implementing **Standard JSON Schema v1** (`~standard.jsonSchema`, supported natively by Zod v4+, `@bunnyts/effect` v4, and ArkType v2.1+) are converted automatically with zero extra configuration.
 
 Valibot does not implement Standard JSON Schema, so Valibot schemas need [`valibotConverter`](/docs/packages/openapi-valibot). Without it, they appear in the spec as a plain `{ "type": "object" }`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add openapi openapi-valibot
+bunny add openapi openapi-valibot
 # Zod v4 and ArkType v2.1+ only need `openapi`.
 # For older versions, add openapi-zod or openapi-arktype.
 ```
@@ -23,12 +23,12 @@ hyper add openapi openapi-valibot
 Use `openapiHandlers(app, config)` to mount the JSON specification and interactive [Scalar](https://github.com/scalar/scalar) API Reference (default; pass `ui: "swagger"` to use Swagger UI instead):
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { openapiHandlers } from "@hyper/openapi"
-import { valibotConverter } from "@hyper/openapi-valibot"
+import { Bunny, ok } from "@bunnyts/core"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
 import * as v from "valibot"
 
-const api = new Hyper().post(
+const api = new Bunny().post(
   "/users",
   {
     body: v.object({ email: v.pipe(v.string(), v.email()) }),
@@ -56,13 +56,13 @@ export default api
 The return type of a handler isn't known at runtime, so declare what it sends with `responses`:
 
 ```ts title="src/users.ts"
-import { Hyper, created } from "@hyper/core"
+import { Bunny, created } from "@bunnyts/core"
 import * as v from "valibot"
 
 const User = v.object({ id: v.string(), email: v.string() })
 const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
 
-export const users = new Hyper().post(
+export const users = new Bunny().post(
   "/users",
   { body: CreateUser, responses: { 201: User } },
   ({ body }) => created({ id: crypto.randomUUID(), email: body.email }),
@@ -76,22 +76,22 @@ They replace the default `200` in the spec, and [generated clients](/docs/client
 Export `openapi.json` during CI or release builds without running the server:
 
 ```bash title="Terminal"
-hyper openapi ./openapi.json --openapi-version 3.2.0
+bunny openapi ./openapi.json --openapi-version 3.2.0
 ```
 
 The command uses whichever `openapi-valibot`, `openapi-zod`, and `openapi-arktype` converters are installed.
 
 ## Schema converters
 
-| Schema library               | Converter package           | Export                                    |
-| ---------------------------- | --------------------------- | ----------------------------------------- |
-| Zod v4 / Effect v4 / ArkType | Built-in (`@hyper/openapi`) | `standardJsonSchemaConverter` (automatic) |
-| Zod v3 & v4                  | `@hyper/openapi-zod`        | `zodConverter`                            |
-| Valibot                      | `@hyper/openapi-valibot`    | `valibotConverter`                        |
-| ArkType                      | `@hyper/openapi-arktype`    | `arktypeConverter`                        |
-| Effect Schema                | `@hyper/effect`             | `effectSchemaConverter`                   |
+| Schema library               | Converter package             | Export                                    |
+| ---------------------------- | ----------------------------- | ----------------------------------------- |
+| Zod v4 / Effect v4 / ArkType | Built-in (`@bunnyts/openapi`) | `standardJsonSchemaConverter` (automatic) |
+| Zod v3 & v4                  | `@bunnyts/openapi-zod`        | `zodConverter`                            |
+| Valibot                      | `@bunnyts/openapi-valibot`    | `valibotConverter`                        |
+| ArkType                      | `@bunnyts/openapi-arktype`    | `arktypeConverter`                        |
+| Effect Schema                | `@bunnyts/effect`             | `effectSchemaConverter`                   |
 
-If your app mixes schema libraries across sub-apps, pass multiple converters in the `converters` array; `@hyper/openapi` checks explicit converters first and automatically falls back to `standardJsonSchemaConverter`.
+If your app mixes schema libraries across sub-apps, pass multiple converters in the `converters` array; `@bunnyts/openapi` checks explicit converters first and automatically falls back to `standardJsonSchemaConverter`.
 
 With Zod, `z.date()` and `z.coerce.date()` are documented as `date-time` strings, and types without a JSON Schema form, such as `z.bigint()`, as `{}`.
 

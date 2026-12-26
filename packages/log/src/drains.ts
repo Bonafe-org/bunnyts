@@ -52,7 +52,7 @@ export interface FileDrainConfig {
 export function fileDrain(path: string, config: FileDrainConfig = {}): LogDrain {
   const maxPendingBytes = config.maxPendingBytes ?? DEFAULT_FILE_MAX_PENDING_BYTES
   if (!Number.isFinite(maxPendingBytes) || maxPendingBytes <= 0) {
-    throw new Error("@hyper/log: fileDrain `maxPendingBytes` must be a positive number.")
+    throw new Error("@bunnyts/log: fileDrain `maxPendingBytes` must be a positive number.")
   }
 
   let pending = ""
@@ -111,10 +111,10 @@ export interface AxiomDrainConfig {
 
 export function axiomDrain(cfg: AxiomDrainConfig): LogDrain {
   if (!cfg.dataset || cfg.dataset.trim() === "") {
-    throw new Error("@hyper/log: axiomDrain requires a non-empty `dataset`.")
+    throw new Error("@bunnyts/log: axiomDrain requires a non-empty `dataset`.")
   }
   if (!cfg.token || cfg.token.trim() === "") {
-    throw new Error("@hyper/log: axiomDrain requires a non-empty `token`.")
+    throw new Error("@bunnyts/log: axiomDrain requires a non-empty `token`.")
   }
 
   const endpoint =
@@ -126,16 +126,16 @@ export function axiomDrain(cfg: AxiomDrainConfig): LogDrain {
   const timeoutMs = cfg.timeoutMs ?? DEFAULT_AXIOM_TIMEOUT_MS
 
   if (!Number.isInteger(batchSize) || batchSize <= 0) {
-    throw new Error("@hyper/log: axiomDrain `batchSize` must be a positive integer.")
+    throw new Error("@bunnyts/log: axiomDrain `batchSize` must be a positive integer.")
   }
   if (!Number.isInteger(maxQueueSize) || maxQueueSize <= 0) {
-    throw new Error("@hyper/log: axiomDrain `maxQueueSize` must be a positive integer.")
+    throw new Error("@bunnyts/log: axiomDrain `maxQueueSize` must be a positive integer.")
   }
   if (!Number.isInteger(maxInFlight) || maxInFlight <= 0) {
-    throw new Error("@hyper/log: axiomDrain `maxInFlight` must be a positive integer.")
+    throw new Error("@bunnyts/log: axiomDrain `maxInFlight` must be a positive integer.")
   }
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-    throw new Error("@hyper/log: axiomDrain `timeoutMs` must be a positive number.")
+    throw new Error("@bunnyts/log: axiomDrain `timeoutMs` must be a positive number.")
   }
 
   let buf: LogEvent[] = []

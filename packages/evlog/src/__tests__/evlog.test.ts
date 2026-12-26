@@ -1,16 +1,16 @@
 import { describe, expect, test } from "bun:test"
 import {
-  Hyper,
+  Bunny,
   type StandardSchemaV1,
   app,
-  createError as createHyperError,
+  createError as createBunnyError,
   getRequestId,
-  hyper,
+  bunny,
   invoke,
   problemJson,
   sse,
   testApp,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { type WideEvent, createError as createEvlogError, defineEvlog, initLogger } from "evlog"
 import { createDrainPipeline } from "evlog/pipeline"
 import { evlog, evlogPlugin, getLogger, useLogger } from "../index.ts"
@@ -45,7 +45,7 @@ function collectEvents() {
   return { events, headersSeen, drain }
 }
 
-describe("@hyper/evlog", () => {
+describe("@bunnyts/evlog", () => {
   test("one-line evlog(config) accepts defineEvlog() directly and types ctx.log", async () => {
     const { events, drain } = collectEvents()
 
@@ -55,7 +55,7 @@ describe("@hyper/evlog", () => {
       drain,
     })
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog(config))
       .get("/orders/:id", ({ params, ctx }) => {
         ctx.log.set({ order: { id: params.id, total: 9500 } })
@@ -87,7 +87,7 @@ describe("@hyper/evlog", () => {
       drain,
     })
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog())
       .get("/ping", ({ ctx }) => {
         ctx.log.set({ ping: true })
@@ -115,7 +115,7 @@ describe("@hyper/evlog", () => {
       return { id }
     }
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "als-test", silent: true, drain }))
       .get("/customers/:id", async ({ params, ctx }) => {
         ctx.log.set({ handler: true })
@@ -142,7 +142,7 @@ describe("@hyper/evlog", () => {
     const { events, drain } = collectEvents()
     let bgDone: Promise<void> | undefined
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "fork-test", silent: true, drain }))
       .post("/jobs", ({ ctx }) => {
         ctx.log.set({ job: "queued" })
@@ -165,10 +165,10 @@ describe("@hyper/evlog", () => {
     expect(child._parentRequestId).toBe(parent.requestId)
   })
 
-  test("EvlogError bridges to HyperError wire response without leaking internal data", async () => {
+  test("EvlogError bridges to BunnyError wire response without leaking internal data", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "tickets", silent: true, drain }))
       .post("/tickets", ({ ctx }) => {
         ctx.log.set({ actor: { id: "bot_7", role: "viewer" } })
@@ -210,10 +210,10 @@ describe("@hyper/evlog", () => {
     expect(errObj.internal).toEqual({ policyVersion: "2026-q4", sqlState: "42501" })
   })
 
-  test("EvlogError works with Hyper formatError: problemJson() (RFC 9457)", async () => {
+  test("EvlogError works with BunnyTS formatError: problemJson() (RFC 9457)", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper({
+    const server = bunny({
       formatError: problemJson({ typeBase: "https://api.example.com/errors" }),
     })
       .use(evlog({ service: "rfc9457", silent: true, drain }))
@@ -245,7 +245,7 @@ describe("@hyper/evlog", () => {
   test("bridgeEvlogErrors: false masks EvlogError as 500 on the wire", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "no-bridge", silent: true, drain, bridgeEvlogErrors: false }))
       .get("/secret", () => {
         throw createEvlogError({ status: 403, message: "Hidden detail" })
@@ -260,13 +260,13 @@ describe("@hyper/evlog", () => {
     expect((events[0]!.error as Record<string, unknown>).status).toBe(403)
   })
 
-  test("HyperError serializes status/code/why/fix and unknown Error stays masked as 500", async () => {
+  test("BunnyError serializes status/code/why/fix and unknown Error stays masked as 500", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "errors-test", silent: true, drain }))
-      .get("/hyper-err", () => {
-        throw createHyperError({
+      .get("/bunny-err", () => {
+        throw createBunnyError({
           status: 409,
           code: "email_exists",
           message: "Email already taken",
@@ -278,7 +278,7 @@ describe("@hyper/evlog", () => {
         throw new Error("postgres://admin:supersecret@db.internal:5432/prod failed")
       })
 
-    const r1 = await server.fetch(new Request("http://localhost/hyper-err"))
+    const r1 = await server.fetch(new Request("http://localhost/bunny-err"))
     expect(r1.status).toBe(409)
 
     const r2 = await server.fetch(new Request("http://localhost/boom"))
@@ -301,7 +301,7 @@ describe("@hyper/evlog", () => {
   test("validation and prototype-pollution errors emit status 400 (not 500)", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "validation-test", silent: true, drain }))
       .post("/items", { body: stringBodyField("name") }, ({ body }) => ({ ok: body.name }))
 
@@ -331,9 +331,9 @@ describe("@hyper/evlog", () => {
   test("emits wide event even when .derive() throws before route.before", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .derive(() => {
-        throw createHyperError({ status: 401, code: "bad_token", message: "Invalid token" })
+        throw createBunnyError({ status: 401, code: "bad_token", message: "Invalid token" })
       })
       .use(evlog({ service: "derive-err", silent: true, drain }))
       .get("/me", () => ({ ok: true }))
@@ -345,10 +345,10 @@ describe("@hyper/evlog", () => {
     expect(events[0]!.route).toBe("/me")
   })
 
-  test("redacts PII by default and automatically redacts Hyper env.secrets", async () => {
+  test("redacts PII by default and automatically redacts BunnyTS env.secrets", async () => {
     const { events, headersSeen, drain } = collectEvents()
 
-    const server = hyper({
+    const server = bunny({
       env: {
         secrets: ["STRIPE_WEBHOOK_SECRET", "CUSTOM_TOKEN"],
         source: { STRIPE_WEBHOOK_SECRET: "whsec_live_1234567890", CUSTOM_TOKEN: "tok_secret_99" },
@@ -369,7 +369,7 @@ describe("@hyper/evlog", () => {
           authorization: "Bearer eyJ.secret.jwt",
           cookie: "session=supersecret",
           "x-api-key": "sk_live_secret",
-          "user-agent": "hyper-test/1.0",
+          "user-agent": "bunny-test/1.0",
         },
       }),
     )
@@ -388,10 +388,10 @@ describe("@hyper/evlog", () => {
     expect(headersSeen[0]?.authorization).toBeUndefined()
     expect(headersSeen[0]?.cookie).toBeUndefined()
     expect(headersSeen[0]?.["x-api-key"]).toBeUndefined()
-    expect(headersSeen[0]?.["user-agent"]).toBe("hyper-test/1.0")
+    expect(headersSeen[0]?.["user-agent"]).toBe("bunny-test/1.0")
   })
 
-  test("auto-redacts Hyper env.secrets even when initLogger() was called externally", async () => {
+  test("auto-redacts BunnyTS env.secrets even when initLogger() was called externally", async () => {
     const { events, drain } = collectEvents()
 
     initLogger({
@@ -401,7 +401,7 @@ describe("@hyper/evlog", () => {
       drain,
     })
 
-    const server = hyper({
+    const server = bunny({
       env: {
         secrets: ["INTERNAL_SIGNING_KEY"],
         source: { INTERNAL_SIGNING_KEY: "sign_xyz_987654321" },
@@ -422,7 +422,7 @@ describe("@hyper/evlog", () => {
   test("sanitizes incoming X-Request-Id and rejects spoofed/control-char values", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "reqid-test", silent: true, drain, setRequestIdHeader: true }))
       .get("/id", () => ({ ok: true }))
 
@@ -449,7 +449,7 @@ describe("@hyper/evlog", () => {
   test("exclude/include route filters skip request logs while preserving log.audit()", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(
         evlog({
           service: "filter-test",
@@ -488,7 +488,7 @@ describe("@hyper/evlog", () => {
   test("tail sampling keep() and enrich() hooks run in pipeline", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(
         evlog({
           service: "sample-test",
@@ -522,7 +522,7 @@ describe("@hyper/evlog", () => {
   test("defers wide-event emit for SSE streaming responses until stream completes", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "stream-test", silent: true, drain }))
       .get("/events", ({ ctx }) => {
         ctx.log.set({ streamStarted: true })
@@ -558,7 +558,7 @@ describe("@hyper/evlog", () => {
   test("logs unmatched 404/405 routes by default and respects logUnmatched: false", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "unmatched-test", silent: true, drain }))
       .get("/exists", () => ({ ok: true }))
 
@@ -574,7 +574,7 @@ describe("@hyper/evlog", () => {
     expect(events[1]!.path).toBe("/exists")
 
     const quiet = collectEvents()
-    const silentServer = hyper()
+    const silentServer = bunny()
       .use(
         evlog({ service: "unmatched-off", silent: true, drain: quiet.drain, logUnmatched: false }),
       )
@@ -587,12 +587,12 @@ describe("@hyper/evlog", () => {
   test("maintains parity across static routes, app.invoke(), sub-apps, and live Bun.serve (.listen)", async () => {
     const { events, drain } = collectEvents()
 
-    const sub = new Hyper({ prefix: "/v1" }).get("/sub", () => {
+    const sub = new Bunny({ prefix: "/v1" }).get("/sub", () => {
       useLogger().set({ fromSub: true })
       return { sub: true }
     })
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "parity-test", silent: true, drain }))
       .get("/static", "hello")
       .use(sub)
@@ -651,7 +651,7 @@ describe("@hyper/evlog", () => {
     expect(events).toHaveLength(1)
     expect(events[0]!.lowLevel).toBe(true)
 
-    const skipped = testApp(a, { plugins: { skip: ["@hyper/evlog"] } })
+    const skipped = testApp(a, { plugins: { skip: ["@bunnyts/evlog"] } })
     const r2 = await skipped.fetch(new Request("http://localhost/low"))
     // Handler calls useLogger(), which throws when plugin is skipped -> 500, and no new event drained.
     expect(r2.status).toBe(500)
@@ -667,7 +667,7 @@ describe("@hyper/evlog", () => {
       for (const item of batch) delivered.push(item.event)
     })
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "flush-test", silent: true, drain: batchedDrain }))
       .get("/buffered", ({ ctx }) => {
         ctx.log.set({ buffered: true })
@@ -686,11 +686,11 @@ describe("@hyper/evlog", () => {
   })
 })
 
-describe("@hyper/evlog pressure & security audit tests", () => {
+describe("@bunnyts/evlog pressure & security audit tests", () => {
   test("useLogger() stays bound across every yield of an async-generator SSE stream", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "sse-als", silent: true, drain }))
       .get("/sse-als", () =>
         sse(
@@ -725,7 +725,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
   test("mid-stream error and mid-stream cancel emit cleanly without hanging or double-emitting", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "stream-edge", silent: true, drain }))
       .get("/fail-stream", () => {
         let count = 0
@@ -786,7 +786,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
   test("compressed streaming response (content-encoding) is not corrupted and emits immediately", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "gzip-stream", silent: true, drain }))
       .get("/compressed", () => {
         const body = new ReadableStream<Uint8Array>({
@@ -814,7 +814,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
     const { events, drain } = collectEvents()
     let calls = 0
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "reentrant", silent: true, drain }))
       .use(async ({ next }) => {
         await next()
@@ -837,7 +837,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
   test("status fidelity: bridgeEvlogErrors: false, derive() EvlogError, and plain Error with .status log honest 500", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "fidelity", silent: true, bridgeEvlogErrors: false, drain }))
       .get("/unbridged-evlog", () => {
         throw createEvlogError({
@@ -867,17 +867,17 @@ describe("@hyper/evlog pressure & security audit tests", () => {
     expect(events[1]!.status).toBe(500)
     expect(events[1]!.level).toBe("error")
 
-    // Also test derive() throwing EvlogError vs HyperError
+    // Also test derive() throwing EvlogError vs BunnyError
     const { events: deriveEvents, drain: deriveDrain } = collectEvents()
-    const withDerive = hyper()
+    const withDerive = bunny()
       .use(evlog({ service: "derive-err", silent: true, drain: deriveDrain }))
       .derive(({ req }) => {
         const mode = req.headers.get("x-fail")
         if (mode === "evlog") {
           throw createEvlogError({ status: 401, message: "No token", internal: { src: "derive" } })
         }
-        if (mode === "hyper") {
-          throw createHyperError({ status: 401, code: "unauth", message: "No token" })
+        if (mode === "bunny") {
+          throw createBunnyError({ status: 401, code: "unauth", message: "No token" })
         }
         return { ok: true }
       })
@@ -889,7 +889,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
     expect(d1.status).toBe(500)
 
     const d2 = await withDerive.fetch(
-      new Request("http://localhost/protected", { headers: { "x-fail": "hyper" } }),
+      new Request("http://localhost/protected", { headers: { "x-fail": "bunny" } }),
     )
     expect(d2.status).toBe(401)
 
@@ -902,7 +902,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
   test("security boundaries log accurate 400/413 statuses (proto pollution, deep JSON, spoofed CL:0, method override)", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper({ security: { bodyLimitBytes: 256 } })
+    const server = bunny({ security: { bodyLimitBytes: 256 } })
       .use(evlog({ service: "sec-bounds", silent: true, drain }))
       .post("/items", ({ body }) => ({ received: body }))
 
@@ -952,7 +952,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
   test("requestTimeoutMs logs 504 once even if slow handler resolves an SSE Response later", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper({ security: { requestTimeoutMs: 25 } })
+    const server = bunny({ security: { requestTimeoutMs: 25 } })
       .use(evlog({ service: "timeout-test", silent: true, drain }))
       .get("/slow-sse", async () => {
         await Bun.sleep(60)
@@ -974,7 +974,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
   test("setRequestIdHeader does not throw on Response.redirect() with immutable headers in minimal mode", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper({ security: { headers: false } })
+    const server = bunny({ security: { headers: false } })
       .use(evlog({ service: "redirect-min", silent: true, setRequestIdHeader: true, drain }))
       .get("/go", () => Response.redirect("https://example.com/next", 302))
 
@@ -985,20 +985,20 @@ describe("@hyper/evlog pressure & security audit tests", () => {
   })
 
   test("sub-app mounting fails closed if evlog is registered on sub-app; root evlog logs mounted sub-app routes", async () => {
-    const badSub = hyper()
+    const badSub = bunny()
       .use(evlog({ service: "bad-sub", silent: true }))
       .get("/x", "x")
-    expect(() => hyper().use("/sub", badSub)).toThrow(/request\.onResponse/)
+    expect(() => bunny().use("/sub", badSub)).toThrow(/request\.onResponse/)
 
     const { events, drain } = collectEvents()
-    const goodSub = hyper()
+    const goodSub = bunny()
       .derive(() => ({ tenant: "acme" }))
       .get("/items/:id", ({ params, ctx }) => {
         useLogger().set({ itemId: params.id, tenant: ctx.tenant })
         return { id: params.id, tenant: ctx.tenant }
       })
 
-    const root = hyper()
+    const root = bunny()
       .use(evlog({ service: "root-app", silent: true, drain }))
       .use("/v2", goodSub)
 
@@ -1026,7 +1026,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
 
     initLogger({ env: { service: "external-enrich-test" }, silent: true })
 
-    const server = hyper({
+    const server = bunny({
       env: {
         schema: envSchema,
         source: { STRIPE_SECRET: "sk_live_9999" },
@@ -1060,7 +1060,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
     console.info = capture
     try {
       initLogger({ env: { service: "stdout-redact-test" }, pretty: false, silent: false })
-      const plain = hyper()
+      const plain = bunny()
         .use(evlog())
         .get("/pii", ({ ctx }) => {
           ctx.log.set({ email: "alice@example.com", token: "ghp_1234567890abcdef" })
@@ -1083,7 +1083,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
   test("rawBody: true chunked requests preserve requestId header and enforce bodyLimitBytes", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper({ security: { bodyLimitBytes: 64 } })
+    const server = bunny({ security: { bodyLimitBytes: 64 } })
       .use(evlog({ service: "raw-body", silent: true, setRequestIdHeader: true, drain }))
       .post("/hook", { rawBody: true }, async ({ req, ctx }) => {
         const text = await req.text()
@@ -1138,7 +1138,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
       useLogger().set({ serviceTag: `svc-${id}` })
     }
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "concurrency", silent: true, setRequestIdHeader: true, drain }))
       .get("/work/:id", async ({ params, ctx }) => {
         const num = Number(params.id)
@@ -1231,7 +1231,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
   test("live Bun.serve parity for SSE streaming, HEAD, 405, and 404", async () => {
     const { events, drain } = collectEvents()
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "live-parity", silent: true, setRequestIdHeader: true, drain }))
       .get("/ping", () => ({ pong: true }))
       .get("/live-sse", () =>
@@ -1293,7 +1293,7 @@ describe("@hyper/evlog pressure & security audit tests", () => {
     let ctxKeys: string[] = []
     let resolvedId: string | undefined
 
-    const server = hyper()
+    const server = bunny()
       .use(evlog({ service: "no-leak", silent: true, drain }))
       .get("/keys", ({ ctx }) => {
         ctxKeys = Object.keys(ctx)
@@ -1316,9 +1316,9 @@ describe("@hyper/evlog pressure & security audit tests", () => {
     // Constructing an unbooted plugin must NOT overwrite the active global logger.
     initLogger({ env: { service: "active-svc" }, silent: true, drain: aDrain })
     const unbooted = evlogPlugin({ service: "unbooted-svc", silent: true, drain: bDrain })
-    expect(unbooted.name).toBe("@hyper/evlog")
+    expect(unbooted.name).toBe("@bunnyts/evlog")
 
-    const activeServer = hyper()
+    const activeServer = bunny()
       .use(evlog())
       .get("/active", () => ({ ok: true }))
     await activeServer.fetch(new Request("http://localhost/active"))

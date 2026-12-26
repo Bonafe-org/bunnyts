@@ -1,11 +1,11 @@
-/** Regression tests for security, correctness, and architecture audit fixes in `@usehyper/cli`. */
+/** Regression tests for security, correctness, and architecture audit fixes in `@bunnyts/cli`. */
 
 import { describe, expect, test } from "bun:test"
 import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { app, route } from "@hyper/core"
+import { app, route } from "@bunnyts/core"
 import { formatShellPeerSpec, isValidPeerDep } from "../commands/add.ts"
 import { compressDir } from "../commands/compress.ts"
 import { runDoctor } from "../commands/doctor.ts"
@@ -45,12 +45,12 @@ async function withCwd<T>(dir: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
-describe("@usehyper/cli audit regressions", () => {
-  test("commands/client.ts, mcp.ts, and openapi.ts have no static runtime imports of @hyper/core", async () => {
+describe("@bunnyts/cli audit regressions", () => {
+  test("commands/client.ts, mcp.ts, and openapi.ts have no static runtime imports of @bunnyts/core", async () => {
     for (const file of ["commands/client.ts", "commands/mcp.ts", "commands/openapi.ts"]) {
       const src = await readFile(join(import.meta.dir, "..", file), "utf8")
-      // Match runtime `import { ... } from "@hyper/core"` (excluding `import type`).
-      const runtimeImport = /^\s*import\s+(?!type\b)[\s\S]*?from\s+["']@hyper\/core["']/m
+      // Match runtime `import { ... } from "@bunnyts/core"` (excluding `import type`).
+      const runtimeImport = /^\s*import\s+(?!type\b)[\s\S]*?from\s+["']@bunnyts\/core["']/m
       expect(runtimeImport.test(src), file).toBe(false)
     }
   })
@@ -78,16 +78,16 @@ describe("@usehyper/cli audit regressions", () => {
   })
 
   test("remove refuses tampered lockfile paths outside cwd and never prunes sibling dirs", async () => {
-    const outer = await mkdtemp(join(tmpdir(), "hyper-rm-sec-"))
+    const outer = await mkdtemp(join(tmpdir(), "bunny-rm-sec-"))
     const project = join(outer, "project")
     const outsideSecret = join(outer, "outside.txt")
-    const siblingDir = join(project, "src", "hyper-backup")
+    const siblingDir = join(project, "src", "bunny-backup")
     try {
       await mkdir(project, { recursive: true })
       await mkdir(siblingDir, { recursive: true })
       await writeFile(outsideSecret, "DO_NOT_DELETE")
       await writeConfig(
-        { registryUrl: "https://example.invalid", baseDir: "src/hyper", alias: "@hyper" },
+        { registryUrl: "https://example.invalid", baseDir: "src/bunny", alias: "@bunnyts" },
         project,
       )
       await writeLock(
@@ -103,7 +103,7 @@ describe("@usehyper/cli audit regressions", () => {
             sibling: {
               version: "1.0.0",
               installedAt: "2026-01-01T00:00:00.000Z",
-              files: [{ path: "src/hyper-backup/temp.txt", sha256: "deadbeef" }],
+              files: [{ path: "src/bunny-backup/temp.txt", sha256: "deadbeef" }],
             },
           },
         },
@@ -120,8 +120,8 @@ describe("@usehyper/cli audit regressions", () => {
         expect(code).toBe(1)
         expect(existsSync(outsideSecret)).toBe(true)
 
-        // Removing a file inside `src/hyper-backup` must not prune `src/hyper-backup`
-        // when `baseDir` is `src/hyper`.
+        // Removing a file inside `src/bunny-backup` must not prune `src/bunny-backup`
+        // when `baseDir` is `src/bunny`.
         const siblingCode = await runRemove({
           command: "remove",
           positional: ["sibling"],
@@ -136,13 +136,13 @@ describe("@usehyper/cli audit regressions", () => {
   })
 
   test("doctor flags tampered lockfile paths outside cwd without reading them", async () => {
-    const outer = await mkdtemp(join(tmpdir(), "hyper-doc-sec-"))
+    const outer = await mkdtemp(join(tmpdir(), "bunny-doc-sec-"))
     const project = join(outer, "project")
     try {
       await mkdir(project, { recursive: true })
       await writeFile(join(outer, "outside.txt"), "SECRET")
       await writeConfig(
-        { registryUrl: "https://example.invalid", baseDir: "src/hyper", alias: "@hyper" },
+        { registryUrl: "https://example.invalid", baseDir: "src/bunny", alias: "@bunnyts" },
         project,
       )
       await writeLock(
@@ -234,16 +234,16 @@ describe("@usehyper/cli audit regressions", () => {
     }
   })
 
-  test("hyper test --reporter=junit writes JUnit XML even when examples fail", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-junit-fail-"))
+  test("bunny test --reporter=junit writes JUnit XML even when examples fail", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "bunny-junit-fail-"))
     try {
       const core = JSON.stringify(join(import.meta.dir, "../../../core/src/index.ts"))
       const entryFile = join(dir, "app.ts")
       const junitFile = join(dir, "report.xml")
       await writeFile(
         entryFile,
-        `import { Hyper } from ${core}
-export default new Hyper()
+        `import { Bunny } from ${core}
+export default new Bunny()
   .get("/broken", { meta: { examples: [{ name: "expects 200", output: { status: 200 } }] } }, () => new Response("nope", { status: 500 }))
 `,
       )
@@ -262,8 +262,8 @@ export default new Hyper()
     }
   })
 
-  test("hyper init --alias relative uses rewriteFile() for src/app.ts and test/app.test.ts", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-init-rel-"))
+  test("bunny init --alias relative uses rewriteFile() for src/app.ts and test/app.test.ts", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "bunny-init-rel-"))
     try {
       await withCwd(dir, async () => {
         const code = await runInit({
@@ -281,11 +281,11 @@ export default new Hyper()
         expect(code).toBe(0)
       })
       const appTs = await readFile(join(dir, "my-app/src/app.ts"), "utf8")
-      expect(appTs).toContain('from "./hyper/core/index.ts"')
+      expect(appTs).toContain('from "./bunny/core/index.ts"')
       expect(appTs).not.toContain('"relative/core"')
 
       const testTs = await readFile(join(dir, "my-app/test/app.test.ts"), "utf8")
-      expect(testTs).toContain('from "../src/hyper/core/index.ts"')
+      expect(testTs).toContain('from "../src/bunny/core/index.ts"')
       expect(testTs).not.toContain('"relative/core"')
     } finally {
       await rm(dir, { recursive: true, force: true })
@@ -306,8 +306,8 @@ export default new Hyper()
     })
   })
 
-  test("hyper env collects schemas across all envConfig plugins", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-env-multi-"))
+  test("bunny env collects schemas across all envConfig plugins", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "bunny-env-multi-"))
     try {
       const core = JSON.stringify(join(import.meta.dir, "../../../core/src/index.ts"))
       const entryFile = join(dir, "app.ts")
@@ -374,19 +374,19 @@ export default app({
   })
 
   test("resolveSafeProjectPath rejects symlink escapes on read/write/delete", async () => {
-    const root = await mkdtemp(join(tmpdir(), "hyper-symlink-audit-"))
+    const root = await mkdtemp(join(tmpdir(), "bunny-symlink-audit-"))
     const outside = join(root, "outside")
     const proj = join(root, "proj")
     try {
       await mkdir(outside, { recursive: true })
-      await mkdir(join(proj, "src/hyper"), { recursive: true })
+      await mkdir(join(proj, "src/bunny"), { recursive: true })
       await writeFile(join(outside, "secret.txt"), "top-secret")
-      await symlink(outside, join(proj, "src/hyper/escape"))
+      await symlink(outside, join(proj, "src/bunny/escape"))
       await symlink(join(outside, "secret.txt"), join(proj, ".env.local"))
 
-      expect(await resolveSafeProjectPath(proj, "src/hyper/escape/secret.txt")).toBeNull()
+      expect(await resolveSafeProjectPath(proj, "src/bunny/escape/secret.txt")).toBeNull()
       expect(await resolveSafeProjectPath(proj, ".env.local")).toBeNull()
-      expect(await resolveSafeProjectPath(proj, "src/hyper/cors/index.ts")).not.toBeNull()
+      expect(await resolveSafeProjectPath(proj, "src/bunny/cors/index.ts")).not.toBeNull()
     } finally {
       await rm(root, { recursive: true, force: true })
     }
@@ -394,10 +394,10 @@ export default app({
 
   test("createRegistryClient rejects insecure registry URLs and mismatched remote component names", async () => {
     expect(() => createRegistryClient({ url: "http://evil.example.com" })).toThrow(RegistryError)
-    expect(() => createRegistryClient({ url: "https://user:pass@hyperjs.ai" })).toThrow(
+    expect(() => createRegistryClient({ url: "https://user:pass@bunny.bonafe.org" })).toThrow(
       RegistryError,
     )
-    expect(() => createRegistryClient({ url: "https://hyperjs.ai?inject=1" })).toThrow(
+    expect(() => createRegistryClient({ url: "https://bunny.bonafe.org?inject=1" })).toThrow(
       RegistryError,
     )
     expect(() => createRegistryClient({ url: "http://localhost:4000" })).not.toThrow()
@@ -439,15 +439,15 @@ export default app({
       mk("env", "@root/.env.local"),
       mk("escape", "@base/../../bunfig.toml"),
       mk("npmrc", "@root/.npmrc"),
-      mk("cfg", "@root/hyper.config.json"),
-      mk("lock", "@root/hyper.lock.json"),
+      mk("cfg", "@root/bunny.config.json"),
+      mk("lock", "@root/bunny.lock.json"),
     ]) {
-      expect(() => resolveTarget(file, "thirdparty", "src/hyper")).toThrow()
+      expect(() => resolveTarget(file, "thirdparty", "src/bunny")).toThrow()
     }
   })
 
   test("applyComponents verifies manifest file.sha256 before writing to disk", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-sha-check-"))
+    const dir = await mkdtemp(join(tmpdir(), "bunny-sha-check-"))
     try {
       const client = createRegistryClient({
         url: "https://registry.example.com",
@@ -476,8 +476,8 @@ export default app({
           config: {
             schema: 1,
             registryUrl: "https://registry.example.com",
-            alias: "@hyper",
-            baseDir: "src/hyper",
+            alias: "@bunnyts",
+            baseDir: "src/bunny",
           },
           client,
           lock: { schema: 1, registryUrl: "https://registry.example.com", components: {} },
@@ -511,14 +511,14 @@ export default app({
   })
 
   test("doctor quotes multi-token peer dependency ranges in its bun add fix hint", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-doctor-peer-quote-"))
+    const dir = await mkdtemp(join(tmpdir(), "bunny-doctor-peer-quote-"))
     try {
       await writeConfig(
         {
           schema: 1,
-          registryUrl: "https://hyperjs.ai",
-          alias: "@hyper",
-          baseDir: "src/hyper",
+          registryUrl: "https://bunny.bonafe.org",
+          alias: "@bunnyts",
+          baseDir: "src/bunny",
         },
         dir,
       )
@@ -526,12 +526,12 @@ export default app({
       await writeLock(
         {
           schema: 1,
-          registryUrl: "https://hyperjs.ai",
+          registryUrl: "https://bunny.bonafe.org",
           components: {
             evlog: {
               version: "1.0.1",
               installedAt: new Date().toISOString(),
-              alias: "@hyper",
+              alias: "@bunnyts",
               files: [],
             },
           },
@@ -600,7 +600,7 @@ export default app({
   })
 
   test("compressDir refuses to overwrite pre-existing symlinked sidecar outputs", async () => {
-    const root = await mkdtemp(join(tmpdir(), "hyper-compress-symlink-"))
+    const root = await mkdtemp(join(tmpdir(), "bunny-compress-symlink-"))
     const pub = join(root, "public")
     const victim = join(root, "victim.txt")
     try {

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { type HyperApp, app, route, setClientIp } from "@hyper/core"
+import { type BunnyApp, app, route, setClientIp } from "@bunnyts/core"
 import { DevRecorder, devMcp } from "../index.ts"
 
-describe("@hyper/dev-mcp", () => {
+describe("@bunnyts/dev-mcp", () => {
   const hi = route
     .get("/hi")
     .meta({ name: "hi" })
@@ -18,7 +18,7 @@ describe("@hyper/dev-mcp", () => {
   })
 
   /** As if the request came over a socket from this machine. */
-  function fetchLocal(req: Request, target: HyperApp = a, ip = "127.0.0.1"): Promise<Response> {
+  function fetchLocal(req: Request, target: BunnyApp = a, ip = "127.0.0.1"): Promise<Response> {
     setClientIp(req, ip)
     return Promise.resolve(target.fetch(req))
   }
@@ -28,7 +28,7 @@ describe("@hyper/dev-mcp", () => {
     params?: unknown,
   ): Promise<{ result?: unknown; error?: unknown }> {
     const res = await fetchLocal(
-      new Request("http://localhost/.hyper/mcp", {
+      new Request("http://localhost/.bunny/mcp", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -40,7 +40,7 @@ describe("@hyper/dev-mcp", () => {
   test("initialize advertises tools capability and negotiates MCP protocol version", async () => {
     const r = await call("initialize")
     const res = r.result as { protocolVersion?: string; serverInfo?: { name: string } }
-    expect(res.serverInfo?.name).toBe("hyper-dev")
+    expect(res.serverInfo?.name).toBe("bunny-dev")
     expect(res.protocolVersion).toBe("2025-11-25")
 
     const compat = await call("initialize", { protocolVersion: "2024-11-05" })
@@ -106,14 +106,14 @@ describe("@hyper/dev-mcp", () => {
       plugins: [devMcp({ enabled: false })],
     })
     const res = await quiet.fetch(
-      new Request("http://localhost/.hyper/mcp", { method: "POST", body: "{}" }),
+      new Request("http://localhost/.bunny/mcp", { method: "POST", body: "{}" }),
     )
     expect(res.status).toBe(404)
   })
 
   test("handles IPv6 loopback host, rejects non-loopback hosts, bad versions, and accepts notifications", async () => {
     const ipv6Ok = await fetchLocal(
-      new Request("http://[::1]:3000/.hyper/mcp", {
+      new Request("http://[::1]:3000/.bunny/mcp", {
         method: "POST",
         headers: { host: "[::1]:3000", "content-type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
@@ -122,7 +122,7 @@ describe("@hyper/dev-mcp", () => {
     expect(ipv6Ok.status).toBe(200)
 
     const remoteDenied = await fetchLocal(
-      new Request("http://evil.example.com/.hyper/mcp", {
+      new Request("http://evil.example.com/.bunny/mcp", {
         method: "POST",
         headers: { host: "evil.example.com", "content-type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
@@ -131,7 +131,7 @@ describe("@hyper/dev-mcp", () => {
     expect(remoteDenied.status).toBe(403)
 
     const badVer = await fetchLocal(
-      new Request("http://localhost/.hyper/mcp", {
+      new Request("http://localhost/.bunny/mcp", {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -143,7 +143,7 @@ describe("@hyper/dev-mcp", () => {
     expect(badVer.status).toBe(400)
 
     const notif = await fetchLocal(
-      new Request("http://localhost/.hyper/mcp", {
+      new Request("http://localhost/.bunny/mcp", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/cancelled" }),
@@ -154,7 +154,7 @@ describe("@hyper/dev-mcp", () => {
 
   describe("access control", () => {
     const post = (headers: Record<string, string> = {}, body?: string) =>
-      new Request("http://localhost/.hyper/mcp", {
+      new Request("http://localhost/.bunny/mcp", {
         method: "POST",
         headers: { "content-type": "application/json", ...headers },
         body: body ?? JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
@@ -190,7 +190,7 @@ describe("@hyper/dev-mcp", () => {
     expect(res.status).toBe(200)
 
     const shown = await fetchLocal(
-      new Request("http://localhost/.hyper/mcp", {
+      new Request("http://localhost/.bunny/mcp", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -212,7 +212,7 @@ describe("@hyper/dev-mcp", () => {
   test("enforces body limits, rejects prototype-pollution keys, and handles dual-stack loopback", async () => {
     const b = app({ routes: [hi], plugins: [devMcp({ enabled: true })] })
     const sendAs = (ip: string, body: string) => {
-      const req = new Request("http://localhost/.hyper/mcp", {
+      const req = new Request("http://localhost/.bunny/mcp", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body,
@@ -293,7 +293,7 @@ describe("@hyper/dev-mcp", () => {
     })
 
     const shown = await fetchLocal(
-      new Request("http://localhost/.hyper/mcp", {
+      new Request("http://localhost/.bunny/mcp", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -356,7 +356,7 @@ describe("@hyper/dev-mcp", () => {
 
     const callOnB = async (params: unknown) => {
       const res = await fetchLocal(
-        new Request("http://localhost/.hyper/mcp", {
+        new Request("http://localhost/.bunny/mcp", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params }),
@@ -371,7 +371,7 @@ describe("@hyper/dev-mcp", () => {
       { method: "GET", path: "/__internal/42" },
       { method: "GET", path: "/__internal/:id", params: { id: "42" } },
       { method: "GET", path: "/pub/../__internal/42" },
-      { method: "POST", path: "/.hyper/mcp" },
+      { method: "POST", path: "/.bunny/mcp" },
     ]) {
       const res = await callOnB({ name: "invoke_route", arguments: target })
       expect(res.error?.code).toBe(-32000)
@@ -419,7 +419,7 @@ describe("@hyper/dev-mcp", () => {
 
     // Case-insensitive exact Content-Type, Host, and http(s) Origin checks.
     const mixedCaseOk = await fetchLocal(
-      new Request("http://LOCALHOST:3000/.hyper/mcp", {
+      new Request("http://LOCALHOST:3000/.bunny/mcp", {
         method: "POST",
         headers: {
           host: "LOCALHOST:3000",
@@ -431,7 +431,7 @@ describe("@hyper/dev-mcp", () => {
     expect(mixedCaseOk.status).toBe(200)
 
     const prefixCtRejected = await fetchLocal(
-      new Request("http://localhost/.hyper/mcp", {
+      new Request("http://localhost/.bunny/mcp", {
         method: "POST",
         headers: { "content-type": "application/json-patch+json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
@@ -441,7 +441,7 @@ describe("@hyper/dev-mcp", () => {
 
     for (const origin of ["ws://localhost:3000", "ftp://localhost", "file://localhost"]) {
       const denied = await fetchLocal(
-        new Request("http://localhost/.hyper/mcp", {
+        new Request("http://localhost/.bunny/mcp", {
           method: "POST",
           headers: { "content-type": "application/json", origin },
           body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
@@ -466,7 +466,7 @@ describe("@hyper/dev-mcp", () => {
     )
     expect(oversizedRec.requests(1)[0]?.body).toBeUndefined()
 
-    // Non-HyperError thrown inside a tool call does not leak internal error messages.
+    // Non-BunnyError thrown inside a tool call does not leak internal error messages.
     class ExplodingRecorder extends DevRecorder {
       override requests(): never {
         throw new Error("internal_recorder_secret_leak")
@@ -477,7 +477,7 @@ describe("@hyper/dev-mcp", () => {
       plugins: [devMcp({ enabled: true, recorder: new ExplodingRecorder() })],
     })
     const errRes = await fetchLocal(
-      new Request("http://localhost/.hyper/mcp", {
+      new Request("http://localhost/.bunny/mcp", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -508,7 +508,7 @@ describe("@hyper/dev-mcp", () => {
     })
     for (const target of ["/internal/export-42.csv", "/internal/secret"]) {
       const r = await fetchLocal(
-        new Request("http://localhost/.hyper/mcp", {
+        new Request("http://localhost/.bunny/mcp", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({

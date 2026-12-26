@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib"
-import { Hyper, stream } from "@hyper/core"
+import { Bunny, stream } from "@bunnyts/core"
 import { compress } from "../index.ts"
 
 const DECODE = { gzip: gunzipSync, br: brotliDecompressSync, zstd: zstdDecompressSync } as const
 const plain = { headers: { "content-type": "text/plain" } }
-const get = (app: Hyper, enc: string) =>
+const get = (app: Bunny, enc: string) =>
   app.fetch(new Request("http://x/", { headers: { "accept-encoding": enc } }))
 
 describe.each(["gzip", "br", "zstd"] as const)("%s", (enc) => {
@@ -16,7 +16,7 @@ describe.each(["gzip", "br", "zstd"] as const)("%s", (enc) => {
       await new Promise<void>((r) => (release = r))
       yield "second line\n"
     }
-    const app = new Hyper().use(compress()).get("/", () => stream(lines(), plain))
+    const app = new Bunny().use(compress()).get("/", () => stream(lines(), plain))
     const res = await get(app, enc)
     expect(res.headers.get("content-encoding")).toBe(enc)
     expect(res.headers.get("content-length")).toBeNull()
@@ -36,7 +36,7 @@ describe.each(["gzip", "br", "zstd"] as const)("%s", (enc) => {
         yield `line ${i} ${"x".repeat(500)}\n`
       }
     }
-    const app = new Hyper()
+    const app = new Bunny()
       .use(compress())
       .get("/", () => stream(lines(), plain))
       .build()
@@ -63,7 +63,7 @@ test("the handler's stream stops when the client leaves", async () => {
       stopped = true
     },
   })
-  const app = new Hyper().use(compress()).get("/", () => new Response(body, plain))
+  const app = new Bunny().use(compress()).get("/", () => new Response(body, plain))
   const reader = (await get(app, "gzip")).body!.getReader()
   await reader.read()
   await reader.cancel()
@@ -77,13 +77,13 @@ test("an error in the middle reaches the client as an error", async () => {
     await Bun.sleep(5)
     throw new Error("source failed")
   }
-  const app = new Hyper().use(compress()).get("/", () => stream(broken(), plain))
+  const app = new Bunny().use(compress()).get("/", () => stream(broken(), plain))
   const res = await get(app, "gzip")
   await expect(res.bytes()).rejects.toThrow("source failed")
 })
 
 test("a complete body keeps its length and the size threshold", async () => {
-  const app = new Hyper()
+  const app = new Bunny()
     .use(compress())
     .get("/", () => new Response("x".repeat(5000), { headers: { ...plain.headers, etag: '"v1"' } }))
     .get("/small", () => new Response("tiny", plain))

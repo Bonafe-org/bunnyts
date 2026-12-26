@@ -1,7 +1,7 @@
 /** Effect `Stream` → HTTP streaming and Server-Sent Events with pull backpressure & disconnect interruption. */
 
 import { Cause, Context, Effect, Exit, Fiber, Latch, Option, Pull, Stream } from "effect"
-import { HyperRequest } from "./services.ts"
+import { BunnyRequest } from "./services.ts"
 
 let utf8Encoder: TextEncoder | undefined
 
@@ -55,7 +55,7 @@ function runStreamToReadable<A, E, R>(
 
   return new ReadableStream<Uint8Array>({
     start(controller) {
-      const reqOpt = Context.getOption(ctx as Context.Context<never>, HyperRequest)
+      const reqOpt = Context.getOption(ctx as Context.Context<never>, BunnyRequest)
       const signal = Option.isSome(reqOpt) ? reqOpt.value.signal : undefined
       if (signal?.aborted) {
         closed = true

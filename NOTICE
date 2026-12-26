@@ -1,0 +1,17 @@
+BunnyTS
+Copyright (c) 2026 Bonafé
+
+BunnyTS is a fork of Hyper (https://github.com/pontusab/hyper),
+Copyright (c) 2026 Midday Labs AB, created by Pontus Abrahamsson and
+contributors, and used under the MIT License. The full licence text, including
+the original copyright notice, is in LICENSE.
+
+The framework runtime, router, component registry design, CLI, security
+defaults, and documentation structure originate in Hyper. BunnyTS renames the
+project, its packages, and its tooling, replaces the visual identity, and is
+distributed from its own registry and domain. The mapping from upstream names
+to BunnyTS names is recorded in tools/rebrand.ts and documented in
+apps/website/content/docs/migrating-from-hyper.mdx.
+
+BunnyTS is not affiliated with, sponsored by, or endorsed by the Hyper project
+or Midday Labs AB.

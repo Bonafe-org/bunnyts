@@ -1,9 +1,9 @@
 {
-  "name": "@hyper/upstash",
+  "name": "@bunnyts/upstash",
   "version": "1.0.1",
   "type": "module",
   "description": "Upstash QStash signed job endpoints and Redis stores for rate limiting, caching, and idempotency.",
-  "hyper": {
+  "bunny": {
     "title": "Upstash",
     "envVars": {
       "UPSTASH_REDIS_REST_URL": "",
@@ -15,7 +15,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -33,7 +33,7 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@upstash/qstash": "^2.13.0",
     "@upstash/redis": "^1.41.1",
     "@upstash/ratelimit": "^2.2.4"
@@ -50,10 +50,10 @@
     }
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
-    "@hyper/rate-limit": "workspace:*",
-    "@hyper/cache": "workspace:*",
-    "@hyper/idempotency": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/rate-limit": "workspace:*",
+    "@bunnyts/cache": "workspace:*",
+    "@bunnyts/idempotency": "workspace:*",
     "@types/bun": "1.5.0",
     "@upstash/qstash": "2.13.0",
     "@upstash/redis": "1.41.1",

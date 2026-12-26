@@ -6,31 +6,31 @@
   font-display: swap;
 }
 
-@font-palette-values --hyper {
+@font-palette-values --bunny {
   font-family: GeistMonoHighlight;
   base-palette: 1;
   override-colors:
-    0 #5c667a,
-    1 #8ce0ff,
-    2 #a5b4fc,
-    3 #4f8fff,
-    4 #63a4ff,
-    5 #d4efff,
-    6 #7eb8ff,
-    7 #e4e8f0;
+    0 #77726a,
+    1 #c2f53a,
+    2 #ffb37a,
+    3 #9ed02a,
+    4 #d9f99d,
+    5 #f3efe6,
+    6 #e7c98f,
+    7 #e8e4da;
 }
 
-@font-palette-values --hyper-light {
+@font-palette-values --bunny-light {
   font-family: GeistMonoHighlight;
   base-palette: 0;
   override-colors:
     0 #827c72,
-    1 #0f5c78,
-    2 #4338ca,
-    3 #1d4ed8,
-    4 #1e40af,
+    1 #3f6212,
+    2 #9a3d00,
+    3 #4d7c0f,
+    4 #365314,
     5 #1c1b18,
-    6 #2b548a,
+    6 #7a5a12,
     7 #262421;
 }
 
@@ -45,7 +45,7 @@
   font-synthesis: none;
   letter-spacing: normal;
   font-variation-settings: "THME" 1;
-  font-palette: --hyper;
+  font-palette: --bunny;
 }
 
 @theme {
@@ -60,6 +60,11 @@
   --color-line-soft: rgba(255, 255, 255, 0.03);
   --color-line-strong: rgba(255, 255, 255, 0.1);
   --color-mark: #ffffff;
+  /* Brand: bone for the name, clover for the accent, carrot for rare signals. */
+  --color-ink: #0b0b0c;
+  --color-bone: #f3efe6;
+  --color-clover: #c2f53a;
+  --color-carrot: #ff7a1a;
 
   --font-sans:
     var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -130,8 +135,23 @@ body {
 }
 
 ::selection {
-  background: #ffffff;
-  color: #000000;
+  background: var(--color-clover);
+  color: #0b0b0c;
+}
+
+/* The hero sits on the same square grid the wordmark is drawn on. */
+.hero-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--color-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
 }
 
 /* Shared rhythm for the comparison, starter, and registry. */
@@ -313,8 +333,8 @@ body {
   }
 }
 
-/* Monochrome kinetic HYPER wordmark */
-.hyper-wordmark {
+/* Monochrome kinetic BUNNY wordmark */
+.bunny-wordmark {
   background: linear-gradient(180deg, #ffffff 0%, #f4f4f5 55%, #a1a1aa 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -391,7 +411,7 @@ body {
   }
 }
 
-/* Benchmark bars: Hyper is a charged beam; the rest stay matte metal. */
+/* Benchmark bars: BunnyTS is flat clover; the rest stay matte metal. */
 .bench-track {
   background: rgba(255, 255, 255, 0.025);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.045);
@@ -423,33 +443,15 @@ body {
   animation: bench-sheen 3.2s linear infinite;
   mix-blend-mode: screen;
 }
-.bench-fill-hyper {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.34) 0%,
-      transparent 42%,
-      rgba(4, 16, 48, 0.28) 100%
-    ),
-    linear-gradient(90deg, #12306e 0%, #1f5fff 36%, #6eafff 72%, #f4f8ff 100%);
-  box-shadow:
-    0 0 14px rgba(70, 140, 255, 0.45),
-    0 0 36px rgba(50, 110, 255, 0.22);
+.bench-fill-bunny {
+  background: var(--color-clover);
 }
-.bench-fill-hyper::before {
-  background: linear-gradient(90deg, rgba(170, 210, 255, 0.2), rgba(255, 255, 255, 0.95));
+.bench-fill-bunny::before {
+  background: none;
 }
-.bench-fill-hyper::after {
-  background: linear-gradient(
-    100deg,
-    transparent 30%,
-    rgba(210, 230, 255, 0.35) 46%,
-    rgba(255, 255, 255, 0.95) 52%,
-    rgba(170, 210, 255, 0.28) 58%,
-    transparent 72%
-  );
-  background-size: 220% 100%;
-  animation-duration: 1.25s;
+.bench-fill-bunny::after {
+  animation: none;
+  opacity: 0;
 }
 .bench-fill-other {
   background:
@@ -467,8 +469,7 @@ body {
   left: 8px;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(150, 200, 255, 0), rgba(255, 255, 255, 0.85) 70%, #fff);
-  box-shadow: 0 0 8px rgba(170, 210, 255, 0.8);
+  background: none;
   transform: translateY(-50%);
 }
 .bench-tip {
@@ -477,11 +478,7 @@ body {
   right: 0;
   bottom: -1px;
   width: 2px;
-  background: #fff;
-  box-shadow:
-    0 0 8px 1px rgba(230, 240, 255, 1),
-    0 0 18px 4px rgba(110, 168, 255, 0.7);
-  animation: bench-tip 0.7s ease-in-out infinite;
+  background: var(--color-bone);
 }
 @keyframes bench-sheen {
   from {
@@ -1214,6 +1211,10 @@ html[data-theme="light"] {
   --color-line-soft: rgba(24, 23, 21, 0.055);
   --color-line-strong: rgba(24, 23, 21, 0.16);
   --color-mark: #181715;
+  /* Clover is too light to read on paper, so the accent darkens to its ink. */
+  --color-bone: #181715;
+  --color-clover: #3f6212;
+  --color-carrot: #b84a00;
 
   --background: #f4f2ed;
   --foreground: #181715;
@@ -1354,7 +1355,7 @@ html[data-theme="light"] [data-hero-wordmark] path {
 
 /* Code highlighting on warm paper */
 html[data-theme="light"] .code-highlight {
-  font-palette: --hyper-light;
+  font-palette: --bunny-light;
   color: #262421;
 }
 
@@ -1401,18 +1402,8 @@ html[data-theme="light"] .bench-fill-other {
     linear-gradient(90deg, #ccc7bc 0%, #b8b2a5 78%, #9f998c 100%);
 }
 
-html[data-theme="light"] .bench-fill-hyper {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.25) 0%,
-      transparent 45%,
-      rgba(12, 24, 60, 0.2) 100%
-    ),
-    linear-gradient(90deg, #102a63 0%, #1d4ed8 46%, #3b82f6 82%, #60a5fa 100%);
-  box-shadow:
-    0 0 12px rgba(29, 78, 216, 0.22),
-    0 2px 10px rgba(24, 23, 21, 0.1);
+html[data-theme="light"] .bench-fill-bunny {
+  background: var(--color-clover);
 }
 
 /* Metallic buttons on warm paper */
@@ -1675,7 +1666,7 @@ html[data-theme="light"] .docs-nav-icon-active {
   color: #6ee7b7;
 }
 .perf-tier-sub {
-  color: #8ce0ff;
+  color: #c2f53a;
 }
 .perf-tier-us {
   color: #f6c478;
@@ -1691,7 +1682,7 @@ html[data-theme="light"] .perf-tier-zero {
   color: #047857;
 }
 html[data-theme="light"] .perf-tier-sub {
-  color: #0f5c78;
+  color: #3f6212;
 }
 html[data-theme="light"] .perf-tier-us {
   color: #9a5b13;

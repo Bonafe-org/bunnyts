@@ -1,5 +1,5 @@
 /**
- * Serve a tRPC router's procedures over plain JSON inside a Hyper app:
+ * Serve a tRPC router's procedures over plain JSON inside a BunnyTS app:
  *
  *   POST /trpc/<procPath>          body: { input?: ... }
  *   response: { result: { data: T } }  or  { error: { code, message } }
@@ -8,12 +8,12 @@
  * forward the request to `fetchRequestHandler` from @trpc/server instead.
  */
 
-import { type Middleware, tagMiddleware } from "@hyper/core"
+import { type Middleware, tagMiddleware } from "@bunnyts/core"
 import { callProcedure, mapTrpcError, proceduresOf } from "./call.ts"
 import type { TrpcBridgeOptions, TrpcRouterLike } from "./types.ts"
 
 /**
- * Build a fetch-compatible handler you can mount as a Hyper route:
+ * Build a fetch-compatible handler you can mount as a BunnyTS route:
  *
  *   app({ routes: [
  *     route.post("/trpc/:proc").handle(trpcHandler(router)),
@@ -53,14 +53,14 @@ export function trpcHandler<Ctx>(
       const mapped = mapTrpcError(e)
       if (!mapped) {
         // The message may hold internals such as SQL, so only the server sees it.
-        if (!opts.onError) console.error(`hyper: tRPC procedure "${procName}" failed:`, e)
+        if (!opts.onError) console.error(`bunny: tRPC procedure "${procName}" failed:`, e)
         return json(
           { error: { code: "INTERNAL_SERVER_ERROR", message: "Internal server error" } },
           500,
         )
       }
       if (mapped.isServerError && !opts.onError) {
-        console.error(`hyper: tRPC procedure "${procName}" failed:`, e)
+        console.error(`bunny: tRPC procedure "${procName}" failed:`, e)
       }
       return json({ error: { code: mapped.code, message: mapped.message } }, mapped.status)
     }
@@ -68,11 +68,11 @@ export function trpcHandler<Ctx>(
 }
 
 /**
- * sharedCtxMiddleware — exposes Hyper's AppContext as tRPC's ctx, so the
+ * sharedCtxMiddleware — exposes BunnyTS's AppContext as tRPC's ctx, so the
  * same ctx singletons (db, log, session) power both transports.
  */
 export function sharedCtxMiddleware(): Middleware {
-  return tagMiddleware((args) => args.next(), "@hyper/trpc")
+  return tagMiddleware((args) => args.next(), "@bunnyts/trpc")
 }
 
 function json(body: unknown, status: number): Response {

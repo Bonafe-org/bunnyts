@@ -1,10 +1,10 @@
 /**
- * @hyper/env — type-safe environment variables and secrets for Bun.
+ * @bunnyts/env — type-safe environment variables and secrets for Bun.
  *
- * - Works standalone (`import { env } from "./env"`) or inside Hyper via `hyperEnv(env)`.
+ * - Works standalone (`import { env } from "./env"`) or inside BunnyTS via `bunnyEnv(env)`.
  * - Zero dependencies: built-in `e.*` Standard Schema builders + full interop with Valibot, Zod, and ArkType.
  * - First-class `secret()` wrapper: auto-redacts in `console.log(env)`, `Bun.inspect(env)`,
- *   `JSON.stringify(env)`, validation errors, and `@hyper/log`.
+ *   `JSON.stringify(env)`, validation errors, and `@bunnyts/log`.
  * - Bun-native hosting presets (`fly()`, `railway()`, `render()`, `vercel()`) and integration presets.
  */
 
@@ -13,7 +13,7 @@ export {
   createEnvAsync,
   EnvValidationError,
   getEnvSecrets,
-  hyperEnv,
+  bunnyEnv,
   toEnvExample,
 } from "./create-env.ts"
 export type { CreateEnvOptions, CreateEnvResult, EnvValidationIssue } from "./create-env.ts"

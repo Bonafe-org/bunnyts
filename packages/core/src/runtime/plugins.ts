@@ -5,7 +5,7 @@
 
 import type { EnvConfigLike } from "../schema/env.ts"
 import { isThenable } from "../schema/standard.ts"
-import { type AppContext, type HyperApp, type Route, toAppContext } from "../types.ts"
+import { type AppContext, type BunnyApp, type Route, toAppContext } from "../types.ts"
 
 export interface EnvBootResult {
   readonly env: Record<string, unknown>
@@ -19,7 +19,7 @@ export type PluginDeriveFn = (args: {
 }) => object | Promise<object>
 
 /** Plugin contract for extending `app()` with boot, context, route, and request hooks. */
-export interface HyperPlugin {
+export interface BunnyPlugin {
   readonly name: string
   /** Set when `request.onError` logs unhandled errors itself so core skips stderr logging. */
   readonly reportsErrors?: boolean
@@ -34,7 +34,7 @@ export interface HyperPlugin {
   /** Build-time route transform run once before `Bun.serve` handler compilation. */
   readonly transformRoute?: (route: Route) => Route
   readonly context?: (env: unknown) => object | Promise<object>
-  readonly build?: (app: HyperApp) => void | Promise<void>
+  readonly build?: (app: BunnyApp) => void | Promise<void>
   readonly dispose?: () => void | Promise<void>
   readonly request?: {
     readonly preRoute?: (args: {
@@ -67,7 +67,7 @@ export interface HyperPlugin {
   }
 }
 
-type ReqHooks = NonNullable<HyperPlugin["request"]>
+type ReqHooks = NonNullable<BunnyPlugin["request"]>
 
 export interface CompiledHooks {
   readonly derive: readonly PluginDeriveFn[]
@@ -110,7 +110,7 @@ export const WARM_EMPTY_BOOT: BootedState = /* @__PURE__ */ Object.freeze({
   staticCtx: toAppContext(EMPTY_OBJ),
 })
 
-export function compileHooks(plugins: readonly HyperPlugin[]): CompiledHooks {
+export function compileHooks(plugins: readonly BunnyPlugin[]): CompiledHooks {
   if (plugins.length === 0) return EMPTY_HOOKS
   const derive: PluginDeriveFn[] = []
   const preRoute: NonNullable<ReqHooks["preRoute"]>[] = []
@@ -146,14 +146,14 @@ export function compileHooks(plugins: readonly HyperPlugin[]): CompiledHooks {
 }
 
 export async function disposePlugins(
-  plugins: readonly HyperPlugin[],
+  plugins: readonly BunnyPlugin[],
   count: number = plugins.length,
 ): Promise<void> {
   for (let i = count - 1; i >= 0; i--) {
     try {
       await plugins[i]?.dispose?.()
     } catch (err) {
-      console.error("hyper: plugin dispose failed:", err)
+      console.error("bunny: plugin dispose failed:", err)
     }
   }
 }
@@ -182,15 +182,15 @@ export async function runDisposers(
     try {
       await disposers[i]!()
     } catch (err) {
-      console.error("hyper: disposer failed:", err)
+      console.error("bunny: disposer failed:", err)
     }
   }
 }
 
 /** Sync-first plugin boot; returns a `Promise` only when a hook is asynchronous. */
 export function bootPlugins(
-  plugins: readonly HyperPlugin[],
-  instance: HyperApp,
+  plugins: readonly BunnyPlugin[],
+  instance: BunnyApp,
 ): BootedState | Promise<BootedState> {
   let env: Record<string, unknown> = EMPTY_OBJ
   let wrapScope: (<T>(fn: () => T) => T) | undefined
@@ -293,7 +293,7 @@ export function applyOnResponse(
   out: Response | Promise<Response>,
 ): Response | Promise<Response> {
   if (isThenable<Response>(out)) return out.then((res) => applyOnResponse(hooks, req, res))
-  const fail = (e: unknown): void => console.error("hyper: onResponse hook failed", e)
+  const fail = (e: unknown): void => console.error("bunny: onResponse hook failed", e)
   let pending: Promise<void> | null = null
   for (const hook of hooks.onResponse) {
     const run = (): void | Promise<void> => hook({ req, res: out })

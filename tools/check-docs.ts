@@ -4,7 +4,7 @@
  * can't linger there.
  *
  * Examples are fragments that use names they don't define, such as `db`. Only errors
- * about Hyper's own API are reported: missing modules and exports, and unknown options
+ * about BunnyTS's own API are reported: missing modules and exports, and unknown options
  * or properties. Skip a block with ```ts nocheck.
  */
 
@@ -72,13 +72,14 @@ try {
         declaration: false,
         jsx: "preserve",
         // The root doesn't depend on the packages, so they aren't in `node_modules`.
-        paths: await hyperPaths(),
+        paths: await bunnyPaths(),
       },
       include: ["*.tsx"],
     }),
   )
   // Bun links every installed package here, whichever workspace asked for it.
-  await symlink(join(ROOT, "node_modules/.bun/node_modules"), join(OUT, "node_modules"))
+  // "junction" lets this run on Windows without symlink privileges; other platforms ignore it.
+  await symlink(join(ROOT, "node_modules/.bun/node_modules"), join(OUT, "node_modules"), "junction")
   for (const [i, b] of blocks.entries()) {
     await Bun.write(join(OUT, `${i}.tsx`), `${b.code}\nexport {}\n`)
   }
@@ -96,7 +97,7 @@ try {
     // Examples add their own services to the context.
     if (m[4]!.includes("on type 'AppContext'")) continue
     // App-local modules, such as `./db.ts`, don't exist here.
-    if (m[3] === "2307" && !m[4]!.includes("'@hyper/")) continue
+    if (m[3] === "2307" && !m[4]!.includes("'@bunnyts/")) continue
     problems.push(`${block.source}:${block.line + Number(m[2])}  ${m[4]}`)
   }
   if (problems.length > 0) {
@@ -120,7 +121,7 @@ function check(): RegExpExecArray[] {
     .filter((m) => m !== null)
 }
 
-async function hyperPaths(): Promise<Record<string, string[]>> {
+async function bunnyPaths(): Promise<Record<string, string[]>> {
   const paths: Record<string, string[]> = {}
   for await (const file of new Bun.Glob("packages/*/package.json").scan({ cwd: ROOT })) {
     const pkg = (await Bun.file(join(ROOT, file)).json()) as {
@@ -129,7 +130,7 @@ async function hyperPaths(): Promise<Record<string, string[]>> {
     }
     for (const [sub, target] of Object.entries(pkg.exports ?? {})) {
       const entry = typeof target === "string" ? target : target.import
-      if (!entry || !pkg.name.startsWith("@hyper/")) continue
+      if (!entry || !pkg.name.startsWith("@bunnyts/")) continue
       const dir = join(ROOT, file, "..")
       paths[pkg.name + sub.slice(1)] = [`./${relative(OUT, join(dir, entry))}`]
     }

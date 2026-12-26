@@ -1,5 +1,5 @@
 /**
- * @hyper/circuit-breaker — low-overhead 3-state circuit breaker for Hyper.
+ * @bunnyts/circuit-breaker — low-overhead 3-state circuit breaker for BunnyTS.
  *
  * Prevents cascading failures by short-circuiting requests when an upstream
  * dependency or route repeatedly fails:
@@ -9,16 +9,16 @@
  *   half-open — allows `halfOpenMaxProbes` trial requests; closes after
  *               `successThreshold` consecutive successes or re-opens on failure
  *
- * Zero background timers; preserves Hyper's sync fast path on healthy routes.
+ * Zero background timers; preserves BunnyTS's sync fast path on healthy routes.
  */
 
 import {
   type HandlerReturn,
-  HyperError,
+  BunnyError,
   type Middleware,
   isThenable,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export type CircuitState = "closed" | "open" | "half-open"
 
@@ -64,7 +64,7 @@ export interface CircuitBreaker {
   trip(): void
   /** Execute an arbitrary async or sync operation guarded by this breaker. */
   execute<T>(fn: () => T | Promise<T>): T | Promise<T>
-  /** Return a Hyper route middleware backed by this breaker instance. */
+  /** Return a BunnyTS route middleware backed by this breaker instance. */
   middleware(): Middleware
 }
 
@@ -104,7 +104,7 @@ export function createCircuitBreaker(config: CircuitBreakerConfig = {}): Circuit
 
   if (failureThreshold < 1) {
     throw new Error(
-      "@hyper/circuit-breaker: `failureThreshold` must be >= 1. " +
+      "@bunnyts/circuit-breaker: `failureThreshold` must be >= 1. " +
         "Fix: pass a positive integer such as `failureThreshold: 5`.",
     )
   }
@@ -218,7 +218,7 @@ export function createCircuitBreaker(config: CircuitBreakerConfig = {}): Circuit
 
   /** A 4xx is the caller's mistake; counting it would let bad requests trip the breaker. */
   const onThrown = (error: unknown, isProbe: boolean, attemptEpoch: number): void => {
-    if (error instanceof HyperError && error.status < 500) onSuccess(isProbe, attemptEpoch)
+    if (error instanceof BunnyError && error.status < 500) onSuccess(isProbe, attemptEpoch)
     else onFailure(isProbe, attemptEpoch)
   }
 
@@ -233,7 +233,7 @@ export function createCircuitBreaker(config: CircuitBreakerConfig = {}): Circuit
     const attempt = canAttempt()
     if (!attempt.allowed) {
       totalRejected += 1
-      throw new HyperError({
+      throw new BunnyError({
         status: 503,
         code: "circuit_open",
         message: "Circuit breaker is open",
@@ -282,7 +282,7 @@ export function createCircuitBreaker(config: CircuitBreakerConfig = {}): Circuit
         throw err
       }
     }
-    return tagMiddleware(mw, "@hyper/circuit-breaker")
+    return tagMiddleware(mw, "@bunnyts/circuit-breaker")
   }
 
   return {

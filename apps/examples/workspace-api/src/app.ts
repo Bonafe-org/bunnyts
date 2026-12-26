@@ -1,12 +1,12 @@
-import { Hyper, ok } from "@hyper/core"
-import { cors } from "@hyper/cors"
-import { health } from "@hyper/health"
-import { idempotency } from "@hyper/idempotency"
-import { type LogDrain, log, memoryDrain, stdoutDrain } from "@hyper/log"
-import { openapiHandlers } from "@hyper/openapi"
-import { valibotConverter } from "@hyper/openapi-valibot"
-import { authRateLimit } from "@hyper/rate-limit"
-import { timingPlugin } from "@hyper/timing"
+import { Bunny, ok } from "@bunnyts/core"
+import { cors } from "@bunnyts/cors"
+import { health } from "@bunnyts/health"
+import { idempotency } from "@bunnyts/idempotency"
+import { type LogDrain, log, memoryDrain, stdoutDrain } from "@bunnyts/log"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
+import { authRateLimit } from "@bunnyts/rate-limit"
+import { timingPlugin } from "@bunnyts/timing"
 import { type AppConfigValues, loadConfig } from "./config.ts"
 import "./context.ts"
 import { WorkspaceStore } from "./db/store.ts"
@@ -37,7 +37,7 @@ export function createWorkspaceApp(options: CreateWorkspaceAppOptions = {}) {
   const requireAuth = createRequireAuth(config)
   const mutationIdempotency = idempotency({ ttlMs: 1000 * 60 * 60 })
 
-  const app = new Hyper({
+  const app = new Bunny({
     name: "workspace-api",
     port: config.port,
   })
@@ -69,7 +69,7 @@ export function createWorkspaceApp(options: CreateWorkspaceAppOptions = {}) {
     // Zero-overhead static root banner
     .get("/", () =>
       ok({
-        name: "Hyper Workspace API",
+        name: "BunnyTS Workspace API",
         version: "1.0.0",
         docs: "/docs",
         openapi: "/openapi.json",
@@ -81,7 +81,7 @@ export function createWorkspaceApp(options: CreateWorkspaceAppOptions = {}) {
     // Authenticated API v1 sub-app — `requireAuth` wraps every mounted route outermost
     .use(
       "/api/v1",
-      new Hyper()
+      new Bunny()
         .use(requireAuth)
         .use("/projects", createProjectRoutes(mutationIdempotency))
         .use("/projects/:projectId/issues", createIssueRoutes(mutationIdempotency))
@@ -90,10 +90,10 @@ export function createWorkspaceApp(options: CreateWorkspaceAppOptions = {}) {
 
   // Project OpenAPI 3.1 spec + interactive Swagger UI from Valibot route schemas
   const docs = openapiHandlers(app.build(), {
-    title: "Hyper Workspace API",
+    title: "BunnyTS Workspace API",
     version: "1.0.0",
     description:
-      "Multi-file Hyper API example with JWT auth, RBAC, Valibot validation, idempotency, health probes, and SSE.",
+      "Multi-file BunnyTS API example with JWT auth, RBAC, Valibot validation, idempotency, health probes, and SSE.",
     converters: [valibotConverter],
   })
 

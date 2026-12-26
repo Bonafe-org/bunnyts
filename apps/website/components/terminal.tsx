@@ -250,7 +250,7 @@ export function Terminal() {
       <div
         ref={screen}
         role="region"
-        aria-label="Recorded terminal session: creating, starting, testing, and building a Hyper app"
+        aria-label="Recorded terminal session: creating, starting, testing, and building a BunnyTS app"
         tabIndex={0}
         onScroll={({ currentTarget: el }) => {
           // Only scrolling up stops following; layout changes also fire this event.

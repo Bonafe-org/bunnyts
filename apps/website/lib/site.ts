@@ -1,8 +1,11 @@
 import type { Metadata } from "next"
 
-export const SITE_URL = "https://hyperjs.ai"
-export const SITE_NAME = "Hyper"
-export const REPO_URL = "https://github.com/pontusab/hyper"
+export const SITE_URL = "https://bunny.bonafe.org"
+export const SITE_NAME = "BunnyTS"
+/** The project BunnyTS is forked from; credited in the footer and the docs. */
+export const UPSTREAM_NAME = "Hyper"
+export const UPSTREAM_URL = "https://github.com/pontusab/hyper"
+export const REPO_URL = "https://github.com/Bonafe-org/bunnyts"
 
 /** Same copy as the hero headline and description in `components/hero.tsx`. */
 export const HOME_HEADLINE = "Build high-performance APIs with code you own"
@@ -10,19 +13,14 @@ export const HOME_TITLE = `${SITE_NAME} — ${HOME_HEADLINE}`
 export const DESCRIPTION =
   "A Bun-native TypeScript framework. Add only the components you need, customize the source, and compile your API to a native binary."
 
+/** Slug of the homepage card rendered by `app/og/[slug]/route.tsx`. */
+export const HOME_OG_SLUG = "home"
+
 export const OG_IMAGE = {
-  url: "/opengraph-image.png",
+  url: `/og/${HOME_OG_SLUG}`,
   width: 1200,
   height: 630,
   alt: HOME_TITLE,
-}
-
-export const OG_HERO_VIDEO = {
-  url: `${SITE_URL}/og-hero.mp4`,
-  secureUrl: `${SITE_URL}/og-hero.mp4`,
-  type: "video/mp4",
-  width: 1200,
-  height: 630,
 }
 
 export function absoluteUrl(path: string): string {
@@ -69,7 +67,6 @@ export function pageMetadata({
       card: "summary_large_image",
       title: socialTitle,
       description,
-      creator: "@pontusab",
       images: [image],
     },
   }

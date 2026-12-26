@@ -1,8 +1,8 @@
 /**
- * @hyper/auth-jwt — JWT authentication middleware + `.auth()` route sugar.
+ * @bunnyts/auth-jwt — JWT authentication middleware + `.auth()` route sugar.
  *
  *   // Protects every route registered after it, or a single sub-app or route.
- *   new Hyper().use(authJwt({ secret: env.JWT_SECRET }))
+ *   new Bunny().use(authJwt({ secret: env.JWT_SECRET }))
  *
  *   // Protects every route in the app, except those with `meta: { auth: false }`.
  *   app({ plugins: [authJwtPlugin({ secret: env.JWT_SECRET })] })
@@ -10,8 +10,8 @@
  * The plugin also installs `route.auth()`, sugar for `.meta({ auth: true })`.
  */
 
-import { HyperError, RouteBuilder, applyMiddleware, isThenable, tagMiddleware } from "@hyper/core"
-import type { AppContext, HyperPlugin, Middleware, MiddlewareArgs } from "@hyper/core"
+import { BunnyError, RouteBuilder, applyMiddleware, isThenable, tagMiddleware } from "@bunnyts/core"
+import type { AppContext, BunnyPlugin, Middleware, MiddlewareArgs } from "@bunnyts/core"
 import { type JwksOptions, JwksUnavailableError, compileJwksVerifier } from "./jwks.ts"
 import { JwtError, type JwtPayload, type VerifyOptions, compileJwtVerifier } from "./jwt.ts"
 
@@ -53,14 +53,14 @@ export interface AuthJwtConfig extends VerifyOptions, Partial<JwksOptions> {
   readonly extract?: (req: Request) => string | null
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     /**
      * The authenticated user. Defaults to the `AuthUser` shape
      * populated by the middleware when no `loadUser` is supplied.
      *
      * To type a custom shape, augment this interface in your app:
-     *   declare module "@hyper/core" {
+     *   declare module "@bunnyts/core" {
      *     interface AppContext { user?: MyUser }
      *   }
      */
@@ -76,7 +76,7 @@ function getUnauthInit(): ResponseInit {
     status: 401,
     headers: new Headers({
       "content-type": "application/json",
-      "www-authenticate": 'Bearer realm="hyper", error="invalid_token"',
+      "www-authenticate": 'Bearer realm="bunny", error="invalid_token"',
     }),
   })
 }
@@ -122,13 +122,13 @@ export function authJwt(config: AuthJwtConfig): Middleware {
     }
     return next()
   }
-  return tagMiddleware(mw, "@hyper/auth-jwt")
+  return tagMiddleware(mw, "@bunnyts/auth-jwt")
 }
 
 function compileVerifier(config: AuthJwtConfig) {
   if (config.jwksUrl !== undefined) {
     if (config.secret !== undefined || config.publicKey !== undefined) {
-      throw new Error("@hyper/auth-jwt: set only one of `secret`, `publicKey`, and `jwksUrl`.")
+      throw new Error("@bunnyts/auth-jwt: set only one of `secret`, `publicKey`, and `jwksUrl`.")
     }
     return compileJwksVerifier({ ...config, jwksUrl: config.jwksUrl })
   }
@@ -138,7 +138,7 @@ function compileVerifier(config: AuthJwtConfig) {
 function rejected(e: unknown): Response {
   if (e instanceof JwtError) return unauthorized(e.code)
   if (e instanceof JwksUnavailableError) {
-    throw new HyperError({
+    throw new BunnyError({
       status: 503,
       code: "auth_unavailable",
       message: "Sign-in can't be checked right now. Try again shortly.",
@@ -172,11 +172,11 @@ function unauthorized(code: string): Response {
  * Requires a valid token on every route in the app, whatever the registration
  * order, including static text routes. Opt a route out with `meta: { auth: false }`.
  */
-export function authJwtPlugin(config: AuthJwtConfig): HyperPlugin {
+export function authJwtPlugin(config: AuthJwtConfig): BunnyPlugin {
   const mw = authJwt(config)
   installAuthMethod()
   return {
-    name: "@hyper/auth-jwt",
+    name: "@bunnyts/auth-jwt",
     transformRoute(route) {
       const meta = route.meta as Record<PropertyKey, unknown>
       if (meta.auth === false) return route

@@ -1,18 +1,18 @@
-# @hyper/auth
+# @bunnyts/auth
 
-The session on `ctx.auth` and the guard for private routes, shared by Hyper's auth providers.
+The session on `ctx.auth` and the guard for private routes, shared by BunnyTS's auth providers.
 
 ## Install
 
 ```bash
-bunx hyper add auth
+bunx bunny add auth
 ```
 
 ## Usage
 
 ```ts
-import { authContext, requireSession } from "@hyper/auth"
-import { Hyper } from "@hyper/core"
+import { authContext, requireSession } from "@bunnyts/auth"
+import { Bunny } from "@bunnyts/core"
 
 const sessions = {}
 
@@ -21,13 +21,13 @@ const auth = authContext<{ userId: string }>({
   lookup: async (req) => findSession(req.headers.get("cookie")), // null when signed out
 })
 
-export default new Hyper()
+export default new Bunny()
   .use(auth)
   .use(requireSession())
   .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
 ```
 
-See the [documentation](https://hyperjs.ai/docs/packages/auth) for all options.
+See the [documentation](https://bunny.bonafe.org/docs/packages/auth) for all options.
 
 ## License
 

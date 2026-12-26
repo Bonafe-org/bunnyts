@@ -1,5 +1,5 @@
 <!--
-  Note: Hyper is focused exclusively on Bun right now. Please hold off on PRs
+  Note: BunnyTS is focused exclusively on Bun right now. Please hold off on PRs
   adding non-Bun runtimes or host-specific adapters (Cloudflare Workers, Node.js,
   Deno, etc.) until the planned standard runtime adapter interface lands.
   See CONTRIBUTING.md for details.

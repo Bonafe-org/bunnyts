@@ -1,5 +1,5 @@
 /**
- * @hyper/context-storage — AsyncLocalStorage request context & UUIDv7 request ID.
+ * @bunnyts/context-storage — AsyncLocalStorage request context & UUIDv7 request ID.
  *
  * Lets deep service functions, database helpers, and loggers read the active
  * request's `ctx`, `req`, and `requestId` without prop-drilling through every
@@ -21,7 +21,7 @@ import {
   isThenable,
   setRequestId as setCoreRequestId,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export interface RequestStore {
   readonly ctx: AppContext
@@ -43,7 +43,7 @@ export interface ContextStorageConfig {
   readonly maxIdLength?: number
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly requestId?: string
   }
@@ -60,8 +60,8 @@ export function getContext<C extends AppContext = AppContext>(): C {
   const store = storage?.getStore()
   if (store === undefined) {
     throw new Error(
-      "@hyper/context-storage: getContext() was called outside of an active request. " +
-        "Fix: register `.use(contextStorage())` on your Hyper app or route.",
+      "@bunnyts/context-storage: getContext() was called outside of an active request. " +
+        "Fix: register `.use(contextStorage())` on your BunnyTS app or route.",
     )
   }
   return store.ctx as C
@@ -77,8 +77,8 @@ export function getRequest(): Request {
   const store = storage?.getStore()
   if (store === undefined) {
     throw new Error(
-      "@hyper/context-storage: getRequest() was called outside of an active request. " +
-        "Fix: register `.use(contextStorage())` on your Hyper app or route.",
+      "@bunnyts/context-storage: getRequest() was called outside of an active request. " +
+        "Fix: register `.use(contextStorage())` on your BunnyTS app or route.",
     )
   }
   return store.req
@@ -153,5 +153,5 @@ export function contextStorage(config: ContextStorageConfig = {}): Middleware {
     })
   }
 
-  return tagMiddleware(mw, "@hyper/context-storage")
+  return tagMiddleware(mw, "@bunnyts/context-storage")
 }

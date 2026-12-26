@@ -17,8 +17,8 @@
 import {
   DEFAULT_SECURITY,
   type HttpMethod,
-  type HyperApp,
-  HyperError,
+  type BunnyApp,
+  BunnyError,
   type JsonSchemaConverter,
   type MCPManifest,
   PrototypePollutionError,
@@ -28,7 +28,7 @@ import {
   parseJsonBody,
   toMCPManifest,
   trackServer,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { type McpOAuthConfig, type McpOAuthPrincipal, compileMcpOAuth } from "./oauth.ts"
 
 export const LATEST_MCP_PROTOCOL_VERSION = "2025-11-25" as const
@@ -171,7 +171,7 @@ function isValidJsonRpc(v: unknown): v is JsonRpcRequest {
   return true
 }
 
-export function mcpServer(app: HyperApp, cfg: McpServerConfig = {}): McpServer {
+export function mcpServer(app: BunnyApp, cfg: McpServerConfig = {}): McpServer {
   const oauth = cfg.oauth ? compileMcpOAuth(cfg.oauth) : null
   const manifest =
     cfg.manifest ?? toMCPManifest(app, cfg.converters ? { converters: cfg.converters } : {})
@@ -188,7 +188,7 @@ export function mcpServer(app: HyperApp, cfg: McpServerConfig = {}): McpServer {
     inputSchema: t.inputSchema,
   }))
   const summaryTools = manifest.tools.map((t) => ({ name: t.name, description: t.description }))
-  const serverInfo = cfg.info ?? { name: "hyper-mcp", version: "0.0.0" }
+  const serverInfo = cfg.info ?? { name: "bunny-mcp", version: "0.0.0" }
 
   const finalize = (res: Response, req: Request): Response => {
     if (!useHeaders) return res
@@ -278,7 +278,7 @@ export function mcpServer(app: HyperApp, cfg: McpServerConfig = {}): McpServer {
       })
     } catch (e) {
       if (e instanceof PrototypePollutionError) return refuse(400, e.message)
-      if (e instanceof HyperError) {
+      if (e instanceof BunnyError) {
         if (e.code === "invalid_json") {
           return json(
             { jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } },
@@ -366,9 +366,9 @@ export function mcpServer(app: HyperApp, cfg: McpServerConfig = {}): McpServer {
     } catch (e) {
       const id = msg.id ?? null
       // Bad arguments, such as a missing path param.
-      if (e instanceof HyperError) return rpcErr(id, -32602, e.message)
+      if (e instanceof BunnyError) return rpcErr(id, -32602, e.message)
       if (e instanceof McpRpcError) return rpcErr(id, e.code, e.message, e.data)
-      console.error("hyper: MCP request failed:", e)
+      console.error("bunny: MCP request failed:", e)
       return rpcErr(id, -32603, "internal error")
     }
   }

@@ -71,7 +71,7 @@ export interface UpdateTaskInput {
 const DEFAULT_SEED: readonly Task[] = [
   {
     id: "tsk_seed1",
-    title: "Adopt @hyper/effect",
+    title: "Adopt @bunnyts/effect",
     priority: "high",
     status: "open",
     ownerId: "u_ada",

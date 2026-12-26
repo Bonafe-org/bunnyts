@@ -1,14 +1,14 @@
-# Testing Hyper apps
+# Testing BunnyTS apps
 
-Hyper ships `@hyper/testing` with everything you need to write fast,
+BunnyTS ships `@bunnyts/testing` with everything you need to write fast,
 deterministic tests against an in-process app — no sockets, no ports,
 no fixtures to wire up.
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { asUser, assertResponse, call } from "@hyper/testing"
+import { Bunny, ok } from "@bunnyts/core"
+import { asUser, assertResponse, call } from "@bunnyts/testing"
 
-const app = new Hyper()
+const app = new Bunny()
   .decorate(() => asUser({ id: "u1", roles: ["admin"] }))
   .get("/me", ({ ctx }) => ok({ id: ctx.user.id }))
 
@@ -16,8 +16,8 @@ const res = await call(app, "GET", "/me")
 await assertResponse(res).hasStatus(200).hasJson({ id: "u1" })
 ```
 
-`call` accepts both `Hyper` instances (returned from `new Hyper()`) and
-built `HyperApp` values, so the same helpers work for unit and
+`call` accepts both `Bunny` instances (returned from `new Bunny()`) and
+built `BunnyApp` values, so the same helpers work for unit and
 integration tests.
 
 ## What you get
@@ -41,7 +41,7 @@ integration tests.
 ## Deterministic time
 
 ```ts
-import { advanceTime, memoryKv, testClock, useTestClock } from "@hyper/testing"
+import { advanceTime, memoryKv, testClock, useTestClock } from "@bunnyts/testing"
 
 const clock = useTestClock(testClock())
 const kv = memoryKv(clock)
@@ -51,19 +51,19 @@ advanceTime(5_000) // `clock.now()` moves; `Date.now()` and `setTimeout` don't
 ## Request events
 
 ```ts
-import { call, captureEvents } from "@hyper/testing"
+import { call, captureEvents } from "@bunnyts/testing"
 
 const { app: captured, capture } = captureEvents(app.build())
 await call(captured, "POST", "/orders", { json: { id: "o1" } })
 expect(capture.has({ path: "/orders", status: 201 })).toBe(true)
 ```
 
-To check log fields, pass `memoryDrain()` from `@hyper/log` to `log({ drains })` and read `drain.events`.
+To check log fields, pass `memoryDrain()` from `@bunnyts/log` to `log({ drains })` and read `drain.events`.
 
 ## Type-level tests
 
 ```ts
-import { expectTypeOf } from "@hyper/testing/types"
+import { expectTypeOf } from "@bunnyts/testing/types"
 
 expectTypeOf<Input<typeof users.list>>().toEqualTypeOf<void>()
 ```
@@ -71,7 +71,7 @@ expectTypeOf<Input<typeof users.list>>().toEqualTypeOf<void>()
 ## Fuzzing
 
 ```ts
-import { fuzzRoute } from "@hyper/testing/fuzz"
+import { fuzzRoute } from "@bunnyts/testing/fuzz"
 
 const report = await fuzzRoute(app, "POST /users")
 expect(report.ok).toBe(true)
@@ -81,19 +81,19 @@ The built-in corpus covers prototype pollution, path traversal,
 oversized payloads, method-override smuggling, malformed JSON, CSRF, and
 a dozen other common mistakes. Feed your own via `{ extraCases: [...] }`.
 
-## `hyper test` CLI
+## `bunny test` CLI
 
 ```bash
-hyper test                   # example contracts + bun:test
-hyper test --fuzz            # + run fuzzRoute against every route
-hyper test --types           # + run bun check
-hyper test --reporter=junit  # emit test-report.xml
+bunny test                   # example contracts + bun:test
+bunny test --fuzz            # + run fuzzRoute against every route
+bunny test --types           # + run bun check
+bunny test --reporter=junit  # emit test-report.xml
 ```
 
-## `hyper dev --test`
+## `bunny dev --test`
 
 Run `bun test --watch` alongside the app during development:
 
 ```bash
-hyper dev --test
+bunny dev --test
 ```

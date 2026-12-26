@@ -1,32 +1,33 @@
 /**
- * JSON Schemas for the Hyper registry — published at stable, IDE-friendly URLs.
+ * JSON Schemas for the BunnyTS registry — published at stable, IDE-friendly URLs.
  *
- *   GET https://hyperjs.ai/schema.json                   -> hyper.config.json schema (alias)
- *   GET https://hyperjs.ai/schema/hyper-config.json      -> hyper.config.json schema
- *   GET https://hyperjs.ai/schema/registry-item.json     -> single-component manifest
- *   GET https://hyperjs.ai/schema/registry.json          -> registry index
+ *   GET https://bunny.bonafe.org/schema.json                   -> bunny.config.json schema (alias)
+ *   GET https://bunny.bonafe.org/schema/bunny-config.json      -> bunny.config.json schema
+ *   GET https://bunny.bonafe.org/schema/registry-item.json     -> single-component manifest
+ *   GET https://bunny.bonafe.org/schema/registry.json          -> registry index
  *
  * Pure constants — kept in their own module so consumers (the registry app,
  * the snapshot generator, the build tool) can import without pulling in the
  * live builder (which reads from disk).
  */
 
-export const REGISTRY_ITEM_SCHEMA_URL = "https://hyperjs.ai/schema/registry-item.json" as const
-export const REGISTRY_INDEX_SCHEMA_URL = "https://hyperjs.ai/schema/registry.json" as const
-export const HYPER_CONFIG_SCHEMA_URL = "https://hyperjs.ai/schema.json" as const
+export const REGISTRY_ITEM_SCHEMA_URL =
+  "https://bunny.bonafe.org/schema/registry-item.json" as const
+export const REGISTRY_INDEX_SCHEMA_URL = "https://bunny.bonafe.org/schema/registry.json" as const
+export const BUNNY_CONFIG_SCHEMA_URL = "https://bunny.bonafe.org/schema.json" as const
 
-export const HYPER_CONFIG_SCHEMA = {
+export const BUNNY_CONFIG_SCHEMA = {
   $schema: "http://json-schema.org/draft-07/schema#",
-  $id: HYPER_CONFIG_SCHEMA_URL,
-  title: "hyper.config.json",
-  description: "Configuration for the Hyper CLI's registry workflow.",
+  $id: BUNNY_CONFIG_SCHEMA_URL,
+  title: "bunny.config.json",
+  description: "Configuration for the BunnyTS CLI's registry workflow.",
   type: "object",
   properties: {
     $schema: { type: "string" },
     registryUrl: {
       type: "string",
       format: "uri",
-      description: "Base URL of the Hyper registry. Defaults to https://hyperjs.ai.",
+      description: "Base URL of the BunnyTS registry. Defaults to https://bunny.bonafe.org.",
     },
     baseDir: {
       type: "string",
@@ -80,7 +81,7 @@ const PACKAGE_PERF_SCHEMA = {
 export const REGISTRY_ITEM_SCHEMA = {
   $schema: "http://json-schema.org/draft-07/schema#",
   $id: REGISTRY_ITEM_SCHEMA_URL,
-  title: "Hyper registry component",
+  title: "BunnyTS registry component",
   description: "Manifest for a single component served at /r/<name>.json.",
   type: "object",
   properties: {
@@ -157,7 +158,7 @@ export const REGISTRY_ITEM_SCHEMA = {
 export const REGISTRY_INDEX_SCHEMA = {
   $schema: "http://json-schema.org/draft-07/schema#",
   $id: REGISTRY_INDEX_SCHEMA_URL,
-  title: "Hyper registry index",
+  title: "BunnyTS registry index",
   description: "Lightweight catalog served at /r/index.json.",
   type: "object",
   properties: {

@@ -1,8 +1,8 @@
 /**
- * `hyper openapi [out]` — emits openapi.json for the current app.
+ * `bunny openapi [out]` — emits openapi.json for the current app.
  *
- * Dynamically imports @hyper/openapi so consumers without it installed
- * don't incur the dependency. Falls back to `toOpenAPI(app)` from `@hyper/core`.
+ * Dynamically imports @bunnyts/openapi so consumers without it installed
+ * don't incur the dependency. Falls back to `toOpenAPI(app)` from `@bunnyts/core`.
  */
 
 import { mkdir, writeFile } from "node:fs/promises"
@@ -20,11 +20,11 @@ export async function runOpenapi(args: ParsedArgs): Promise<number> {
   }
   const app = await loadApp(entry)
   if (!app) {
-    console.error("error: entry did not export a Hyper app")
+    console.error("error: entry did not export a BunnyTS app")
     return 2
   }
 
-  // Prefer the @hyper/openapi component if installed (richer schema converters);
+  // Prefer the @bunnyts/openapi component if installed (richer schema converters);
   // fall back to core's built-in projector otherwise.
   const rawOpenapiVersion =
     typeof args.flags["openapi-version"] === "string" ? args.flags["openapi-version"] : undefined
@@ -40,7 +40,7 @@ export async function runOpenapi(args: ParsedArgs): Promise<number> {
   }
 
   let doc: unknown
-  const m = await loadComponentModule<typeof import("@hyper/openapi")>("openapi")
+  const m = await loadComponentModule<typeof import("@bunnyts/openapi")>("openapi")
   if (m) {
     const converters = await loadInstalledConverters()
     doc = m.generate(app, {
@@ -50,9 +50,9 @@ export async function runOpenapi(args: ParsedArgs): Promise<number> {
       ...(openapiVersion !== undefined && { openapiVersion }),
     })
   } else {
-    const core = await loadComponentModule<typeof import("@hyper/core")>("core")
+    const core = await loadComponentModule<typeof import("@bunnyts/core")>("core")
     if (!core) {
-      console.error("error: cannot find @hyper/core (run `hyper add core` first?)")
+      console.error("error: cannot find @bunnyts/core (run `bunny add core` first?)")
       return 2
     }
     doc = core.toOpenAPI(app, {

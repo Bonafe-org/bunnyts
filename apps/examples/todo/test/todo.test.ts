@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, test } from "bun:test"
-import { Hyper, conflict, created, notFound, ok } from "@hyper/core"
-import { log, memoryDrain } from "@hyper/log"
+import { Bunny, conflict, created, notFound, ok } from "@bunnyts/core"
+import { log, memoryDrain } from "@bunnyts/log"
 import { CreateTodo, TodoParams } from "../src/schemas.ts"
 import { memoryStore } from "../src/store.ts"
 
 function buildApp() {
   const drain = memoryDrain()
-  const app = new Hyper()
+  const app = new Bunny()
     .decorate(() => ({ store: memoryStore() }))
     .use(log({ drains: [drain], service: "todo-example" }))
     .get("/health", () => ok({ ok: true }))

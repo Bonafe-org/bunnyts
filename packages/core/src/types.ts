@@ -1,5 +1,5 @@
 /**
- * Cross-cutting core contracts and declaration-merging surfaces for `@hyper/core`.
+ * Cross-cutting core contracts and declaration-merging surfaces for `@bunnyts/core`.
  *
  * Domain-specific types live in their owning domain (`security/`, `runtime/`,
  * `http/`, `schema/`, `tooling/`) and are re-exported from `index.ts`.
@@ -9,17 +9,17 @@ import type { CookieMap, WebSocketHandler } from "bun"
 import type { ReadBodyOptions } from "./http/request.ts"
 import type { WsServerOptions, WsSocketData } from "./http/ws.ts"
 import type { PreparedRoute, RuntimeConfig } from "./runtime/dispatch.ts"
-import type { BootedState, HyperPlugin } from "./runtime/plugins.ts"
+import type { BootedState, BunnyPlugin } from "./runtime/plugins.ts"
 import type { StandardSchemaV1, StandardSchemaV1Props } from "./schema/standard.ts"
 import type { SecurityDefaults } from "./security/defaults.ts"
 import type { ErrorFormatter } from "./security/problem.ts"
 
-/** HTTP verbs supported by Hyper's router and route builder. */
+/** HTTP verbs supported by BunnyTS's router and route builder. */
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS"
 
 /**
  * Consumer-augmentable app context populated by `decorate()`, `derive()`, and plugins via:
- * `declare module "@hyper/core" { interface AppContext { db: Db } }`.
+ * `declare module "@bunnyts/core" { interface AppContext { db: Db } }`.
  *
  * Kept as an empty interface (not `Record<string, unknown>`) so declaration merging
  * enforces augmented fields strictly in consumer handlers.
@@ -109,7 +109,7 @@ export interface BodyRuntime {
   ) => BunRouteHandler
 }
 
-/** Runtime WebSocket upgrade capability attached by `Hyper.ws()`. */
+/** Runtime WebSocket upgrade capability attached by `Bunny.ws()`. */
 export interface WebSocketRuntime {
   readonly createHandler: (
     opts?: WsServerOptions,
@@ -183,7 +183,7 @@ export interface AppConfig {
   /** Overrides merged onto `DEFAULT_SECURITY`. All protections are on by default. */
   readonly security?: Partial<SecurityDefaults>
   /** Plugins installed in registration order (including `defineEnv()`, `decorate()`, `derive()`). */
-  readonly plugins?: readonly HyperPlugin[]
+  readonly plugins?: readonly BunnyPlugin[]
   /** Custom error wire formatter (e.g. `problemJson()` for RFC 9457). */
   readonly formatError?: ErrorFormatter
   /** Server-level WebSocket resource limits when `.ws()` routes are registered. */
@@ -201,7 +201,7 @@ export type BunRouteValue =
 export type BunRoutes = Record<string, BunRouteValue>
 
 /** Built, immutable HTTP application returned by `app()`. */
-export interface HyperApp {
+export interface BunnyApp {
   readonly fetch: (req: Request, server?: unknown) => Response | Promise<Response>
   readonly routes: BunRoutes
   readonly websocket?: WebSocketHandler<WsSocketData>
@@ -215,11 +215,11 @@ export interface HyperApp {
   readonly [Symbol.asyncDispose]: () => Promise<void>
 }
 
-/** Any built `HyperApp` or builder implementing `build(): HyperApp` (such as `Hyper`). */
-export type AppLike = HyperApp | { build(): HyperApp }
+/** Any built `BunnyApp` or builder implementing `build(): BunnyApp` (such as `Bunny`). */
+export type AppLike = BunnyApp | { build(): BunnyApp }
 
-/** Resolves either a `HyperApp` or a `HyperBuilderLike` to its built `HyperApp`. */
-export function resolveApp(target: AppLike): HyperApp {
+/** Resolves either a `BunnyApp` or a `BunnyBuilderLike` to its built `BunnyApp`. */
+export function resolveApp(target: AppLike): BunnyApp {
   return "build" in target ? target.build() : target
 }
 

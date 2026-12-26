@@ -3,7 +3,7 @@ import { type TestRedis, hasRedis, startRedis } from "../../../../tools/test-red
 import { redisIdempotency } from "../redis.ts"
 
 let redis: TestRedis
-describe.skipIf(!hasRedis)("@hyper/idempotency/redis", () => {
+describe.skipIf(!hasRedis)("@bunnyts/idempotency/redis", () => {
   beforeAll(async () => {
     redis = await startRedis()
   })

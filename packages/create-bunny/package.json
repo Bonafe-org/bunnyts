@@ -1,0 +1,60 @@
+{
+  "name": "create-bunny",
+  "version": "1.5.1",
+  "type": "module",
+  "description": "Scaffolder for BunnyTS apps — thin shim over `@bunnyts/cli init`.",
+  "keywords": [
+    "bun",
+    "bunjs",
+    "api",
+    "api-framework",
+    "rest-api",
+    "http-server",
+    "web-framework",
+    "fast",
+    "high-performance",
+    "typescript",
+    "backend",
+    "openapi",
+    "create-bunny",
+    "bunny"
+  ],
+  "license": "MIT",
+  "homepage": "https://bunny.bonafe.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Bonafe-org/bunnyts.git",
+    "directory": "packages/create-bunny"
+  },
+  "bugs": {
+    "url": "https://github.com/Bonafe-org/bunnyts/issues"
+  },
+  "files": [
+    "bin",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "create-bunny": "bin/create-bunny.js"
+  }
+}

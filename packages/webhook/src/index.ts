@@ -1,5 +1,5 @@
 /**
- * @hyper/webhook — zero-dependency HMAC webhook signature verification.
+ * @bunnyts/webhook — zero-dependency HMAC webhook signature verification.
  *
  * Built-in presets for:
  *   - `"stripe"`   — `stripe-signature` (`t=...,v1=...`), HMAC-SHA256 hex
@@ -15,12 +15,12 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto"
 import {
-  type HyperPlugin,
+  type BunnyPlugin,
   type Middleware,
   readBytesBody,
   requestPathname,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export type WebhookProvider = "stripe" | "github" | "slack" | "standard" | "hmac"
 
@@ -64,7 +64,7 @@ export interface WebhookPluginConfig extends WebhookConfig {
   readonly methods?: readonly string[]
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly webhook?: VerifiedWebhook
   }
@@ -133,7 +133,7 @@ export function assertValidSecrets({ secret, provider }: WebhookConfig): void {
     !s || (provider === "standard" && normalizeStandardSecret(s).byteLength === 0)
   if (!secrets || secrets.length === 0 || secrets.some(isEmpty)) {
     throw new Error(
-      "@hyper/webhook: `secret` must be a non-empty string or array of non-empty strings. " +
+      "@bunnyts/webhook: `secret` must be a non-empty string or array of non-empty strings. " +
         "Why: empty webhook secrets allow anyone to forge events. " +
         "Fix: pass your provider's signing secret (e.g. `process.env.STRIPE_WEBHOOK_SECRET!`).",
     )
@@ -320,7 +320,7 @@ function compilePathMatcher(
 }
 
 /**
- * Decode each `/`-delimited segment independently to match `@hyper/core`'s `Router.decodeSeg()`,
+ * Decode each `/`-delimited segment independently to match `@bunnyts/core`'s `Router.decodeSeg()`,
  * so a malformed `%XX` byte in one segment cannot prevent decoding of another segment.
  */
 function decodePath(pathname: string): string {
@@ -346,13 +346,13 @@ function decodePath(pathname: string): string {
  * for a single route. JSON bodies are already parsed by then, so it checks a
  * re-serialized copy, which can reject a valid signature.
  */
-export function webhook(config: WebhookPluginConfig): HyperPlugin
+export function webhook(config: WebhookPluginConfig): BunnyPlugin
 export function webhook(config: WebhookConfig): Middleware
-export function webhook(config: WebhookConfig | WebhookPluginConfig): HyperPlugin | Middleware {
+export function webhook(config: WebhookConfig | WebhookPluginConfig): BunnyPlugin | Middleware {
   return "path" in config ? webhookAtPath(config) : webhookMiddleware(config)
 }
 
-function webhookAtPath(config: WebhookPluginConfig): HyperPlugin {
+function webhookAtPath(config: WebhookPluginConfig): BunnyPlugin {
   if (config.path === undefined) {
     // Matching nothing would let every payload through unverified.
     throw new TypeError(
@@ -365,7 +365,7 @@ function webhookAtPath(config: WebhookPluginConfig): HyperPlugin {
   const methods = new Set((config.methods ?? ["POST"]).map((m) => m.toUpperCase()))
 
   return {
-    name: "@hyper/webhook",
+    name: "@bunnyts/webhook",
     request: {
       async preRoute({ req }) {
         if (!methods.has(req.method)) return undefined
@@ -441,7 +441,7 @@ function webhookMiddleware(config: WebhookConfig): Middleware {
     )
     return next()
   }
-  return tagMiddleware(mw, "@hyper/webhook")
+  return tagMiddleware(mw, "@bunnyts/webhook")
 }
 
 export { webhookEvents } from "./events.ts"

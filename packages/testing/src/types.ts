@@ -1,15 +1,15 @@
 /**
  * Type-level test helpers. Re-exports `expectTypeOf` from expect-type
- * plus Hyper-shaped narrowing helpers.
+ * plus BunnyTS-shaped narrowing helpers.
  */
 
-import type { HttpMethod, HyperApp, Route } from "@hyper/core"
+import type { HttpMethod, BunnyApp, Route } from "@bunnyts/core"
 
 export { expectTypeOf } from "expect-type"
 
 type MutualEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never
 
-type RouteMeta<R> = "__hyperRoute" extends keyof R ? NonNullable<R["__hyperRoute"]> : never
+type RouteMeta<R> = "__bunnyRoute" extends keyof R ? NonNullable<R["__bunnyRoute"]> : never
 
 type RouteInput<R> =
   RouteMeta<R> extends {
@@ -40,7 +40,7 @@ export function expectRoute<R>(_route: R): RouteAssertion<R> {
 }
 
 /** Runtime helper used in compile-time-shaped tests — always true. */
-export function expectApp(app: HyperApp): {
+export function expectApp(app: BunnyApp): {
   hasRoute(entry: `${HttpMethod} ${string}`): boolean
 } {
   return {

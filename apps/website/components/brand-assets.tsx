@@ -4,13 +4,14 @@
 import { Download } from "lucide-react"
 import Link from "next/link"
 import type { MouseEvent } from "react"
+import { ICON_PATH, ICON_SIZE } from "./hero-mark"
 
 const menuId = "brand-assets"
 const assets = [
-  { name: "White wordmark", src: "/brand/hyper-wordmark.svg" },
-  { name: "Ink wordmark", src: "/brand/hyper-wordmark-ink.svg" },
-  { name: "Color icon", src: "/icon.svg", filename: "hyper-icon.svg" },
-  { name: "Mono icon", src: "/brand/hyper-icon-mono.svg" },
+  { name: "Bone wordmark", src: "/brand/bunny-wordmark.svg" },
+  { name: "Ink wordmark", src: "/brand/bunny-wordmark-ink.svg" },
+  { name: "Color icon", src: "/icon.svg", filename: "bunny-icon.svg" },
+  { name: "Mono icon", src: "/brand/bunny-icon-mono.svg" },
 ]
 
 function openAssets(event: MouseEvent<HTMLElement>) {
@@ -30,17 +31,22 @@ function openAssets(event: MouseEvent<HTMLElement>) {
   menu.querySelector("a")?.focus({ preventScroll: true })
 }
 
-export function HyperLogo() {
+export function BunnyLogo() {
   return (
     <Link
       href="/"
-      aria-label="Hyper home"
+      aria-label="BunnyTS home"
       aria-controls={menuId}
-      title="Hyper — Right-click for brand assets"
-      className="font-mono text-sm font-semibold tracking-[0.22em] text-white transition-opacity hover:opacity-75"
+      title="BunnyTS — Right-click for brand assets"
+      className="inline-flex items-center gap-2.5 font-mono text-sm font-semibold tracking-[0.18em] text-white transition-opacity hover:opacity-75"
       onContextMenu={openAssets}
     >
-      HYPER
+      <svg viewBox={`0 0 ${ICON_SIZE} ${ICON_SIZE}`} aria-hidden="true" className="size-5">
+        <path d={ICON_PATH} className="fill-clover" />
+      </svg>
+      <span>
+        BUNNY<span className="text-clover">TS</span>
+      </span>
     </Link>
   )
 }

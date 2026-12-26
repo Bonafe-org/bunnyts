@@ -1,5 +1,5 @@
 /**
- * @hyper/idempotency — Idempotency-Key middleware.
+ * @bunnyts/idempotency — Idempotency-Key middleware.
  *
  *   - A retry with the same `Idempotency-Key` gets the first response back, with
  *     `Idempotent-Replayed: true`, for `ttlMs`.
@@ -17,7 +17,7 @@ import {
   clientIp,
   coerce,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { type CachedResponse, type IdempotencyStore, memoryStore } from "./store.ts"
 
 export { memoryStore } from "./store.ts"
@@ -119,12 +119,12 @@ export function idempotency(config: IdempotencyConfig = {}): Middleware {
       try {
         await store.unlock(cacheKey, owner)
       } catch (e) {
-        console.error("@hyper/idempotency: releasing a lock failed:", e)
+        console.error("@bunnyts/idempotency: releasing a lock failed:", e)
       }
     }
   }
 
-  return tagMiddleware(mw, "@hyper/idempotency")
+  return tagMiddleware(mw, "@bunnyts/idempotency")
 }
 
 function keepLocked(
@@ -138,7 +138,7 @@ function keepLocked(
     try {
       await store.renew?.(key, lockMs, owner)
     } catch (e) {
-      console.error("@hyper/idempotency: renewing a lock failed:", e)
+      console.error("@bunnyts/idempotency: renewing a lock failed:", e)
     }
   }
   // Timers can't wait longer than this, and fire at once when asked to.

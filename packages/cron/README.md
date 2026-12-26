@@ -1,20 +1,20 @@
-# @hyper/cron
+# @bunnyts/cron
 
-Zero-dependency cron job scheduler and plugin for Hyper with pre-compiled bitmask schedule matching, overlap protection, timezone support, and manual triggering.
+Zero-dependency cron job scheduler and plugin for BunnyTS with pre-compiled bitmask schedule matching, overlap protection, timezone support, and manual triggering.
 
 ## Install
 
 ```bash
-bunx hyper add cron
+bunx bunny add cron
 ```
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { cron } from "@hyper/cron"
+import { Bunny, ok } from "@bunnyts/core"
+import { cron } from "@bunnyts/cron"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     cron([
       {

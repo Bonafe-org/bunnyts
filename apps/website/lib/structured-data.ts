@@ -5,11 +5,11 @@ const WEBSITE_ID = `${SITE_URL}/#website`
 const SOFTWARE_ID = `${SITE_URL}/#software`
 
 const author = {
-  "@type": "Person",
+  "@type": "Organization",
   "@id": AUTHOR_ID,
-  name: "Pontus Abrahamsson",
-  url: "https://github.com/pontusab",
-  sameAs: ["https://github.com/pontusab", "https://x.com/pontusab"],
+  name: "Bonafé",
+  url: "https://github.com/Bonafe-org",
+  sameAs: ["https://github.com/Bonafe-org"],
 }
 
 export function homeJsonLd() {
@@ -21,7 +21,7 @@ export function homeJsonLd() {
         "@type": "WebSite",
         "@id": WEBSITE_ID,
         name: SITE_NAME,
-        alternateName: ["Hyper.js", "hyperjs"],
+        alternateName: ["Bunny TS", "bunnyts"],
         url: SITE_URL,
         description: DESCRIPTION,
         inLanguage: "en",
@@ -38,7 +38,7 @@ export function homeJsonLd() {
         runtimePlatform: "Bun",
         license: "https://opensource.org/license/mit",
         author: { "@id": AUTHOR_ID },
-        sameAs: [REPO_URL, "https://www.npmjs.com/package/create-hyper"],
+        sameAs: [REPO_URL, "https://www.npmjs.com/package/create-bunny"],
       },
     ],
   }

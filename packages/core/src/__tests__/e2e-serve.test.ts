@@ -1,7 +1,7 @@
 /**
  * End-to-end tests that exercise a real `Bun.serve({ routes, fetch })` —
  * not `app.fetch` alone. Every other test in this repo short-circuits the
- * socket layer for speed; these confirm both Hyper's native Bun.serve routes
+ * socket layer for speed; these confirm both BunnyTS's native Bun.serve routes
  * and fallback fetch behave identically over real HTTP sockets.
  */
 

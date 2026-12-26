@@ -1,5 +1,5 @@
 /**
- * @hyper/msgpack — content-negotiated MessagePack middleware + transport.
+ * @bunnyts/msgpack — content-negotiated MessagePack middleware + transport.
  *
  *   use(msgpack())
  *
@@ -15,12 +15,12 @@
 
 import {
   type HandlerReturn,
-  HyperError,
+  BunnyError,
   type Middleware,
   coerce,
   isThenable,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { MsgpackDecodeError, decode, encode } from "./codec.ts"
 
 export { MsgpackDecodeError, decode, encode } from "./codec.ts"
@@ -110,7 +110,7 @@ export function msgpack(): Middleware {
         target.body = decode(new Uint8Array(target.body))
       } catch (e) {
         if (!(e instanceof MsgpackDecodeError)) throw e
-        throw new HyperError({ status: 400, code: "invalid_msgpack", message: e.message })
+        throw new BunnyError({ status: 400, code: "invalid_msgpack", message: e.message })
       }
     }
     const out = next()
@@ -120,5 +120,5 @@ export function msgpack(): Middleware {
       : encodeOutput(out, isHead)
   }
 
-  return tagMiddleware(mw, "@hyper/msgpack")
+  return tagMiddleware(mw, "@bunnyts/msgpack")
 }

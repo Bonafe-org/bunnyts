@@ -1,30 +1,30 @@
-/** Shared TypeScript types for `@hyper/effect` routes, handlers, middleware, plugins, and sub-apps. */
+/** Shared TypeScript types for `@bunnyts/effect` routes, handlers, middleware, plugins, and sub-apps. */
 
 import type {
   AppContext,
-  HYPER_PLUGIN_EXTEND,
+  BUNNY_PLUGIN_EXTEND,
   HandlerCtx,
   HandlerReturn,
-  Hyper,
-  HyperBuilderLike,
-  HyperOptions,
-  HyperPlugin,
+  Bunny,
+  BunnyBuilderLike,
+  BunnyOptions,
+  BunnyPlugin,
   InternalHandlerCtx,
   ListenOptions,
   Middleware,
   PathParams,
   RouteMeta,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import type { Server } from "bun"
 import type { Effect, Layer, ManagedRuntime } from "effect"
 import type { EffectErrorMap, EffectErrorMapper, EffectErrorResult } from "./errors.ts"
-import type { EffectHyper } from "./hyper.ts"
+import type { EffectBunny } from "./bunny.ts"
 import type { EffectMiddleware } from "./middleware.ts"
 import type { NonEffectHandlerReturn } from "./route.ts"
 import type { EffectOrStandardSchema, InferEffectOrStandard } from "./schema.ts"
-import type { HyperRequestServices } from "./services.ts"
+import type { BunnyRequestServices } from "./services.ts"
 
-/** Per-route options accepted by `EffectHyper.<verb>(path, opts, handler)`. */
+/** Per-route options accepted by `EffectBunny.<verb>(path, opts, handler)`. */
 export interface EffectRouteOpts<
   P extends EffectOrStandardSchema | undefined = EffectOrStandardSchema | undefined,
   Q extends EffectOrStandardSchema | undefined = EffectOrStandardSchema | undefined,
@@ -74,7 +74,7 @@ export type RouteMiddlewareErrors<Opts> = Opts extends {
   ? ExtractMiddlewareError<M>
   : never
 
-/** Any return value accepted by an `EffectHyper` route handler (`Effect`, `function*`, or plain). */
+/** Any return value accepted by an `EffectBunny` route handler (`Effect`, `function*`, or plain). */
 export type EffectAnyHandlerReturn =
   | Effect.Effect<NonEffectHandlerReturn, any, any>
   | Generator<Effect.Effect<any, any, any>, NonEffectHandlerReturn, any>
@@ -92,7 +92,7 @@ export type ExtractHandlerRequirements<Ret> = Exclude<
           ? R
           : never
       : never,
-  HyperRequestServices
+  BunnyRequestServices
 >
 
 /** Typed handler context derived from `Path`, `Opts`, and `Ctx`. */
@@ -108,7 +108,7 @@ export type EffectVerbCtx<
   Ctx
 >
 
-/** Typed handler (or direct `Effect` value) accepted by `EffectHyper.<verb>()`. */
+/** Typed handler (or direct `Effect` value) accepted by `EffectBunny.<verb>()`. */
 export type EffectVerbHandler<
   Path extends string = string,
   Opts extends EffectRouteOpts | undefined = undefined,
@@ -131,7 +131,7 @@ export interface EffectPluginOptions<R = never, E = unknown, Scoped extends bool
   readonly layer?: Layer.Layer<R, E, never> | undefined
   /** Caller-managed `ManagedRuntime` (reused directly, NOT disposed on `app.close()`). */
   readonly runtime?: ManagedRuntime.ManagedRuntime<R, E> | undefined
-  /** Map Effect tagged error `_tag` names to HTTP statuses, `HyperError`, or `Response`. */
+  /** Map Effect tagged error `_tag` names to HTTP statuses, `BunnyError`, or `Response`. */
   readonly errors?: EffectErrorMap | undefined
   /** Fallback mapper for unhandled typed errors in the Effect `E` channel. */
   readonly onError?:
@@ -139,7 +139,7 @@ export interface EffectPluginOptions<R = never, E = unknown, Scoped extends bool
   /** Optional mapper for unexpected Effect defects (`Effect.die`). */
   readonly onDefect?:
     ((defect: unknown, ctx: InternalHandlerCtx) => EffectErrorResult | undefined) | undefined
-  /** Provide `HyperRequest`, `HyperContext`, `HyperHandlerContext` per request. Default: `true`. */
+  /** Provide `BunnyRequest`, `BunnyContext`, `BunnyHandlerContext` per request. Default: `true`. */
   readonly provideRequestContext?: boolean | undefined
   /** Interrupt the running Effect fiber when `req.signal` aborts. Default: `true`. */
   readonly interruptOnAbort?: boolean | undefined
@@ -151,25 +151,25 @@ export interface EffectPluginOptions<R = never, E = unknown, Scoped extends bool
   readonly eager?: boolean | undefined
 }
 
-/** Dual-mode plugin returned by `effectPlugin(...)` (works with `new Hyper().use(...)` and `app({ plugins })`). */
-export interface EffectPlugin<R = never> extends HyperPlugin {
-  <C extends AppContext>(app: Hyper<C>): EffectHyper<C, R, never, never>
-  readonly [HYPER_PLUGIN_EXTEND]: true
+/** Dual-mode plugin returned by `effectPlugin(...)` (works with `new Bunny().use(...)` and `app({ plugins })`). */
+export interface EffectPlugin<R = never> extends BunnyPlugin {
+  <C extends AppContext>(app: Bunny<C>): EffectBunny<C, R, never, never>
+  readonly [BUNNY_PLUGIN_EXTEND]: true
 }
 
-/** Covariant structural handle for mounting an `EffectHyper` sub-app without losing `RMissing` or `E`. */
-export interface EffectSubApp<RMissing = never, E = never> extends HyperBuilderLike {
+/** Covariant structural handle for mounting an `EffectBunny` sub-app without losing `RMissing` or `E`. */
+export interface EffectSubApp<RMissing = never, E = never> extends BunnyBuilderLike {
   readonly __effectSubApp__: {
     readonly missing: () => RMissing
     readonly error: () => E
   }
 }
 
-/** Options accepted by `hyperEffect(...)`. */
-export interface HyperEffectOptions<R = never, E = unknown, Scoped extends boolean = false>
-  extends HyperOptions, EffectPluginOptions<R, E, Scoped> {}
+/** Options accepted by `bunnyEffect(...)`. */
+export interface BunnyEffectOptions<R = never, E = unknown, Scoped extends boolean = false>
+  extends BunnyOptions, EffectPluginOptions<R, E, Scoped> {}
 
-/** Server target accepted by `serveEffect(...)` (enforces `RMissing = never` for `EffectHyper`). */
+/** Server target accepted by `serveEffect(...)` (enforces `RMissing = never` for `EffectBunny`). */
 export type ServeEffectTarget =
   | (EffectSubApp<never, unknown> & {
       listen(opts?: number | ListenOptions): unknown
@@ -183,7 +183,7 @@ export type ServeEffectTarget =
       readonly server: Server<unknown> | undefined
     }
 
-/** Internal shared mutable config between `effectPlugin` and `EffectHyper`. */
+/** Internal shared mutable config between `effectPlugin` and `EffectBunny`. */
 export interface SharedEffectConfig {
   errorMap: Record<string, EffectErrorMapper<any>>
   onError: ((error: unknown, ctx: InternalHandlerCtx) => EffectErrorResult | undefined) | undefined

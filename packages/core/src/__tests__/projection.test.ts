@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
-  Hyper,
+  Bunny,
   app,
   created,
   invoke,
@@ -93,7 +93,7 @@ describe("declared responses", () => {
 
   test("reach the manifests with their output schema, from options and the builder", () => {
     const user = { type: "object", properties: { id: { type: "string" } } }
-    const a = new Hyper()
+    const a = new Bunny()
       .post("/a", { responses: { 201: schema(user) } }, () => created({ id: "1" }))
       .use(
         route
@@ -115,7 +115,7 @@ describe("declared responses", () => {
     const converters = [
       { canHandle: () => true, toJsonSchema: () => ({ type: "number" }) },
     ] as never
-    const a = new Hyper().post(
+    const a = new Bunny().post(
       "/",
       { body: body as never, meta: { mcp: { description: "d" } } },
       () => ok({}),

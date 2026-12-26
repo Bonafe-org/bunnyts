@@ -1,14 +1,14 @@
 import { afterAll, describe, expect, spyOn, test } from "bun:test"
-import { Hyper, HyperError, ok } from "@hyper/core"
+import { Bunny, BunnyError, ok } from "@bunnyts/core"
 import { cors } from "../index.ts"
 
 const ORIGIN = "https://app.example.com"
-const app = new Hyper()
+const app = new Bunny()
   .use(cors({ origin: [ORIGIN], credentials: true, exposeHeaders: ["x-total"] }))
   .get("/ok", () => ok({}))
   .get("/text", "hello")
   .get("/denied", () => {
-    throw new HyperError({ status: 401, message: "sign in" })
+    throw new BunnyError({ status: 401, message: "sign in" })
   })
   .get("/crash", () => {
     throw new Error("boom")

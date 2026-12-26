@@ -10,24 +10,24 @@
  *   - `request.onError` — finishes the event at `error` / `warn` level with why/fix
  *
  * Request metadata (`startedAt`, `log`) is stored in a plugin-local WeakMap and
- * request IDs use `@hyper/core`'s `setRequestId()` so no underscore properties
+ * request IDs use `@bunnyts/core`'s `setRequestId()` so no underscore properties
  * ever leak onto `ctx`.
  */
 
 import {
-  HyperError,
-  type HyperPlugin,
+  BunnyError,
+  type BunnyPlugin,
   errorWireStatus,
   requestPathname,
   resolveRequestId,
   setRequestId,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { createLogBuilder } from "./builder.ts"
 import { stdoutDrain } from "./drains.ts"
 import { DEFAULT_REDACT, compileRedactSet, getDefaultRedactSet, redactWithSet } from "./redact.ts"
 import type { LogBuilder, LogConfig, LogEvent } from "./types.ts"
 
-const LOG_BUILD_STATE = Symbol("hyper.log.buildState")
+const LOG_BUILD_STATE = Symbol("bunny.log.buildState")
 
 interface BuildState {
   redactSet: ReadonlySet<string>
@@ -38,14 +38,14 @@ interface RequestLogState {
   readonly startedAt: number
 }
 
-export interface HyperLogPluginConfig extends LogConfig {
+export interface BunnyLogPluginConfig extends LogConfig {
   /** Tag every event with this service name. */
   service?: string
   /** If true, include `req.headers` (with redaction). Default: false. */
   includeHeaders?: boolean
 }
 
-export function log(config: HyperLogPluginConfig = {}): HyperPlugin {
+export function log(config: BunnyLogPluginConfig = {}): BunnyPlugin {
   const drains = config.drains ?? [stdoutDrain()]
   const minLevel = config.level ?? "info"
   const clock = config.clock ?? Date.now
@@ -107,7 +107,7 @@ export function log(config: HyperLogPluginConfig = {}): HyperPlugin {
   }
 
   return {
-    name: "@hyper/log",
+    name: "@bunnyts/log",
     reportsErrors: true,
     context() {
       const state: BuildState = { redactSet: baseRedactSet }
@@ -127,7 +127,7 @@ export function log(config: HyperLogPluginConfig = {}): HyperPlugin {
           try {
             await (drain.close ?? drain.flush)?.call(drain)
           } catch (e) {
-            console.error(`@hyper/log: closing drain "${drain.name}" failed:`, e)
+            console.error(`@bunnyts/log: closing drain "${drain.name}" failed:`, e)
           }
         }),
       )
@@ -173,7 +173,7 @@ export function log(config: HyperLogPluginConfig = {}): HyperPlugin {
             why: err?.why,
             fix: err?.fix,
             // Declared errors and 4xx client rejections are expected; include stack for unexpected 5xx.
-            ...(status >= 500 && !(error instanceof HyperError) && { stack: err?.stack }),
+            ...(status >= 500 && !(error instanceof BunnyError) && { stack: err?.stack }),
           },
         })
         builder.level(status >= 500 ? "error" : "warn").finish("request_error")

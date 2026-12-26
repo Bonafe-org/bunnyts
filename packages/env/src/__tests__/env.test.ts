@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, getSecretPaths, ok, testApp, useEnv } from "@hyper/core"
-import { log } from "@hyper/log"
+import { Bunny, getSecretPaths, ok, testApp, useEnv } from "@bunnyts/core"
+import { log } from "@bunnyts/log"
 import * as v from "valibot"
 import {
   EnvValidationError,
@@ -11,7 +11,7 @@ import {
   e,
   fly,
   getEnvSecrets,
-  hyperEnv,
+  bunnyEnv,
   nodeEnv,
   railway,
   render,
@@ -24,11 +24,11 @@ import {
   vercel,
 } from "../index.ts"
 
-describe("@hyper/env builders (e.*)", () => {
+describe("@bunnyts/env builders (e.*)", () => {
   test("parses strings, ints, numbers, ports, urls, enums, csv, durations, and json", () => {
     const env = createEnv({
       source: {
-        APP_NAME: "  hyper-api  ",
+        APP_NAME: "  bunny-api  ",
         PORT: "8080",
         WORKERS: "4",
         SAMPLE_RATE: "0.25",
@@ -57,7 +57,7 @@ describe("@hyper/env builders (e.*)", () => {
       },
     })
 
-    expect(env.APP_NAME).toBe("hyper-api")
+    expect(env.APP_NAME).toBe("bunny-api")
     expect(env.PORT).toBe(8080)
     expect(env.WORKERS).toBe(4)
     expect(env.SAMPLE_RATE).toBe(0.25)
@@ -166,7 +166,7 @@ describe("@hyper/env builders (e.*)", () => {
   })
 })
 
-describe("@hyper/env security & secrets", () => {
+describe("@bunnyts/env security & secrets", () => {
   test("refuses empty, whitespace-only, and short secrets at boot", () => {
     expect(() =>
       createEnv({
@@ -235,7 +235,7 @@ describe("@hyper/env security & secrets", () => {
     expect(errMsg).not.toContain(leakedToken)
   })
 
-  test("bridges directly to @hyper/core + @hyper/log so secrets redact in structured logs", async () => {
+  test("bridges directly to @bunnyts/core + @bunnyts/log so secrets redact in structured logs", async () => {
     const secretVal = "sk_live_log_redaction_check_1234567890"
     const env = createEnv({
       source: {
@@ -249,8 +249,8 @@ describe("@hyper/env security & secrets", () => {
     })
 
     const lines: string[] = []
-    const app = new Hyper()
-      .env(hyperEnv(env))
+    const app = new Bunny()
+      .env(bunnyEnv(env))
       .use(
         log({
           drains: [{ write: (event) => lines.push(JSON.stringify(event)) }],
@@ -272,7 +272,7 @@ describe("@hyper/env security & secrets", () => {
     const env = createEnv({
       source: {
         PORT: "3000",
-        PUBLIC_APP_URL: "https://hyper.dev",
+        PUBLIC_APP_URL: "https://bunny.dev",
       },
       clientPrefix: "PUBLIC_",
       server: {
@@ -297,7 +297,7 @@ describe("@hyper/env security & secrets", () => {
     const browserEnv = createEnv({
       isServer: false,
       source: {
-        PUBLIC_APP_URL: "https://hyper.dev",
+        PUBLIC_APP_URL: "https://bunny.dev",
       },
       clientPrefix: "PUBLIC_",
       server: {
@@ -307,7 +307,7 @@ describe("@hyper/env security & secrets", () => {
         PUBLIC_APP_URL: e.url(),
       },
     })
-    expect(browserEnv.PUBLIC_APP_URL).toBe("https://hyper.dev")
+    expect(browserEnv.PUBLIC_APP_URL).toBe("https://bunny.dev")
     expect(() => browserEnv.DATABASE_URL).toThrow(/server-only/)
   })
 
@@ -345,11 +345,11 @@ describe("@hyper/env security & secrets", () => {
   })
 })
 
-describe("@hyper/env Standard Schema interop, presets, and .env.example", () => {
+describe("@bunnyts/env Standard Schema interop, presets, and .env.example", () => {
   test("works with Valibot schemas and createEnvAsync()", async () => {
     const syncEnv = createEnv({
       source: {
-        EMAIL: "ops@hyper.dev",
+        EMAIL: "ops@bunnyts.dev",
         API_KEY: "super-secret-valibot-key",
       },
       server: {
@@ -357,7 +357,7 @@ describe("@hyper/env Standard Schema interop, presets, and .env.example", () => 
         API_KEY: secret(v.pipe(v.string(), v.minLength(12))),
       },
     })
-    expect(syncEnv.EMAIL).toBe("ops@hyper.dev")
+    expect(syncEnv.EMAIL).toBe("ops@bunnyts.dev")
     expect(getEnvSecrets(syncEnv)).toEqual(["API_KEY"])
 
     const asyncSchema = {
@@ -373,15 +373,15 @@ describe("@hyper/env Standard Schema interop, presets, and .env.example", () => 
       },
     }
 
-    expect(() => createEnv({ source: { NAME: "hyper" }, server: { NAME: asyncSchema } })).toThrow(
+    expect(() => createEnv({ source: { NAME: "bunny" }, server: { NAME: asyncSchema } })).toThrow(
       /createEnvAsync/,
     )
 
     const asyncEnv = await createEnvAsync({
-      source: { NAME: "hyper" },
+      source: { NAME: "bunny" },
       server: { NAME: asyncSchema },
     })
-    expect(asyncEnv.NAME).toBe("HYPER")
+    expect(asyncEnv.NAME).toBe("BUNNY")
   })
 
   test("composes Bun-native hosting presets and integration presets with local overrides", () => {
@@ -466,7 +466,7 @@ describe("@hyper/env Standard Schema interop, presets, and .env.example", () => 
   })
 })
 
-describe("@hyper/env audit regressions", () => {
+describe("@bunnyts/env audit regressions", () => {
   test("secret() enforces minLength on trimmed value (rejects whitespace-padded short secrets)", () => {
     expect(() =>
       createEnv({
@@ -528,29 +528,29 @@ describe("@hyper/env audit regressions", () => {
     expect(errMsg).not.toContain('got "e"')
   })
 
-  test("hyperEnv() omits source when no explicit source was passed and supports testApp({ env })", async () => {
+  test("bunnyEnv() omits source when no explicit source was passed and supports testApp({ env })", async () => {
     const env = createEnv({
       server: {
-        HYPER_TEST_DEFAULT_PORT: e.port({ default: 3000 }),
+        BUNNY_TEST_DEFAULT_PORT: e.port({ default: 3000 }),
       },
     })
 
-    const bridged = hyperEnv(env)
+    const bridged = bunnyEnv(env)
     expect("source" in bridged).toBe(false)
     expect(bridged.source).toBeUndefined()
 
-    const app = new Hyper().env(bridged).get("/port", () => {
-      const current = useEnv<{ HYPER_TEST_DEFAULT_PORT: number }>()
-      return ok({ port: current.HYPER_TEST_DEFAULT_PORT })
+    const app = new Bunny().env(bridged).get("/port", () => {
+      const current = useEnv<{ BUNNY_TEST_DEFAULT_PORT: number }>()
+      return ok({ port: current.BUNNY_TEST_DEFAULT_PORT })
     })
 
-    const isolated = testApp(app, { env: { HYPER_TEST_DEFAULT_PORT: "4567" } })
+    const isolated = testApp(app, { env: { BUNNY_TEST_DEFAULT_PORT: "4567" } })
     const res = await isolated.fetch(new Request("http://localhost/port"))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ port: 4567 })
   })
 
-  test("hyperEnv() copies only declared keys when an explicit source was passed", () => {
+  test("bunnyEnv() copies only declared keys when an explicit source was passed", () => {
     const env = createEnv({
       source: {
         PORT: "8080",
@@ -561,7 +561,7 @@ describe("@hyper/env audit regressions", () => {
       },
     })
 
-    const bridged = hyperEnv(env)
+    const bridged = bunnyEnv(env)
     expect(bridged.source).toEqual({ PORT: "8080" })
     expect("UNRELATED_HOST_SECRET" in (bridged.source ?? {})).toBe(false)
   })

@@ -26,18 +26,21 @@ describe("cli args parser", () => {
 })
 
 describe("cli templates", () => {
-  test("templates ship with @hyper/* (not @usehyper/*) imports", () => {
+  test("templates import components through the @bunnyts/* alias, never upstream Hyper names", () => {
     expect(TEMPLATES.minimal).toBeDefined()
-    expect(TEMPLATES.minimal!.files["src/app.ts"]).toContain("@hyper/core")
-    expect(TEMPLATES.minimal!.files["src/app.ts"]).not.toContain("@usehyper/core")
+    expect(TEMPLATES.minimal!.files["src/app.ts"]).toContain("@bunnyts/core")
     expect(TEMPLATES.api).toBeDefined()
-    expect(TEMPLATES.api!.files["src/app.ts"]).toContain("@hyper/log")
-    expect(TEMPLATES.api!.files["src/app.ts"]).not.toContain("@usehyper/log")
+    expect(TEMPLATES.api!.files["src/app.ts"]).toContain("@bunnyts/log")
+    for (const tpl of Object.values(TEMPLATES)) {
+      for (const contents of Object.values(tpl.files)) {
+        expect(contents).not.toMatch(/@hyper\/|@usehyper\/|hyperjs\.ai/)
+      }
+    }
   })
 
-  test("templates patch tsconfig with @hyper/* path mapping", () => {
-    expect(TEMPLATES.minimal!.files["tsconfig.json"]).toContain('"@hyper/*"')
-    expect(TEMPLATES.minimal!.files["tsconfig.json"]).toContain("./src/hyper/*")
+  test("templates patch tsconfig with @bunnyts/* path mapping", () => {
+    expect(TEMPLATES.minimal!.files["tsconfig.json"]).toContain('"@bunnyts/*"')
+    expect(TEMPLATES.minimal!.files["tsconfig.json"]).toContain("./src/bunny/*")
   })
 
   test("templates include DOM libs so bun --check can type the copied core", () => {
@@ -48,7 +51,7 @@ describe("cli templates", () => {
     }
   })
 
-  test("templates have no @usehyper/* runtime deps", () => {
+  test("templates have no @bunnyts/* runtime deps", () => {
     for (const name of ["minimal", "api"] as const) {
       const pkg = JSON.parse(TEMPLATES[name]!.files["package.json"]!) as {
         dependencies?: Record<string, string>
@@ -57,12 +60,12 @@ describe("cli templates", () => {
     }
   })
 
-  test("templates pin @usehyper/cli as a devDependency", () => {
+  test("templates pin @bunnyts/cli as a devDependency", () => {
     for (const name of ["minimal", "api"] as const) {
       const pkg = JSON.parse(TEMPLATES[name]!.files["package.json"]!) as {
         devDependencies?: Record<string, string>
       }
-      expect(pkg.devDependencies?.["@usehyper/cli"]).toBeDefined()
+      expect(pkg.devDependencies?.["@bunnyts/cli"]).toBeDefined()
     }
   })
 
@@ -73,7 +76,7 @@ describe("cli templates", () => {
   })
 })
 
-describe("hyper build --smol", () => {
+describe("bunny build --smol", () => {
   const build = async (dir: string, ...flags: string[]) => {
     const p = Bun.spawn(
       ["bun", join(import.meta.dir, "../bin.ts"), "build", "app.ts", "--force", ...flags],
@@ -84,7 +87,7 @@ describe("hyper build --smol", () => {
   }
 
   test("bakes --smol into the binary and rejects non-standalone output", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-smol-"))
+    const dir = await mkdtemp(join(tmpdir(), "bunny-smol-"))
     try {
       await writeFile(
         join(dir, "app.ts"),
@@ -105,7 +108,7 @@ describe("hyper build --smol", () => {
   }, 60_000)
 })
 
-describe("hyper env --check", () => {
+describe("bunny env --check", () => {
   const runEnv = async (
     dir: string,
     extraArgs: string[] = [],
@@ -120,12 +123,12 @@ describe("hyper env --check", () => {
   }
 
   test("does not print process.env secrets when no env schema is declared", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-env-none-"))
+    const dir = await mkdtemp(join(tmpdir(), "bunny-env-none-"))
     try {
       const core = JSON.stringify(join(import.meta.dir, "../../../core/src/index.ts"))
       await writeFile(
         join(dir, "app.ts"),
-        `import { Hyper } from ${core}\nexport default new Hyper().get("/", () => "ok")\n`,
+        `import { Bunny } from ${core}\nexport default new Bunny().get("/", () => "ok")\n`,
       )
       const r = await runEnv(dir, ["--check"], { DB_PASSWORD: "hunter2-secret-value" })
       expect(r.code).toBe(0)
@@ -137,12 +140,12 @@ describe("hyper env --check", () => {
   })
 
   test("prints only variable names by default, and values only with --unsafe-print", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "hyper-env-schema-"))
+    const dir = await mkdtemp(join(tmpdir(), "bunny-env-schema-"))
     try {
       const core = JSON.stringify(join(import.meta.dir, "../../../core/src/index.ts"))
       await writeFile(
         join(dir, "app.ts"),
-        `import { Hyper } from ${core}
+        `import { Bunny } from ${core}
 const schema = {
   "~standard": {
     version: 1,
@@ -154,7 +157,7 @@ const schema = {
     },
   },
 }
-export default new Hyper({ env: { schema, secrets: ["db.url"] } }).get("/", () => "ok")
+export default new Bunny({ env: { schema, secrets: ["db.url"] } }).get("/", () => "ok")
 `,
       )
       const secret = "postgres://app:hunter2@db/prod"

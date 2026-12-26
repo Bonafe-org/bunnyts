@@ -1,27 +1,27 @@
-# @hyper/idempotency
+# @bunnyts/idempotency
 
 `Idempotency-Key` middleware — one-shot result caching for mutating requests.
 
 ## Install
 
 ```bash
-bunx hyper add idempotency
+bunx bunny add idempotency
 ```
 
-Wires the alias `@hyper/idempotency` to `src/hyper/idempotency/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/idempotency` to `src/bunny/idempotency/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { idempotency } from "@hyper/idempotency"
+import { Bunny } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
 
-export default new Hyper().use(idempotency()).listen(3000)
+export default new Bunny().use(idempotency()).listen(3000)
 ```
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/idempotency](https://hyperjs.ai/docs/packages/idempotency)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/idempotency](https://bunny.bonafe.org/docs/packages/idempotency)**.
 
 ## License
 

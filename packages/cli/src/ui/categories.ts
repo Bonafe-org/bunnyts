@@ -1,6 +1,6 @@
 /**
- * Curated category mapping for the Hyper component registry.
- * Used by `hyper list`, `hyper add` (interactive picker), and `hyper init`.
+ * Curated category mapping for the BunnyTS component registry.
+ * Used by `bunny list`, `bunny add` (interactive picker), and `bunny init`.
  */
 
 export type ComponentCategory =
@@ -92,7 +92,7 @@ export function categoryOf(name: string): ComponentCategory {
   return COMPONENT_CATEGORIES[name] ?? "DX & Tooling"
 }
 
-/** Curated popular add-ons offered during interactive `hyper init`. */
+/** Curated popular add-ons offered during interactive `bunny init`. */
 export const INIT_ADDON_PICKS: ReadonlyArray<{
   readonly name: string
   readonly hint: string

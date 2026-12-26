@@ -98,7 +98,7 @@ const featured = [
   {
     name: "agent-rules",
     category: "AI",
-    summary: "Teach coding agents how to use Hyper.",
+    summary: "Teach coding agents how to use BunnyTS.",
     path: "M12 3L15 11L23 14L15 17L12 25L9 17L2 14L9 11ZM22 2V8M19 5H25M22 21V25M20 23H24",
   },
 ] as const
@@ -126,7 +126,7 @@ const modules = [
   {
     name: "trpc",
     category: "API",
-    summary: "Connect Hyper routes and tRPC routers.",
+    summary: "Connect BunnyTS routes and tRPC routers.",
     path: "M3 4H10V11H3ZM18 17H25V24H18ZM10 8H20V13M17 10L20 13L23 10M18 21H8V16M5 19L8 16L11 19",
   },
   {
@@ -136,9 +136,9 @@ const modules = [
     path: "M3 5H25V23H3ZM7 10L11 14L7 18M13 18H20",
   },
   {
-    name: "create-hyper",
+    name: "create-bunny",
     category: "Tools",
-    summary: "Scaffold a new Hyper project in one command.",
+    summary: "Scaffold a new BunnyTS project in one command.",
     path: "M15 2L5 15H13L11 26L23 12H15Z",
   },
   {
@@ -300,7 +300,7 @@ const modules = [
   {
     name: "inngest",
     category: "Integrations",
-    summary: "Serve durable Inngest functions and background workflows on Hyper.",
+    summary: "Serve durable Inngest functions and background workflows on BunnyTS.",
     path: "M4 6H12V12H4ZM16 16H24V22H16ZM12 9H20V16M8 12V19H16",
   },
   {

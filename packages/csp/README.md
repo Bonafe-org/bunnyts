@@ -1,27 +1,27 @@
-# @hyper/csp
+# @bunnyts/csp
 
-Content-Security-Policy + sibling headers (CSP, CORP, COEP, COOP, Report-To) for Hyper.
+Content-Security-Policy + sibling headers (CSP, CORP, COEP, COOP, Report-To) for BunnyTS.
 
 ## Install
 
 ```bash
-bunx hyper add csp
+bunx bunny add csp
 ```
 
-Wires the alias `@hyper/csp` to `src/hyper/csp/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/csp` to `src/bunny/csp/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { csp } from "@hyper/csp"
+import { Bunny } from "@bunnyts/core"
+import { csp } from "@bunnyts/csp"
 
-export default new Hyper().use(csp()).listen(3000)
+export default new Bunny().use(csp()).listen(3000)
 ```
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/csp](https://hyperjs.ai/docs/packages/csp)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/csp](https://bunny.bonafe.org/docs/packages/csp)**.
 
 ## License
 

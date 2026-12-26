@@ -5,7 +5,7 @@
  *   - RFC 6750 Bearer `WWW-Authenticate` challenges (`401` + `403 insufficient_scope`)
  */
 
-import { DEFAULT_SECURITY, applyDefaultHeaders } from "@hyper/core"
+import { DEFAULT_SECURITY, applyDefaultHeaders } from "@bunnyts/core"
 
 const WELL_KNOWN_PREFIX = "/.well-known/oauth-protected-resource"
 
@@ -103,16 +103,16 @@ function assertOAuthUrl(raw: string, label: string, allowInsecureHttp: boolean):
   try {
     url = new URL(raw)
   } catch {
-    throw new Error(`@hyper/mcp: ${label} must be a valid URL.`)
+    throw new Error(`@bunnyts/mcp: ${label} must be a valid URL.`)
   }
   if (url.hash) {
-    throw new Error(`@hyper/mcp: ${label} must not contain a URI fragment.`)
+    throw new Error(`@bunnyts/mcp: ${label} must not contain a URI fragment.`)
   }
   if (url.protocol !== "https:") {
     const allowed = url.protocol === "http:" && (allowInsecureHttp || isLoopbackHost(url.hostname))
     if (!allowed) {
       throw new Error(
-        `@hyper/mcp: ${label} must use https:// (received ${url.protocol}//${url.host}).`,
+        `@bunnyts/mcp: ${label} must use https:// (received ${url.protocol}//${url.host}).`,
       )
     }
   }
@@ -196,7 +196,9 @@ function buildMetadataDoc(config: MetadataConfig): {
   const allowInsecure = config.allowInsecureHttp === true
   const resourceUrl = assertOAuthUrl(config.resource, "oauth.resource", allowInsecure)
   if (!Array.isArray(config.authorizationServers) || config.authorizationServers.length === 0) {
-    throw new Error("@hyper/mcp: oauth.authorizationServers must contain at least one issuer URL.")
+    throw new Error(
+      "@bunnyts/mcp: oauth.authorizationServers must contain at least one issuer URL.",
+    )
   }
   for (const issuer of config.authorizationServers) {
     assertOAuthUrl(issuer, "oauth.authorizationServers", allowInsecure)
@@ -245,7 +247,7 @@ export function compileMcpOAuth(config: McpOAuthConfig): CompiledMcpOAuth {
   const allowInsecure = config.allowInsecureHttp === true
   const { resourceUrl, doc } = buildMetadataDoc(config)
   if (typeof config.verifyToken !== "function") {
-    throw new Error("@hyper/mcp: oauth.verifyToken must be a function.")
+    throw new Error("@bunnyts/mcp: oauth.verifyToken must be a function.")
   }
 
   const resourcePath = resourceUrl.pathname === "/" ? "" : resourceUrl.pathname.replace(/\/+$/, "")
@@ -323,7 +325,7 @@ export function compileMcpOAuth(config: McpOAuthConfig): CompiledMcpOAuth {
       principal = await config.verifyToken(token, req)
     } catch (err) {
       console.error(
-        `@hyper/mcp: oauth.verifyToken failed: ${err instanceof Error ? err.message : String(err)}`,
+        `@bunnyts/mcp: oauth.verifyToken failed: ${err instanceof Error ? err.message : String(err)}`,
       )
       return { ok: false, response: unauthorized("invalid_token") }
     }

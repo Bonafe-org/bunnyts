@@ -1,4 +1,4 @@
-import { Hyper, type Middleware, created, noContent, ok } from "@hyper/core"
+import { Bunny, type Middleware, created, noContent, ok } from "@bunnyts/core"
 import "../context.ts"
 import { issueNotFoundError, userNotFoundError } from "../errors.ts"
 import { assertProjectMember, getAuthUser, requireRole } from "../middleware/auth.ts"
@@ -17,7 +17,7 @@ import {
  * Mounted beneath the authenticated `/api/v1` sub-app in `src/app.ts`.
  */
 export function createIssueRoutes(mutationIdempotency: Middleware) {
-  return new Hyper()
+  return new Bunny()
     .get(
       "/",
       {

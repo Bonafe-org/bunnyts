@@ -184,7 +184,7 @@ function ElectricBars() {
         const w = bar.width
         const h = bar.height
         if (w < 8) continue
-        const hyper = fill.hasAttribute("data-hyper-bar")
+        const bunny = fill.hasAttribute("data-bunny-bar")
 
         ctx.save()
         ctx.beginPath()
@@ -192,16 +192,16 @@ function ElectricBars() {
         ctx.clip()
         ctx.globalCompositeOperation = "lighter"
 
-        const speed = hyper ? 0.72 : 0.22
-        const packets = hyper ? 2 : 1
+        const speed = bunny ? 0.72 : 0.22
+        const packets = bunny ? 2 : 1
         for (let p = 0; p < packets; p++) {
           const travel = (t * speed + p / packets) % 1
           const cx = x + travel * w
-          const reach = hyper ? 86 : 48
+          const reach = bunny ? 86 : 48
           const glow = ctx.createLinearGradient(cx - reach, 0, cx + reach * 0.28, 0)
           glow.addColorStop(0, "rgba(90, 160, 255, 0)")
-          glow.addColorStop(0.55, hyper ? "rgba(120, 180, 255, 0.28)" : "rgba(210, 220, 235, 0.08)")
-          glow.addColorStop(0.82, hyper ? "rgba(255, 255, 255, 0.55)" : "rgba(236, 240, 246, 0.16)")
+          glow.addColorStop(0.55, bunny ? "rgba(120, 180, 255, 0.28)" : "rgba(210, 220, 235, 0.08)")
+          glow.addColorStop(0.82, bunny ? "rgba(255, 255, 255, 0.55)" : "rgba(236, 240, 246, 0.16)")
           glow.addColorStop(1, "rgba(255, 255, 255, 0)")
           ctx.fillStyle = glow
           ctx.fillRect(
@@ -212,7 +212,7 @@ function ElectricBars() {
           )
         }
 
-        if (hyper) {
+        if (bunny) {
           ctx.beginPath()
           const steps = 28
           for (let s = 0; s <= steps; s++) {
@@ -232,7 +232,7 @@ function ElectricBars() {
 
         ctx.restore()
 
-        if (hyper) {
+        if (bunny) {
           const tipX = x + w
           const tipY = y + h / 2
           const pulse = 0.7 + Math.sin(t * 9) * 0.3
@@ -253,7 +253,7 @@ function ElectricBars() {
           }
         }
 
-        const bolts = hyper ? 4 : 0
+        const bolts = bunny ? 4 : 0
         for (let b = 0; b < bolts; b++) {
           const slot = t * (4.2 + b * 0.45) + b * 1.4
           const frac = slot - Math.floor(slot)
@@ -361,13 +361,13 @@ export function Benchmark() {
     () => ranked.reduce((acc, item) => Math.max(acc, item.value), 1),
     [ranked],
   )
-  const hyperLeads =
+  const bunnyLeads =
     activeSuite.direction === "higher" &&
-    ranked[0]?.entry.id === "hyper-aot" &&
+    ranked[0]?.entry.id === "bunny-aot" &&
     ranked[1] &&
     ranked[0].value > ranked[1].value
   const heading =
-    activeSuite.direction === "higher" && hyperLeads
+    activeSuite.direction === "higher" && bunnyLeads
       ? "Performance by default."
       : activeSuite.heading
   const play = phase !== "idle"
@@ -398,7 +398,7 @@ export function Benchmark() {
         {ranked.map(({ entry, value }, idx) => {
           const rawPct = (value / maxValue) * 100
           const pct = activeSuite.direction === "lower" ? Math.max(3, rawPct) : rawPct
-          const isHyper = entry.id === "hyper-aot"
+          const isBunny = entry.id === "bunny-aot"
           const delay = entrance ? idx * 0.055 : 0
 
           return (
@@ -409,7 +409,7 @@ export function Benchmark() {
               <div className="flex items-baseline gap-2 truncate">
                 <span
                   className={`truncate text-sm ${
-                    isHyper ? "font-medium text-white" : "text-zinc-400"
+                    isBunny ? "font-medium text-white" : "text-zinc-400"
                   }`}
                 >
                   {entry.name}
@@ -422,7 +422,7 @@ export function Benchmark() {
               <div className="bench-track relative h-9 w-full overflow-visible">
                 <motion.div
                   data-bar=""
-                  data-hyper-bar={isHyper ? "" : undefined}
+                  data-bunny-bar={isBunny ? "" : undefined}
                   initial={false}
                   animate={{ width: play ? `${pct}%` : "0%" }}
                   transition={{
@@ -431,10 +431,10 @@ export function Benchmark() {
                     ease: EASE,
                   }}
                   className={`bench-fill relative h-full overflow-hidden ${
-                    isHyper ? "bench-fill-hyper" : "bench-fill-other"
+                    isBunny ? "bench-fill-bunny" : "bench-fill-other"
                   }`}
                 >
-                  {isHyper ? (
+                  {isBunny ? (
                     <>
                       <span className="bench-core" />
                       <span className="bench-tip" />
@@ -445,7 +445,7 @@ export function Benchmark() {
 
               <div
                 className={`text-right font-mono text-xs tabular-nums sm:text-[13px] ${
-                  isHyper ? "font-medium text-white" : "text-zinc-500"
+                  isBunny ? "font-medium text-white" : "text-zinc-500"
                 }`}
               >
                 <Count
@@ -465,7 +465,7 @@ export function Benchmark() {
 
       <p className="mt-8 text-center font-mono text-[11px] text-zinc-600">
         {data.cpuModel} · Bun {data.bunVersion} · Node {data.nodeVersion} · {data.serverWorkers}{" "}
-        worker · {data.connections} conns · Hyper runs in minimal mode (security headers off)
+        worker · {data.connections} conns · BunnyTS runs in minimal mode (security headers off)
       </p>
     </section>
   )

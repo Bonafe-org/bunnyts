@@ -80,7 +80,7 @@ export function assertResponse(res: Response): Assertion {
         .json()
         .catch(() => null)) as { error?: Record<string, unknown> } | null
       const err = body?.error ?? null
-      if (!err) throw new Error("expected Hyper error envelope")
+      if (!err) throw new Error("expected BunnyTS error envelope")
       if (shape.code !== undefined && err.code !== shape.code) {
         throw new Error(`expected error code ${shape.code}, got ${String(err.code)}`)
       }

@@ -4,7 +4,7 @@ seoTitle: API Security Defaults and Headers
 description: Six default security headers, 1 MB body cap, prototype-pollution guard, method-override rejection, and audit checks.
 ---
 
-Every `Hyper` instance ships with `DEFAULT_SECURITY` enabled. Security protections are opt-out, never opt-in.
+Every `Bunny` instance ships with `DEFAULT_SECURITY` enabled. Security protections are opt-out, never opt-in.
 
 ## Default response headers
 
@@ -37,9 +37,9 @@ The `server` header is suppressed by default (`serverHeader: false`).
 Override individual fields with `.security(...)` or constructor options:
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 
-export default new Hyper({
+export default new Bunny({
   security: {
     bodyLimitBytes: 256 * 1024, // 256 KB
     requestTimeoutMs: 60_000,
@@ -52,9 +52,9 @@ export default new Hyper({
 Raising the limit for the whole app also raises it for login and other public routes. For uploads, set it on the route instead. Add `rawBody: true` to stream the body rather than hold it in memory:
 
 ```ts title="src/videos.ts"
-import { Hyper, created } from "@hyper/core"
+import { Bunny, created } from "@bunnyts/core"
 
-export const videos = new Hyper().post(
+export const videos = new Bunny().post(
   "/videos",
   { bodyLimitBytes: 50_000_000, rawBody: true },
   async ({ req }) => {
@@ -69,24 +69,24 @@ With `rawBody`, `body` is `undefined`, a `body` schema isn't allowed, and the li
 If an edge proxy (Cloudflare, Envoy, nginx) already sets response headers, enforces timeouts, and blocks method overrides, pass `MINIMAL_SECURITY` to strip per-request header overhead while keeping `bodyLimitBytes` and `rejectProtoKeys` active:
 
 ```ts title="src/app.ts"
-import { Hyper, MINIMAL_SECURITY } from "@hyper/core"
+import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
 
-export default new Hyper({ security: MINIMAL_SECURITY }).get("/health", "ok")
+export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
 ```
 
 ## Static security audit
 
-Run `hyper security --check` in CI to catch disabled guards, cookie sessions without CSRF protection, auth routes without a rate limit, and MCP tools that change data without auth:
+Run `bunny security --check` in CI to catch disabled guards, cookie sessions without CSRF protection, auth routes without a rate limit, and MCP tools that change data without auth:
 
 ```bash title="Terminal"
-hyper security --check
+bunny security --check
 ```
 
 Short JWT and session secrets, empty API keys and passwords, and wildcard CORS don't need a check: the components refuse to start.
 
 ## Errors never reach the client
 
-Only a `HyperError` you throw, or a response you return, is sent as written. Any other error becomes a generic `500` with `code: "internal_error"`, because its message can hold SQL, paths or credentials. The original goes to stderr, or to `@hyper/log` when installed.
+Only a `BunnyError` you throw, or a response you return, is sent as written. Any other error becomes a generic `500` with `code: "internal_error"`, because its message can hold SQL, paths or credentials. The original goes to stderr, or to `@bunnyts/log` when installed.
 
 ## Client addresses
 
@@ -94,9 +94,9 @@ Only a `HyperError` you throw, or a response you return, is sent as written. Any
 
 ## Report a vulnerability
 
-Please use [GitHub's private reporting](https://github.com/pontusab/hyper/security/advisories/new) rather than a public issue.
+Please use [GitHub's private reporting](https://github.com/Bonafe-org/bunnyts/security/advisories/new) rather than a public issue.
 
 <Callout title="CORS, CSP & CSRF" tone="note">
-  For browser-facing APIs, add `@hyper/cors`, `@hyper/csp`, and `@hyper/session` (`csrfGuard()`) via
-  `hyper add cors csp session`.
+  For browser-facing APIs, add `@bunnyts/cors`, `@bunnyts/csp`, and `@bunnyts/session`
+  (`csrfGuard()`) via `bunny add cors csp session`.
 </Callout>

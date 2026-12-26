@@ -1,27 +1,27 @@
 ---
-title: "@hyper/otel"
-seoTitle: OpenTelemetry Tracing for Hyper APIs
+title: "@bunnyts/otel"
+seoTitle: OpenTelemetry Tracing for BunnyTS APIs
 description: OpenTelemetry request tracing middleware and built-in per-route SLO latency histograms.
 ---
 
-`@hyper/otel` records per-route latency into a built-in `SloRecorder` and emits HTTP spans (`http.method`, `http.route`, `http.url`, `http.duration_ms`) whenever an OpenTelemetry `Tracer` is supplied.
+`@bunnyts/otel` records per-route latency into a built-in `SloRecorder` and emits HTTP spans (`http.method`, `http.route`, `http.url`, `http.duration_ms`) whenever an OpenTelemetry `Tracer` is supplied.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add otel
+bunny add otel
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { SloRecorder, otel } from "@hyper/otel"
+import { Bunny, ok } from "@bunnyts/core"
+import { SloRecorder, otel } from "@bunnyts/otel"
 import { trace } from "@opentelemetry/api"
 
 const recorder = new SloRecorder()
 
-export default new Hyper()
+export default new Bunny()
   .use(
     otel({
       tracer: trace.getTracer("billing-api"),

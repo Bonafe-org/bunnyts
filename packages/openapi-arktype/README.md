@@ -1,22 +1,22 @@
-# @hyper/openapi-arktype
+# @bunnyts/openapi-arktype
 
-ArkType `SchemaConverter` for `@hyper/openapi`.
+ArkType `SchemaConverter` for `@bunnyts/openapi`.
 
 ## Install
 
 ```bash
-bunx hyper add openapi openapi-arktype
+bunx bunny add openapi openapi-arktype
 bun add arktype
 ```
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { openapiHandlers } from "@hyper/openapi"
-import { arktypeConverter } from "@hyper/openapi-arktype"
+import { Bunny } from "@bunnyts/core"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { arktypeConverter } from "@bunnyts/openapi-arktype"
 
-const app = new Hyper().get("/health", "ok")
+const app = new Bunny().get("/health", "ok")
 const oa = openapiHandlers(app.build(), { converters: [arktypeConverter] })
 
 app.get("/openapi.json", ({ req }) => oa.spec(req))
@@ -27,7 +27,7 @@ export default app
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/openapi-arktype](https://hyperjs.ai/docs/packages/openapi-arktype)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/openapi-arktype](https://bunny.bonafe.org/docs/packages/openapi-arktype)**.
 
 ## License
 

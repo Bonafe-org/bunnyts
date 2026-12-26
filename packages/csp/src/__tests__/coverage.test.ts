@@ -1,20 +1,20 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, HyperError, html } from "@hyper/core"
+import { Bunny, BunnyError, html } from "@bunnyts/core"
 import { csp } from "../index.ts"
 
 const CSP = "content-security-policy"
-const get = (app: Hyper, path = "/") => app.fetch(new Request(`http://local${path}`))
+const get = (app: Bunny, path = "/") => app.fetch(new Request(`http://local${path}`))
 
 describe("csp()", () => {
-  const routes = (app: Hyper) =>
+  const routes = (app: Bunny) =>
     app
       .get("/", ({ ctx }) => html(`<script nonce="${ctx.cspNonce}"></script>`))
       .get("/fail", () => {
-        throw new HyperError({ status: 400, message: "no" })
-      }) as unknown as Hyper
+        throw new BunnyError({ status: 400, message: "no" })
+      }) as unknown as Bunny
 
   test("covers errors and unknown paths too", async () => {
-    const app = routes(new Hyper().use(csp()) as unknown as Hyper)
+    const app = routes(new Bunny().use(csp()) as unknown as Bunny)
     for (const [path, status] of [
       ["/", 200],
       ["/fail", 400],
@@ -27,7 +27,7 @@ describe("csp()", () => {
   })
 
   test("each request's header carries its own nonce, also when they overlap", async () => {
-    const app = routes(new Hyper().use(csp({ nonce: true })) as unknown as Hyper)
+    const app = routes(new Bunny().use(csp({ nonce: true })) as unknown as Bunny)
     const all = await Promise.all(Array.from({ length: 10 }, () => get(app)))
     const nonces = new Set<string>()
     for (const res of all) {
@@ -41,7 +41,7 @@ describe("csp()", () => {
 
   test("directives replace the default for that name only", async () => {
     const app = routes(
-      new Hyper().use(csp({ directives: { "default-src": ["'self'"] } })) as unknown as Hyper,
+      new Bunny().use(csp({ directives: { "default-src": ["'self'"] } })) as unknown as Bunny,
     )
     const header = (await get(app)).headers.get(CSP)!
     expect(header).toContain("default-src 'self'")
@@ -51,7 +51,7 @@ describe("csp()", () => {
 
   test("sets the sibling headers", async () => {
     const app = routes(
-      new Hyper().use(
+      new Bunny().use(
         csp({
           headers: {
             referrerPolicy: "no-referrer",
@@ -61,7 +61,7 @@ describe("csp()", () => {
             crossOriginResourcePolicy: "same-origin",
           },
         }),
-      ) as unknown as Hyper,
+      ) as unknown as Bunny,
     )
     const { headers } = await get(app, "/fail")
     expect(headers.get("referrer-policy")).toBe("no-referrer")

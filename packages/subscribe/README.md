@@ -1,22 +1,22 @@
-# @hyper/subscribe
+# @bunnyts/subscribe
 
 `subscribe()` primitive — projects to SSE, MCP resource notifications, tRPC subscriptions.
 
 ## Install
 
 ```bash
-bunx hyper add subscribe
+bunx bunny add subscribe
 ```
 
-Wires the alias `@hyper/subscribe` to `src/hyper/subscribe/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/subscribe` to `src/bunny/subscribe/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { subscribe } from "@hyper/subscribe"
+import { Bunny } from "@bunnyts/core"
+import { subscribe } from "@bunnyts/subscribe"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     subscribe("/events", async function* () {
       yield { data: { type: "tick", at: Date.now() } }
@@ -27,7 +27,7 @@ export default new Hyper()
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/subscribe](https://hyperjs.ai/docs/packages/subscribe)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/subscribe](https://bunny.bonafe.org/docs/packages/subscribe)**.
 
 ## License
 

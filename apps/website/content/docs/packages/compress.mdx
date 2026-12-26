@@ -1,24 +1,24 @@
 ---
-title: "@hyper/compress"
+title: "@bunnyts/compress"
 seoTitle: Zstd, Brotli, and gzip Middleware for Bun
 description: Content-negotiated Zstd, Brotli, and gzip response compression middleware using Bun's native zlib.
 ---
 
-`@hyper/compress` negotiates `Accept-Encoding` (`zstd` → `br` → `gzip`), skips already-compressed or binary payloads, and always emits `Vary: Accept-Encoding`.
+`@bunnyts/compress` negotiates `Accept-Encoding` (`zstd` → `br` → `gzip`), skips already-compressed or binary payloads, and always emits `Vary: Accept-Encoding`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add compress
+bunny add compress
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { compress } from "@hyper/compress"
+import { Bunny, ok } from "@bunnyts/core"
+import { compress } from "@bunnyts/compress"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     compress({
       threshold: 1024,

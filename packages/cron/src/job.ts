@@ -67,7 +67,7 @@ export interface CronRegistry {
 export function validateJobConfig(config: CronJobConfig): CronSchedule {
   if (config.maxRuns !== undefined && (!Number.isInteger(config.maxRuns) || config.maxRuns < 0)) {
     throw new Error(
-      `@hyper/cron: maxRuns must be a non-negative integer, got ${String(config.maxRuns)}.`,
+      `@bunnyts/cron: maxRuns must be a non-negative integer, got ${String(config.maxRuns)}.`,
     )
   }
   if (config.timezone !== undefined) {
@@ -105,14 +105,14 @@ export function createCron(config: CronJobConfig): CronJob {
   /** Never throws: a broken error reporter mustn't stop the job. */
   const report = async (error: unknown): Promise<void> => {
     if (config.onError === undefined) {
-      console.error(`@hyper/cron: job "${config.name}" failed:`, error)
+      console.error(`@bunnyts/cron: job "${config.name}" failed:`, error)
       return
     }
     try {
       await config.onError(error, config.name)
     } catch (reportError) {
-      console.error(`@hyper/cron: onError of job "${config.name}" failed:`, reportError)
-      console.error(`@hyper/cron: job "${config.name}" failed:`, error)
+      console.error(`@bunnyts/cron: onError of job "${config.name}" failed:`, reportError)
+      console.error(`@bunnyts/cron: job "${config.name}" failed:`, error)
     }
   }
 
@@ -273,7 +273,7 @@ export function createCronRegistry(configs: readonly CronJobConfig[]): CronRegis
     },
     async trigger(name: string): Promise<void> {
       const job = jobMap.get(name)
-      if (!job) throw new Error(`@hyper/cron: unknown job "${name}".`)
+      if (!job) throw new Error(`@bunnyts/cron: unknown job "${name}".`)
       await job.trigger()
     },
     stopAll,

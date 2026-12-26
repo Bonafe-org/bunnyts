@@ -1,5 +1,5 @@
 /**
- * @hyper/upstash — Upstash QStash signed job endpoints and Redis stores for Hyper.
+ * @bunnyts/upstash — Upstash QStash signed job endpoints and Redis stores for BunnyTS.
  *
  *   // Signed QStash job receiver
  *   app.use(qstash({
@@ -10,11 +10,11 @@
  *     async handle({ body }) { ... },
  *   }))
  *
- *   // Distributed Redis stores for @hyper/rate-limit, @hyper/cache, @hyper/idempotency
+ *   // Distributed Redis stores for @bunnyts/rate-limit, @bunnyts/cache, @bunnyts/idempotency
  *   app.use(rateLimit({ limit: 60, window: "1m", store: upstashRateLimitStore(ratelimit) }))
  */
 
-import { Hyper, HyperError, type RequestArgs, readBytesBody } from "@hyper/core"
+import { Bunny, BunnyError, type RequestArgs, readBytesBody } from "@bunnyts/core"
 import { Receiver } from "@upstash/qstash"
 
 const MIN_KEY_LENGTH = 16
@@ -63,7 +63,7 @@ export interface QStashConfig<T = unknown> {
  * Mount a signed `POST` endpoint for Upstash QStash deliveries.
  * Verifies `Upstash-Signature` over the exact bytes and public URL before running `handle`.
  */
-export function qstash<T = unknown>(config: QStashConfig<T>): Hyper {
+export function qstash<T = unknown>(config: QStashConfig<T>): Bunny {
   const {
     path,
     origin,
@@ -129,13 +129,13 @@ export function qstash<T = unknown>(config: QStashConfig<T>): Hyper {
       devMode,
     })
 
-  return new Hyper().post(
+  return new Bunny().post(
     path,
     { meta: { internal: true }, rawBody: true, bodyLimitBytes: maxBytes },
     async ({ req, ctx }) => {
       const signature = req.headers.get("upstash-signature")
       if (!signature) {
-        throw new HyperError({
+        throw new BunnyError({
           status: 401,
           code: "invalid_qstash_signature",
           message: "Missing Upstash-Signature header.",
@@ -163,7 +163,7 @@ export function qstash<T = unknown>(config: QStashConfig<T>): Hyper {
         })
         if (!valid) throw new Error("Signature verification returned false")
       } catch (cause) {
-        throw new HyperError({
+        throw new BunnyError({
           status: 401,
           code: "invalid_qstash_signature",
           message: "The QStash signature isn't valid.",
@@ -198,7 +198,7 @@ export function qstash<T = unknown>(config: QStashConfig<T>): Hyper {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Structural store adapters for @hyper/rate-limit, @hyper/cache, idempotency */
+/* Structural store adapters for @bunnyts/rate-limit, @bunnyts/cache, idempotency */
 /* -------------------------------------------------------------------------- */
 
 /** Subset of `@upstash/ratelimit`'s `Ratelimit` used by `upstashRateLimitStore()`. */
@@ -211,7 +211,7 @@ export interface UpstashRatelimitLike {
   }>
 }
 
-/** Result returned by `upstashRateLimitStore().take()`, matching `@hyper/rate-limit`'s `RateLimitStore`. */
+/** Result returned by `upstashRateLimitStore().take()`, matching `@bunnyts/rate-limit`'s `RateLimitStore`. */
 export interface UpstashRateLimitStore {
   take(
     key: string,
@@ -221,7 +221,7 @@ export interface UpstashRateLimitStore {
 }
 
 /**
- * Use an `@upstash/ratelimit` instance as a `store` for `@hyper/rate-limit`.
+ * Use an `@upstash/ratelimit` instance as a `store` for `@bunnyts/rate-limit`.
  * Note: the window and limit are governed by the `Ratelimit` instance's limiter config.
  */
 export function upstashRateLimitStore(ratelimit: UpstashRatelimitLike): UpstashRateLimitStore {
@@ -249,11 +249,11 @@ export interface UpstashRedisLike {
 }
 
 export interface UpstashStoreOptions {
-  /** Key prefix in Redis. Default: `"hyper:cache:"` or `"hyper:idem:"`. */
+  /** Key prefix in Redis. Default: `"bunny:cache:"` or `"bunny:idem:"`. */
   readonly prefix?: string
 }
 
-/** Cache entry shape matching `@hyper/cache`'s `CacheEntry`. */
+/** Cache entry shape matching `@bunnyts/cache`'s `CacheEntry`. */
 export interface UpstashCacheEntry {
   readonly status: number
   readonly headers: Record<string, string>
@@ -262,7 +262,7 @@ export interface UpstashCacheEntry {
   readonly createdAt: number
 }
 
-/** Distributed cache store matching `@hyper/cache`'s `CacheStore`. */
+/** Distributed cache store matching `@bunnyts/cache`'s `CacheStore`. */
 export interface UpstashCacheStore {
   get(key: string): Promise<UpstashCacheEntry | undefined>
   set(key: string, value: UpstashCacheEntry, ttlMs?: number): Promise<void>
@@ -276,12 +276,12 @@ interface SerializedCacheEntry {
   readonly createdAt: number
 }
 
-/** Use an `@upstash/redis` client as a distributed `store` for `@hyper/cache`. */
+/** Use an `@upstash/redis` client as a distributed `store` for `@bunnyts/cache`. */
 export function upstashCacheStore(
   redis: UpstashRedisLike,
   opts: UpstashStoreOptions = {},
 ): UpstashCacheStore {
-  const prefix = opts.prefix ?? "hyper:cache:"
+  const prefix = opts.prefix ?? "bunny:cache:"
 
   return {
     async get(key: string): Promise<UpstashCacheEntry | undefined> {
@@ -314,7 +314,7 @@ export function upstashCacheStore(
   }
 }
 
-/** Cached response shape matching `@hyper/idempotency`'s `CachedResponse`. */
+/** Cached response shape matching `@bunnyts/idempotency`'s `CachedResponse`. */
 export interface UpstashCachedResponse {
   readonly status: number
   readonly headers: Record<string, string>
@@ -329,7 +329,7 @@ return 0`
 const RENEW_LUA = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('PEXPIRE', KEYS[1], ARGV[2]) end
 return 0`
 
-/** Distributed idempotency store matching `@hyper/idempotency`'s `IdempotencyStore`. */
+/** Distributed idempotency store matching `@bunnyts/idempotency`'s `IdempotencyStore`. */
 export interface UpstashIdempotencyStore {
   get(key: string): Promise<UpstashCachedResponse | undefined>
   set(key: string, value: UpstashCachedResponse, ttlMs: number): Promise<void>
@@ -352,12 +352,12 @@ function peekToken(map: Map<string, string[]>, key: string): string | undefined 
   return list[list.length - 1]
 }
 
-/** Use an `@upstash/redis` client as a distributed `store` for `@hyper/idempotency`. */
+/** Use an `@upstash/redis` client as a distributed `store` for `@bunnyts/idempotency`. */
 export function upstashIdempotencyStore(
   redis: UpstashRedisLike,
   opts: UpstashStoreOptions = {},
 ): UpstashIdempotencyStore {
-  const prefix = opts.prefix ?? "hyper:idem:"
+  const prefix = opts.prefix ?? "bunny:idem:"
   const dataKey = (key: string) => `${prefix}res:${key}`
   const lockKey = (key: string) => `${prefix}lock:${key}`
   // Track lock tokens for callers that omit an explicit `owner` token.

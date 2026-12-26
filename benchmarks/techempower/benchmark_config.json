@@ -1,5 +1,5 @@
 {
-  "framework": "hyper",
+  "framework": "bunny",
   "tests": [
     {
       "default": {
@@ -9,7 +9,7 @@
         "approach": "Realistic",
         "classification": "Micro",
         "database": "None",
-        "framework": "hyper",
+        "framework": "bunny",
         "language": "TypeScript",
         "flavor": "Bun",
         "orm": "Raw",
@@ -17,7 +17,7 @@
         "webserver": "Bun",
         "os": "Linux",
         "database_os": "Linux",
-        "display_name": "Hyper (Bun AOT)",
+        "display_name": "BunnyTS (Bun AOT)",
         "notes": "Compiled ahead-of-time with Bun 1.5 (`bun compile --production --trim`), multi-core SO_REUSEPORT.",
         "versus": "None"
       }

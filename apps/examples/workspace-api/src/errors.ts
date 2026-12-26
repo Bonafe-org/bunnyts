@@ -1,4 +1,4 @@
-import { createError } from "@hyper/core"
+import { createError } from "@bunnyts/core"
 
 export function emailInUseError(email: string) {
   return createError({

@@ -1,13 +1,13 @@
 /**
- * @hyper/evlog — native evlog wide-event observability for Hyper.
+ * @bunnyts/evlog — native evlog wide-event observability for BunnyTS.
  *
- * One line wires `evlog.config.ts` (or inline options) into a Hyper app:
+ * One line wires `evlog.config.ts` (or inline options) into a BunnyTS app:
  *
- *   import { hyper } from "@hyper/core"
- *   import { evlog } from "@hyper/evlog"
+ *   import { bunny } from "@bunnyts/core"
+ *   import { evlog } from "@bunnyts/evlog"
  *   import config from "./evlog.config"
  *
- *   export default hyper()
+ *   export default bunny()
  *     .use(evlog(config))
  *     .get("/orders/:id", ({ params, ctx }) => {
  *       ctx.log.set({ order: { id: params.id } })
@@ -22,23 +22,23 @@
  *   `toMiddlewareOptions` split) or inline options.
  * - Safe by default: PII/secret redaction enabled and `app.env.secrets` auto-redacted;
  *   incoming `X-Request-Id` sanitized before use.
- * - Seamless `EvlogError` & `HyperError` interoperability (`why`, `fix`, `code`, `status`,
+ * - Seamless `EvlogError` & `BunnyError` interoperability (`why`, `fix`, `code`, `status`,
  *   RFC 9457 `formatError`, with `EvlogError.internal` kept strictly in server logs).
  * - Deferred wide-event emission for SSE, NDJSON, and Vercel AI SDK streaming responses.
- * - Graceful shutdown drain flushing via Hyper's `dispose()` lifecycle.
+ * - Graceful shutdown drain flushing via BunnyTS's `dispose()` lifecycle.
  * - Full `app.fetch()`, `Bun.serve({ routes })`, `app.invoke()`, and static route parity.
  */
 
 import {
   type AppContext,
-  HYPER_PLUGIN_EXTEND,
-  type Hyper,
-  type HyperPlugin,
+  BUNNY_PLUGIN_EXTEND,
+  type Bunny,
+  type BunnyPlugin,
   type Route,
   errorWireStatus,
   generateRequestId,
   setRequestId,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import {
   type AuditableLogger,
   type DrainContext,
@@ -57,7 +57,7 @@ import {
   flushPendingDrains,
   shouldDeferEmitForResponse,
 } from "evlog/toolkit"
-import { evlogErrorToHyperError } from "./errors.ts"
+import { evlogErrorToBunnyError } from "./errors.ts"
 import { buildEffectiveMiddlewareOptions } from "./redact.ts"
 import { REQUEST_ID_HEADER, getIntegration, getLogger, useLogger } from "./storage.ts"
 import { bindStreamToLoggerStorage } from "./stream.ts"
@@ -79,19 +79,19 @@ export { getLogger, useLogger }
  * Options accepted by `evlog()` and `evlogPlugin()`.
  *
  * Accepts either a full `EvlogConfig` produced by `defineEvlog()` in
- * `evlog.config.ts` or inline middleware/logger options, plus Hyper-specific
+ * `evlog.config.ts` or inline middleware/logger options, plus BunnyTS-specific
  * controls.
  */
-export interface EvlogHyperOptions extends EvlogConfig {
+export interface EvlogBunnyOptions extends EvlogConfig {
   /**
-   * Record the matched Hyper route pattern (e.g. `"/orders/:id"`) as `route`
+   * Record the matched BunnyTS route pattern (e.g. `"/orders/:id"`) as `route`
    * on the wide event alongside the concrete `path` (`"/orders/42"`).
    * Default: `true`.
    */
   readonly includeRoutePattern?: boolean
   /**
    * Convert thrown `EvlogError` instances (from `evlog`'s `createError()`) into
-   * `HyperError` wire responses so their `status`, `code`, `message`, `why`,
+   * `BunnyError` wire responses so their `status`, `code`, `message`, `why`,
    * `fix`, `link`, and `data` reach clients and `formatError` (RFC 9457),
    * while keeping `EvlogError.internal` strictly inside server logs.
    * Non-`EvlogError` errors remain masked as `500 Internal Server Error`.
@@ -123,10 +123,10 @@ export interface EvlogHyperOptions extends EvlogConfig {
   readonly flushTimeoutMs?: number
 }
 
-/** Builder extension returned by `evlog()` that adds typed `ctx.log` to `Hyper`. */
+/** Builder extension returned by `evlog()` that adds typed `ctx.log` to `Bunny`. */
 export interface EvlogExtension {
-  <C extends AppContext>(app: Hyper<C>): Hyper<C & { readonly log: ForkableLogger }>
-  readonly [HYPER_PLUGIN_EXTEND]: true
+  <C extends AppContext>(app: Bunny<C>): Bunny<C & { readonly log: ForkableLogger }>
+  readonly [BUNNY_PLUGIN_EXTEND]: true
 }
 
 interface RequestState {
@@ -137,18 +137,18 @@ interface RequestState {
 }
 
 /**
- * Low-level `HyperPlugin` factory for `app({ plugins: [evlogPlugin(config)] })`.
+ * Low-level `BunnyPlugin` factory for `app({ plugins: [evlogPlugin(config)] })`.
  *
- * Prefer `hyper().use(evlog(config))` when using the `Hyper` chain API so
+ * Prefer `bunny().use(evlog(config))` when using the `Bunny` chain API so
  * `ctx.log` is automatically typed on every route handler.
  */
-const EVLOG_BUILD_STATE = Symbol("hyper.evlog.buildState")
+const EVLOG_BUILD_STATE = Symbol("bunny.evlog.buildState")
 
 interface EvlogBuildState {
   middlewareOptions: BaseEvlogOptions | null
 }
 
-export function evlogPlugin(options: EvlogHyperOptions = {}): HyperPlugin {
+export function evlogPlugin(options: EvlogBunnyOptions = {}): BunnyPlugin {
   const includeRoutePattern = options.includeRoutePattern ?? true
   const bridgeEvlogErrors = options.bridgeEvlogErrors ?? true
   const logUnmatched = options.logUnmatched ?? true
@@ -208,7 +208,7 @@ export function evlogPlugin(options: EvlogHyperOptions = {}): HyperPlugin {
   }
 
   return {
-    name: "@hyper/evlog",
+    name: "@bunnyts/evlog",
     reportsErrors: true,
 
     context() {
@@ -256,7 +256,7 @@ export function evlogPlugin(options: EvlogHyperOptions = {}): HyperPlugin {
           } catch (err) {
             if (bridgeEvlogErrors && EvlogError.isEvlogError(err)) {
               state.originalError = err
-              throw evlogErrorToHyperError(err)
+              throw evlogErrorToBunnyError(err)
             }
             throw err
           }
@@ -322,7 +322,7 @@ export function evlogPlugin(options: EvlogHyperOptions = {}): HyperPlugin {
 }
 
 /**
- * Wire [evlog](https://www.evlog.dev) wide-event observability into a Hyper app
+ * Wire [evlog](https://www.evlog.dev) wide-event observability into a BunnyTS app
  * and add typed `ctx.log` (`ForkableLogger`) to every route handler.
  *
  * Pass your `evlog.config.ts` directly, pass inline options, or call `evlog()`
@@ -330,11 +330,11 @@ export function evlogPlugin(options: EvlogHyperOptions = {}): HyperPlugin {
  *
  * @example
  * ```ts
- * import { hyper } from "@hyper/core"
- * import { evlog } from "@hyper/evlog"
+ * import { bunny } from "@bunnyts/core"
+ * import { evlog } from "@bunnyts/evlog"
  * import config from "./evlog.config"
  *
- * export default hyper()
+ * export default bunny()
  *   .use(evlog(config))
  *   .get("/orders/:id", ({ params, ctx }) => {
  *     ctx.log.set({ order: { id: params.id } })
@@ -342,12 +342,12 @@ export function evlogPlugin(options: EvlogHyperOptions = {}): HyperPlugin {
  *   })
  * ```
  */
-export function evlog(options: EvlogHyperOptions = {}): EvlogExtension {
+export function evlog(options: EvlogBunnyOptions = {}): EvlogExtension {
   const apply = <C extends AppContext>(
-    app: Hyper<C>,
-  ): Hyper<C & { readonly log: ForkableLogger }> => {
+    app: Bunny<C>,
+  ): Bunny<C & { readonly log: ForkableLogger }> => {
     app.plugin(evlogPlugin(options))
-    return app as unknown as Hyper<C & { readonly log: ForkableLogger }>
+    return app as unknown as Bunny<C & { readonly log: ForkableLogger }>
   }
-  return Object.assign(apply, { [HYPER_PLUGIN_EXTEND]: true as const })
+  return Object.assign(apply, { [BUNNY_PLUGIN_EXTEND]: true as const })
 }

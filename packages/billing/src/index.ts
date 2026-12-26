@@ -1,11 +1,11 @@
 /**
- * @hyper/billing — checkout and customer portal routes.
+ * @bunnyts/billing — checkout and customer portal routes.
  *
- * Providers such as `@hyper/stripe` and `@hyper/polar` build on it, so URLs, options, and
+ * Providers such as `@bunnyts/stripe` and `@bunnyts/polar` build on it, so URLs, options, and
  * errors are the same whichever one you use.
  */
 
-import { Hyper, HyperError, type RequestArgs, redirect } from "@hyper/core"
+import { Bunny, BunnyError, type RequestArgs, redirect } from "@bunnyts/core"
 
 export interface BillingCustomer {
   /** Your own ID for the user. It comes back in webhooks. */
@@ -47,9 +47,9 @@ export interface BillingProvider<P, C extends BillingCustomer> {
 export function billing<P, C extends BillingCustomer>(
   provider: BillingProvider<P, C>,
   options: BillingOptions<P, C>,
-): Hyper {
+): Bunny {
   const { products, customer, paths = {} } = options
-  const app = new Hyper()
+  const app = new Bunny()
   const meta = { internal: true }
 
   if (products) {
@@ -58,7 +58,7 @@ export function billing<P, C extends BillingCustomer>(
     app.get(`${base}/:product`, { meta }, async ({ req, ctx, params }) => {
       const product = byName.get(params.product)
       if (product === undefined) {
-        throw new HyperError({ status: 404, code: "unknown_product", message: "No such product." })
+        throw new BunnyError({ status: 404, code: "unknown_product", message: "No such product." })
       }
       return redirectTo(await provider.checkout(product, (await customer?.({ req, ctx })) || null))
     })
@@ -68,7 +68,7 @@ export function billing<P, C extends BillingCustomer>(
     app.get(paths.portal ?? "/portal", { meta }, async ({ req, ctx }) => {
       const owner = await customer({ req, ctx })
       if (!owner?.id) {
-        throw new HyperError({
+        throw new BunnyError({
           status: 401,
           code: "unauthenticated",
           message: "Sign in to manage billing.",
@@ -76,7 +76,7 @@ export function billing<P, C extends BillingCustomer>(
       }
       const url = await provider.portal(owner)
       if (url === null) {
-        throw new HyperError({
+        throw new BunnyError({
           status: 404,
           code: "no_billing_account",
           message: "There's no billing account yet.",

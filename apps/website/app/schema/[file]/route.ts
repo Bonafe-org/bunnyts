@@ -1,20 +1,20 @@
 /**
  * `GET /schema/<file>.json` — JSON Schemas published at stable URLs.
  *
- *   /schema/hyper-config.json   — config file written by `hyper init`
+ *   /schema/bunny-config.json   — config file written by `bunny init`
  *   /schema/registry-item.json  — single-component manifest
  *   /schema/registry.json       — registry index
  */
 
 import { jsonResponse, SCHEMA_TTL } from "@/lib/cache"
 import {
-  HYPER_CONFIG_SCHEMA,
+  BUNNY_CONFIG_SCHEMA,
   REGISTRY_INDEX_SCHEMA,
   REGISTRY_ITEM_SCHEMA,
 } from "../../../../../tools/registry/schema"
 
 const SCHEMAS: Readonly<Record<string, unknown>> = {
-  "hyper-config.json": HYPER_CONFIG_SCHEMA,
+  "bunny-config.json": BUNNY_CONFIG_SCHEMA,
   "registry-item.json": REGISTRY_ITEM_SCHEMA,
   "registry.json": REGISTRY_INDEX_SCHEMA,
 }

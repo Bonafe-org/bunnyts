@@ -2,8 +2,8 @@
 
 A small todo API that exercises the registry workflow end-to-end. The
 hand-authored code lives in `src/{adapter,app,schemas,store}.ts`. The
-framework components (`@hyper/core`, `@hyper/log`) are pulled into
-`src/hyper/` by the CLI from the entries in `hyper.lock.json` — they are
+framework components (`@bunnyts/core`, `@bunnyts/log`) are pulled into
+`src/bunny/` by the CLI from the entries in `bunny.lock.json` — they are
 **not** checked into git, so a fresh clone needs to bootstrap them once.
 
 ## Setup
@@ -13,7 +13,7 @@ The repo-root `bun install` already does this for you (via
 If you ever need to re-pin or refresh manually:
 
 ```bash
-bun run setup     # equivalent to: bunx hyper add core log --force
+bun run setup     # equivalent to: bunx bunny add core log --force
 ```
 
 ## Develop
@@ -32,9 +32,9 @@ src/
   app.ts            # routes + handlers
   schemas.ts        # valibot inputs
   store.ts          # in-memory store
-  hyper/            # gitignored — installed by `hyper add`
+  bunny/            # gitignored — installed by `bunny add`
     core/
     log/
-hyper.config.json   # registry url, alias, baseDir
-hyper.lock.json     # pinned components + file hashes
+bunny.config.json   # registry url, alias, baseDir
+bunny.lock.json     # pinned components + file hashes
 ```

@@ -3,12 +3,12 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { utimesSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { serveStatic, staticFiles } from "../index.ts"
 
 let root = ""
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "hyper-spa-"))
+  root = await mkdtemp(join(tmpdir(), "bunny-spa-"))
   await Bun.write(join(root, "index.html"), "<h1>App</h1>")
   await Bun.write(join(root, "logo.svg"), "<svg/>")
   await Bun.write(join(root, ".env"), "SECRET=1")
@@ -17,7 +17,7 @@ afterAll(() => rm(root, { recursive: true, force: true }))
 
 describe("routes next to staticFiles({ spa: true })", () => {
   const makeApp = () =>
-    new Hyper()
+    new Bunny()
       .use(staticFiles({ root, spa: true }))
       .get("/api/users", () => ["ann"])
       .get("/api/users/:id", ({ params }) => params.id!)

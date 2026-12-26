@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { decode, encode } from "../codec.ts"
 
-describe("@hyper/msgpack codec", () => {
+describe("@bunnyts/msgpack codec", () => {
   test("roundtrips primitives", () => {
     for (const v of [
       null,
@@ -40,7 +40,7 @@ describe("@hyper/msgpack codec", () => {
   })
 })
 
-describe("@hyper/msgpack rejects hostile input", () => {
+describe("@bunnyts/msgpack rejects hostile input", () => {
   test("lengths beyond the input, deep nesting, truncation, and prototype keys", () => {
     const hostile = [
       [0xdd, 0xff, 0xff, 0xff, 0xff], // array of 4 billion

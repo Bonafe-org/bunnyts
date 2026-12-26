@@ -1,27 +1,27 @@
-# @hyper/msgpack
+# @bunnyts/msgpack
 
-MessagePack wire format for Hyper — content-negotiated encode/decode.
+MessagePack wire format for BunnyTS — content-negotiated encode/decode.
 
 ## Install
 
 ```bash
-bunx hyper add msgpack
+bunx bunny add msgpack
 ```
 
-Wires the alias `@hyper/msgpack` to `src/hyper/msgpack/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/msgpack` to `src/bunny/msgpack/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { msgpack } from "@hyper/msgpack"
+import { Bunny } from "@bunnyts/core"
+import { msgpack } from "@bunnyts/msgpack"
 
-export default new Hyper().use(msgpack()).listen(3000)
+export default new Bunny().use(msgpack()).listen(3000)
 ```
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/msgpack](https://hyperjs.ai/docs/packages/msgpack)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/msgpack](https://bunny.bonafe.org/docs/packages/msgpack)**.
 
 ## License
 

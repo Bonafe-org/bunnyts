@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test"
-import { app, invoke, middlewareTag, route } from "@hyper/core"
-import { sharedCtxMiddleware, trpcHandler, trpcToHyper } from "../index.ts"
+import { app, invoke, middlewareTag, route } from "@bunnyts/core"
+import { sharedCtxMiddleware, trpcHandler, trpcToBunny } from "../index.ts"
 
 // A fake router matching the structural shape tRPC exposes.
 function fakeRouter() {
@@ -39,7 +39,7 @@ function v11Router() {
 
 describe("tRPC v11 calling convention", () => {
   const routes = [
-    ...trpcToHyper(v11Router(), { prefix: "/rpc" }),
+    ...trpcToBunny(v11Router(), { prefix: "/rpc" }),
     route
       .post("/trpc/:proc")
       .handle((c) =>
@@ -70,19 +70,19 @@ describe("tRPC v11 calling convention", () => {
   })
 })
 
-describe("trpcToHyper", () => {
+describe("trpcToBunny", () => {
   test("emits one route per procedure", () => {
     const router = fakeRouter()
-    const routes = trpcToHyper(router)
+    const routes = trpcToBunny(router)
     expect(routes.map((r) => `${r.method} ${r.path}`).sort()).toEqual([
       "POST /trpc/bump",
       "POST /trpc/hello",
     ])
   })
 
-  test("round-trips an input via the Hyper route", async () => {
+  test("round-trips an input via the BunnyTS route", async () => {
     const router = fakeRouter()
-    const routes = trpcToHyper(router, { prefix: "/trpc" })
+    const routes = trpcToBunny(router, { prefix: "/trpc" })
     const a = app({ routes })
     const res = await invoke(a, {
       method: "POST",
@@ -169,7 +169,7 @@ test("trpcHandler hides internal errors and inherited property names", async () 
   logged.mockRestore()
 })
 
-test("trpcHandler and trpcToHyper reject non-TRPCError .code, prototype keys, and redact 5xx TRPCError messages", async () => {
+test("trpcHandler and trpcToBunny reject non-TRPCError .code, prototype keys, and redact 5xx TRPCError messages", async () => {
   const logged = spyOn(console, "error").mockImplementation(() => {})
   try {
     const plainWithCode = Object.assign(
@@ -227,8 +227,8 @@ test("trpcHandler and trpcToHyper reject non-TRPCError .code, prototype keys, an
     expect(r4.status).toBe(409)
     expect(await r4.json()).toEqual({ error: { code: "CONFLICT", message: "CONFLICT" } })
 
-    // Verify trpcToHyper enforces the same guarantees.
-    const a = app({ routes: trpcToHyper(r) })
+    // Verify trpcToBunny enforces the same guarantees.
+    const a = app({ routes: trpcToBunny(r) })
     const post = (proc: string) =>
       a.fetch(
         new Request(`http://local/trpc/${proc}`, {
@@ -253,7 +253,7 @@ test("trpcHandler and trpcToHyper reject non-TRPCError .code, prototype keys, an
 
 test("sharedCtxMiddleware is tagged and forwards to next()", async () => {
   const mw = sharedCtxMiddleware()
-  expect(middlewareTag(mw)).toBe("@hyper/trpc")
+  expect(middlewareTag(mw)).toBe("@bunnyts/trpc")
   let called = false
   const res = await mw({
     req: new Request("http://local/"),

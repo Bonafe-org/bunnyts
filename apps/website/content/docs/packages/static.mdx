@@ -1,24 +1,24 @@
 ---
-title: "@hyper/static"
+title: "@bunnyts/static"
 seoTitle: Static File Server for Bun
 description: Zero-copy static file and SPA server plugin powered by Bun.file() with Range, ETag 304, and precompressed sidecar support.
 ---
 
-`@hyper/static` serves files and single-page apps directly from disk via `Bun.file()` (OS `sendfile`, zero JS buffer copies). A file wins over a route with the same path. Everything else goes to your routes.
+`@bunnyts/static` serves files and single-page apps directly from disk via `Bun.file()` (OS `sendfile`, zero JS buffer copies). A file wins over a route with the same path. Everything else goes to your routes.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add static
+bunny add static
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { staticFiles } from "@hyper/static"
+import { Bunny, ok } from "@bunnyts/core"
+import { staticFiles } from "@bunnyts/static"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     staticFiles({
       root: "./public",
@@ -34,7 +34,7 @@ export default new Hyper()
 For single-page applications, enable `spa: true` so paths without a file extension that match neither a file nor a route get `index.html`:
 
 ```ts title="src/app.ts"
-export default new Hyper().use(
+export default new Bunny().use(
   staticFiles({
     root: "./dist",
     spa: true,
@@ -51,7 +51,7 @@ An unknown path below `/api` gets `index.html` too. For a `404` there, add a rou
 With `precompressed: true`, the smallest `.zst`, `.br`, or `.gz` file the client accepts is sent instead of the original. Create them after your build:
 
 ```bash title="Terminal"
-hyper compress ./public
+bunny compress ./public
 ```
 
 A compressed file older than its original is ignored, so a forgotten rebuild can't serve old content.

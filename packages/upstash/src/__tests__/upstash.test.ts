@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { cache } from "@hyper/cache"
-import { Hyper } from "@hyper/core"
-import { idempotency } from "@hyper/idempotency"
-import { rateLimit } from "@hyper/rate-limit"
+import { cache } from "@bunnyts/cache"
+import { Bunny } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
+import { rateLimit } from "@bunnyts/rate-limit"
 import {
   type UpstashRedisLike,
   qstash,
@@ -73,14 +73,14 @@ function fakeRedis(): UpstashRedisLike {
   }
 }
 
-describe("@hyper/upstash qstash()", () => {
+describe("@bunnyts/upstash qstash()", () => {
   const KEY_A = "sig_current_secret_key_1234567890"
   const KEY_B = "sig_next_rotated_key_0987654321"
   const ORIGIN = "https://api.example.com"
 
   test("verifies signature + public origin URL, parses JSON, and supports key rotation", async () => {
     const seen: Array<{ body: unknown; messageId: string | null; retried: number }> = []
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       qstash<{ readonly userId: string }>({
         path: "/jobs/welcome",
         origin: ORIGIN,
@@ -115,7 +115,7 @@ describe("@hyper/upstash qstash()", () => {
   })
 
   test("rejects missing signature, tampered body, or signature minted for another endpoint", async () => {
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       qstash({
         path: "/jobs/welcome",
         origin: ORIGIN,
@@ -166,7 +166,7 @@ describe("@hyper/upstash qstash()", () => {
     const prev = process.env.QSTASH_DEV
     process.env.QSTASH_DEV = "true"
     try {
-      const app = new Hyper().use(
+      const app = new Bunny().use(
         qstash({
           path: "/jobs/secure",
           origin: ORIGIN,
@@ -274,7 +274,7 @@ describe("@hyper/upstash qstash()", () => {
 
   test("scheme-relative pathname cannot replace parsedOrigin in expectedUrl", async () => {
     let verifiedUrl: string | undefined
-    const app = new Hyper().use(
+    const app = new Bunny().use(
       qstash({
         path: "//evil.com/jobs/welcome",
         origin: ORIGIN,
@@ -301,8 +301,8 @@ describe("@hyper/upstash qstash()", () => {
   })
 })
 
-describe("@hyper/upstash store adapters", () => {
-  test("upstashRateLimitStore plugs directly into @hyper/rate-limit", async () => {
+describe("@bunnyts/upstash store adapters", () => {
+  test("upstashRateLimitStore plugs directly into @bunnyts/rate-limit", async () => {
     let count = 0
     const fakeRl = {
       async limit() {
@@ -315,7 +315,7 @@ describe("@hyper/upstash store adapters", () => {
       },
     }
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(rateLimit({ limit: 1, window: "10s", store: upstashRateLimitStore(fakeRl) }))
       .get("/ping", () => ({ ok: true }))
 
@@ -327,10 +327,10 @@ describe("@hyper/upstash store adapters", () => {
     expect(r2.status).toBe(429)
   })
 
-  test("upstashCacheStore plugs directly into @hyper/cache", async () => {
+  test("upstashCacheStore plugs directly into @bunnyts/cache", async () => {
     const redis = fakeRedis()
     let hits = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .use(cache({ maxAge: 60, store: upstashCacheStore(redis) }))
       .get("/items", () => {
         hits += 1
@@ -347,10 +347,10 @@ describe("@hyper/upstash store adapters", () => {
     expect(hits).toBe(1)
   })
 
-  test("upstashIdempotencyStore plugs directly into @hyper/idempotency", async () => {
+  test("upstashIdempotencyStore plugs directly into @bunnyts/idempotency", async () => {
     const redis = fakeRedis()
     let runs = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .use(idempotency({ store: upstashIdempotencyStore(redis) }))
       .post("/orders", () => {
         runs += 1
@@ -396,7 +396,7 @@ describe("@hyper/upstash store adapters", () => {
     process.env.QSTASH_CURRENT_SIGNING_KEY = "sig_ambient_attacker_key_1234567890"
     process.env.QSTASH_NEXT_SIGNING_KEY = "sig_ambient_next_key_12345678901234"
     try {
-      const app = new Hyper().use(
+      const app = new Bunny().use(
         qstash({
           path: "/jobs/explicit",
           origin,

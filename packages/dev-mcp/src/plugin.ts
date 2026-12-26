@@ -1,5 +1,5 @@
 /**
- * @hyper/dev-mcp — localhost-only MCP server embedded under /.hyper/mcp.
+ * @bunnyts/dev-mcp — localhost-only MCP server embedded under /.bunny/mcp.
  *
  *   app({ plugins: [devMcp({ enabled: process.env.NODE_ENV !== "production" })] })
  *
@@ -12,15 +12,15 @@
  */
 
 import {
-  type HyperApp,
-  HyperError,
-  type HyperPlugin,
+  type BunnyApp,
+  BunnyError,
+  type BunnyPlugin,
   PrototypePollutionError,
   clientIp,
   parseJsonBody,
   readTextBody,
   requestPathname,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { DevRecorder } from "./recorder.ts"
 import { type DevTool, buildTools } from "./tools.ts"
 
@@ -31,7 +31,7 @@ export type { DevTool } from "./tools.ts"
 
 export interface DevMcpConfig {
   readonly enabled?: boolean
-  /** URL path the dev MCP server lives at. Default: /.hyper/mcp */
+  /** URL path the dev MCP server lives at. Default: /.bunny/mcp */
   readonly path?: string
   /**
    * Extra client IPs and hostnames to accept besides loopback, such as a container's gateway
@@ -44,27 +44,27 @@ export interface DevMcpConfig {
 const LOOPBACK = ["127.0.0.1", "::1", "localhost"]
 const MAX_RECORDED_BODY = 64 * 1024
 
-export function devMcp(config: DevMcpConfig = {}): HyperPlugin {
+export function devMcp(config: DevMcpConfig = {}): BunnyPlugin {
   const enabled = config.enabled ?? process.env.NODE_ENV !== "production"
   // Zero production overhead: register no request hooks when disabled so
   // production apps stay on Bun.serve's native compiled route fast path.
   if (!enabled) {
-    return { name: "@hyper/dev-mcp" }
+    return { name: "@bunnyts/dev-mcp" }
   }
-  const base = config.path ?? "/.hyper/mcp"
+  const base = config.path ?? "/.bunny/mcp"
   const recorder = config.recorder ?? new DevRecorder()
   const allowed = new Set(
     [...LOOPBACK, ...(config.allowedHosts ?? [])].map((h) => h.trim().toLowerCase()),
   )
   let tools: readonly DevTool[] = []
-  let appRef: HyperApp | undefined
+  let appRef: BunnyApp | undefined
 
   const requestIds = new WeakMap<Request, string>()
   const startTimes = new WeakMap<Request, number>()
   const bodies = new WeakMap<Request, string>()
 
   return {
-    name: "@hyper/dev-mcp",
+    name: "@bunnyts/dev-mcp",
     build(app) {
       appRef = app
       tools = buildTools(app, recorder, { basePath: base })
@@ -103,9 +103,9 @@ export function devMcp(config: DevMcpConfig = {}): HyperPlugin {
             return handle(body, tools)
           },
           (e) => {
-            const status = e instanceof HyperError ? e.status : 400
+            const status = e instanceof BunnyError ? e.status : 400
             const message =
-              e instanceof PrototypePollutionError || e instanceof HyperError
+              e instanceof PrototypePollutionError || e instanceof BunnyError
                 ? e.message
                 : "bad request"
             return rpcErrorResponse(null, -32600, message, status)
@@ -208,7 +208,7 @@ async function handle(rpc: JsonRpc, tools: readonly DevTool[]): Promise<Response
           result: {
             protocolVersion,
             capabilities: { tools: {} },
-            serverInfo: { name: "hyper-dev", version: "0.0.0" },
+            serverInfo: { name: "bunny-dev", version: "0.0.0" },
           },
         },
         { "mcp-protocol-version": protocolVersion },
@@ -265,10 +265,10 @@ async function handle(rpc: JsonRpc, tools: readonly DevTool[]): Promise<Response
           },
         })
       } catch (e) {
-        if (e instanceof HyperError) {
+        if (e instanceof BunnyError) {
           return rpcErrorResponse(id, e.status === 400 ? -32602 : -32000, e.message)
         }
-        console.error("hyper: dev-mcp tool call failed:", e)
+        console.error("bunny: dev-mcp tool call failed:", e)
         return rpcErrorResponse(id, -32603, "internal error")
       }
     }

@@ -10,7 +10,7 @@
  *   - `oauthProvider()` — custom OAuth 2.0 provider
  */
 
-import type { JwtPayload } from "@hyper/auth-jwt"
+import type { JwtPayload } from "@bunnyts/auth-jwt"
 import { assertSecureUrl } from "./crypto.ts"
 import { type DiscoveryClient, createDiscoveryClient } from "./discovery.ts"
 
@@ -113,14 +113,14 @@ const FETCH_TIMEOUT_MS = 5_000
 function assertProviderId(id: string): void {
   if (!PROVIDER_ID_RE.test(id)) {
     throw new Error(
-      `@hyper/oauth: provider id "${id}" must match ${PROVIDER_ID_RE} (lowercase letters, digits, hyphens, underscores).`,
+      `@bunnyts/oauth: provider id "${id}" must match ${PROVIDER_ID_RE} (lowercase letters, digits, hyphens, underscores).`,
     )
   }
 }
 
 function profileFromClaims(claims: Record<string, unknown>): OAuthProfile {
   if (typeof claims.sub !== "string" || claims.sub.length === 0) {
-    throw new Error("@hyper/oauth: provider response is missing a `sub` claim.")
+    throw new Error("@bunnyts/oauth: provider response is missing a `sub` claim.")
   }
   return {
     sub: claims.sub,
@@ -352,11 +352,11 @@ export function github(config: PresetProviderConfig): OAuthProvider {
     async loadProfile({ tokens, fetchFn }) {
       const headers = {
         authorization: `Bearer ${tokens.accessToken}`,
-        "user-agent": "hyper-oauth",
+        "user-agent": "bunny-oauth",
       }
       const user = await fetchJson(fetchFn, "https://api.github.com/user", headers)
       const sub = user.id !== undefined ? String(user.id) : ""
-      if (!sub) throw new Error("@hyper/oauth: GitHub profile missing `id`.")
+      if (!sub) throw new Error("@bunnyts/oauth: GitHub profile missing `id`.")
 
       let email = typeof user.email === "string" ? user.email : undefined
       let emailVerified: boolean | undefined
@@ -423,7 +423,7 @@ export function discord(config: PresetProviderConfig): OAuthProvider {
         authorization: `Bearer ${tokens.accessToken}`,
       })
       if (typeof user.id !== "string" || !user.id) {
-        throw new Error("@hyper/oauth: Discord profile missing `id`.")
+        throw new Error("@bunnyts/oauth: Discord profile missing `id`.")
       }
       const avatar =
         typeof user.avatar === "string"
@@ -471,7 +471,7 @@ export function linear(config: PresetProviderConfig): OAuthProvider {
       if (!res.ok) throw new Error(`Linear GraphQL responded with HTTP ${res.status}`)
       const parsed = (await res.json()) as unknown
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        throw new Error("@hyper/oauth: Linear GraphQL returned a non-object JSON payload.")
+        throw new Error("@bunnyts/oauth: Linear GraphQL returned a non-object JSON payload.")
       }
       const data = (parsed as Record<string, unknown>).data
       const rawViewer =
@@ -479,11 +479,11 @@ export function linear(config: PresetProviderConfig): OAuthProvider {
           ? (data as Record<string, unknown>).viewer
           : undefined
       if (!rawViewer || typeof rawViewer !== "object" || Array.isArray(rawViewer)) {
-        throw new Error("@hyper/oauth: Linear viewer payload missing `id`.")
+        throw new Error("@bunnyts/oauth: Linear viewer payload missing `id`.")
       }
       const viewer = rawViewer as Record<string, unknown>
       if (typeof viewer.id !== "string" || viewer.id.length === 0) {
-        throw new Error("@hyper/oauth: Linear viewer payload missing `id`.")
+        throw new Error("@bunnyts/oauth: Linear viewer payload missing `id`.")
       }
       return {
         sub: viewer.id,

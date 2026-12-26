@@ -1,22 +1,22 @@
-# @hyper/cors
+# @bunnyts/cors
 
-Minimal, strict CORS middleware for Hyper.
+Minimal, strict CORS middleware for BunnyTS.
 
 ## Install
 
 ```bash
-bunx hyper add cors
+bunx bunny add cors
 ```
 
-Wires the alias `@hyper/cors` to `src/hyper/cors/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/cors` to `src/bunny/cors/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { cors } from "@hyper/cors"
+import { Bunny } from "@bunnyts/core"
+import { cors } from "@bunnyts/cors"
 
-export default new Hyper()
+export default new Bunny()
   .use(cors({ origin: ["https://example.com"] }))
   .get("/", () => ({ hello: "world" }))
   .listen(3000)
@@ -24,7 +24,7 @@ export default new Hyper()
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/cors](https://hyperjs.ai/docs/packages/cors)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/cors](https://bunny.bonafe.org/docs/packages/cors)**.
 
 ## License
 

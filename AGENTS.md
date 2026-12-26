@@ -1,12 +1,14 @@
-# Working on Hyper
+# Working on BunnyTS
 
-Hyper's components are copied into other people's projects, so an insecure default ships to all of them.
+BunnyTS's components are copied into other people's projects, so an insecure default ships to all of them.
+
+BunnyTS is a fork of [Hyper](https://github.com/pontusab/hyper). Keep the attribution in `LICENSE` and `NOTICE`, and do not reintroduce Hyper's names, packages, or URLs anywhere else: `tools/rebrand.ts` is the record of how upstream names map to ours, and the place to add a rule when an upstream change brings a new one.
 
 ## Security
 
 - Defaults are the safe choice. Anything that weakens them is an explicit option, documented with its risk.
 - Nothing the client sends identifies it: get addresses from `clientIp()`, never from `X-Forwarded-For` or similar headers directly.
-- Only `HyperError` messages reach clients. Log other errors; don't put their message in a response.
+- Only `BunnyError` messages reach clients. Log other errors; don't put their message in a response.
 - Anything stored and served again (caches, idempotency, sessions) is keyed by caller as well as URL, and caches bypass `Range` / partial responses.
 - Bound what a request can make the server hold: body size, nesting depth, number of stored keys.
 - Compare secrets in constant time, refuse empty or short ones at boot, redact `env.secrets` in logs, and never print env/secret values from CLI checks without an explicit opt-in flag.
@@ -16,19 +18,19 @@ Hyper's components are copied into other people's projects, so an insecure defau
 
 ## Code Style & Architecture
 
-Every package in this repo follows the same bar set by `@hyper/core`:
+Every package in this repo follows the same bar set by `@bunnyts/core`:
 
 - **Single-responsibility, domain-focused modules**: organize multi-file packages by clear domain boundaries (like `core/src/{runtime,routing,http,security,schema,tooling}/`), start each source file with a concise one-line docstring, and extract repeated wiring instead of copy-pasting blocks across handlers or verbs.
-- **No sloppy casts or leaky internals**: avoid `as any`, `as never`, and underscore-prefixed `_private` properties on objects exposed to handlers. Use `#private` class fields (so `Object.keys`, `JSON.stringify`, and logs can never leak secrets or internal state), typed interfaces, and `tagMiddleware(mw, "@hyper/<pkg>")` instead of mutating `__hyperTag`.
+- **No sloppy casts or leaky internals**: avoid `as any`, `as never`, and underscore-prefixed `_private` properties on objects exposed to handlers. Use `#private` class fields (so `Object.keys`, `JSON.stringify`, and logs can never leak secrets or internal state), typed interfaces, and `tagMiddleware(mw, "@bunnyts/<pkg>")` instead of mutating `__bunnyTag`.
 - **Keep `"sideEffects": false` truthful**: never allocate `new Headers(...)` or run runtime work eagerly at module top level; lazily materialize prebaked headers/caches on first use.
 - **Clear, idiomatic names**: prefer readable names (`bodyLimitBytes`, `rejectProtoKeys`, `hasMiddleware`, `literalChars`) over cryptic abbreviations. Never trade readability for trivial byte savings.
 - **Safe HTTP & crypto primitives**: use `timingSafeEqualStr()` (byte-length checked, never UTF-16 `.length`) for string secret comparisons, preserve multi-value `Set-Cookie` headers via `getSetCookie()` + `append()` instead of `Headers.forEach` + `set()`, and strip `server` headers when merging user headers.
-- **Clean lifecycles & modern APIs**: keep per-instance / per-boot state isolated (never share mutable disposers across cloned apps), support `[Symbol.asyncDispose]()` on closeable handles, and prefer `@hyper/core`'s standalone APIs (`invoke()`, `testApp()`, `route.*`, `defineEnv()`, `decorate()`/`derive()`, `tagMiddleware()`).
+- **Clean lifecycles & modern APIs**: keep per-instance / per-boot state isolated (never share mutable disposers across cloned apps), support `[Symbol.asyncDispose]()` on closeable handles, and prefer `@bunnyts/core`'s standalone APIs (`invoke()`, `testApp()`, `route.*`, `defineEnv()`, `decorate()`/`derive()`, `tagMiddleware()`).
 
 ## When you add a new package
 
 1. **Create `packages/<name>/`**:
-   - `package.json`: `"name": "@hyper/<name>"`, `"private": true`, `"sideEffects": false`, `"exports"`, `"scripts": { "typecheck": "bun check", "test": "bun test" }`, `"peerDependencies"` (include `"@hyper/core": "workspace:*"` if used; put external SDKs here so bundle delta measures them cleanly), and `"hyper": { "title": "<Unique Title>", "envVars"?: { ... }, "docs"?: "..." }`.
+   - `package.json`: `"name": "@bunnyts/<name>"`, `"private": true`, `"sideEffects": false`, `"exports"`, `"scripts": { "typecheck": "bun check", "test": "bun test" }`, `"peerDependencies"` (include `"@bunnyts/core": "workspace:*"` if used; put external SDKs here so bundle delta measures them cleanly), and `"bunny": { "title": "<Unique Title>", "envVars"?: { ... }, "docs"?: "..." }`.
    - `src/index.ts`, `src/__tests__/<name>.test.ts`, and `README.md`.
    - Run `bun install` to link the workspace package in `bun.lock`.
 2. **Register in CLI, perf telemetry & snapshots**:
@@ -42,14 +44,14 @@ Every package in this repo follows the same bar set by `@hyper/core`:
    - If it is a third-party integration: also add it to `apps/website/lib/integrations.ts`, `apps/website/lib/integration-wordmarks.ts`, `apps/website/content/docs/integrations.mdx`, and (if it uses standard env vars) `packages/env/src/presets.ts`.
 4. **Update release notes & agent rules**:
    - Add a line to `CHANGELOG.md` under `[Unreleased]`.
-   - Mention it in `packages/cli/registry-sources/agent-rules/files/AGENTS.md` if coding agents building Hyper apps should know about it.
+   - Mention it in `packages/cli/registry-sources/agent-rules/files/AGENTS.md` if coding agents building BunnyTS apps should know about it.
 
 ## When you change a component
 
 1. Update its page in `apps/website/content/docs/packages/`, and any guide that mentions the behavior.
 2. Re-run `bun run bench:packages` (or `bun run bench:packages --bundle-only` if hot-path runtime behavior didn't change) and `bun run build:snapshots` so `package-perf.json` and registry snapshots stay in sync.
 3. Add a line to `CHANGELOG.md` under `[Unreleased]`. Mark breaking changes.
-4. Bump `version` in its `package.json` if it hasn't been bumped since the last release. `hyper update` only looks at versions.
+4. Bump `version` in its `package.json` if it hasn't been bumped since the last release. `bunny update` only looks at versions.
 
 ## Before you finish
 

@@ -1,5 +1,5 @@
 /**
- * @hyper/oauth — zero-dependency OAuth 2.1 and OpenID Connect sign-in for Hyper.
+ * @bunnyts/oauth — zero-dependency OAuth 2.1 and OpenID Connect sign-in for BunnyTS.
  *
  * Mounts login, callback, and logout routes, enforces PKCE S256, signed HttpOnly
  * transaction cookies, constant-time `state`/`nonce` checks, JWKS ID-token verification,
@@ -7,10 +7,10 @@
  * user onto `ctx.auth` so `ctx.auth.require()` and `requireSession()` work uniformly.
  */
 
-import { type AuthExtension, RequestAuth, authExtension } from "@hyper/auth"
-import type { JwtPayload } from "@hyper/auth-jwt"
-import { type AppContext, HyperError, redirect, timingSafeEqualStr } from "@hyper/core"
-import type { SessionHandle } from "@hyper/session"
+import { type AuthExtension, RequestAuth, authExtension } from "@bunnyts/auth"
+import type { JwtPayload } from "@bunnyts/auth-jwt"
+import { type AppContext, BunnyError, redirect, timingSafeEqualStr } from "@bunnyts/core"
+import type { SessionHandle } from "@bunnyts/session"
 import {
   assertSecureUrl,
   createPkcePair,
@@ -25,7 +25,7 @@ import {
 } from "./crypto.ts"
 import type { OAuthProfile, OAuthProvider, OAuthTokens } from "./providers.ts"
 
-export { requireSession } from "@hyper/auth"
+export { requireSession } from "@bunnyts/auth"
 export { MIN_OAUTH_SECRET_BYTES, sanitizeReturnTo, validateOAuthSecret } from "./crypto.ts"
 export { discord, github, google, linear, microsoft, oauthProvider, oidc } from "./providers.ts"
 export type {
@@ -75,12 +75,12 @@ export interface OAuthConfig<U extends object> {
   readonly successRedirect?: string
   /**
    * Optional redirect on callback errors (e.g. user clicked Cancel on consent screen).
-   * Appends `?error=<code>` (never raw upstream messages). When omitted, returns a JSON `HyperError`.
+   * Appends `?error=<code>` (never raw upstream messages). When omitted, returns a JSON `BunnyError`.
    */
   readonly errorRedirect?: string
   /** Optional redirect after `POST <basePath>/logout`. When omitted, returns `204 No Content`. */
   readonly logoutRedirect?: string
-  /** Transaction cookie name. Default: `"hyper.oauth"`. */
+  /** Transaction cookie name. Default: `"bunny.oauth"`. */
   readonly cookieName?: string
   /** Transaction cookie TTL in ms. Default: 10 minutes. */
   readonly transactionTtlMs?: number
@@ -94,7 +94,7 @@ export interface OAuthConfig<U extends object> {
   readonly fetch?: typeof fetch
   /**
    * Called on every verified sign-in (new or returning user). Upsert the user in your
-   * database if needed and return the session user object. `@hyper/oauth` automatically
+   * database if needed and return the session user object. `@bunnyts/oauth` automatically
    * regenerates the session ID and stores the returned user on `ctx.session` under
    * `sessionKey`, surfacing it on `ctx.auth`.
    */
@@ -128,8 +128,8 @@ function getSessionHandle(ctx: AppContext): SessionHandle {
   const handle = (ctx as { session?: SessionHandle }).session
   if (!handle) {
     throw new Error(
-      "@hyper/oauth: `ctx.session` is missing. " +
-        "Fix: register `session({ secret })` from `@hyper/session` before `.use(oauth(...))`.",
+      "@bunnyts/oauth: `ctx.session` is missing. " +
+        "Fix: register `session({ secret })` from `@bunnyts/session` before `.use(oauth(...))`.",
     )
   }
   return handle
@@ -199,7 +199,7 @@ function failCallback<U extends object>(
   if (rt.errorRedirect) {
     const target = rt.errorRedirect.startsWith("/")
       ? (() => {
-          const u = new URL(rt.errorRedirect, "https://hyper.invalid")
+          const u = new URL(rt.errorRedirect, "https://bunny.invalid")
           u.searchParams.set("error", code)
           return `${u.pathname}${u.search}${u.hash}`
         })()
@@ -258,9 +258,9 @@ async function exchangeCode(args: {
 
   if (!res.ok) {
     console.error(
-      `@hyper/oauth: token exchange failed for "${args.provider.id}" (HTTP ${res.status})`,
+      `@bunnyts/oauth: token exchange failed for "${args.provider.id}" (HTTP ${res.status})`,
     )
-    throw new HyperError({
+    throw new BunnyError({
       status: 401,
       code: "oauth_token_exchange_failed",
       message: "Sign-in could not be completed with the identity provider.",
@@ -269,7 +269,7 @@ async function exchangeCode(args: {
 
   const parsed = (await res.json()) as unknown
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new HyperError({
+    throw new BunnyError({
       status: 401,
       code: "oauth_invalid_token_response",
       message: "Identity provider returned an invalid token response.",
@@ -277,8 +277,8 @@ async function exchangeCode(args: {
   }
   const raw = parsed as Record<string, unknown>
   if (typeof raw.error === "string") {
-    console.error(`@hyper/oauth: provider "${args.provider.id}" returned error "${raw.error}"`)
-    throw new HyperError({
+    console.error(`@bunnyts/oauth: provider "${args.provider.id}" returned error "${raw.error}"`)
+    throw new BunnyError({
       status: 401,
       code: "oauth_provider_error",
       message: "Sign-in was rejected by the identity provider.",
@@ -286,7 +286,7 @@ async function exchangeCode(args: {
   }
 
   if (typeof raw.access_token !== "string" || raw.access_token.length === 0) {
-    throw new HyperError({
+    throw new BunnyError({
       status: 401,
       code: "oauth_invalid_token_response",
       message: "Identity provider response did not include an access token.",
@@ -454,7 +454,7 @@ async function handleCallback<U extends object>(
         idTokenClaims = await endpoints.verifyIdToken(tokens.idToken)
       } catch (err) {
         console.error(
-          `@hyper/oauth: ID token verification failed for "${provider.id}": ${
+          `@bunnyts/oauth: ID token verification failed for "${provider.id}": ${
             err instanceof Error ? err.message : String(err)
           }`,
         )
@@ -486,7 +486,7 @@ async function handleCallback<U extends object>(
 
     const user = isWrappedResult(result) ? result.user : result
     if (!user || typeof user !== "object") {
-      console.error(`@hyper/oauth: onSignIn returned a non-object user for "${provider.id}".`)
+      console.error(`@bunnyts/oauth: onSignIn returned a non-object user for "${provider.id}".`)
       return failCallback(rt, 500, "oauth_invalid_user", "Sign-in failed.")
     }
 
@@ -507,16 +507,16 @@ async function handleCallback<U extends object>(
     res.headers.set("cache-control", "no-store")
     return withClearedCookie(res, rt.clearTxCookie)
   } catch (err) {
-    if (err instanceof HyperError) {
+    if (err instanceof BunnyError) {
       return failCallback(rt, err.status, err.code ?? "oauth_error", err.message)
     }
-    console.error(`@hyper/oauth: callback failed for "${provider.id}":`, err)
+    console.error(`@bunnyts/oauth: callback failed for "${provider.id}":`, err)
     return failCallback(rt, 500, "oauth_callback_failed", "Sign-in failed.")
   }
 }
 
 /**
- * Create an OAuth 2.1 / OIDC sign-in extension backed by `@hyper/session` and `@hyper/auth`.
+ * Create an OAuth 2.1 / OIDC sign-in extension backed by `@bunnyts/session` and `@bunnyts/auth`.
  *
  * Mounts:
  *   - `GET  <basePath>/:provider`           — redirects to the provider with PKCE + signed state cookie
@@ -529,13 +529,13 @@ export function oauth<U extends object>(config: OAuthConfig<U>): OAuthExtension<
     allowInsecureHttp: config.allowInsecureHttp,
   })
   if (config.providers.length === 0) {
-    throw new Error("@hyper/oauth: at least one provider must be configured.")
+    throw new Error("@bunnyts/oauth: at least one provider must be configured.")
   }
 
   const byId = new Map<string, OAuthProvider>()
   for (const p of config.providers) {
     if (byId.has(p.id)) {
-      throw new Error(`@hyper/oauth: duplicate provider id "${p.id}".`)
+      throw new Error(`@bunnyts/oauth: duplicate provider id "${p.id}".`)
     }
     byId.set(p.id, p)
   }
@@ -557,7 +557,7 @@ export function oauth<U extends object>(config: OAuthConfig<U>): OAuthExtension<
         allowInsecureHttp: config.allowInsecureHttp,
       })
     : undefined
-  const cookieName = config.cookieName ?? "hyper.oauth"
+  const cookieName = config.cookieName ?? "bunny.oauth"
   const ttlMs = config.transactionTtlMs ?? DEFAULT_TRANSACTION_TTL_MS
   const secureCookie = config.secureCookie ?? !isLoopbackUrl(baseUrl)
   const secureFlag = secureCookie ? "; Secure" : ""
@@ -607,7 +607,7 @@ export function oauth<U extends object>(config: OAuthConfig<U>): OAuthExtension<
   ): OAuthHandlers => {
     const provider = byId.get(providerId)
     if (!provider) {
-      throw new Error(`@hyper/oauth: unknown provider "${providerId}".`)
+      throw new Error(`@bunnyts/oauth: unknown provider "${providerId}".`)
     }
     const override = opts?.redirectUri
       ? assertSecureUrl(opts.redirectUri, "redirectUri", {
@@ -625,7 +625,7 @@ export function oauth<U extends object>(config: OAuthConfig<U>): OAuthExtension<
     app.get(`${basePath}/:provider`, { meta }, async ({ params, req }) => {
       const provider = byId.get((params as { provider: string }).provider)
       if (!provider) {
-        throw new HyperError({
+        throw new BunnyError({
           status: 404,
           code: "oauth_unknown_provider",
           message: "Unknown auth provider.",
@@ -637,7 +637,7 @@ export function oauth<U extends object>(config: OAuthConfig<U>): OAuthExtension<
     app.get(`${basePath}/:provider/callback`, { meta }, async ({ params, req, ctx }) => {
       const provider = byId.get((params as { provider: string }).provider)
       if (!provider) {
-        throw new HyperError({
+        throw new BunnyError({
           status: 404,
           code: "oauth_unknown_provider",
           message: "Unknown auth provider.",

@@ -17,7 +17,7 @@ import {
   type RouteMeta,
   type StandardSchemaV1,
   type TypedRoute,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { Context, Effect, Layer, type ManagedRuntime } from "effect"
 import type { EffectErrorMap, EffectErrorMapper, EffectErrorResult } from "./errors.ts"
 import { type EffectMiddleware, applyMixedMiddleware, normalizeEffectFn } from "./middleware.ts"
@@ -40,9 +40,9 @@ import {
   convertSchemaRecord,
   toStandardSchema,
 } from "./schema.ts"
-import type { HyperRequestServices } from "./services.ts"
+import type { BunnyRequestServices } from "./services.ts"
 
-/** Plain Hyper return excluding `Effect` and `Generator` values so unyielded Effects fail to compile. */
+/** Plain BunnyTS return excluding `Effect` and `Generator` values so unyielded Effects fail to compile. */
 export type NonEffectHandlerReturn =
   | Response
   | BunFileLike
@@ -60,14 +60,14 @@ export type NonEffectHandlerReturn =
 
 /** Native `function*` generator return accepted by Effect route handlers. */
 export type EffectGeneratorReturn<R = never, E = unknown, A = NonEffectHandlerReturn> = Generator<
-  Effect.Effect<any, E, R | HyperRequestServices>,
+  Effect.Effect<any, E, R | BunnyRequestServices>,
   A,
   any
 >
 
-/** Return type accepted by Effect-aware Hyper route handlers (`Effect`, `function*`, or plain). */
+/** Return type accepted by Effect-aware BunnyTS route handlers (`Effect`, `function*`, or plain). */
 export type EffectHandlerReturn<R = never> =
-  | Effect.Effect<NonEffectHandlerReturn, unknown, R | HyperRequestServices>
+  | Effect.Effect<NonEffectHandlerReturn, unknown, R | BunnyRequestServices>
   | EffectGeneratorReturn<R, unknown, NonEffectHandlerReturn>
   | NonEffectHandlerReturn
   | Promise<NonEffectHandlerReturn>
@@ -90,7 +90,7 @@ export interface EffectHandlerOptions<R = never, E = unknown> extends RunEffectO
   readonly runtime?: ManagedRuntime.ManagedRuntime<R, E> | undefined
 }
 
-/** Wrap a single `function*` or `Effect`-returning handler for use on a plain Hyper app. */
+/** Wrap a single `function*` or `Effect`-returning handler for use on a plain BunnyTS app. */
 export function effectHandler<
   Ctx extends HandlerCtx<any, any, any, any, any> = HandlerCtx,
   R = never,
@@ -99,7 +99,7 @@ export function effectHandler<
   fn: (
     ctx: Ctx,
   ) =>
-    | Effect.Effect<HandlerReturn, unknown, R | HyperRequestServices>
+    | Effect.Effect<HandlerReturn, unknown, R | BunnyRequestServices>
     | EffectGeneratorReturn<R, unknown, HandlerReturn>,
   opts: EffectHandlerOptions<R, ELayer> = {},
 ): (ctx: Ctx) => HandlerReturn | Promise<HandlerReturn> {
@@ -137,7 +137,7 @@ interface EffectRouteBuilderState<R> {
   readonly trace?: boolean | undefined
 }
 
-/** Effect-native fluent route builder mirroring `@hyper/core`'s `RouteBuilder`. */
+/** Effect-native fluent route builder mirroring `@bunnyts/core`'s `RouteBuilder`. */
 export class EffectRouteBuilder<
   M extends HttpMethod = HttpMethod,
   Params = unknown,
@@ -272,7 +272,7 @@ export class EffectRouteBuilder<
     return this.provide(Layer.succeed(service, impl))
   }
 
-  /** Map a tagged Effect error (`_tag`) to an HTTP response / status / HyperError. */
+  /** Map a tagged Effect error (`_tag`) to an HTTP response / status / BunnyError. */
   catchTag<const Tag extends string, E = unknown>(
     tag: Tag,
     mapper: EffectErrorMapper<E>,
@@ -319,8 +319,8 @@ export class EffectRouteBuilder<
     })
   }
 
-  /** Attach middleware (plain Hyper middleware, `effectMiddleware`, or `effectProvide`). */
-  use<RReq extends R | HyperRequestServices, RProvides = never, EMw = never>(
+  /** Attach middleware (plain BunnyTS middleware, `effectMiddleware`, or `effectProvide`). */
+  use<RReq extends R | BunnyRequestServices, RProvides = never, EMw = never>(
     mw: EffectMiddleware<AppContext, unknown, RReq, RProvides, EMw>,
   ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | RProvides>
   use(mw: Middleware): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R>
@@ -337,7 +337,7 @@ export class EffectRouteBuilder<
   handle(
     fnOrEffect:
       | ((ctx: HandlerCtx<Params, Query, Body, HeadersT>) => EffectHandlerReturn<R>)
-      | Effect.Effect<HandlerReturn, unknown, R | HyperRequestServices>,
+      | Effect.Effect<HandlerReturn, unknown, R | BunnyRequestServices>,
   ): TypedRoute<M, Params, Query, Body, HeadersT, HandlerReturn> {
     const fn = normalizeEffectFn<[InternalHandlerCtx], unknown>(
       fnOrEffect as
@@ -458,7 +458,7 @@ export class EffectRouteBuilder<
   }
 }
 
-/** Effect-native `route` factory mirroring `@hyper/core`'s `route`. */
+/** Effect-native `route` factory mirroring `@bunnyts/core`'s `route`. */
 export const effectRoute: {
   readonly get: <P extends string>(path: P) => EffectRouteBuilder<"GET", PathParams<P>>
   readonly post: <P extends string>(path: P) => EffectRouteBuilder<"POST", PathParams<P>>

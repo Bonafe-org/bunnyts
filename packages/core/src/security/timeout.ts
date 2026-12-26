@@ -3,12 +3,12 @@
  * (avoids per-request `setTimeout` allocations for deadlines >= 1000ms).
  */
 
-import { HyperError } from "./error.ts"
+import { BunnyError } from "./error.ts"
 
 interface TimeoutEntry {
   readonly deadline: number
   readonly ms: number
-  readonly expire: (err: HyperError) => void
+  readonly expire: (err: BunnyError) => void
   prev: TimeoutEntry | null
   next: TimeoutEntry | null
   done: boolean
@@ -49,8 +49,8 @@ function startWheel(): void {
   unref(wheel)
 }
 
-export function timeoutError(ms: number): HyperError {
-  return new HyperError({
+export function timeoutError(ms: number): BunnyError {
+  return new BunnyError({
     status: 504,
     code: "request_timeout",
     message: `Handler exceeded ${ms}ms timeout.`,

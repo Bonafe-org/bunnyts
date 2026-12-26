@@ -7,8 +7,7 @@ import { IntegrationStrip } from "@/components/integration-strip"
 import { JsonLd } from "@/components/json-ld"
 import { Letterhead } from "@/components/letterhead"
 import { ModuleGrid } from "@/components/module-grid"
-import { Sponsors } from "@/components/sponsors"
-import { DESCRIPTION, HOME_TITLE, OG_HERO_VIDEO, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site"
+import { DESCRIPTION, HOME_TITLE, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site"
 import { homeJsonLd } from "@/lib/structured-data"
 
 export const dynamic = "force-static"
@@ -22,7 +21,6 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: SITE_NAME,
     images: [OG_IMAGE],
-    videos: [OG_HERO_VIDEO],
   },
 }
 
@@ -37,7 +35,6 @@ export default function HomePage() {
         <Benchmark />
         <StarterExamples />
         <ModuleGrid />
-        <Sponsors />
       </div>
       <Footer />
     </main>

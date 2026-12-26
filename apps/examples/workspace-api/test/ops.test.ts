@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { assertResponse, call } from "@hyper/testing"
+import { assertResponse, call } from "@bunnyts/testing"
 import { createTestApp } from "./helpers.ts"
 
 describe("operations, observability & OpenAPI", () => {
@@ -56,7 +56,7 @@ describe("operations, observability & OpenAPI", () => {
       paths: Record<string, Record<string, unknown>>
     }
     expect(spec.openapi).toMatch(/^3\.1/)
-    expect(spec.info.title).toBe("Hyper Workspace API")
+    expect(spec.info.title).toBe("BunnyTS Workspace API")
     expect(spec.paths["/api/v1/auth/login"]?.post).toBeDefined()
     expect(spec.paths["/api/v1/projects"]?.get).toBeDefined()
     expect(spec.paths["/api/v1/projects/{projectId}/issues"]?.post).toBeDefined()

@@ -1,24 +1,24 @@
 ---
-title: "@hyper/circuit-breaker"
+title: "@bunnyts/circuit-breaker"
 seoTitle: Circuit Breaker Middleware for Bun
 description: Zero-allocation 3-state circuit breaker middleware and standalone executor to prevent cascading failures.
 ---
 
-`@hyper/circuit-breaker` isolates unhealthy upstreams using a classic 3-state (`closed` → `open` → `half-open`) state machine with zero background timers and a zero-Promise sync fast path on healthy routes.
+`@bunnyts/circuit-breaker` isolates unhealthy upstreams using a classic 3-state (`closed` → `open` → `half-open`) state machine with zero background timers and a zero-Promise sync fast path on healthy routes.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add circuit-breaker
+bunny add circuit-breaker
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { circuitBreaker } from "@hyper/circuit-breaker"
+import { Bunny, ok } from "@bunnyts/core"
+import { circuitBreaker } from "@bunnyts/circuit-breaker"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     circuitBreaker({
       failureThreshold: 5,
@@ -32,7 +32,7 @@ export default new Hyper()
 Use `createCircuitBreaker()` directly to guard arbitrary service calls or inspect `.state` and `.stats()`:
 
 ```ts title="src/billing.ts"
-import { createCircuitBreaker } from "@hyper/circuit-breaker"
+import { createCircuitBreaker } from "@bunnyts/circuit-breaker"
 
 export const stripeBreaker = createCircuitBreaker({
   failureThreshold: 3,
@@ -43,7 +43,7 @@ export const stripeBreaker = createCircuitBreaker({
 export const charge = () => stripeBreaker.execute(() => callStripe())
 ```
 
-Thrown `HyperError`s below `500`, such as a `404`, are the caller's mistake and don't count as failures.
+Thrown `BunnyError`s below `500`, such as a `404`, are the caller's mistake and don't count as failures.
 
 A `Response` returned to `execute()`, such as from `fetch`, counts as a failure when `isFailure` says so. If a probe never finishes, another is allowed after `resetTimeoutMs`.
 

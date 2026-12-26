@@ -1,23 +1,23 @@
-# @hyper/stripe
+# @bunnyts/stripe
 
 [Stripe](https://stripe.com) checkout, customer portal, and typed webhooks.
 
 ## Install
 
 ```bash
-bunx hyper add stripe
+bunx bunny add stripe
 ```
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { stripe } from "@hyper/stripe"
+import { Bunny } from "@bunnyts/core"
+import { stripe } from "@bunnyts/stripe"
 import Stripe from "stripe"
 
 const client = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
-export default new Hyper()
+export default new Bunny()
   // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
   .use(
     stripe(client, {
@@ -45,7 +45,7 @@ export default new Hyper()
   )
 ```
 
-See the [documentation](https://hyperjs.ai/docs/packages/stripe) for all options.
+See the [documentation](https://bunny.bonafe.org/docs/packages/stripe) for all options.
 
 ## License
 

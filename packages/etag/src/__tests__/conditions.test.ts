@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, sse } from "@hyper/core"
+import { Bunny, sse } from "@bunnyts/core"
 import { type ETagConfig, etag, matchesIfNoneMatch } from "../index.ts"
 
 const send = (make: () => Response, config: ETagConfig = {}, init: RequestInit = {}) =>
-  new Hyper().use(etag(config)).get("/", make).fetch(new Request("http://local/", init))
+  new Bunny().use(etag(config)).get("/", make).fetch(new Request("http://local/", init))
 
 describe("etag()", () => {
   test.each([201, 206, 302, 404, 500])("leaves a %d alone", async (status) => {
@@ -69,7 +69,7 @@ describe("etag()", () => {
 })
 
 test("a 304 keeps every cookie", async () => {
-  const app = new Hyper().use(etag()).get("/", () => {
+  const app = new Bunny().use(etag()).get("/", () => {
     const res = new Response("hi")
     res.headers.append("set-cookie", "sid=new; HttpOnly")
     res.headers.append("set-cookie", "theme=dark")

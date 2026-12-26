@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-/** Executable entry point for the `hyper` CLI. */
+/** Executable entry point for the `bunny` CLI. */
 import { resolve } from "node:path"
 import { boolFlag, parseArgs, stringFlag } from "./args.ts"
 import { runAdd } from "./commands/add.ts"
@@ -43,12 +43,12 @@ async function main(): Promise<number> {
     }
   }
 
-  // `hyper --version` / `hyper -v` when no subcommand is given.
+  // `bunny --version` / `bunny -v` when no subcommand is given.
   if (!args.command && boolFlag(args.flags, "version", "v")) {
     return runVersion(args)
   }
 
-  // Per-command help (`hyper <cmd> --help`) or top-level help (`hyper`, `hyper --help`).
+  // Per-command help (`bunny <cmd> --help`) or top-level help (`bunny`, `bunny --help`).
   if (boolFlag(args.flags, "help", "h")) {
     return runHelp(args, args.command && args.command !== "help" ? args.command : undefined)
   }
@@ -110,7 +110,7 @@ async function main(): Promise<number> {
       } else {
         ui.error(`Unknown command: "${args.command}"`, {
           ...(suggestions.length > 0 && { suggestions }),
-          hint: `Run ${ui.err.cmd("hyper --help")} to see all commands.`,
+          hint: `Run ${ui.err.cmd("bunny --help")} to see all commands.`,
         })
       }
       return 2

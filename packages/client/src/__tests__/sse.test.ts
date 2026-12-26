@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { Hyper, sse } from "@hyper/core"
+import { Bunny, sse } from "@bunnyts/core"
 import { subscribe } from "../sse.ts"
 
 test("keep-alive comments and retry don't show up as events", async () => {
@@ -8,7 +8,7 @@ test("keep-alive comments and retry don't show up as events", async () => {
     await Bun.sleep(60)
     yield { data: "", event: "empty" }
   }
-  const app = new Hyper().get("/events", () => sse(source(), { keepAliveMs: 10 }))
+  const app = new Bunny().get("/events", () => sse(source(), { keepAliveMs: 10 }))
   const events = []
   const inProcess = ((url: string, init: RequestInit) =>
     app.fetch(new Request(url, init))) as unknown as typeof fetch

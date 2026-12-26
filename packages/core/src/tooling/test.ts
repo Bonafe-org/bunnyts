@@ -3,10 +3,10 @@
  */
 
 import { app } from "../runtime/app.ts"
-import type { HyperPlugin } from "../runtime/plugins.ts"
+import type { BunnyPlugin } from "../runtime/plugins.ts"
 import { type DecorateFactory, type DeriveFactory, decorate, derive } from "../schema/context.ts"
 import { ENV_PLUGIN_NAME, defineEnv } from "../schema/env.ts"
-import { type AppContext, type AppLike, type HyperApp, resolveApp } from "../types.ts"
+import { type AppContext, type AppLike, type BunnyApp, resolveApp } from "../types.ts"
 
 export interface TestOverrides {
   /** Override values merged onto the app's env source (never mutates `process.env`). */
@@ -18,22 +18,22 @@ export interface TestOverrides {
   /** Skip, replace, or append plugins by name on the cloned test app. */
   readonly plugins?: {
     readonly skip?: readonly string[]
-    readonly replace?: Readonly<Record<string, HyperPlugin>>
-    readonly add?: readonly HyperPlugin[]
+    readonly replace?: Readonly<Record<string, BunnyPlugin>>
+    readonly add?: readonly BunnyPlugin[]
   }
 }
 
 /**
- * Create an isolated `HyperApp` clone with scoped env, context, or plugin overrides.
+ * Create an isolated `BunnyApp` clone with scoped env, context, or plugin overrides.
  *
  * @example
  * ```ts
  * await using isolated = testApp(api, { env: { API_KEY: "test" }, decorate: () => ({ db: fakeDb }) })
  * ```
  */
-export function testApp(api: AppLike, overrides: TestOverrides = {}): HyperApp {
+export function testApp(api: AppLike, overrides: TestOverrides = {}): BunnyApp {
   const base = resolveApp(api).config
-  let plugins: HyperPlugin[] = [...(base.plugins ?? [])]
+  let plugins: BunnyPlugin[] = [...(base.plugins ?? [])]
 
   if (overrides.plugins) {
     const { skip = [], replace = {}, add = [] } = overrides.plugins

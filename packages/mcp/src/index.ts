@@ -1,12 +1,12 @@
 /**
- * @hyper/mcp — exposes declared routes over the Model Context Protocol.
+ * @bunnyts/mcp — exposes declared routes over the Model Context Protocol.
  *
  * Usage:
  *   const mcp = mcpServer(app)
  *   Bun.serve({ port: 5174, fetch: mcp.handle })
  *
  * Routes annotated with `meta.mcp = { description }` are exposed as tools.
- * `hyper mcp --audit` prints the surface before it ships.
+ * `bunny mcp --audit` prints the surface before it ships.
  */
 
 export { auditMcp, formatAuditHuman } from "./audit.ts"

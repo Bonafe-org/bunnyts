@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok, parseEnv } from "../index.ts"
+import { Bunny, ok, parseEnv } from "../index.ts"
 import type { StandardSchemaV1, StandardSchemaV1Issue } from "../index.ts"
 
 const failing = (...issues: StandardSchemaV1Issue[]): StandardSchemaV1 => ({
@@ -13,7 +13,7 @@ describe("Standard Schema issue paths", () => {
       { message: "bad", path: ["name"] },
       { message: "bad" },
     )
-    const app = new Hyper().post("/", { body }, () => ok({}))
+    const app = new Bunny().post("/", { body }, () => ok({}))
     const res = await app.fetch(
       new Request("http://x/", {
         method: "POST",
@@ -43,7 +43,7 @@ describe("env errors", () => {
 
   test("the HTTP 503 body does not contain the value", async () => {
     const schema = failing({ message: `Received "${url}"`, path: [{ key: "DATABASE_URL" }] })
-    const app = new Hyper().env({ schema, source: { DATABASE_URL: url } }).get("/", "ok")
+    const app = new Bunny().env({ schema, source: { DATABASE_URL: url } }).get("/", "ok")
     const res = await app.fetch(new Request("http://x/"))
     expect(res.status).toBe(503)
     expect(res.headers.get("retry-after")).toBe("1")

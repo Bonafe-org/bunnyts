@@ -4,8 +4,8 @@
  */
 
 import { AsyncLocalStorage } from "node:async_hooks"
-import type { EnvBootResult, HyperPlugin } from "../runtime/plugins.ts"
-import { HyperError } from "../security/error.ts"
+import type { EnvBootResult, BunnyPlugin } from "../runtime/plugins.ts"
+import { BunnyError } from "../security/error.ts"
 import {
   type StandardSchemaV1,
   type StandardSchemaV1Result,
@@ -28,7 +28,7 @@ export interface EnvConfigLike {
 }
 
 /** Internal plugin name reserved for `defineEnv()` so `testApp()` can override env sources. */
-export const ENV_PLUGIN_NAME = "@hyper/core:env" as const
+export const ENV_PLUGIN_NAME = "@bunnyts/core:env" as const
 
 let envStorage: AsyncLocalStorage<Record<string, unknown>> | null = null
 
@@ -36,7 +36,7 @@ let envStorage: AsyncLocalStorage<Record<string, unknown>> | null = null
 export function useEnv<T = Record<string, unknown>>(): T {
   const env = envStorage?.getStore()
   if (!env) {
-    throw new HyperError({
+    throw new BunnyError({
       status: 500,
       message: "useEnv() called outside a request scope.",
       why: "AsyncLocalStorage has no env; the app is likely not initialized.",
@@ -64,7 +64,7 @@ export function withEnv<T>(env: Record<string, unknown>, fn: () => T): T {
  * app({ routes: [...], plugins: [defineEnv({ schema: envSchema, secrets: ["API_KEY"] })] })
  * ```
  */
-export function defineEnv(config: EnvConfigLike): HyperPlugin {
+export function defineEnv(config: EnvConfigLike): BunnyPlugin {
   const wrap = (env: Record<string, unknown>): EnvBootResult => {
     if (config.secrets?.length) markSecrets(env, config.secrets)
     return { env, wrapScope: <T>(fn: () => T): T => withEnv(env, fn) }
@@ -159,7 +159,7 @@ export class EnvParseError extends Error {
   }
 }
 
-export const SECRET_PATHS: unique symbol = Symbol.for("@hyper/core/secret-paths")
+export const SECRET_PATHS: unique symbol = Symbol.for("@bunnyts/core/secret-paths")
 
 export function markSecrets<T extends object>(env: T, paths: readonly string[]): T {
   return Object.defineProperty(env, SECRET_PATHS, {
@@ -173,6 +173,6 @@ export function getSecretPaths(env: object): readonly string[] | undefined {
 }
 
 /** Tag a Standard Schema field as a secret value for downstream tooling. */
-export function secret<T>(schema: T): T & { __hyperSecret: true } {
-  return schema as T & { __hyperSecret: true }
+export function secret<T>(schema: T): T & { __bunnySecret: true } {
+  return schema as T & { __bunnySecret: true }
 }

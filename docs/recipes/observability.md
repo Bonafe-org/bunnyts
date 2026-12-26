@@ -6,11 +6,11 @@
 duration, and request ID. Add your own fields with `ctx.log.set()`:
 
 ```ts
-import { Hyper, created } from "@hyper/core"
-import { type LogBuilder, log } from "@hyper/log"
+import { Bunny, created } from "@bunnyts/core"
+import { type LogBuilder, log } from "@bunnyts/log"
 import * as v from "valibot"
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     log: LogBuilder
   }
@@ -18,7 +18,7 @@ declare module "@hyper/core" {
 
 const OrderSchema = v.object({ id: v.string(), total: v.number() })
 
-export default new Hyper()
+export default new Bunny()
   .use(log({ service: "orders" }))
   .post("/orders", { body: OrderSchema }, ({ body, ctx }) => {
     ctx.log.set({ orderId: body.id, total: body.total })
@@ -32,14 +32,14 @@ export default new Hyper()
 ```ts
 import { trace } from "@opentelemetry/api"
 import { NodeSDK } from "@opentelemetry/sdk-node"
-import { Hyper, ok } from "@hyper/core"
-import { SloRecorder, otel } from "@hyper/otel"
+import { Bunny, ok } from "@bunnyts/core"
+import { SloRecorder, otel } from "@bunnyts/otel"
 
 new NodeSDK({ serviceName: "my-api" }).start()
 
 const recorder = new SloRecorder()
 
-export default new Hyper()
+export default new Bunny()
   .use(otel({ tracer: trace.getTracer("my-api"), recorder }))
   .get("/internal/latency", () => ok(recorder.snapshot()))
   .listen(3000)
@@ -52,7 +52,7 @@ Every request produces a span named after its method and route, with the
 ## Performance gates in CI
 
 ```bash
-hyper bench --tests --p50 250 --p95 800
+bunny bench --tests --p50 250 --p95 800
 ```
 
 Runs the in-process harness against every registered route (non-param

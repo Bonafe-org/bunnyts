@@ -1,5 +1,5 @@
 /**
- * @hyper/llms-txt — AI-native `/llms.txt` & `/llms-full.txt` plugin for Hyper.
+ * @bunnyts/llms-txt — AI-native `/llms.txt` & `/llms-full.txt` plugin for BunnyTS.
  *
  * Introspects `app.routeList` once at boot (`plugin.build`) and pre-renders
  * both `/llms.txt` (concise llmstxt.org index) and `/llms-full.txt` (complete
@@ -9,7 +9,7 @@
  * Per-request cost is effectively zero: one pathname match + ETag check.
  */
 
-import { type HyperPlugin, type Route, requestPathname, xxh3 } from "@hyper/core"
+import { type BunnyPlugin, type Route, requestPathname, xxh3 } from "@bunnyts/core"
 
 export interface LlmsTxtSection {
   readonly title: string
@@ -67,7 +67,7 @@ function groupByTag(routes: readonly Route[]): Map<string, Route[]> {
 
 /**
  * Pure generator that produces both `/llms.txt` and `/llms-full.txt` Markdown
- * from any Hyper route list.
+ * from any BunnyTS route list.
  */
 export function generateLlmsTxt(
   routes: readonly Route[],
@@ -242,10 +242,10 @@ function servePrebaked(req: Request, doc: PrebakedDoc): Response {
 }
 
 /**
- * Hyper plugin that compiles `/llms.txt` and `/llms-full.txt` per app instance
+ * BunnyTS plugin that compiles `/llms.txt` and `/llms-full.txt` per app instance
  * and serves them in `preRoute`.
  */
-export function llmsTxt(config: LlmsTxtConfig = {}): HyperPlugin {
+export function llmsTxt(config: LlmsTxtConfig = {}): BunnyPlugin {
   const indexPath = config.path ?? "/llms.txt"
   const fullPath = config.fullPath === undefined ? "/llms-full.txt" : config.fullPath
   const cacheControl = config.cacheControl ?? "public, max-age=60"
@@ -256,7 +256,7 @@ export function llmsTxt(config: LlmsTxtConfig = {}): HyperPlugin {
   let pendingRoutes: Route[] = []
 
   return {
-    name: "@hyper/llms-txt",
+    name: "@bunnyts/llms-txt",
     scope: "root",
     transformRoute(route) {
       pendingRoutes.push(route)

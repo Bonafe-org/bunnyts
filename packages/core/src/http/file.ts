@@ -3,7 +3,7 @@
  */
 
 import type { BunFile } from "bun"
-import { HyperError } from "../security/error.ts"
+import { BunnyError } from "../security/error.ts"
 
 export interface FileOptions {
   /** Allow `..` path segments. Only set for paths already sandboxed upstream. Default: `false`. */
@@ -14,11 +14,11 @@ export interface FileOptions {
 
 export function file(path: string, opts: FileOptions = {}): BunFile {
   if (path.includes("\0") || (!opts.allowTraversal && hasTraversal(path))) {
-    throw new HyperError({
+    throw new BunnyError({
       status: 400,
       code: "path_traversal",
       message: "Refusing to serve a path containing '..' segments or null bytes.",
-      why: "Path traversal and null-byte truncation are common file-serving attacks; Hyper rejects them at the file helper.",
+      why: "Path traversal and null-byte truncation are common file-serving attacks; BunnyTS rejects them at the file helper.",
       fix: "Pass `allowTraversal: true` only when serving from a sandboxed prefix you control.",
     })
   }

@@ -1,15 +1,15 @@
 {
-  "name": "@hyper/mcp",
+  "name": "@bunnyts/mcp",
   "version": "1.2.2",
   "type": "module",
-  "description": "Model Context Protocol (MCP) adapter for Hyper.",
-  "hyper": {
+  "description": "Model Context Protocol (MCP) adapter for BunnyTS.",
+  "bunny": {
     "title": "MCP"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -28,10 +28,10 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*"
+    "@bunnyts/core": "workspace:*"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@types/bun": "1.5.0"
   },
   "engines": {

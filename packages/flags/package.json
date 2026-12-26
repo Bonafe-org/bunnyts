@@ -1,15 +1,15 @@
 {
-  "name": "@hyper/flags",
+  "name": "@bunnyts/flags",
   "version": "1.0.0",
   "type": "module",
   "description": "Feature flags on ctx from any OpenFeature provider: LaunchDarkly, PostHog, and others.",
-  "hyper": {
+  "bunny": {
     "title": "Feature flags"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -27,12 +27,12 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@openfeature/server-sdk": "^1.23.0",
     "@openfeature/core": "^1.12.0"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@types/bun": "1.5.0",
     "@openfeature/server-sdk": "1.23.0",
     "@openfeature/core": "1.12.0"

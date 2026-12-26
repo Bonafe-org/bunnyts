@@ -1,20 +1,20 @@
-# @hyper/circuit-breaker
+# @bunnyts/circuit-breaker
 
-Zero-allocation 3-state (`closed` → `open` → `half-open`) circuit breaker middleware and standalone executor for Hyper.
+Zero-allocation 3-state (`closed` → `open` → `half-open`) circuit breaker middleware and standalone executor for BunnyTS.
 
 ## Install
 
 ```bash
-bunx hyper add circuit-breaker
+bunx bunny add circuit-breaker
 ```
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { circuitBreaker } from "@hyper/circuit-breaker"
+import { Bunny, ok } from "@bunnyts/core"
+import { circuitBreaker } from "@bunnyts/circuit-breaker"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     circuitBreaker({
       failureThreshold: 5,

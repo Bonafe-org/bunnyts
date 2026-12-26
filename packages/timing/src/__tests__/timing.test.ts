@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, middlewareTag, ok } from "@hyper/core"
+import { Bunny, middlewareTag, ok } from "@bunnyts/core"
 import { timing, timingPlugin } from "../index.ts"
 
-describe("@hyper/timing", () => {
+describe("@bunnyts/timing", () => {
   test("plugin records total + custom spans and sets Server-Timing header", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(timingPlugin({ crossOrigin: true }))
       .get("/items", async ({ ctx }) => {
         ctx.timing?.start("auth", "Token check")
@@ -30,7 +30,7 @@ describe("@hyper/timing", () => {
   })
 
   test("middleware supports sync handlers and respects enabled predicate", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(timing({ enabled: (req) => req.headers.get("x-debug") === "1" }))
       .get("/fast", ({ ctx }) => {
         const res = ctx.timing?.measure("compute", () => 1 + 1) ?? 2
@@ -48,7 +48,7 @@ describe("@hyper/timing", () => {
 
   test("measure still records span when function throws", async () => {
     let header = ""
-    const app = new Hyper().use(timingPlugin()).get("/err", ({ ctx }) => {
+    const app = new Bunny().use(timingPlugin()).get("/err", ({ ctx }) => {
       try {
         ctx.timing?.measure("boom", () => {
           throw new Error("fail")
@@ -65,14 +65,14 @@ describe("@hyper/timing", () => {
   })
 
   test("handles immutable response headers and tags middleware", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(timing({ crossOrigin: true }))
       .get("/redir", () => Response.redirect("https://example.com/", 302))
     const res = await app.fetch(new Request("http://local/redir"))
     expect(res.status).toBe(302)
     expect(res.headers.get("server-timing")).toContain("total;dur=")
     expect(res.headers.get("timing-allow-origin")).toBe("*")
-    expect(middlewareTag(timing())).toBe("@hyper/timing")
-    expect(middlewareTag(timing({ enabled: false }))).toBe("@hyper/timing")
+    expect(middlewareTag(timing())).toBe("@bunnyts/timing")
+    expect(middlewareTag(timing({ enabled: false }))).toBe("@bunnyts/timing")
   })
 })

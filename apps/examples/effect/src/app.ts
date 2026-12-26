@@ -1,10 +1,10 @@
-import { ok } from "@hyper/core"
-import { hyperEffect } from "@hyper/effect"
-import { openapiHandlers } from "@hyper/openapi"
+import { ok } from "@bunnyts/core"
+import { bunnyEffect } from "@bunnyts/effect"
+import { openapiHandlers } from "@bunnyts/openapi"
 import { tasks } from "./routes/tasks.ts"
 import { AppLive, TaskRepo } from "./services.ts"
 
-export const api = hyperEffect({ trace: true })
+export const api = bunnyEffect({ trace: true })
   .get("/health", "OK")
   .get("/stats", function* () {
     const repo = yield* TaskRepo
@@ -30,7 +30,7 @@ export const api = hyperEffect({ trace: true })
   .provide(AppLive)
 
 const docs = openapiHandlers(api.build(), {
-  title: "Hyper + Effect Task API",
+  title: "BunnyTS + Effect Task API",
   version: "1.0.0",
   openapiVersion: "3.2.0",
 })

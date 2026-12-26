@@ -4,8 +4,8 @@
  */
 
 import { copyHeadersSafe } from "../http/response.ts"
-import type { HyperPlugin } from "../runtime/plugins.ts"
-import { HyperError } from "../security/error.ts"
+import type { BunnyPlugin } from "../runtime/plugins.ts"
+import { BunnyError } from "../security/error.ts"
 import type { HandlerReturn, Route } from "../types.ts"
 import { type StandardSchemaV1, issuePath } from "./standard.ts"
 
@@ -36,11 +36,11 @@ function failValidation(
   issues: readonly ValidationIssueSummary[],
 ): void {
   // Never log the raw response payload so accidental PII/secrets don't spill to stderr.
-  console.error(`hyper: response validation failed for ${route.method} ${route.path} (${status})`, {
+  console.error(`bunny: response validation failed for ${route.method} ${route.path} (${status})`, {
     issues,
   })
   if (mode === "throw") {
-    throw new HyperError({
+    throw new BunnyError({
       status: 500,
       code: "response_validation_failed",
       message: "Internal Server Error",
@@ -70,11 +70,11 @@ async function validateAgainstSchema(
  * declarations. Validated outputs replace the response payload so schemas that strip unknown
  * keys (such as Zod's default `z.object(...)`) prevent accidental field leaks.
  */
-export function validateResponses(options: ValidateResponsesOptions = {}): HyperPlugin {
+export function validateResponses(options: ValidateResponsesOptions = {}): BunnyPlugin {
   const mode = options.mode ?? "throw"
 
   return {
-    name: "@hyper/core:validate-responses",
+    name: "@bunnyts/core:validate-responses",
     scope: "scoped",
     transformRoute(route: Route): Route {
       const responses = route.responses

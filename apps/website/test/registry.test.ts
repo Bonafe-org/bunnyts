@@ -44,7 +44,7 @@ describe("/r", () => {
     expect(res.status).toBe(200)
     expect(res.headers.get("cache-control")).toContain("s-maxage=300")
     const body = (await res.json()) as { $schema: string; schema: 1; components: unknown[] }
-    expect(body.$schema).toBe("https://hyperjs.ai/schema/registry.json")
+    expect(body.$schema).toBe("https://bunny.bonafe.org/schema/registry.json")
     expect(body.components.length).toBeGreaterThan(0)
   })
 
@@ -88,11 +88,11 @@ describe("component titles", () => {
 })
 
 describe("/schema", () => {
-  test("/schema.json (alias) is the hyper-config schema", async () => {
+  test("/schema.json (alias) is the bunny-config schema", async () => {
     const res = schemaAliasGET()
     expect(res.status).toBe(200)
     const body = (await res.json()) as { title: string }
-    expect(body.title).toBe("hyper.config.json")
+    expect(body.title).toBe("bunny.config.json")
   })
 
   test("/schema/registry.json", async () => {

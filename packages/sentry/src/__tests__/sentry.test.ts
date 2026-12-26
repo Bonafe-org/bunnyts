@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test"
-import { Hyper, HyperError, setRequestId } from "@hyper/core"
+import { Bunny, BunnyError, setRequestId } from "@bunnyts/core"
 import * as Sentry from "@sentry/bun"
 import { sentry } from "../index.ts"
 
@@ -27,9 +27,9 @@ const get = async (app: { fetch: (r: Request) => Response | Promise<Response> },
   return res
 }
 
-describe("@hyper/sentry", () => {
+describe("@bunnyts/sentry", () => {
   test("reports an unexpected error under the route's pattern, with the user you return", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(sentry(Sentry, { user: ({ req }) => ({ id: req.headers.get("x-user") ?? "u1" }) }))
       .get("/users/:id", () => {
         throw new Error("boom")
@@ -40,7 +40,7 @@ describe("@hyper/sentry", () => {
       transaction: "GET /users/:id",
       user: { id: "u1" },
       exception: {
-        values: [{ value: "boom", mechanism: { type: "auto.http.hyper", handled: false } }],
+        values: [{ value: "boom", mechanism: { type: "auto.http.bunny", handled: false } }],
       },
     })
     expect(JSON.stringify(events[0])).not.toContain("secret")
@@ -48,16 +48,16 @@ describe("@hyper/sentry", () => {
   })
 
   test("skips the caller's mistakes and what you ignore", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(sentry(Sentry, { ignore: (e) => e instanceof TypeError }))
       .get("/missing", () => {
-        throw new HyperError({ status: 404, message: "no" })
+        throw new BunnyError({ status: 404, message: "no" })
       })
       .get("/ignored", () => {
         throw new TypeError("skip me")
       })
       .get("/down", () => {
-        throw new HyperError({ status: 503, message: "down" })
+        throw new BunnyError({ status: 503, message: "down" })
       })
     await get(app, "/missing")
     await get(app, "/nowhere")
@@ -68,7 +68,7 @@ describe("@hyper/sentry", () => {
   })
 
   test("one error's user doesn't stick to the next", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(sentry(Sentry, { user: ({ req }) => (req.url.includes("/a") ? { id: "ada" } : null) }))
       .get("/a", () => {
         throw new Error("a")
@@ -97,14 +97,14 @@ describe("@hyper/sentry", () => {
         spanName = name
       },
     }
-    const app = new Hyper().use(sentry(sdk)).get("/orders/:id", () => ({ ok: true }))
+    const app = new Bunny().use(sentry(sdk)).get("/orders/:id", () => ({ ok: true }))
     expect((await app.fetch(new Request("http://local/orders/99"))).status).toBe(200)
     expect(spanName).toBe("GET /orders/:id")
     expect(attrs["http.route"]).toBe("/orders/:id")
   })
 
   test("a broken user callback doesn't lose the report or reach the caller", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         sentry(Sentry, {
           user: () => {
@@ -122,7 +122,7 @@ describe("@hyper/sentry", () => {
   })
 
   test("attaches request_id tag from both ctx.requestId and setRequestId(ctx, ...)", async () => {
-    const appWithCtxId = new Hyper()
+    const appWithCtxId = new Bunny()
       .derive(() => ({ requestId: "req_from_ctx" }))
       .use(sentry(Sentry))
       .get("/boom", () => {
@@ -134,7 +134,7 @@ describe("@hyper/sentry", () => {
     expect(events[0]?.tags?.request_id).toBe("req_from_ctx")
 
     events.length = 0
-    const appWithWeakMapId = new Hyper()
+    const appWithWeakMapId = new Bunny()
       .use({
         name: "req-id-setter",
         request: {
@@ -154,7 +154,7 @@ describe("@hyper/sentry", () => {
   })
 
   test("ignores 413 body-limit errors", async () => {
-    const app = new Hyper({ security: { bodyLimitBytes: 32 } })
+    const app = new Bunny({ security: { bodyLimitBytes: 32 } })
       .use(sentry(Sentry))
       .post("/upload", ({ body }) => ({ body }))
       .get("/bun-413", () => {

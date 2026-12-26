@@ -1,5 +1,5 @@
 /**
- * @hyper/cron — zero-dependency cron scheduler & Hyper plugin.
+ * @bunnyts/cron — zero-dependency cron scheduler & BunnyTS plugin.
  *
  * Supports:
  *   - Standard 5-field (`min hour dom mon dow`) and 6-field (`sec min hour dom mon dow`)
@@ -13,7 +13,7 @@
  *     `unref: true` by default so timers never block graceful process exit
  */
 
-import type { HyperPlugin } from "@hyper/core"
+import type { BunnyPlugin } from "@bunnyts/core"
 import {
   type CronJob,
   type CronJobConfig,
@@ -28,31 +28,31 @@ import { type CronSchedule, parseCron } from "./schedule.ts"
 export type { CronJob, CronJobConfig, CronJobStats, CronRegistry, CronSchedule }
 export { createCron, parseCron }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly cron?: CronRegistry
   }
 }
 
 /**
- * Hyper plugin that registers and starts one or more cron jobs at boot,
+ * BunnyTS plugin that registers and starts one or more cron jobs at boot,
  * exposing `ctx.cron` for status inspection, manual triggering, and isolated shutdown.
  */
-export function cron(jobs: CronJobConfig | readonly CronJobConfig[]): HyperPlugin {
+export function cron(jobs: CronJobConfig | readonly CronJobConfig[]): BunnyPlugin {
   const configs = Array.isArray(jobs) ? [...jobs] : [jobs]
   const seen = new Set<string>()
 
   for (let i = 0; i < configs.length; i++) {
     const cfg = configs[i]!
     if (seen.has(cfg.name)) {
-      throw new Error(`@hyper/cron: duplicate job name "${cfg.name}".`)
+      throw new Error(`@bunnyts/cron: duplicate job name "${cfg.name}".`)
     }
     seen.add(cfg.name)
     validateJobConfig(cfg)
   }
 
   return {
-    name: "@hyper/cron",
+    name: "@bunnyts/cron",
     context() {
       const registry = createCronRegistry(configs)
       for (let i = 0; i < configs.length; i++) {

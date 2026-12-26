@@ -4,7 +4,7 @@
  *
  * We don't want the runtime of the gate to drift, so we:
  *   1. Pin the entry apps + iteration counts.
- *   2. Invoke `hyper bench` via its exported command function (in-process,
+ *   2. Invoke `bunny bench` via its exported command function (in-process,
  *      no subprocess overhead).
  *   3. Aggregate JSON reports and compare against DESIGN §12.5 targets
  *      with a 5% slack window.

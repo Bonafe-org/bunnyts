@@ -1,9 +1,9 @@
 /**
- * @hyper/openapi-arktype — SchemaConverter for ArkType (v2 / v2.1+).
+ * @bunnyts/openapi-arktype — SchemaConverter for ArkType (v2 / v2.1+).
  *
  * Prefers Standard JSON Schema v1 (`~standard.jsonSchema`) when present, and
  * falls back to ArkType's `.toJsonSchema()` method so users get full JSON Schema
- * Draft 2020-12 without pulling ArkType into `@hyper/openapi`.
+ * Draft 2020-12 without pulling ArkType into `@bunnyts/openapi`.
  */
 
 import {
@@ -11,7 +11,7 @@ import {
   type SchemaConverter,
   standardJsonSchemaConverter,
   stripJsonSchemaDialect,
-} from "@hyper/openapi"
+} from "@bunnyts/openapi"
 
 interface ArkType {
   readonly toJsonSchema?: () => JsonSchema

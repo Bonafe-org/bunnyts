@@ -9,7 +9,7 @@ import {
   isSafeRequestId,
   requestPathname,
   resolveRequestId,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import type { AuditableLogger, ForkableLogger } from "evlog"
 import { defineFrameworkIntegration } from "evlog/toolkit"
 import { createLoggerStorage } from "evlog/toolkit/storage"
@@ -23,15 +23,15 @@ export interface ExtractCtx {
 }
 
 type LoggerStorage = ReturnType<typeof createLoggerStorage>
-type HyperIntegration = ReturnType<typeof defineFrameworkIntegration<ExtractCtx>>
+type BunnyIntegration = ReturnType<typeof defineFrameworkIntegration<ExtractCtx>>
 
 let loggerStorageCache: LoggerStorage | null = null
-let integrationCache: HyperIntegration | null = null
+let integrationCache: BunnyIntegration | null = null
 
 export function getLoggerStorage(): LoggerStorage {
   return (loggerStorageCache ??= createLoggerStorage(
-    "plugin context. Make sure .use(evlog()) is registered on your Hyper app.",
-    "evlog:hyper",
+    "plugin context. Make sure .use(evlog()) is registered on your BunnyTS app.",
+    "evlog:bunny",
   ))
 }
 
@@ -51,9 +51,9 @@ export function pickRequestId(
   return resolveRequestId(req)
 }
 
-export function getIntegration(): HyperIntegration {
+export function getIntegration(): BunnyIntegration {
   return (integrationCache ??= defineFrameworkIntegration<ExtractCtx>({
-    name: "hyper",
+    name: "bunny",
     extractRequest: ({ req, ctx, honorRequestId }) => ({
       method: req.method,
       path: requestPathname(req),
@@ -72,7 +72,7 @@ export function getIntegration(): HyperIntegration {
 /**
  * Get the active request-scoped evlog logger from anywhere in the call stack
  * (services, repositories, middleware) without threading `ctx` through every
- * function. Throws when called outside an active `@hyper/evlog` request.
+ * function. Throws when called outside an active `@bunnyts/evlog` request.
  *
  * Inside route handlers, `ctx.log` returns the same `ForkableLogger`.
  */
@@ -82,7 +82,7 @@ export function useLogger<T extends object = Record<string, unknown>>(): Auditab
 
 /**
  * Non-throwing twin of {@link useLogger}. Returns the active request logger
- * or `undefined` when called outside an active `@hyper/evlog` request.
+ * or `undefined` when called outside an active `@bunnyts/evlog` request.
  */
 export function getLogger<T extends object = Record<string, unknown>>():
   AuditableLogger<T> | undefined {

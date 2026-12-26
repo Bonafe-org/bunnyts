@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, HyperError, created, middlewareTag } from "@hyper/core"
+import { Bunny, BunnyError, created, middlewareTag } from "@bunnyts/core"
 import { MsgpackDecodeError, decode, encode, msgpack } from "../index.ts"
 
 const TYPE = "application/msgpack"
-const app = new Hyper()
+const app = new Bunny()
   .use(msgpack())
   .get("/data", () => ({ at: new Date(0), skip: undefined, n: 1 }))
   .get("/nothing", () => undefined)
@@ -20,7 +20,7 @@ const app = new Hyper()
   )
   .get("/image", () => new Response("png", { headers: { "content-type": "image/png" } }))
   .get("/fail", () => {
-    throw new HyperError({ status: 418, message: "teapot" })
+    throw new BunnyError({ status: 418, message: "teapot" })
   })
   .post("/echo", ({ body }) => ({ body: body as never }))
 const send = (path: string, init: RequestInit = {}) =>
@@ -68,7 +68,7 @@ describe("msgpack()", () => {
   })
 
   test("skips pre-encoded / 304 responses, strips etag on re-encode, omits body for HEAD, and tags middleware", async () => {
-    const special = new Hyper()
+    const special = new Bunny()
       .use(msgpack())
       .get(
         "/gzipped",
@@ -115,7 +115,7 @@ describe("msgpack()", () => {
     expect(hd2.headers.get("content-type")).toBe(TYPE)
     expect(await hd2.text()).toBe("")
 
-    expect(middlewareTag(msgpack())).toBe("@hyper/msgpack")
+    expect(middlewareTag(msgpack())).toBe("@bunnyts/msgpack")
   })
 })
 

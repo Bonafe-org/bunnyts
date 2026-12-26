@@ -1,7 +1,7 @@
 /**
- * @hyper/csp — Content-Security-Policy + strict-by-default siblings.
+ * @bunnyts/csp — Content-Security-Policy + strict-by-default siblings.
  *
- * Most Hyper deployments serve JSON APIs and never render HTML, so the
+ * Most BunnyTS deployments serve JSON APIs and never render HTML, so the
  * default policy is extremely restrictive:
  *
  *   default-src 'none'; frame-ancestors 'none'; base-uri 'none';
@@ -14,7 +14,7 @@
  */
 
 import { randomBytes } from "node:crypto"
-import type { HyperPlugin } from "@hyper/core"
+import type { BunnyPlugin } from "@bunnyts/core"
 
 export interface CspConfig {
   /** Emit `Content-Security-Policy-Report-Only` instead of the enforcing header. */
@@ -66,34 +66,34 @@ const API_DEFAULT: Partial<Record<CspDirective, readonly string[]>> = {
   "upgrade-insecure-requests": [],
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly cspNonce?: string
   }
 }
 
-export function csp(config: CspConfig = {}): HyperPlugin {
+export function csp(config: CspConfig = {}): BunnyPlugin {
   const directives: Record<string, readonly string[]> = {
     ...API_DEFAULT,
     ...(config.directives as Record<string, readonly string[]> | undefined),
   }
   if (config.reportUri) {
     if (/[\r\n\0]/.test(config.reportUri)) {
-      throw new Error("@hyper/csp: `reportUri` must not contain control characters.")
+      throw new Error("@bunnyts/csp: `reportUri` must not contain control characters.")
     }
     directives["report-uri"] = [config.reportUri]
   }
   for (const name in directives) {
     if (name.length === 0 || /[\r\n\0;\s]/.test(name)) {
       throw new Error(
-        `@hyper/csp: directive name "${name}" contains an invalid character (CR, LF, NUL, ';', or whitespace).`,
+        `@bunnyts/csp: directive name "${name}" contains an invalid character (CR, LF, NUL, ';', or whitespace).`,
       )
     }
     const values = directives[name]!
     for (let i = 0; i < values.length; i++) {
       if (/[\r\n\0;]/.test(values[i]!)) {
         throw new Error(
-          `@hyper/csp: directive "${name}" contains an invalid character (CR, LF, NUL, or ';').`,
+          `@bunnyts/csp: directive "${name}" contains an invalid character (CR, LF, NUL, or ';').`,
         )
       }
     }
@@ -102,10 +102,10 @@ export function csp(config: CspConfig = {}): HyperPlugin {
   const permissionsPolicy = extraHeaders?.permissionsPolicy
   const referrerPolicy = extraHeaders?.referrerPolicy
   if (permissionsPolicy !== undefined && /[\r\n\0]/.test(permissionsPolicy)) {
-    throw new Error("@hyper/csp: `permissionsPolicy` must not contain control characters.")
+    throw new Error("@bunnyts/csp: `permissionsPolicy` must not contain control characters.")
   }
   if (referrerPolicy !== undefined && /[\r\n\0]/.test(referrerPolicy)) {
-    throw new Error("@hyper/csp: `referrerPolicy` must not contain control characters.")
+    throw new Error("@bunnyts/csp: `referrerPolicy` must not contain control characters.")
   }
   const header = config.reportOnly
     ? "content-security-policy-report-only"
@@ -141,7 +141,7 @@ export function csp(config: CspConfig = {}): HyperPlugin {
   const corp = extraHeaders?.crossOriginResourcePolicy
 
   const nonces = new WeakMap<Request, string>()
-  const onResponse: NonNullable<NonNullable<HyperPlugin["request"]>["onResponse"]> = ({
+  const onResponse: NonNullable<NonNullable<BunnyPlugin["request"]>["onResponse"]> = ({
     req,
     res,
   }) => {
@@ -169,7 +169,7 @@ export function csp(config: CspConfig = {}): HyperPlugin {
   }
 
   return {
-    name: "@hyper/csp",
+    name: "@bunnyts/csp",
     request: useNonce
       ? {
           before({ req, ctx }) {

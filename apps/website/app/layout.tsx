@@ -43,13 +43,12 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: HOME_TITLE,
     description: DESCRIPTION,
-    creator: "@pontusab",
   },
 }
 
 const THEME_INIT_SCRIPT = `(() => {
   try {
-    const t = localStorage.getItem("hyper:theme") === "light" ? "light" : "dark";
+    const t = localStorage.getItem("bunny:theme") === "light" ? "light" : "dark";
     const r = document.documentElement;
     r.dataset.theme = t;
     r.classList.toggle("dark", t === "dark");

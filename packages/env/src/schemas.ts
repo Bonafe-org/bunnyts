@@ -40,7 +40,7 @@ export interface EnvFieldMeta {
   readonly minLength?: number | undefined
 }
 
-export const ENV_FIELD_META: unique symbol = Symbol.for("@hyper/env/field-meta")
+export const ENV_FIELD_META: unique symbol = Symbol.for("@bunnyts/env/field-meta")
 
 export type EnvSchema<Output> = StandardSchemaV1<unknown, Output> & {
   readonly [ENV_FIELD_META]?: EnvFieldMeta
@@ -58,7 +58,7 @@ function makeSchema<Output>(
   const schema: EnvSchema<Output> = {
     "~standard": {
       version: 1,
-      vendor: "@hyper/env",
+      vendor: "@bunnyts/env",
       validate,
     },
     [ENV_FIELD_META]: meta,
@@ -163,7 +163,7 @@ const DURATION_UNITS: Readonly<Record<string, number>> = {
  * the variable as a secret.
  *
  * Secret fields are:
- * - automatically registered in `SECRET_PATHS` for `@hyper/log` redaction
+ * - automatically registered in `SECRET_PATHS` for `@bunnyts/log` redaction
  * - masked as `"[REDACTED]"` in `console.log(env)`, `Bun.inspect(env)`, and `JSON.stringify(env)`
  * - redacted from validation error messages
  * - checked for non-empty / `minLength` at boot (refusing whitespace-only values)
@@ -185,7 +185,7 @@ export function secret<S extends StandardSchemaV1>(
   return {
     "~standard": {
       version: 1,
-      vendor: "@hyper/env",
+      vendor: "@bunnyts/env",
       validate(value: unknown) {
         if (typeof value === "string") {
           const trimmed = value.trim()
@@ -533,7 +533,7 @@ function buildDuration(options?: DurationOptions): EnvSchema<number | undefined>
  * Built-in zero-dependency Standard Schema v1 builders for environment variables.
  *
  * ```ts
- * import { createEnv, e, secret } from "@hyper/env"
+ * import { createEnv, e, secret } from "@bunnyts/env"
  *
  * export const env = createEnv({
  *   server: {

@@ -1,24 +1,24 @@
 ---
-title: "@hyper/auth-jwt"
+title: "@bunnyts/auth-jwt"
 seoTitle: JWT Auth Middleware for Bun
 description: HS256/RS256 JWT verification middleware and plugin with strict minimum secret enforcement.
 ---
 
-`@hyper/auth-jwt` verifies `Authorization: Bearer <token>` headers and attaches verified claims to `ctx.user`.
+`@bunnyts/auth-jwt` verifies `Authorization: Bearer <token>` headers and attaches verified claims to `ctx.user`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add auth-jwt
+bunny add auth-jwt
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { authJwt } from "@hyper/auth-jwt"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwt } from "@bunnyts/auth-jwt"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     authJwt({
       secret: process.env.JWT_SECRET!,

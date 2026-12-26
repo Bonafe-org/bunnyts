@@ -1,19 +1,19 @@
 /**
- * @hyper/auth — the session on `ctx.auth` and the guard for private routes.
+ * @bunnyts/auth — the session on `ctx.auth` and the guard for private routes.
  *
- * Providers such as `@hyper/better-auth` and `@hyper/clerk` build on it, so routes read
+ * Providers such as `@bunnyts/better-auth` and `@bunnyts/clerk` build on it, so routes read
  * the session the same way whichever one you use. For your own provider, pass
  * `authContext()` a function that finds the session.
  */
 
 import {
   type AppContext,
-  HYPER_PLUGIN_EXTEND,
-  type Hyper,
-  HyperError,
+  BUNNY_PLUGIN_EXTEND,
+  type Bunny,
+  BunnyError,
   type Middleware,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export interface AuthSource<S extends object> {
   /** Identifies the provider, so an app and the apps mounted in it share one lookup. */
@@ -24,8 +24,8 @@ export interface AuthSource<S extends object> {
 
 /** Adds `ctx.auth` to the app it's passed to with `.use()`. */
 export interface AuthExtension<S extends object> {
-  <C extends AppContext>(app: Hyper<C>): Hyper<C & { readonly auth: RequestAuth<S> }>
-  readonly [HYPER_PLUGIN_EXTEND]: true
+  <C extends AppContext>(app: Bunny<C>): Bunny<C & { readonly auth: RequestAuth<S> }>
+  readonly [BUNNY_PLUGIN_EXTEND]: true
 }
 
 /** One request's session, as `ctx.auth`. Looked up when first asked for, and once at most. */
@@ -55,7 +55,7 @@ export class RequestAuth<S extends object = object> {
   async require(): Promise<S> {
     const session = await this.session()
     if (session === null) {
-      throw new HyperError({
+      throw new BunnyError({
         status: 401,
         code: "unauthenticated",
         message: "Sign in to continue.",
@@ -87,9 +87,9 @@ export function authContext<S extends object>(source: AuthSource<S>): AuthExtens
 
 /** Mark a function as an extension, for providers that also add routes. */
 export function authExtension<S extends object>(
-  apply: <C extends AppContext>(app: Hyper<C>) => Hyper<C & { readonly auth: RequestAuth<S> }>,
+  apply: <C extends AppContext>(app: Bunny<C>) => Bunny<C & { readonly auth: RequestAuth<S> }>,
 ): AuthExtension<S> {
-  return Object.assign(apply, { [HYPER_PLUGIN_EXTEND]: true as const })
+  return Object.assign(apply, { [BUNNY_PLUGIN_EXTEND]: true as const })
 }
 
 /** Middleware that responds with `401` unless the caller is signed in. */
@@ -104,5 +104,5 @@ export function requireSession(): Middleware {
     await auth.require()
     return next()
   }
-  return tagMiddleware(mw, "@hyper/auth")
+  return tagMiddleware(mw, "@bunnyts/auth")
 }

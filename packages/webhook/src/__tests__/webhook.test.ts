@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test"
 import { createHmac } from "node:crypto"
-import { Hyper, ok, route } from "@hyper/core"
+import { Bunny, ok, route } from "@bunnyts/core"
 import { verifyWebhookSignature, webhook } from "../index.ts"
 
-describe("@hyper/webhook", () => {
+describe("@bunnyts/webhook", () => {
   test("verifies Stripe signatures with timestamp tolerance & secret rotation", async () => {
     const now = 1_700_000_000
     const oldSecret = "whsec_old"
@@ -13,7 +13,7 @@ describe("@hyper/webhook", () => {
     const sign = (sec: string, ts: number): string =>
       `t=${ts},v1=${createHmac("sha256", sec).update(`${ts}.${body}`).digest("hex")}`
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         webhook({
           path: "/stripe",
@@ -56,7 +56,7 @@ describe("@hyper/webhook", () => {
     const body = '{"action":"opened"}'
     const sig = `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(webhook({ path: "/gh", provider: "github", secret }))
       .post("/gh", ({ ctx }) => ok({ id: ctx.webhook?.id, text: ctx.webhook?.text }))
 
@@ -81,7 +81,7 @@ describe("@hyper/webhook", () => {
     const slackBody = "payload=hello"
     const slackSig = `v0=${createHmac("sha256", slackSecret).update(`v0:${now}:${slackBody}`).digest("hex")}`
 
-    const slackApp = new Hyper()
+    const slackApp = new Bunny()
       .use(
         webhook({
           path: "/slack",
@@ -112,7 +112,7 @@ describe("@hyper/webhook", () => {
     const stdBody = '{"ok":true}'
     const stdSig = `v1,${createHmac("sha256", rawKey).update(`${msgId}.${now}.${stdBody}`).digest("base64")}`
 
-    const stdApp = new Hyper()
+    const stdApp = new Bunny()
       .use(
         webhook({
           path: "/svix",
@@ -143,7 +143,7 @@ describe("@hyper/webhook", () => {
     expect(() => webhook({ secret: "" })).toThrow(/secret/)
     expect(() => webhook({ path: "/hook", secret: "" })).toThrow(/secret/)
 
-    const app = new Hyper()
+    const app = new Bunny()
       .use(webhook({ path: "/hook", provider: "hmac", secret: "s", header: "x-sig" }))
       .post("/hook", () => ok({ ok: true }))
 
@@ -169,7 +169,7 @@ describe("@hyper/webhook", () => {
   })
 })
 
-describe("@hyper/webhook hardening", () => {
+describe("@bunnyts/webhook hardening", () => {
   const secret = "a-long-enough-secret"
   const post = (path: string, body: string) =>
     new Request(`http://local${path}`, {
@@ -179,14 +179,14 @@ describe("@hyper/webhook hardening", () => {
     })
 
   test("a trailing slash in the config still guards the route", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(webhook({ path: "/hook/", secret }))
       .post("/hook", () => ok({ reached: true }))
     expect((await app.fetch(post("/hook", "{}"))).status).toBe(401)
   })
 
   test("limits the body before hashing it", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(webhook({ path: "/hook", secret, maxBytes: 16 }))
       .post("/hook", () => ok({}))
     expect((await app.fetch(post("/hook", JSON.stringify("x".repeat(64))))).status).toBe(413)
@@ -209,17 +209,17 @@ describe("@hyper/webhook hardening", () => {
     ).toThrow(/secret/)
   })
 
-  test("tags route middleware with @hyper/webhook", () => {
+  test("tags route middleware with @bunnyts/webhook", () => {
     const r = route
       .post("/hook")
       .use(webhook({ secret }))
       .handle(() => ({ ok: true }))
-    expect(r.middlewareTags).toContain("@hyper/webhook")
+    expect(r.middlewareTags).toContain("@bunnyts/webhook")
   })
 
   test("does not bypass signature verification when another path segment contains invalid %XX encoding", async () => {
     let reached = false
-    const app = new Hyper()
+    const app = new Bunny()
       .use(webhook({ path: (p) => p.startsWith("/webhooks/stripe/"), secret }))
       .post("/webhooks/:provider/:tenantId", ({ params }) => {
         reached = true

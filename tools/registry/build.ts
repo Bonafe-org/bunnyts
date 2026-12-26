@@ -1,7 +1,7 @@
 /**
  * In-memory registry builder.
  *
- * This is the single source of truth for "what does the Hyper registry contain
+ * This is the single source of truth for "what does the BunnyTS registry contain
  * and what does each manifest look like". Three callers consume it:
  *
  *   - `apps/website/lib/manifests.ts`     — serves manifests dynamically at runtime
@@ -10,7 +10,7 @@
  *
  * No JSON files are ever written by this module. It walks `packages/*` plus the
  * hand-authored `packages/cli/registry-sources/*` directories, normalizes any
- * `@hyper/<x>/<sub>` import subpaths against each package's `exports` map, and
+ * `@bunnyts/<x>/<sub>` import subpaths against each package's `exports` map, and
  * returns a fully-hydrated `RegistryComponent[]`.
  *
  * Tests, benches, and fuzz files are excluded.
@@ -30,9 +30,9 @@ const PACKAGES_DIR = join(ROOT, "packages")
 const HAND_AUTHORED_DIR = join(ROOT, "packages/cli/registry-sources")
 const PERF_SNAPSHOT_PATH = join(ROOT, "apps/website/lib/package-perf.json")
 
-const SKIP_PACKAGES = new Set(["cli", "create-hyper"])
-const NPM_SCOPE = "@hyper"
-const DEFAULT_ALIAS = "@hyper"
+const SKIP_PACKAGES = new Set(["cli", "create-bunny"])
+const NPM_SCOPE = "@bunnyts"
+const DEFAULT_ALIAS = "@bunnyts"
 const TEST_SEGMENTS = new Set(["__tests__", "__bench__", "__fuzz__"])
 const TEST_SUFFIXES = [".test.ts", ".test-d.ts", ".bench.ts", ".fuzz.test.ts", ".fuzz.ts"]
 
@@ -42,11 +42,11 @@ interface PackageJsonExport {
   readonly default?: string
 }
 /**
- * Optional `hyper` field in each `packages/<x>/package.json` carries registry
+ * Optional `bunny` field in each `packages/<x>/package.json` carries registry
  * metadata that has no place in npm's schema (title, env vars, post-install
  * docs). Hand-authored components ship the same fields in `manifest.json`.
  */
-interface PackageJsonHyperField {
+interface PackageJsonBunnyField {
   readonly title?: string
   readonly envVars?: Record<string, string>
   readonly docs?: string
@@ -59,7 +59,7 @@ interface PackageJson {
   readonly exports?: Record<string, PackageJsonExport | string>
   readonly peerDependencies?: Record<string, string>
   readonly peerDependenciesMeta?: Record<string, { optional?: boolean }>
-  readonly hyper?: PackageJsonHyperField
+  readonly bunny?: PackageJsonBunnyField
 }
 
 async function exists(p: string): Promise<boolean> {
@@ -127,8 +127,8 @@ function escapeRegex(s: string): string {
 }
 
 /**
- * Normalize `@hyper/<x>/<sub>` import subpaths against each package's
- * `exports` map. Pure `@hyper/<x>` imports pass through unchanged.
+ * Normalize `@bunnyts/<x>/<sub>` import subpaths against each package's
+ * `exports` map. Pure `@bunnyts/<x>` imports pass through unchanged.
  */
 function rewriteImports(
   src: string,
@@ -260,7 +260,7 @@ async function buildPackageComponent(
     optionalPeerDeps,
     files,
     subpaths: buildSubpathMap(pkg),
-    ...metaFields(pkg.hyper ?? {}),
+    ...metaFields(pkg.bunny ?? {}),
     ...(perf !== undefined && { perf }),
   }
 }
@@ -401,7 +401,7 @@ export function buildIndex(components: readonly RegistryComponent[]): RegistryIn
   return {
     schema: 1,
     generatedAt: new Date().toISOString(),
-    source: "https://github.com/pontusab/hyper",
+    source: "https://github.com/Bonafe-org/bunnyts",
     components: components.map((c) => ({
       name: c.name,
       version: c.version,
@@ -415,8 +415,8 @@ export function buildIndex(components: readonly RegistryComponent[]): RegistryIn
 }
 
 export {
-  HYPER_CONFIG_SCHEMA,
-  HYPER_CONFIG_SCHEMA_URL,
+  BUNNY_CONFIG_SCHEMA,
+  BUNNY_CONFIG_SCHEMA_URL,
   REGISTRY_INDEX_SCHEMA,
   REGISTRY_INDEX_SCHEMA_URL,
   REGISTRY_ITEM_SCHEMA,

@@ -1,18 +1,18 @@
 # Recipe: Session-based auth
 
-`@hyper/session` keeps sessions on the server and gives the browser a signed
+`@bunnyts/session` keeps sessions on the server and gives the browser a signed
 id in a cookie, with CSRF double-submit protection. Works for any classical web app.
 
 ## Setup
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { csrfGuard, session } from "@hyper/session"
-import { sqliteSessions } from "@hyper/session/sqlite"
+import { Bunny } from "@bunnyts/core"
+import { csrfGuard, session } from "@bunnyts/session"
+import { sqliteSessions } from "@bunnyts/session/sqlite"
 
 const sessions = sqliteSessions({ path: "sessions.db" })
 
-export default new Hyper()
+export default new Bunny()
   .use(session({ store: sessions, secret: process.env.SESSION_SECRET! }))
   .use(csrfGuard())
   .listen(3000)
@@ -24,7 +24,7 @@ shorter secrets at boot.
 ## Login
 
 ```ts
-import { Hyper, ok, unauthorized } from "@hyper/core"
+import { Bunny, ok, unauthorized } from "@bunnyts/core"
 import * as v from "valibot"
 
 const LoginSchema = v.object({
@@ -32,7 +32,7 @@ const LoginSchema = v.object({
   password: v.string(),
 })
 
-export default new Hyper()
+export default new Bunny()
   .post(
     "/auth/login",
     { body: LoginSchema, meta: { authEndpoint: true } },
@@ -65,11 +65,11 @@ cookie is issued automatically the first time a session exists.
 
 ## Rate-limit auth routes
 
-Add `@hyper/rate-limit`'s `authRateLimit` and mark any route
+Add `@bunnyts/rate-limit`'s `authRateLimit` and mark any route
 with `meta.authEndpoint: true`:
 
 ```ts
-import { authRateLimit } from "@hyper/rate-limit"
+import { authRateLimit } from "@bunnyts/rate-limit"
 
-new Hyper().use(authRateLimit({ limit: 5, window: "1m" }))
+new Bunny().use(authRateLimit({ limit: 5, window: "1m" }))
 ```

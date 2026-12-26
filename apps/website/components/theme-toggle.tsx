@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 
 export type Theme = "dark" | "light"
 
-export const THEME_STORAGE_KEY = "hyper:theme"
+export const THEME_STORAGE_KEY = "bunny:theme"
 
 function applyTheme(theme: Theme) {
   const root = document.documentElement

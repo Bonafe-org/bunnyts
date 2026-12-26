@@ -11,8 +11,8 @@
   "durationMs": 2000,
   "results": [
     {
-      "id": "hyper-aot",
-      "name": "Hyper",
+      "id": "bunny-aot",
+      "name": "BunnyTS",
       "runtime": "Bun AOT",
       "plaintextRps": 516347,
       "jsonRps": 317703,

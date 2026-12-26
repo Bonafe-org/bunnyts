@@ -1,37 +1,37 @@
 /**
- * Load a built HyperApp from a source path.
+ * Load a built BunnyApp from a source path.
  *
- * Before importing we set `HYPER_SKIP_LISTEN=1` so user modules that call
+ * Before importing we set `BUNNY_SKIP_LISTEN=1` so user modules that call
  * `.listen()` on their default export don't actually boot a socket during
  * CLI introspection. The chain still runs through `.build()` so everything
  * downstream (openapi, routes, mcp, bench) works.
  *
  * The user module can export any of:
- *   - a `Hyper` instance (preferred — lowered via `.build()`)
- *   - a `HyperApp` (the legacy `app({...})` shape)
+ *   - a `Bunny` instance (preferred — lowered via `.build()`)
+ *   - a `BunnyApp` (the legacy `app({...})` shape)
  *   - a `default` or named `app` export of either shape
  *
- * We deliberately duck-type rather than `import { Hyper }` so the CLI has
- * no hard runtime dependency on `@hyper/core` — the user's local copy
+ * We deliberately duck-type rather than `import { Bunny }` so the CLI has
+ * no hard runtime dependency on `@bunnyts/core` — the user's local copy
  * lives at `<baseDir>/core/` and is reached via tsconfig path resolution
  * from their entry file.
  */
 
 import { resolve } from "node:path"
-import type { SchemaConverter } from "@hyper/openapi"
+import type { SchemaConverter } from "@bunnyts/openapi"
 import { readConfig } from "./config/index.ts"
 
 /**
- * Type-only stand-in. The real shape comes from the user's `@hyper/core`.
+ * Type-only stand-in. The real shape comes from the user's `@bunnyts/core`.
  * We keep the import as `import type` so it's erased by Bun at runtime.
  */
-import type { HyperApp } from "@hyper/core"
+import type { BunnyApp } from "@bunnyts/core"
 
-interface DuckHyper {
-  build(): HyperApp
+interface DuckBunny {
+  build(): BunnyApp
 }
 
-function isDuckHyper(x: unknown): x is DuckHyper {
+function isDuckBunny(x: unknown): x is DuckBunny {
   return (
     typeof x === "object" &&
     x !== null &&
@@ -40,7 +40,7 @@ function isDuckHyper(x: unknown): x is DuckHyper {
   )
 }
 
-function isDuckHyperApp(x: unknown): x is HyperApp {
+function isDuckBunnyApp(x: unknown): x is BunnyApp {
   return (
     typeof x === "object" &&
     x !== null &&
@@ -51,16 +51,16 @@ function isDuckHyperApp(x: unknown): x is HyperApp {
   )
 }
 
-export async function loadApp(entry: string): Promise<HyperApp | null> {
-  process.env.HYPER_SKIP_LISTEN = "1"
+export async function loadApp(entry: string): Promise<BunnyApp | null> {
+  process.env.BUNNY_SKIP_LISTEN = "1"
   const mod = (await import(entry)) as {
     default?: unknown
     app?: unknown
   }
   const raw = mod.default ?? mod.app ?? null
   if (raw === null) return null
-  if (isDuckHyper(raw)) return raw.build()
-  if (isDuckHyperApp(raw)) return raw
+  if (isDuckBunny(raw)) return raw.build()
+  if (isDuckBunnyApp(raw)) return raw
   return null
 }
 
@@ -74,7 +74,7 @@ function resolveFromCwd(spec: string): string | null {
 }
 
 /**
- * Resolve a Hyper component module from the user's local install (preferred)
+ * Resolve a BunnyTS component module from the user's local install (preferred)
  * or fall back to a workspace-resolved import (monorepo dev case).
  *
  * `name` is a registry component name (`"core"`, `"openapi"`, `"mcp"`, `"client"`, …).
@@ -82,8 +82,8 @@ function resolveFromCwd(spec: string): string | null {
  *
  * Resolution order:
  *   1. `<cwd>/<baseDir>/<name>/<subpath || "index">.ts`  (user's installed copy)
- *   2. `@hyper/<name>(/<subpath>)?` from `<cwd>`         (the project's own dependency or alias)
- *   3. `@hyper/<name>(/<subpath>)?` from the CLI         (workspace dev)
+ *   2. `@bunnyts/<name>(/<subpath>)?` from `<cwd>`         (the project's own dependency or alias)
+ *   3. `@bunnyts/<name>(/<subpath>)?` from the CLI         (workspace dev)
  *
  * Returns `null` if none work.
  */
@@ -91,7 +91,7 @@ export async function loadComponentModule<T>(name: string, subpath?: string): Pr
   const config = await readConfig()
   const cleanSub = subpath?.replace(/^\/+/, "")
   const localFile = cleanSub ? `${cleanSub}.ts` : "index.ts"
-  const pkgSpec = cleanSub ? `@hyper/${name}/${cleanSub}` : `@hyper/${name}`
+  const pkgSpec = cleanSub ? `@bunnyts/${name}/${cleanSub}` : `@bunnyts/${name}`
   const local = resolve(process.cwd(), config.baseDir, name, localFile)
   for (const spec of [local, resolveFromCwd(pkgSpec), pkgSpec]) {
     if (spec === null) continue

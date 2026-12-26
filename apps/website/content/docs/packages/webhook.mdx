@@ -1,24 +1,24 @@
 ---
-title: "@hyper/webhook"
+title: "@bunnyts/webhook"
 seoTitle: Webhook Signature Verification for Bun
 description: Zero-dependency HMAC webhook signature verification for Stripe, GitHub, Slack, Standard Webhooks (Svix), and custom providers.
 ---
 
-`@hyper/webhook` verifies incoming webhook signatures against the exact raw request body bytes using constant-time `timingSafeEqual`, supports multi-secret rotation, enforces replay-attack timestamp windows, and exposes `ctx.webhook`.
+`@bunnyts/webhook` verifies incoming webhook signatures against the exact raw request body bytes using constant-time `timingSafeEqual`, supports multi-secret rotation, enforces replay-attack timestamp windows, and exposes `ctx.webhook`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add webhook
+bunny add webhook
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { webhook } from "@hyper/webhook"
+import { Bunny, ok } from "@bunnyts/core"
+import { webhook } from "@bunnyts/webhook"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     webhook({
       path: "/webhooks/stripe",

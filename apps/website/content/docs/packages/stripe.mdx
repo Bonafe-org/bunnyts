@@ -1,27 +1,27 @@
 ---
-title: "@hyper/stripe"
+title: "@bunnyts/stripe"
 seoTitle: Stripe Checkout and Webhooks for Bun
-description: Add Stripe checkout, the customer portal, and verified, typed webhooks to a Hyper API.
+description: Add Stripe checkout, the customer portal, and verified, typed webhooks to a BunnyTS API.
 ---
 
-`@hyper/stripe` adds [Stripe](https://stripe.com) checkout, the customer portal, and webhooks with one typed handler per event.
+`@bunnyts/stripe` adds [Stripe](https://stripe.com) checkout, the customer portal, and webhooks with one typed handler per event.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add stripe
+bunny add stripe
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { stripe } from "@hyper/stripe"
+import { Bunny } from "@bunnyts/core"
+import { stripe } from "@bunnyts/stripe"
 import Stripe from "stripe"
 
 const client = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
-export default new Hyper()
+export default new Bunny()
   // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
   .use(
     stripe(client, {

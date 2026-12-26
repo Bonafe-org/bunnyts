@@ -1,5 +1,5 @@
 /**
- * @hyper/cors — strict, zero-config-wins CORS for Hyper.
+ * @bunnyts/cors — strict, zero-config-wins CORS for BunnyTS.
  *
  * Secure by default:
  *   - origins MUST be a list or a callback; wildcard "*" is refused when
@@ -14,7 +14,7 @@
  *   app({ plugins: [cors({ origin: ["https://app.example.com"] })] })
  */
 
-import type { HyperPlugin } from "@hyper/core"
+import type { BunnyPlugin } from "@bunnyts/core"
 
 export interface CorsConfig {
   readonly origin: readonly string[] | ((origin: string) => boolean) | "*"
@@ -76,7 +76,7 @@ function getPreflightDeniedInit(): ResponseInit {
   })
 }
 
-export function cors(config: CorsConfig): HyperPlugin {
+export function cors(config: CorsConfig): BunnyPlugin {
   assertValid(config)
   const resolveOrigin = compileOriginResolver(config.origin)
   const allowMethods = (config.methods ?? DEFAULT_METHODS).join(", ")
@@ -99,7 +99,7 @@ export function cors(config: CorsConfig): HyperPlugin {
       : null
 
   return {
-    name: "@hyper/cors",
+    name: "@bunnyts/cors",
     request: {
       preRoute({ req }) {
         if (!isPreflight(req)) return

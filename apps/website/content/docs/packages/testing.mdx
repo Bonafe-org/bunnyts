@@ -1,24 +1,24 @@
 ---
-title: "@hyper/testing"
+title: "@bunnyts/testing"
 seoTitle: API Test Helpers for Bun
 description: In-process HTTP test helpers, fluent response assertions, fake clocks, memory doubles, event capture, and route fuzzing.
 ---
 
-`@hyper/testing` tests Hyper apps directly against `app.fetch()` inside `bun test` with zero open sockets or mock servers.
+`@bunnyts/testing` tests BunnyTS apps directly against `app.fetch()` inside `bun test` with zero open sockets or mock servers.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add testing
+bunny add testing
 # or
-bun add -d @hyper/testing
+bun add -d @bunnyts/testing
 ```
 
 ## Usage
 
 ```ts title="test/users.test.ts"
 import { describe, expect, test } from "bun:test"
-import { testApp } from "@hyper/core"
+import { testApp } from "@bunnyts/core"
 import {
   assertResponse,
   call,
@@ -26,7 +26,7 @@ import {
   snapshotManifest,
   testClock,
   useTestClock,
-} from "@hyper/testing"
+} from "@bunnyts/testing"
 import api from "../src/app"
 
 describe("users", () => {

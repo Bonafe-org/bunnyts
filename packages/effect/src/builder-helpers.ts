@@ -1,18 +1,18 @@
 /**
  * Standalone option-conversion, runtime-isolation, and type-guard helpers
- * extracted from `EffectHyper` to keep the builder focused on route composition.
+ * extracted from `EffectBunny` to keep the builder focused on route composition.
  */
 
 import {
-  HYPER_BUILDER_BRAND,
-  type HyperApp,
-  type HyperBuilderLike,
-  type HyperPlugin,
+  BUNNY_BUILDER_BRAND,
+  type BunnyApp,
+  type BunnyBuilderLike,
+  type BunnyPlugin,
   type Middleware,
   type Route,
   type RouteGroup,
   type RouteOpts,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { buildCoreEffectPlugin } from "./plugin.ts"
 import type { EffectRuntimeHolder } from "./runtime.ts"
 import { convertSchemaRecord, toStandardSchema } from "./schema.ts"
@@ -36,15 +36,15 @@ export function convertEffectRouteOpts(
 }
 
 /**
- * Wrap a built `HyperApp` so `testApp(built)` / `testApp(effectHyper)` clones an isolated
+ * Wrap a built `BunnyApp` so `testApp(built)` / `testApp(effectBunny)` clones an isolated
  * `EffectRuntimeHolder` on `transformRoute`, while `mountSubApp(built)` (which never calls
  * `transformRoute`) still disposes the live sub-app runtime on parent shutdown.
  */
 export function wrapBuiltAppForIsolation<R>(
-  built: HyperApp,
+  built: BunnyApp,
   cloneHolder: () => EffectRuntimeHolder<R>,
   cloneCfg: () => SharedEffectConfig,
-): HyperApp {
+): BunnyApp {
   return {
     fetch: built.fetch,
     routes: built.routes,
@@ -59,7 +59,7 @@ export function wrapBuiltAppForIsolation<R>(
       return {
         ...built.config,
         plugins: plugins.map((p) =>
-          p.name === "@hyper/effect" ? makeLazyClonePlugin(p, cloneHolder, cloneCfg) : p,
+          p.name === "@bunnyts/effect" ? makeLazyClonePlugin(p, cloneHolder, cloneCfg) : p,
         ),
       }
     },
@@ -67,19 +67,19 @@ export function wrapBuiltAppForIsolation<R>(
 }
 
 function makeLazyClonePlugin<R>(
-  original: HyperPlugin,
+  original: BunnyPlugin,
   cloneHolder: () => EffectRuntimeHolder<R>,
   cloneCfg: () => SharedEffectConfig,
-): HyperPlugin {
-  let cloned: HyperPlugin | undefined
-  const ensureCloned = (): HyperPlugin => {
+): BunnyPlugin {
+  let cloned: BunnyPlugin | undefined
+  const ensureCloned = (): BunnyPlugin => {
     return (cloned ??= buildCoreEffectPlugin(cloneHolder(), cloneCfg()))
   }
   return {
     name: original.name,
     transformRoute: (route: Route): Route => ensureCloned().transformRoute!(route),
     ...(original.build !== undefined && {
-      build: async (app: HyperApp): Promise<void> => {
+      build: async (app: BunnyApp): Promise<void> => {
         await ensureCloned().build?.(app)
       },
     }),
@@ -109,21 +109,21 @@ export function isRouteGroup(x: unknown): x is RouteGroup {
   )
 }
 
-export function isHyperPlugin(x: unknown): x is HyperPlugin {
+export function isBunnyPlugin(x: unknown): x is BunnyPlugin {
   return (
     typeof x === "object" &&
     x !== null &&
-    typeof (x as HyperPlugin).name === "string" &&
+    typeof (x as BunnyPlugin).name === "string" &&
     !isRoute(x)
   )
 }
 
-export function isHyperBuilderLike(x: unknown): x is HyperBuilderLike {
+export function isBunnyBuilderLike(x: unknown): x is BunnyBuilderLike {
   return (
     typeof x === "object" &&
     x !== null &&
-    (x as Record<string, unknown>)[HYPER_BUILDER_BRAND] === true &&
-    typeof (x as HyperBuilderLike).build === "function"
+    (x as Record<string, unknown>)[BUNNY_BUILDER_BRAND] === true &&
+    typeof (x as BunnyBuilderLike).build === "function"
   )
 }
 

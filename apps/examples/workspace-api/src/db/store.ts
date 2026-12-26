@@ -64,7 +64,7 @@ type ActivityListener = (event: ActivityEvent) => void
 
 /**
  * In-memory workspace repository with cursor pagination, activity pub/sub,
- * and `Symbol.asyncDispose` so Hyper cleanly tears it down on shutdown.
+ * and `Symbol.asyncDispose` so BunnyTS cleanly tears it down on shutdown.
  *
  * Swap this implementation for `Bun.sql` / Drizzle / SQLite without changing
  * a single route handler.
@@ -109,7 +109,7 @@ export class WorkspaceStore implements AsyncDisposable {
     const core = store.createProject({
       slug: "core-api",
       name: "Core API",
-      description: "Primary Bun + Hyper backend platform.",
+      description: "Primary Bun + BunnyTS backend platform.",
       ownerId: admin.id,
     })
     store.addProjectMember(core.id, member.id, admin.id)

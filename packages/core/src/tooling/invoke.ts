@@ -5,7 +5,7 @@
 import { setClientIp } from "../http/client-ip.ts"
 import { withRequestContextOverride } from "../runtime/context.ts"
 import { hasBody } from "../runtime/dispatch.ts"
-import { HyperError } from "../security/error.ts"
+import { BunnyError } from "../security/error.ts"
 import { type AppContext, type AppLike, type HttpMethod, resolveApp } from "../types.ts"
 
 export interface InvokeInput {
@@ -44,14 +44,14 @@ export async function invoke(api: AppLike, input: InvokeInput): Promise<InvokeRe
         const v =
           input.params !== undefined && Object.hasOwn(input.params, k) ? input.params[k] : undefined
         if (v === undefined) {
-          throw new HyperError({
+          throw new BunnyError({
             status: 400,
             code: "missing_path_param",
             message: `invoke: missing path param :${k}`,
           })
         }
         if (v === "" || v === "." || v === "..") {
-          throw new HyperError({
+          throw new BunnyError({
             status: 400,
             code: "invalid_path_param",
             message: `Path param :${k} cannot be empty, ".", or ".."`,

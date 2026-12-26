@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { type ApiKeyConfig, apiKey } from "../index.ts"
 
 async function send(config: ApiKeyConfig, headers: Record<string, string> = {}, path = "/") {
   let reached = false
-  const res = await new Hyper()
+  const res = await new Bunny()
     .use(apiKey(config))
     .get("/", ({ ctx }) => {
       reached = true
@@ -55,7 +55,7 @@ describe("scopes", () => {
 describe("verify()", () => {
   test("a crash is a 500, never a pass, and isn't cached", async () => {
     let calls = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         apiKey({
           cacheTtlMs: 1000,
@@ -73,7 +73,7 @@ describe("verify()", () => {
 
   test("caches only verified keys, expires entries, keeps keys apart, and stays within its limit", async () => {
     const calls: string[] = []
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         apiKey({
           cacheTtlMs: 25,
@@ -111,7 +111,7 @@ describe("verify()", () => {
 
   test("cacheMaxEntries <= 0 disables caching safely", async () => {
     let calls = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         apiKey({
           cacheTtlMs: 60_000,

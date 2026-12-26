@@ -1,15 +1,15 @@
 {
-  "name": "@hyper/openapi-zod",
+  "name": "@bunnyts/openapi-zod",
   "version": "1.1.0",
   "type": "module",
-  "description": "SchemaConverter for Zod (v3 + v4) to @hyper/openapi.",
-  "hyper": {
+  "description": "SchemaConverter for Zod (v3 + v4) to @bunnyts/openapi.",
+  "bunny": {
     "title": "OpenAPI \u00b7 Zod"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -28,11 +28,11 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/openapi": "workspace:*"
+    "@bunnyts/openapi": "workspace:*"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
-    "@hyper/openapi": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/openapi": "workspace:*",
     "@types/bun": "1.5.0",
     "zod": "4.6.7"
   },

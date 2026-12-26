@@ -1,47 +1,47 @@
 ---
 title: Registry
 seoTitle: Source-Owned Component Registry
-description: Add source-owned TypeScript components into src/hyper/, inspect local diffs, and update when you choose.
+description: Add source-owned TypeScript components into src/bunny/, inspect local diffs, and update when you choose.
 ---
 
-Instead of hiding middleware and infrastructure behind opaque `node_modules` packages, the Hyper registry copies clean TypeScript source files straight into your repository (`src/hyper/`). You can read, debug, type-check, and modify every line.
+Instead of hiding middleware and infrastructure behind opaque `node_modules` packages, the BunnyTS registry copies clean TypeScript source files straight into your repository (`src/bunny/`). You can read, debug, type-check, and modify every line.
 
 ## Add components
 
 ```bash title="Terminal"
-hyper add auth-jwt rate-limit cors log
+bunny add auth-jwt rate-limit cors log
 ```
 
 Browse available modules from the CLI or on the [Packages](/docs/packages) page:
 
 ```bash title="Terminal"
-hyper list
-hyper search sqlite
+bunny list
+bunny search sqlite
 ```
 
 ## Track changes & update
 
-Hyper records installed component versions and checksums in `hyper.lock.json`.
+BunnyTS records installed component versions and checksums in `bunny.lock.json`.
 
 ```bash title="Terminal"
 # See your local edits compared to the upstream registry source
-hyper diff auth-jwt
+bunny diff auth-jwt
 
 # Pull upstream updates without silently clobbering local modifications
-hyper update auth-jwt
+bunny update auth-jwt
 ```
 
 ## Versions
 
-Components change only when you run `hyper update`, and their source is in your repository, so you don't need to pin versions. Commit `hyper.lock.json`: it's how the CLI tells your edits from its own files. To go back to an earlier version, restore the files and the lockfile from Git.
+Components change only when you run `bunny update`, and their source is in your repository, so you don't need to pin versions. Commit `bunny.lock.json`: it's how the CLI tells your edits from its own files. To go back to an earlier version, restore the files and the lockfile from Git.
 
-The folder, import alias, and registry are set in `hyper.config.json`:
+The folder, import alias, and registry are set in `bunny.config.json`:
 
-```json title="hyper.config.json"
+```json title="bunny.config.json"
 {
-  "registryUrl": "https://hyperjs.ai",
-  "baseDir": "src/hyper",
-  "alias": "@hyper"
+  "registryUrl": "https://bunny.bonafe.org",
+  "baseDir": "src/bunny",
+  "alias": "@bunnyts"
 }
 ```
 
@@ -56,7 +56,7 @@ The folder, import alias, and registry are set in `hyper.config.json`:
 | Contracts, API & AI | `openapi`, `client`, `proxy`, `subscribe`, `trpc`, `mcp`, `dev-mcp`, `llms-txt`, `agent-rules`      |
 
 <Callout title="Source ownership">
-  Every component installed with `hyper add` lives as readable TypeScript in `src/hyper/`, mapped to
-  `@hyper/*` via `tsconfig.json`. Inspect diffs with `hyper diff` and pull updates with `hyper
+  Every component installed with `bunny add` lives as readable TypeScript in `src/bunny/`, mapped to
+  `@bunnyts/*` via `tsconfig.json`. Inspect diffs with `bunny diff` and pull updates with `bunny
   update`.
 </Callout>

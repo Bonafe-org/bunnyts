@@ -1,6 +1,6 @@
-/** Public surface for `hyper.config.json` + `hyper.lock.json` IO. */
+/** Public surface for `bunny.config.json` + `bunny.lock.json` IO. */
 
-export type { HyperConfig, HyperLock, LockedComponent, LockedFile } from "./types.ts"
+export type { BunnyConfig, BunnyLock, LockedComponent, LockedFile } from "./types.ts"
 export {
   CONFIG_FILENAME,
   DEFAULT_ALIAS,

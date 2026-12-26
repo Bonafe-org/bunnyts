@@ -1,10 +1,10 @@
 /**
- * `.listen()` puts simple routes on Bun's router, while `app.fetch()` always uses Hyper's.
+ * `.listen()` puts simple routes on Bun's router, while `app.fetch()` always uses BunnyTS's.
  * Tests use the second and production the first, so both must give the same answers.
  */
 import { describe, expect, test } from "bun:test"
 import { serve } from "../adapters/bun.ts"
-import { DEFAULT_RESPONSE_HEADERS, Hyper, route } from "../index.ts"
+import { DEFAULT_RESPONSE_HEADERS, Bunny, route } from "../index.ts"
 import { shadowedPaths } from "../runtime/router.ts"
 
 function rng(seed: number) {
@@ -17,7 +17,7 @@ function rng(seed: number) {
   }
 }
 
-async function answers(app: Hyper, port: number, path: string, init: RequestInit) {
+async function answers(app: Bunny, port: number, path: string, init: RequestInit) {
   const show = async (r: Response) =>
     `${r.status} ${init.method === "HEAD" ? "" : await r.text()} allow=${r.headers.get("allow")}`
   const url = `http://localhost:${port}${path}`
@@ -35,7 +35,7 @@ test("random routes and requests get the same answer both ways", async () => {
   let matched = 0
   for (let seed = 1; seed <= 150; seed++) {
     const pick = rng(seed)
-    const app = new Hyper()
+    const app = new Bunny()
     const routes = new Set<string>()
     for (let r = 0; r < 6; r++) {
       const segments = Array.from({ length: 1 + pick(3) }, (_, i) =>
@@ -76,7 +76,7 @@ test("random routes and requests get the same answer both ways", async () => {
 }, 30_000)
 
 test("the examples from the bug report", async () => {
-  const app = new Hyper()
+  const app = new Bunny()
     .get("/files/:id", () => "by id")
     .get("/files/:name.json", () => "json file")
     .get("/users/me", () => "me")
@@ -95,7 +95,7 @@ test("the examples from the bug report", async () => {
 })
 
 test("bodies are parsed by the same rules", async () => {
-  const app = new Hyper().post("/echo", ({ body }) => ({
+  const app = new Bunny().post("/echo", ({ body }) => ({
     kind: body instanceof ArrayBuffer ? "bytes" : typeof body,
     body: body instanceof ArrayBuffer ? null : body,
   }))
@@ -152,7 +152,7 @@ describe("shadowedPaths", () => {
 
 test("security headers match between app.fetch() and listen() across all route kinds", async () => {
   const staticRes = new Response("raw", { headers: { "x-custom": "1" } })
-  const app = new Hyper()
+  const app = new Bunny()
     .get("/text", "hello")
     .use(route.get("/static").staticResponse(staticRes))
     .use(

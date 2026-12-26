@@ -1,38 +1,39 @@
 ---
 title: agent-rules
 seoTitle: AGENTS.md Rules for Coding Agents
-description: Drop an AGENTS.md into your repository so coding agents write idiomatic Hyper code.
+description: Drop an AGENTS.md into your repository so coding agents write idiomatic BunnyTS code.
 ---
 
-`agent-rules` is a registry module that installs project-level instructions for AI coding agents, whichever tool you use. It teaches agents Hyper's chain and route-builder APIs, Standard Schema validation, typed `.decorate()` context, response helpers, and secure-by-default headers.
+`agent-rules` is a registry module that installs project-level instructions for AI coding agents, whichever tool you use. It teaches agents BunnyTS's chain and route-builder APIs, Standard Schema validation, typed `.decorate()` context, response helpers, and secure-by-default headers.
 
 ## Install
 
 ```bash title="Terminal"
-bunx hyper add agent-rules
+bunx bunny add agent-rules
 ```
 
 This writes one file, `AGENTS.md`, to your project root.
 
 ## What it teaches agents
 
-- **Route authoring** — Prefer the chain API (`new Hyper().get(...)`) for top-level apps and `route.<verb>().handle(...)` when composing reusable route modules.
-- **Default export auto-serving** — Default-export `new Hyper()` so `bun src/app.ts` and `hyper build` serve automatically without manual `.listen()` boilerplate.
-- **Typed context & plugins** — Wire shared dependencies with `.decorate()` and augment `AppContext` via `declare module "@hyper/core"`.
+- **Route authoring** — Prefer the chain API (`new Bunny().get(...)`) for top-level apps and `route.<verb>().handle(...)` when composing reusable route modules.
+- **Default export auto-serving** — Default-export `new Bunny()` so `bun src/app.ts` and `bunny build` serve automatically without manual `.listen()` boilerplate.
+- **Typed context & plugins** — Wire shared dependencies with `.decorate()` and augment `AppContext` via `declare module "@bunnyts/core"`.
 - **Response helpers** — Return `ok()`, `created()`, `notFound()`, and `createError()` so responses project cleanly to OpenAPI, MCP, and typed clients.
-- **Registry workflow** — Use `hyper add`, `hyper diff`, and `hyper update` instead of hand-editing vendored components or importing `@usehyper/*` directly.
-- **Testing** — Test routes directly against `app.fetch(new Request(...))` or `@hyper/testing` without binding sockets.
+- **Registry workflow** — Use `bunny add`, `bunny diff`, and `bunny update` instead of hand-editing vendored components or importing `@bunnyts/*` directly.
+- **Testing** — Test routes directly against `app.fetch(new Request(...))` or `@bunnyts/testing` without binding sockets.
 
 ## Keep rules up to date
 
-Commit `AGENTS.md` to git so every teammate and cloud agent shares the same rules. When you upgrade Hyper, refresh them with:
+Commit `AGENTS.md` to git so every teammate and cloud agent shares the same rules. When you upgrade BunnyTS, refresh them with:
 
 ```bash title="Terminal"
-bunx hyper diff agent-rules
-bunx hyper update agent-rules
+bunx bunny diff agent-rules
+bunx bunny update agent-rules
 ```
 
-<Callout title="Pair with @hyper/dev-mcp">
-  Combine `agent-rules` with [`@hyper/dev-mcp`](/docs/packages/dev-mcp) so coding agents both follow
-  Hyper conventions and can inspect routes, recent requests, and replay calls live while developing.
+<Callout title="Pair with @bunnyts/dev-mcp">
+  Combine `agent-rules` with [`@bunnyts/dev-mcp`](/docs/packages/dev-mcp) so coding agents both
+  follow BunnyTS conventions and can inspect routes, recent requests, and replay calls live while
+  developing.
 </Callout>

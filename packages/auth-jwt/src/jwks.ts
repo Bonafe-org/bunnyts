@@ -73,7 +73,7 @@ export function compileJwksVerifier(options: JwksVerifyOptions): JwksVerifier {
         },
         (e) => {
           failureCooldownUntil = performance.now() + FAILURE_COOLDOWN_MS
-          console.error(`@hyper/auth-jwt: couldn't fetch keys from ${url.origin}:`, e)
+          console.error(`@bunnyts/auth-jwt: couldn't fetch keys from ${url.origin}:`, e)
         },
       )
       .finally(() => {
@@ -149,6 +149,6 @@ function checkUrl(raw: string): URL {
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
   if (url.protocol === "https:" || (url.protocol === "http:" && local)) return url
   throw new Error(
-    `@hyper/auth-jwt: jwksUrl must use https, got "${raw}". Why: whoever can change the response can sign in as anyone.`,
+    `@bunnyts/auth-jwt: jwksUrl must use https, got "${raw}". Why: whoever can change the response can sign in as anyone.`,
   )
 }

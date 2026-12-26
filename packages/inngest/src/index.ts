@@ -1,14 +1,14 @@
 /**
- * @hyper/inngest — serves durable Inngest functions on Hyper.
+ * @bunnyts/inngest — serves durable Inngest functions on BunnyTS.
  *
- *   new Hyper().use(inngest({ client, functions: [sendWelcome] }))
+ *   new Bunny().use(inngest({ client, functions: [sendWelcome] }))
  *
  * Registers `GET`, `POST`, and `PUT` on `/api/inngest` (or `path`), keeping the raw request
- * body intact for Inngest's own signature verification and running inside Hyper's middleware
+ * body intact for Inngest's own signature verification and running inside BunnyTS's middleware
  * and security-header chain.
  */
 
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { serve } from "inngest/bun"
 
 type InngestServeOptions = Parameters<typeof serve>[0]
@@ -24,12 +24,12 @@ const DEFAULT_PATH = "/api/inngest"
 const DEFAULT_MAX_BYTES = 4 * 1024 * 1024
 
 /**
- * Mount an Inngest HTTP endpoint (`GET`, `POST`, `PUT`) on your Hyper app.
+ * Mount an Inngest HTTP endpoint (`GET`, `POST`, `PUT`) on your BunnyTS app.
  *
  * Pass the returned sub-app to `.use()`. Inngest verifies request signatures using
  * the `signingKey` configured on your `Inngest` client (or `INNGEST_SIGNING_KEY`).
  */
-export function inngest(config: InngestConfig): Hyper {
+export function inngest(config: InngestConfig): Bunny {
   const { path = DEFAULT_PATH, maxBytes = DEFAULT_MAX_BYTES, ...serveOptions } = config
 
   if (!path.startsWith("/")) {
@@ -53,7 +53,7 @@ export function inngest(config: InngestConfig): Hyper {
     return handler(new Request(req, { headers }))
   }
 
-  return new Hyper()
+  return new Bunny()
     .get(path, { meta }, handle)
     .post(path, { meta, rawBody: true, bodyLimitBytes: maxBytes }, handle)
     .put(path, { meta, rawBody: true, bodyLimitBytes: maxBytes }, handle)

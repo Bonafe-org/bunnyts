@@ -1,7 +1,7 @@
 /**
  * bun:sqlite-backed CacheStore. Persistent, zero-dependency, ~10k rps.
  *
- *   import { sqliteCache } from "@hyper/cache/sqlite"
+ *   import { sqliteCache } from "@bunnyts/cache/sqlite"
  *   const store = sqliteCache({ path: "./cache.sqlite" })
  *   use(cache({ maxAge: 60, store }))
  *
@@ -15,7 +15,7 @@ import { dirname } from "node:path"
 import type { CacheEntry, CacheStore } from "./index.ts"
 
 export interface SqliteCacheOptions {
-  /** File path. `":memory:"` for RAM-only. Default: `./.hyper/cache.sqlite`. */
+  /** File path. `":memory:"` for RAM-only. Default: `./.bunny/cache.sqlite`. */
   readonly path?: string
   /** Max entries; oldest evicted first. Default: 100_000. */
   readonly maxEntries?: number
@@ -27,7 +27,7 @@ export function sqliteCache(opts: SqliteCacheOptions = {}): CacheStore & {
   readonly [Symbol.dispose]: () => void
   readonly [Symbol.asyncDispose]: () => Promise<void>
 } {
-  const path = opts.path ?? "./.hyper/cache.sqlite"
+  const path = opts.path ?? "./.bunny/cache.sqlite"
   const maxEntries = opts.maxEntries ?? 100_000
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true })
   const db = new Database(path, { create: true })
@@ -35,7 +35,7 @@ export function sqliteCache(opts: SqliteCacheOptions = {}): CacheStore & {
   db.run("PRAGMA busy_timeout = 5000;")
   db.run("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")
   db.run(`
-    CREATE TABLE IF NOT EXISTS hyper_cache (
+    CREATE TABLE IF NOT EXISTS bunny_cache (
       k TEXT PRIMARY KEY,
       status INTEGER NOT NULL,
       headers TEXT NOT NULL,
@@ -44,25 +44,25 @@ export function sqliteCache(opts: SqliteCacheOptions = {}): CacheStore & {
       created_at INTEGER NOT NULL,
       expires_at INTEGER
     );
-    CREATE INDEX IF NOT EXISTS hyper_cache_created_at ON hyper_cache (created_at);
+    CREATE INDEX IF NOT EXISTS bunny_cache_created_at ON bunny_cache (created_at);
   `)
-  const columns = db.query("PRAGMA table_info(hyper_cache)").all() as { name: string }[]
+  const columns = db.query("PRAGMA table_info(bunny_cache)").all() as { name: string }[]
   if (!columns.some((c) => c.name === "expires_at")) {
-    db.run("ALTER TABLE hyper_cache ADD COLUMN expires_at INTEGER")
+    db.run("ALTER TABLE bunny_cache ADD COLUMN expires_at INTEGER")
   }
-  db.run("CREATE INDEX IF NOT EXISTS hyper_cache_expires_at ON hyper_cache (expires_at);")
+  db.run("CREATE INDEX IF NOT EXISTS bunny_cache_expires_at ON bunny_cache (expires_at);")
   const stmtGet = db.prepare(
-    "SELECT status, headers, body, etag, created_at AS createdAt, expires_at AS expiresAt FROM hyper_cache WHERE k = ?",
+    "SELECT status, headers, body, etag, created_at AS createdAt, expires_at AS expiresAt FROM bunny_cache WHERE k = ?",
   )
   const stmtSet = db.prepare(
-    "INSERT OR REPLACE INTO hyper_cache (k, status, headers, body, etag, created_at, expires_at) VALUES (?,?,?,?,?,?,?)",
+    "INSERT OR REPLACE INTO bunny_cache (k, status, headers, body, etag, created_at, expires_at) VALUES (?,?,?,?,?,?,?)",
   )
   const stmtExpire = db.prepare(
-    "DELETE FROM hyper_cache WHERE expires_at IS NOT NULL AND expires_at < ?",
+    "DELETE FROM bunny_cache WHERE expires_at IS NOT NULL AND expires_at < ?",
   )
-  const stmtCount = db.prepare("SELECT COUNT(*) AS c FROM hyper_cache")
+  const stmtCount = db.prepare("SELECT COUNT(*) AS c FROM bunny_cache")
   const stmtPrune = db.prepare(
-    "DELETE FROM hyper_cache WHERE rowid IN (SELECT rowid FROM hyper_cache ORDER BY created_at ASC, rowid ASC LIMIT ?)",
+    "DELETE FROM bunny_cache WHERE rowid IN (SELECT rowid FROM bunny_cache ORDER BY created_at ASC, rowid ASC LIMIT ?)",
   )
 
   let approxCount = (stmtCount.get() as { c: number } | undefined)?.c ?? 0

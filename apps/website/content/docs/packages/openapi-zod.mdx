@@ -1,22 +1,22 @@
 ---
-title: "@hyper/openapi-zod"
+title: "@bunnyts/openapi-zod"
 seoTitle: Zod to OpenAPI Converter
-description: Zero-dependency Zod v3 and v4 SchemaConverter plugin for @hyper/openapi.
+description: Zero-dependency Zod v3 and v4 SchemaConverter plugin for @bunnyts/openapi.
 ---
 
-`@hyper/openapi-zod` structurally inspects Zod v3 (`_def.typeName`) and Zod v4 (`_def.type`) schemas directly without requiring `zod-to-json-schema`.
+`@bunnyts/openapi-zod` structurally inspects Zod v3 (`_def.typeName`) and Zod v4 (`_def.type`) schemas directly without requiring `zod-to-json-schema`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add openapi-zod
+bunny add openapi-zod
 ```
 
 ## Usage
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@hyper/openapi"
-import { zodConverter } from "@hyper/openapi-zod"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { zodConverter } from "@bunnyts/openapi-zod"
 import { api } from "./app"
 
 export const oa = openapiHandlers(api.build(), {

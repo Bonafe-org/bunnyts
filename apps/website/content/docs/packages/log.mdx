@@ -1,26 +1,26 @@
 ---
-title: "@hyper/log"
+title: "@bunnyts/log"
 seoTitle: Structured Request Logging for Bun
 description: Wide-event structured request logger with automatic secret redaction, pluggable drains, and database query timing.
 ---
 
-`@hyper/log` emits one structured JSON wide event per request onto `ctx.log`, automatically carries `x-request-id`, redacts secrets, and logs query timing for DB clients.
+`@bunnyts/log` emits one structured JSON wide event per request onto `ctx.log`, automatically carries `x-request-id`, redacts secrets, and logs query timing for DB clients.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add log
+bunny add log
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { type LogBuilder, log, stdoutDrain } from "@hyper/log"
-import { wrapBunSql } from "@hyper/log/bun-sql"
+import { Bunny, ok } from "@bunnyts/core"
+import { type LogBuilder, log, stdoutDrain } from "@bunnyts/log"
+import { wrapBunSql } from "@bunnyts/log/bun-sql"
 import { SQL } from "bun"
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     log: LogBuilder
   }
@@ -28,7 +28,7 @@ declare module "@hyper/core" {
 
 const sql = new SQL(process.env.DATABASE_URL!)
 
-export default new Hyper()
+export default new Bunny()
   .use(
     log({
       service: "billing-api",
@@ -51,7 +51,7 @@ Unhandled errors are logged with their message and stack, because the client onl
 
 `ctx.log.set()` adds fields to the request's event. `ctx.log.info()`, `.warn()`, and `.error()` write a separate event right away, with the fields set so far; the request's own event still follows.
 
-A thrown `HyperError` below `500` is logged as a warning, anything else as an error.
+A thrown `BunnyError` below `500` is logged as a warning, anything else as an error.
 
 ## Redaction
 
@@ -62,9 +62,9 @@ Built-in redaction covers common secret names in snake_case, camelCase, and keba
 | Export                                                     | Purpose                                                                                                                      |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | `log(config)`                                              | Plugin attaching `ctx.log` and emitting one wide event per request.                                                          |
-| `wrapBunSql(sql, () => ctx.log)`                           | Logs a `db.query` event per `Bun.sql` query, also inside `begin()`. Import from `@hyper/log/bun-sql`.                        |
-| `prismaLogExtension(() => ctx.log)`                        | The same for Prisma, through `$extends()`. Import from `@hyper/log/prisma`.                                                  |
-| `wrapAiModel(model, () => ctx.log)`                        | Logs an `ai` event with token counts per AI SDK call. Import from `@hyper/log/ai`.                                           |
+| `wrapBunSql(sql, () => ctx.log)`                           | Logs a `db.query` event per `Bun.sql` query, also inside `begin()`. Import from `@bunnyts/log/bun-sql`.                      |
+| `prismaLogExtension(() => ctx.log)`                        | The same for Prisma, through `$extends()`. Import from `@bunnyts/log/prisma`.                                                |
+| `wrapAiModel(model, () => ctx.log)`                        | Logs an `ai` event with token counts per AI SDK call. Import from `@bunnyts/log/ai`.                                         |
 | `wrapQueries(obj, () => ctx.log)`                          | The same for each method call on an object, such as a repository.                                                            |
 | `stdoutDrain` / `fileDrain` / `axiomDrain` / `memoryDrain` | Built-in log drains (`memoryDrain` is ideal for unit tests). Closing the app closes them, which sends what's left.           |
 | `redact` / `DEFAULT_REDACT`                                | Secret redaction helpers. Built-in and custom names ignore case and `_`/`-` spelling; `env.secrets` paths are added at boot. |

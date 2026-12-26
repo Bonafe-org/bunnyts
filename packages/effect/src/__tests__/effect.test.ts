@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
-  Hyper,
+  Bunny,
   app,
   clientIp,
   created,
@@ -9,15 +9,15 @@ import {
   ok,
   route,
   tagMiddleware,
-} from "@hyper/core"
-import { generate as generateOpenAPI } from "@hyper/openapi"
+} from "@bunnyts/core"
+import { generate as generateOpenAPI } from "@bunnyts/openapi"
 import { Cause, Context, Data, Effect, Layer, ManagedRuntime, Option, Schema, Stream } from "effect"
 import {
   HttpError,
-  HyperContext,
-  HyperHandlerContext,
-  HyperRequest,
-  HyperServer,
+  BunnyContext,
+  BunnyHandlerContext,
+  BunnyRequest,
+  BunnyServer,
   TaggedHttpError,
   effectHandler,
   effectMiddleware,
@@ -29,7 +29,7 @@ import {
   effectSse,
   effectStream,
   httpError,
-  hyperEffect,
+  bunnyEffect,
   serveEffect,
   serverLayer,
 } from "../index.ts"
@@ -93,9 +93,9 @@ const makeRepoLayer = (seed: Record<string, UserRecord> = { "1": { id: "1", name
 // 1. Plugin opt-in & sync fast path
 // ---------------------------------------------------------------------------
 
-describe("@hyper/effect — plugin & fast path", () => {
-  test("new Hyper().use(effectPlugin()) executes sync Effects with ZERO Promise allocation", () => {
-    const server = new Hyper()
+describe("@bunnyts/effect — plugin & fast path", () => {
+  test("new Bunny().use(effectPlugin()) executes sync Effects with ZERO Promise allocation", () => {
+    const server = new Bunny()
       .use(effectPlugin())
       .get("/sync", () => Effect.succeed({ ok: true }))
       .get("/plain", () => "plain")
@@ -106,7 +106,7 @@ describe("@hyper/effect — plugin & fast path", () => {
     expect(syncRes).toBeInstanceOf(Response)
     expect((syncRes as Response).status).toBe(200)
 
-    // Plain Hyper route stays synchronous too
+    // Plain BunnyTS route stays synchronous too
     const plainRes = server.fetch(new Request("http://local/plain"))
     expect(plainRes).toBeInstanceOf(Response)
     expect((plainRes as Response).status).toBe(200)
@@ -153,8 +153,8 @@ describe("@hyper/effect — plugin & fast path", () => {
     })
   })
 
-  test("hyperEffect() shorthand supports prefix, Layers, and all HTTP verbs", async () => {
-    const api = hyperEffect({ prefix: "/api", layer: makeRepoLayer() })
+  test("bunnyEffect() shorthand supports prefix, Layers, and all HTTP verbs", async () => {
+    const api = bunnyEffect({ prefix: "/api", layer: makeRepoLayer() })
       .get("/users/:id", ({ params }) =>
         Effect.gen(function* () {
           const repo = yield* UserRepo
@@ -189,7 +189,7 @@ describe("@hyper/effect — plugin & fast path", () => {
 // 2. Layers, DI (.provide / .provideService / ManagedRuntime / disposal)
 // ---------------------------------------------------------------------------
 
-describe("@hyper/effect — Layers, DI & lifecycle", () => {
+describe("@bunnyts/effect — Layers, DI & lifecycle", () => {
   test(".provide() supports dependent layers and .provideService() injects singletons", async () => {
     const ConfigLive = Layer.succeed(AppConfigService, { prefix: "HELLO" })
     const RepoDependingOnConfig = Layer.effect(
@@ -203,7 +203,7 @@ describe("@hyper/effect — Layers, DI & lifecycle", () => {
       }),
     )
 
-    const server = new Hyper()
+    const server = new Bunny()
       .use(effectPlugin())
       .provide(ConfigLive)
       .provide(RepoDependingOnConfig)
@@ -229,7 +229,7 @@ describe("@hyper/effect — Layers, DI & lifecycle", () => {
   })
 
   test(".provideService() works cleanly without Layer.succeed", async () => {
-    const server = new Hyper()
+    const server = new Bunny()
       .use(effectPlugin())
       .provideService(AppConfigService, { prefix: "DIRECT" })
       .get("/cfg", () =>
@@ -262,7 +262,7 @@ describe("@hyper/effect — Layers, DI & lifecycle", () => {
       ),
     )
 
-    const server = new Hyper().use(effectPlugin({ layer: ScopedConfig })).get("/check", () =>
+    const server = new Bunny().use(effectPlugin({ layer: ScopedConfig })).get("/check", () =>
       Effect.gen(function* () {
         const cfg = yield* AppConfigService
         return cfg.prefix
@@ -290,7 +290,7 @@ describe("@hyper/effect — Layers, DI & lifecycle", () => {
     )
     const externalRuntime = ManagedRuntime.make(ScopedConfig)
 
-    const server = new Hyper().use(effectPlugin({ runtime: externalRuntime })).get("/ext", () =>
+    const server = new Bunny().use(effectPlugin({ runtime: externalRuntime })).get("/ext", () =>
       Effect.gen(function* () {
         const cfg = yield* AppConfigService
         return cfg.prefix
@@ -307,11 +307,11 @@ describe("@hyper/effect — Layers, DI & lifecycle", () => {
     expect(released).toBe(1)
   })
 
-  test("request-scoped services (HyperRequest, HyperContext, HyperHandlerContext) are yieldable", async () => {
+  test("request-scoped services (BunnyRequest, BunnyContext, BunnyHandlerContext) are yieldable", async () => {
     const readHeaderDeep = Effect.gen(function* () {
-      const req = yield* HyperRequest
-      const ctx = yield* HyperContext
-      const hctx = yield* HyperHandlerContext
+      const req = yield* BunnyRequest
+      const ctx = yield* BunnyContext
+      const hctx = yield* BunnyHandlerContext
       return {
         custom: req.headers.get("x-custom"),
         role: (ctx as { role?: string }).role,
@@ -319,7 +319,7 @@ describe("@hyper/effect — Layers, DI & lifecycle", () => {
       }
     })
 
-    const server = new Hyper()
+    const server = new Bunny()
       .decorate(() => ({ role: "admin" }))
       .use(effectPlugin())
       .get("/deep/:id", () => readHeaderDeep)
@@ -336,14 +336,14 @@ describe("@hyper/effect — Layers, DI & lifecycle", () => {
 // 3. Typed Errors, TaggedHttpError, HttpError, Defects & Interruption
 // ---------------------------------------------------------------------------
 
-describe("@hyper/effect — errors, defects & interruption", () => {
+describe("@bunnyts/effect — errors, defects & interruption", () => {
   test("maps Data.TaggedError via errors map (status number & function), .catchTag, HttpError, TaggedHttpError, and Response", async () => {
     class ConflictErr extends Data.TaggedError("ConflictErr")<{ readonly key: string }> {}
     class CustomDomainErr extends Data.TaggedError("CustomDomainErr")<{
       readonly detail: string
     }> {}
 
-    const server = new Hyper()
+    const server = new Bunny()
       .use(
         effectPlugin({
           layer: makeRepoLayer(),
@@ -443,7 +443,7 @@ describe("@hyper/effect — errors, defects & interruption", () => {
   })
 
   test("unmapped defect never leaks internal message onto the wire", async () => {
-    const server = new Hyper()
+    const server = new Bunny()
       .use(effectPlugin())
       .get("/die", () => Effect.die(new Error("SECRET_DB_PASSWORD")))
 
@@ -456,7 +456,7 @@ describe("@hyper/effect — errors, defects & interruption", () => {
   test("aborting Request signal interrupts running Effect fiber and runs finalizers", async () => {
     let interrupted = false
 
-    const server = new Hyper().use(effectPlugin()).get("/slow", () =>
+    const server = new Bunny().use(effectPlugin()).get("/slow", () =>
       Effect.sleep("10 seconds").pipe(
         Effect.onInterrupt(() =>
           Effect.sync(() => {
@@ -482,7 +482,7 @@ describe("@hyper/effect — errors, defects & interruption", () => {
 // 4. Effect Schema validation + OpenAPI conversion
 // ---------------------------------------------------------------------------
 
-describe("@hyper/effect — Effect Schema & OpenAPI", () => {
+describe("@bunnyts/effect — Effect Schema & OpenAPI", () => {
   test("accepts raw Effect Schema in params, query, body, and headers with coercion & 400 validation errors", async () => {
     const Params = Schema.Struct({ id: Schema.NumberFromString })
     const Query = Schema.Struct({ verbose: Schema.optional(Schema.String) })
@@ -491,7 +491,7 @@ describe("@hyper/effect — Effect Schema & OpenAPI", () => {
       age: Schema.Number,
     })
 
-    const server = new Hyper()
+    const server = new Bunny()
       .use(effectPlugin())
       .post("/items/:id", { params: Params, query: Query, body: Body }, ({ params, query, body }) =>
         Effect.succeed({ id: params.id, doubled: params.id * 2, verbose: query.verbose, body }),
@@ -524,13 +524,13 @@ describe("@hyper/effect — Effect Schema & OpenAPI", () => {
     expect(badJson.error.code).toBe("validation_failed")
   })
 
-  test("effectSchema() works on plain Hyper apps and effectSchemaConverter projects OpenAPI 3.1", async () => {
+  test("effectSchema() works on plain BunnyTS apps and effectSchemaConverter projects OpenAPI 3.1", async () => {
     const CreateBody = Schema.Struct({
       title: Schema.String,
       done: Schema.Boolean,
     })
 
-    const plainApp = new Hyper().post("/todos", { body: effectSchema(CreateBody) }, ({ body }) =>
+    const plainApp = new Bunny().post("/todos", { body: effectSchema(CreateBody) }, ({ body }) =>
       created(body),
     )
 
@@ -588,7 +588,7 @@ describe("@hyper/effect — Effect Schema & OpenAPI", () => {
       label: Schema.String,
       children: Schema.Array(Schema.suspend((): Schema.Codec<TreeNode> => TreeNodeSchema)),
     })
-    const recApp = hyperEffect().post(
+    const recApp = bunnyEffect().post(
       "/trees",
       { body: TreeNodeSchema, meta: { name: "trees.create" } },
       ({ body }) => Effect.succeed(body),
@@ -617,7 +617,7 @@ describe("@hyper/effect — Effect Schema & OpenAPI", () => {
 // 5. Effect middleware (single-fiber service provision + short-circuit)
 // ---------------------------------------------------------------------------
 
-describe("@hyper/effect — effectMiddleware", () => {
+describe("@bunnyts/effect — effectMiddleware", () => {
   test("provides request-scoped Effect service into downstream Effect handler in the same fiber", async () => {
     const withAuth = effectMiddleware<never, CurrentUser>(({ req, next }) =>
       Effect.gen(function* () {
@@ -634,7 +634,7 @@ describe("@hyper/effect — effectMiddleware", () => {
       }),
     )
 
-    const server = new Hyper()
+    const server = new Bunny()
       .use(effectPlugin())
       .use(withAuth)
       .get("/me", () =>
@@ -659,9 +659,9 @@ describe("@hyper/effect — effectMiddleware", () => {
 // 6. effectRoute, effectHandler, sub-apps, withLayer() testing
 // ---------------------------------------------------------------------------
 
-describe("@hyper/effect — effectRoute, effectHandler, composition & withLayer", () => {
-  test("effectHandler opts a single route into Effect on a plain Hyper app", async () => {
-    const plain = new Hyper()
+describe("@bunnyts/effect — effectRoute, effectHandler, composition & withLayer", () => {
+  test("effectHandler opts a single route into Effect on a plain BunnyTS app", async () => {
+    const plain = new Bunny()
       .get("/fast", () => "fast")
       .get(
         "/user/:id",
@@ -686,7 +686,7 @@ describe("@hyper/effect — effectRoute, effectHandler, composition & withLayer"
     expect(r404.status).toBe(404)
   })
 
-  test("effectRoute builds modular routes usable in group(), plain Hyper, and EffectHyper", async () => {
+  test("effectRoute builds modular routes usable in group(), plain BunnyTS, and EffectBunny", async () => {
     const standalone = effectRoute
       .get("/standalone/:id")
       .params(Schema.Struct({ id: Schema.String }))
@@ -707,14 +707,14 @@ describe("@hyper/effect — effectRoute, effectHandler, composition & withLayer"
         }) as Effect.Effect<UserRecord, UserNotFound, never>,
     )
 
-    // Standalone route works on plain Hyper with NO effectPlugin
-    const plain = new Hyper().use(group("/v1").add(standalone))
+    // Standalone route works on plain BunnyTS with NO effectPlugin
+    const plain = new Bunny().use(group("/v1").add(standalone))
     const r1 = await plain.fetch(new Request("http://local/v1/standalone/1"))
     expect(r1.status).toBe(200)
     expect(await r1.json()).toEqual({ id: "1", name: "Ada" })
 
     // Deferred route inherits app's effectPlugin Layer
-    const withPlugin = new Hyper()
+    const withPlugin = new Bunny()
       .use(effectPlugin({ layer: makeRepoLayer(), errors: { UserNotFound: 404 } }))
       .use(deferred)
     const r2 = await withPlugin.fetch(new Request("http://local/shared/1"))
@@ -723,7 +723,7 @@ describe("@hyper/effect — effectRoute, effectHandler, composition & withLayer"
   })
 
   test("sub-app mounting works in both directions (plain → effect and effect → plain)", async () => {
-    const effectSub = hyperEffect({ prefix: "/users", layer: makeRepoLayer() }).get(
+    const effectSub = bunnyEffect({ prefix: "/users", layer: makeRepoLayer() }).get(
       "/:id",
       ({ params }) =>
         Effect.gen(function* () {
@@ -732,20 +732,20 @@ describe("@hyper/effect — effectRoute, effectHandler, composition & withLayer"
         }),
     )
 
-    const parentPlain = new Hyper().use("/api", effectSub)
+    const parentPlain = new Bunny().use("/api", effectSub)
     const res1 = await parentPlain.fetch(new Request("http://local/api/users/1"))
     expect(res1.status).toBe(200)
     expect(await res1.json()).toEqual({ id: "1", name: "Ada" })
 
-    const plainSub = new Hyper({ prefix: "/health" }).get("/", () => ok({ up: true }))
-    const parentEffect = hyperEffect({ layer: makeRepoLayer() }).use("/sys", plainSub)
+    const plainSub = new Bunny({ prefix: "/health" }).get("/", () => ok({ up: true }))
+    const parentEffect = bunnyEffect({ layer: makeRepoLayer() }).use("/sys", plainSub)
     const res2 = await parentEffect.fetch(new Request("http://local/sys/health"))
     expect(res2.status).toBe(200)
     expect(await res2.json()).toEqual({ up: true })
   })
 
   test(".withLayer() creates an isolated test clone without mutating the original app", async () => {
-    const prodApp = hyperEffect({ layer: makeRepoLayer({ "1": { id: "1", name: "ProdUser" } }) })
+    const prodApp = bunnyEffect({ layer: makeRepoLayer({ "1": { id: "1", name: "ProdUser" } }) })
       .catchTag("UserNotFound", 404)
       .get("/users/:id", ({ params }) =>
         Effect.gen(function* () {
@@ -768,9 +768,9 @@ describe("@hyper/effect — effectRoute, effectHandler, composition & withLayer"
 // 7. Streaming (effectStream & effectSse) + real Bun.serve via serveEffect
 // ---------------------------------------------------------------------------
 
-describe("@hyper/effect — streaming & serveEffect", () => {
+describe("@bunnyts/effect — streaming & serveEffect", () => {
   test("effectStream and effectSse stream Effect Streams using services from Layer", async () => {
-    const server = hyperEffect({ layer: Layer.succeed(AppConfigService, { prefix: "chunk" }) })
+    const server = bunnyEffect({ layer: Layer.succeed(AppConfigService, { prefix: "chunk" }) })
       .get("/stream", () =>
         Effect.gen(function* () {
           const cfg = yield* AppConfigService
@@ -809,7 +809,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
       ),
     )
 
-    const appInst = hyperEffect({ layer: ScopedLayer, trace: true }).get(
+    const appInst = bunnyEffect({ layer: ScopedLayer, trace: true }).get(
       "/hello/:name",
       ({ params }) =>
         Effect.gen(function* () {
@@ -852,7 +852,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
       return { ...user, tag: extra }
     })
 
-    const api = new Hyper()
+    const api = new Bunny()
       .use(effectPlugin())
       .env({ schema: EnvSchema, source: { GREETING: "hi" } })
       .provide(makeRepoLayer())
@@ -870,7 +870,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
 
     const { okBody, errStatus } = await Effect.runPromise(
       Effect.gen(function* () {
-        const srv = yield* HyperServer
+        const srv = yield* BunnyServer
         const r1 = yield* Effect.promise(() => fetch(`http://localhost:${srv!.port}/profiles/1`))
         const okBody = yield* Effect.promise(() => r1.json())
         const r2 = yield* Effect.promise(() => fetch(`http://localhost:${srv!.port}/profiles/999`))
@@ -886,13 +886,13 @@ describe("@hyper/effect — streaming & serveEffect", () => {
   test("direct Effect values as handlers (no arrow wrapper needed) and effectRoute.handle(eff)", async () => {
     const getAda = Effect.gen(function* () {
       const repo = yield* UserRepo
-      const req = yield* HyperRequest
+      const req = yield* BunnyRequest
       return { url: new URL(req.url).pathname, user: yield* repo.findById("1") }
     })
 
     const directRoute = effectRoute.get("/direct-route").handle(getAda)
 
-    const api = hyperEffect({ layer: makeRepoLayer() }).get("/direct", getAda).use(directRoute)
+    const api = bunnyEffect({ layer: makeRepoLayer() }).get("/direct", getAda).use(directRoute)
 
     const r1 = await api.fetch(new Request("http://local/direct"))
     expect(r1.status).toBe(200)
@@ -910,7 +910,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
   })
 
   test("maps built-in Effect Cause errors (NoSuchElementError -> 404, TimeoutError -> 504, IllegalArgumentError -> 400)", async () => {
-    const api = hyperEffect()
+    const api = bunnyEffect()
       .get("/none", () => Effect.fromOption(Option.none()))
       .get("/timeout", () => Effect.sleep("200 millis").pipe(Effect.timeout("5 millis")))
       .get("/illegal", () => Effect.fail(new Cause.IllegalArgumentError("bad arg")))
@@ -930,7 +930,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
 
   test("scoped: true runs per-request Effect.acquireRelease finalizers automatically", async () => {
     const events: string[] = []
-    const api = hyperEffect({ scoped: true }).get("/scoped", () =>
+    const api = bunnyEffect({ scoped: true }).get("/scoped", () =>
       Effect.gen(function* () {
         const res = yield* Effect.acquireRelease(
           Effect.sync(() => {
@@ -955,7 +955,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
   test(".provide() chained on top of an external ManagedRuntime preserves external services", async () => {
     const ext = ManagedRuntime.make(makeRepoLayer())
     try {
-      const api = hyperEffect({ runtime: ext })
+      const api = bunnyEffect({ runtime: ext })
         .provideService(AppConfigService, { prefix: "EXT" })
         .get("/combo/:id", ({ params }) =>
           Effect.gen(function* () {
@@ -975,15 +975,15 @@ describe("@hyper/effect — streaming & serveEffect", () => {
     }
   })
 
-  test("mounted EffectHyper sub-app shares parent Layer and honors parent.withLayer()", async () => {
-    const sub = hyperEffect<UserRepo>({ prefix: "/sub" }).get("/user/:id", ({ params }) =>
+  test("mounted EffectBunny sub-app shares parent Layer and honors parent.withLayer()", async () => {
+    const sub = bunnyEffect<UserRepo>({ prefix: "/sub" }).get("/user/:id", ({ params }) =>
       Effect.gen(function* () {
         const repo = yield* UserRepo
         return yield* repo.findById(params.id)
       }),
     )
 
-    const parent = hyperEffect({ layer: makeRepoLayer({ "1": { id: "1", name: "Prod" } }) }).use(
+    const parent = bunnyEffect({ layer: makeRepoLayer({ "1": { id: "1", name: "Prod" } }) }).use(
       sub,
     )
 
@@ -1015,7 +1015,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
         }),
       )
 
-    const api = hyperEffect({ layer: makeRepoLayer() })
+    const api = bunnyEffect({ layer: makeRepoLayer() })
       .get("/per-route", { use: [withUser] }, () =>
         Effect.gen(function* () {
           const me = yield* CurrentUser
@@ -1033,7 +1033,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
     expect(await r2.json()).toEqual({ by: "u_9", user: { id: "1", name: "Ada" } })
   })
 
-  test("plain Hyper middleware wrapping Effect routes receives real Response and honors .withLayer()", async () => {
+  test("plain BunnyTS middleware wrapping Effect routes receives real Response and honors .withLayer()", async () => {
     const addHeader =
       (hdr: string, val: string) =>
       async ({ next }: { next: () => Response | Promise<Response> | unknown }) => {
@@ -1059,11 +1059,11 @@ describe("@hyper/effect — streaming & serveEffect", () => {
       .use(addHeader("x-route-plain", "1"))
       .handle(() => UserRepo.use((r) => r.findById("1").pipe(Effect.map(ok))))
 
-    const sub = hyperEffect<UserRepo>().get("/item", () =>
+    const sub = bunnyEffect<UserRepo>().get("/item", () =>
       UserRepo.use((r) => r.findById("1").pipe(Effect.map(ok))),
     )
 
-    const api = hyperEffect({ layer: makeRepoLayer({ "1": { id: "1", name: "LiveAda" } }) })
+    const api = bunnyEffect({ layer: makeRepoLayer({ "1": { id: "1", name: "LiveAda" } }) })
       .get("/mix", { use: [addHeader("x-mix-plain", "yes"), withUser] }, () =>
         CurrentUser.use((u) => Effect.succeed(ok({ name: u.id }))),
       )
@@ -1100,7 +1100,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
 
   test("abrupt req.signal abort on SSE stream finalizes fiber without reader.cancel()", async () => {
     let finalized = false
-    const api = hyperEffect().get("/sse-abort", () =>
+    const api = bunnyEffect().get("/sse-abort", () =>
       effectSse(
         Stream.tick("10 millis").pipe(
           Stream.map(() => ({ event: "tick", data: "x" })),
@@ -1132,7 +1132,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
     })
 
     // Modular sub-app with ZERO manual generic annotations
-    const sub = hyperEffect()
+    const sub = bunnyEffect()
       .get("/public/:id", function* ({ params }) {
         const repo = yield* UserRepo
         return ok(yield* repo.findById(params.id))
@@ -1156,7 +1156,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
     expect(await subMe.json()).toEqual({ caller: { id: "1", role: "member" } })
 
     // Mounted on root app with auto-typed .catchTags() and .provide() at the bottom
-    const api = hyperEffect()
+    const api = bunnyEffect()
       .get("/ping", function* () {
         const pong = yield* Effect.succeed(true)
         return ok({ pong })
@@ -1187,7 +1187,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
     expect(await okMe.json()).toEqual({ caller: { id: "1", role: "member" } })
 
     // Generator handlers also work in effectHandler, effectRoute, and effectMiddleware
-    const plain = new Hyper()
+    const plain = new Bunny()
       .get(
         "/eh/:id",
         effectHandler(
@@ -1240,7 +1240,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
       )
     })
 
-    const api = hyperEffect({ scoped: true })
+    const api = bunnyEffect({ scoped: true })
       // Registered BEFORE middleware — remains public zero-JS static route
       .get("/public-static", "public-ok")
       .use(withCookieAuth)
@@ -1284,15 +1284,15 @@ describe("@hyper/effect — streaming & serveEffect", () => {
     expect(events).toEqual(["begin", "commit", "begin", "rollback"])
   })
 
-  test("parent .use(effectProvide) also protects static routes on mounted EffectHyper sub-apps", async () => {
+  test("parent .use(effectProvide) also protects static routes on mounted EffectBunny sub-apps", async () => {
     const withCookieAuth = effectProvide(CurrentUser, function* ({ cookies, url }) {
       const sid = cookies().get("sid")
       if (!sid) return yield* new ForbiddenAction({ action: url.pathname })
       return { id: sid, role: "member" }
     })
 
-    const sub = hyperEffect().get("/ping", "sub-pong")
-    const root = hyperEffect().use("/pub", sub).use(withCookieAuth).use("/priv", sub).build()
+    const sub = bunnyEffect().get("/ping", "sub-pong")
+    const root = bunnyEffect().use("/pub", sub).use(withCookieAuth).use("/priv", sub).build()
 
     expect(await (await root.fetch(new Request("http://local/pub/ping"))).text()).toBe("sub-pong")
     expect((await root.fetch(new Request("http://local/priv/ping"))).status).toBe(403)
@@ -1309,7 +1309,7 @@ describe("@hyper/effect — streaming & serveEffect", () => {
       (...args: Parameters<T>): ReturnType<T> =>
         fn(...args) as ReturnType<T>
 
-    const built = hyperEffect({ provideRequestContext: false, trace: false })
+    const built = bunnyEffect({ provideRequestContext: false, trace: false })
       .get(
         "/wrapped",
         wrap((c) => Effect.succeed({ path: new URL(c.req.url).pathname })),
@@ -1332,8 +1332,8 @@ describe("@hyper/effect — streaming & serveEffect", () => {
   })
 })
 
-describe("@hyper/effect — security & audit regressions", () => {
-  test("EffectHyper.use(effectRoute) and .router() enforce registered effectMiddleware and expose middlewareTags", async () => {
+describe("@bunnyts/effect — security & audit regressions", () => {
+  test("EffectBunny.use(effectRoute) and .router() enforce registered effectMiddleware and expose middlewareTags", async () => {
     const authGuard = tagMiddleware(
       effectMiddleware(function* ({ req, next }) {
         if (req.headers.get("authorization") !== "Bearer ok") {
@@ -1341,11 +1341,11 @@ describe("@hyper/effect — security & audit regressions", () => {
         }
         return yield* next()
       }),
-      "@hyper/effect:auth",
+      "@bunnyts/effect:auth",
     )
 
     const modRoute = effectRoute.get("/mod").handle(() => Effect.succeed({ ok: "mod" }))
-    const built = hyperEffect()
+    const built = bunnyEffect()
       .use(authGuard)
       .use(modRoute)
       .router({ admin: route.get("/admin").handle(() => ({ ok: "admin" })) })
@@ -1361,7 +1361,7 @@ describe("@hyper/effect — security & audit regressions", () => {
     expect(await authed.json()).toEqual({ ok: "mod" })
 
     const modEntry = built.routeList.find((r) => r.path === "/mod")
-    expect(modEntry?.middlewareTags).toContain("@hyper/effect:auth")
+    expect(modEntry?.middlewareTags).toContain("@bunnyts/effect:auth")
   })
 
   test("mixing plain Middleware and EffectMiddleware preserves exact registration order", async () => {
@@ -1379,7 +1379,7 @@ describe("@hyper/effect — security & audit regressions", () => {
       return res
     }
 
-    const built = hyperEffect()
+    const built = bunnyEffect()
       .use(effectFirst)
       .use(plainSecond)
       .get("/ordered", () => {
@@ -1400,16 +1400,16 @@ describe("@hyper/effect — security & audit regressions", () => {
   })
 
   test("#mountEffectSubApp fails closed on root-only config and isolates sub-app error maps", async () => {
-    const badSub = hyperEffect()
+    const badSub = bunnyEffect()
       .security({ headers: false })
       .get("/x", () => Effect.succeed("x"))
-    expect(() => hyperEffect().use("/sub", badSub).build()).toThrow()
+    expect(() => bunnyEffect().use("/sub", badSub).build()).toThrow()
 
     class SubOnlyError extends Data.TaggedError("SubOnlyError")<{ readonly why: string }> {}
-    const sub = hyperEffect({ errors: { SubOnlyError: 418 } }).get("/fail", () =>
+    const sub = bunnyEffect({ errors: { SubOnlyError: 418 } }).get("/fail", () =>
       Effect.fail(new SubOnlyError({ why: "teapot" })),
     )
-    const parent = hyperEffect()
+    const parent = bunnyEffect()
       .use("/sub", sub)
       .get("/root-fail", () => Effect.fail(new SubOnlyError({ why: "unmapped" })))
       .build()
@@ -1419,7 +1419,7 @@ describe("@hyper/effect — security & audit regressions", () => {
   })
 
   test("effectSse strips CR/LF/NUL from id & event and splits data on bare CR", async () => {
-    const built = hyperEffect()
+    const built = bunnyEffect()
       .get("/events", () =>
         effectSse(
           Stream.make({
@@ -1442,7 +1442,7 @@ describe("@hyper/effect — security & audit regressions", () => {
   })
 
   test("TimeoutError returns static 504 message without leaking internal error details", async () => {
-    const built = hyperEffect()
+    const built = bunnyEffect()
       .get("/timeout", () => Effect.fail(new Cause.TimeoutError("pg://db.internal:5432 timed out")))
       .build()
 
@@ -1467,7 +1467,7 @@ describe("@hyper/effect — security & audit regressions", () => {
         return { text: g.text }
       })
 
-    const built = hyperEffect().provideService(Greeting, { text: "hello" }).use(r).build()
+    const built = bunnyEffect().provideService(Greeting, { text: "hello" }).use(r).build()
 
     expect(await (await built.fetch(new Request("http://local/greet"))).json()).toEqual({
       text: "hello",
@@ -1477,8 +1477,8 @@ describe("@hyper/effect — security & audit regressions", () => {
     })
   })
 
-  test("EffectHyper.fetch forwards server argument so clientIp() resolves peer IP", async () => {
-    const server = hyperEffect().get("/ip", ({ req }) => Effect.succeed({ ip: clientIp(req) }))
+  test("EffectBunny.fetch forwards server argument so clientIp() resolves peer IP", async () => {
+    const server = bunnyEffect().get("/ip", ({ req }) => Effect.succeed({ ip: clientIp(req) }))
     const req = new Request("http://local/ip")
     const fakeBunServer = {
       requestIP: (r: Request) =>

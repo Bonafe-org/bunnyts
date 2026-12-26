@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto"
-import { authJwt } from "@hyper/auth-jwt"
-import { type AppContext, type Middleware, unauthorized } from "@hyper/core"
+import { authJwt } from "@bunnyts/auth-jwt"
+import { type AppContext, type Middleware, unauthorized } from "@bunnyts/core"
 import type { AppConfigValues } from "../config.ts"
 import { type ProjectRecord, type PublicUser, type UserRole, toPublicUser } from "../db/schema.ts"
 import { forbiddenRoleError, projectAccessDeniedError, projectNotFoundError } from "../errors.ts"
@@ -12,9 +12,9 @@ export interface AccessTokenClaims {
 }
 
 /**
- * Signs an HS256 JWT compatible with `@hyper/auth-jwt`'s verifier.
+ * Signs an HS256 JWT compatible with `@bunnyts/auth-jwt`'s verifier.
  *
- * `@hyper/auth-jwt` is intentionally verify-only; apps that issue their own
+ * `@bunnyts/auth-jwt` is intentionally verify-only; apps that issue their own
  * tokens sign them here with Bun's native crypto HMAC.
  */
 export function signAccessToken(
@@ -40,7 +40,7 @@ export function signAccessToken(
 }
 
 /**
- * Verifies the Bearer JWT via `@hyper/auth-jwt` and hydrates `ctx.currentUser`
+ * Verifies the Bearer JWT via `@bunnyts/auth-jwt` and hydrates `ctx.currentUser`
  * from `ctx.store`. Rejects missing, expired, or unknown-user tokens with 401.
  */
 export function createRequireAuth(
@@ -97,7 +97,7 @@ export function getAuthUser(ctx: AppContext): PublicUser {
 
 /**
  * Loads a project and verifies the authenticated user is either a workspace
- * admin or a member of that project. Throws structured 404/403 HyperErrors.
+ * admin or a member of that project. Throws structured 404/403 BunnyErrors.
  */
 export function assertProjectMember(ctx: AppContext, projectId: string): ProjectRecord {
   const user = getAuthUser(ctx)

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, middlewareTag, ok, setClientIp } from "@hyper/core"
+import { Bunny, middlewareTag, ok, setClientIp } from "@bunnyts/core"
 import { type IpFilterConfig, compileIpMatcher, ipFilter, ipFilterPlugin } from "../index.ts"
 
 describe("rules", () => {
@@ -49,9 +49,9 @@ describe("rules", () => {
 
 describe("filtering", () => {
   const status = async (config: IpFilterConfig, ip: string | null, plugin = false) => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use((plugin ? ipFilterPlugin(config) : ipFilter(config)) as never)
-      .get("/", () => ok({})) as unknown as Hyper
+      .get("/", () => ok({})) as unknown as Bunny
     const req = new Request("http://local/")
     if (ip !== null) setClientIp(req, ip)
     return (await app.fetch(req)).status
@@ -78,6 +78,6 @@ describe("filtering", () => {
     expect(await status({ deny: ["10.0.0.66"], allowUnknownIp: true }, "10.0.0.66")).toBe(403)
     // allow list still rejects unknown IPs even with allowUnknownIp: true.
     expect(await status({ allow: ["10.0.0.0/8"], allowUnknownIp: true }, null)).toBe(403)
-    expect(middlewareTag(ipFilter({ deny: ["10.0.0.1"] }))).toBe("@hyper/ip-filter")
+    expect(middlewareTag(ipFilter({ deny: ["10.0.0.1"] }))).toBe("@bunnyts/ip-filter")
   })
 })

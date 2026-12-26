@@ -1,28 +1,28 @@
 ---
-title: "@hyper/flags"
-seoTitle: Feature Flags for Hyper APIs with OpenFeature
-description: Read feature flags in a Hyper API from LaunchDarkly, PostHog, or any other OpenFeature provider.
+title: "@bunnyts/flags"
+seoTitle: Feature Flags for BunnyTS APIs with OpenFeature
+description: Read feature flags in a BunnyTS API from LaunchDarkly, PostHog, or any other OpenFeature provider.
 ---
 
-`@hyper/flags` puts feature flags on `ctx.flags`. It uses [OpenFeature](https://openfeature.dev), the open standard, so it works with LaunchDarkly, PostHog, Datadog, and others, and you can switch without changing your routes.
+`@bunnyts/flags` puts feature flags on `ctx.flags`. It uses [OpenFeature](https://openfeature.dev), the open standard, so it works with LaunchDarkly, PostHog, Datadog, and others, and you can switch without changing your routes.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add flags
+bunny add flags
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { flags } from "@hyper/flags"
+import { Bunny } from "@bunnyts/core"
+import { flags } from "@bunnyts/flags"
 import { OpenFeature } from "@openfeature/server-sdk"
 import { provider } from "./flags"
 
 await OpenFeature.setProviderAndWait(provider)
 
-export default new Hyper()
+export default new Bunny()
   .use(flags(OpenFeature, { context: ({ ctx }) => ({ targetingKey: ctx.auth?.current?.user.id }) }))
   .get("/search", async ({ ctx }) => {
     const beta = await ctx.flags!.boolean("new-search", false)

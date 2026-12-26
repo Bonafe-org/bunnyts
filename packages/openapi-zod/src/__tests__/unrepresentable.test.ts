@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
-import { Hyper, toClientManifest, toMCPManifest } from "@hyper/core"
-import { generate } from "@hyper/openapi"
+import { Bunny, toClientManifest, toMCPManifest } from "@bunnyts/core"
+import { generate } from "@bunnyts/openapi"
 import { z } from "zod"
 import { zodConverter } from "../index.ts"
 
@@ -10,7 +10,7 @@ const body = z.object({
   remind: z.date().optional(),
   big: z.bigint().optional(),
 })
-const app = new Hyper()
+const app = new Bunny()
   .post("/todos", { body, meta: { name: "add", mcp: { description: "Add" } } }, () => "ok")
   .build()
 const date = { type: "string", format: "date-time" }

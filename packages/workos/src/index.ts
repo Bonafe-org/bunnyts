@@ -1,26 +1,26 @@
 /**
- * @hyper/workos — WorkOS AuthKit sessions on `ctx.auth` and signed WorkOS webhooks.
+ * @bunnyts/workos — WorkOS AuthKit sessions on `ctx.auth` and signed WorkOS webhooks.
  *
- *   new Hyper()
+ *   new Bunny()
  *     .use(workosAuth(workos, { cookiePassword: env.WORKOS_COOKIE_PASSWORD }))
  *     .get("/me", async ({ ctx }) => ({ user: (await ctx.auth.require()).user }))
  */
 
-import { type AuthExtension, authContext, authExtension } from "@hyper/auth"
+import { type AuthExtension, authContext, authExtension } from "@bunnyts/auth"
 import {
   type HandlerReturn,
-  type Hyper,
-  HyperError,
+  type Bunny,
+  BunnyError,
   type Middleware,
-  asHyperError,
+  asBunnyError,
   coerce,
   errorResponse,
   tagMiddleware,
-} from "@hyper/core"
-import { type WebhookHandlers, webhookEvents } from "@hyper/webhook"
+} from "@bunnyts/core"
+import { type WebhookHandlers, webhookEvents } from "@bunnyts/webhook"
 import type { Event as WorkOSEvent, WorkOS } from "@workos-inc/node"
 
-export { requireSession } from "@hyper/auth"
+export { requireSession } from "@bunnyts/auth"
 
 type WorkOSCookieSession = ReturnType<WorkOS["userManagement"]["loadSealedSession"]>
 type AuthResult = Awaited<ReturnType<WorkOSCookieSession["authenticate"]>>
@@ -179,11 +179,11 @@ export function workosAuth(
       const setCookie = pendingCookies.get(req)
       if (!setCookie) throw err
       pendingCookies.delete(req)
-      if (err instanceof HyperError) {
+      if (err instanceof BunnyError) {
         return appendSetCookie(errorResponse(err), setCookie)
       }
-      console.error("@hyper/workos: unhandled error after session refresh", err)
-      return appendSetCookie(errorResponse(asHyperError(err)), setCookie)
+      console.error("@bunnyts/workos: unhandled error after session refresh", err)
+      return appendSetCookie(errorResponse(asBunnyError(err)), setCookie)
     }
     const setCookie = pendingCookies.get(req)
     if (!setCookie) return out
@@ -192,7 +192,7 @@ export function workosAuth(
     return appendSetCookie(res, setCookie)
   }
 
-  return authExtension((app) => app.use(ext).use(tagMiddleware(refreshMw, "@hyper/workos")))
+  return authExtension((app) => app.use(ext).use(tagMiddleware(refreshMw, "@bunnyts/workos")))
 }
 
 type AdaptWorkOSEvent<E> = E extends { readonly event: infer T extends string }
@@ -201,7 +201,7 @@ type AdaptWorkOSEvent<E> = E extends { readonly event: infer T extends string }
     : E & { readonly type: T }
   : never
 
-/** Known WorkOS webhook event adapted to `@hyper/webhook`'s `{ type }` discriminator. */
+/** Known WorkOS webhook event adapted to `@bunnyts/webhook`'s `{ type }` discriminator. */
 export type WorkOSWebhookEvent = AdaptWorkOSEvent<WorkOSEvent>
 
 /** Subset of `new WorkOS(...)` needed by `workosWebhook()`. */
@@ -226,7 +226,7 @@ export interface WorkOSWebhookConfig {
  * Signed `POST` webhook router for WorkOS events (`workos-signature`).
  * Supports multi-secret rotation and typed handlers for every WorkOS event.
  */
-export function workosWebhook(client: WorkOSWebhookVerifier, config: WorkOSWebhookConfig): Hyper {
+export function workosWebhook(client: WorkOSWebhookVerifier, config: WorkOSWebhookConfig): Bunny {
   const { secret, path = "/webhooks/workos", on, tolerance, maxBytes } = config
   const secrets = typeof secret === "string" ? [secret] : secret
   if (

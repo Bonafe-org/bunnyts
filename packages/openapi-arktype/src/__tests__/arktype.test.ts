@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { arktypeConverter } from "../index.ts"
 
-describe("@hyper/openapi-arktype", () => {
+describe("@bunnyts/openapi-arktype", () => {
   test("canHandle recognizes ArkType-shaped objects and functions", () => {
     const fnType = Object.assign(() => ({}), {
       toJsonSchema: () => ({ type: "string" }),

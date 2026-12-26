@@ -1,5 +1,5 @@
 /**
- * Fail-closed sub-app mounting for `Hyper.use(prefix, subApp)`.
+ * Fail-closed sub-app mounting for `Bunny.use(prefix, subApp)`.
  *
  * Root-only configuration (`defineEnv()`, `security`, `formatError`, `websocket`,
  * app-wide plugin hooks) throws at mount time rather than being silently dropped,
@@ -10,10 +10,10 @@
 import { coerce } from "../http/response.ts"
 import { currentEnv } from "../schema/env.ts"
 import { isThenable } from "../schema/standard.ts"
-import type { AppContext, HandlerReturn, HyperApp, Route } from "../types.ts"
+import type { AppContext, HandlerReturn, BunnyApp, Route } from "../types.ts"
 import { type Middleware, applyMiddleware, tagMiddleware } from "./middleware.ts"
 import {
-  type HyperPlugin,
+  type BunnyPlugin,
   type PluginDeriveFn,
   collectContextDisposers,
   runDisposers,
@@ -21,11 +21,11 @@ import {
 
 export interface MountedSubApp {
   readonly routes: Route[]
-  readonly rootPlugins: HyperPlugin[]
+  readonly rootPlugins: BunnyPlugin[]
 }
 
 export function mountSubApp(
-  built: HyperApp,
+  built: BunnyApp,
   parentPrefix: string,
   parentMiddleware: readonly Middleware[],
   joinPaths: (prefix: string, rest: string) => string,
@@ -34,35 +34,35 @@ export function mountSubApp(
 
   if (subCfg.security && Object.keys(subCfg.security).length > 0) {
     throw new Error(
-      "Hyper.use: mounted sub-app overrides `security`, which only applies to the root app. " +
+      "Bunny.use: mounted sub-app overrides `security`, which only applies to the root app. " +
         "Why: silently dropping security overrides can weaken protection without warning. " +
         "Fix: configure `security` on the root app instead.",
     )
   }
   if (subCfg.formatError !== undefined) {
     throw new Error(
-      "Hyper.use: mounted sub-app sets `formatError`, which only applies to the root app. " +
+      "Bunny.use: mounted sub-app sets `formatError`, which only applies to the root app. " +
         "Why: error formatting is app-wide and silently dropping it would change wire responses without warning. " +
         "Fix: configure `formatError` on the root app instead.",
     )
   }
   if (subCfg.websocket !== undefined) {
     throw new Error(
-      "Hyper.use: mounted sub-app sets `websocket` server limits, which only apply to the root app. " +
+      "Bunny.use: mounted sub-app sets `websocket` server limits, which only apply to the root app. " +
         "Why: `Bun.serve({ websocket })` options are server-wide. " +
         "Fix: configure `websocket` options on the root app (`.ws()` routes themselves mount normally on sub-apps).",
     )
   }
 
-  const scopedPlugins: HyperPlugin[] = []
-  const scopedDecorators: HyperPlugin[] = []
+  const scopedPlugins: BunnyPlugin[] = []
+  const scopedDecorators: BunnyPlugin[] = []
   const subDerives: PluginDeriveFn[] = []
-  const rootPlugins: HyperPlugin[] = []
+  const rootPlugins: BunnyPlugin[] = []
 
   for (const p of subCfg.plugins ?? []) {
     if (p.loadEnv !== undefined) {
       throw new Error(
-        "Hyper.use: mounted sub-app declares `env`, which only runs on the root app. " +
+        "Bunny.use: mounted sub-app declares `env`, which only runs on the root app. " +
           "Why: silently dropping it leaves env unvalidated and `useEnv()` empty. " +
           "Fix: declare `env` on the root app instead.",
       )
@@ -76,7 +76,7 @@ export function mountSubApp(
     if (p.build) appWide.push("build")
     if (appWide.length > 0 || p.scope === "root") {
       throw new Error(
-        `Hyper.use: mounted sub-app has plugin "${p.name}" with app-wide hooks (${appWide.join(", ") || "root"}). ` +
+        `Bunny.use: mounted sub-app has plugin "${p.name}" with app-wide hooks (${appWide.join(", ") || "root"}). ` +
           "Why: silently dropping them disables protection such as webhook checks, CORS, or CSP, and they can't be scoped to a mounted prefix. " +
           `Fix: register "${p.name}" on the root app instead.`,
       )
@@ -101,7 +101,7 @@ export function mountSubApp(
     const subStaticCtx: Record<string, unknown> = {}
     const subDisposers: Array<() => PromiseLike<void> | void> = []
     rootPlugins.push({
-      name: "@hyper/core:sub-app-decorate",
+      name: "@bunnyts/core:sub-app-decorate",
       scope: "scoped",
       async context(env) {
         try {
@@ -150,7 +150,7 @@ function wrapSubDecorate(subStaticCtx: Record<string, unknown>): Middleware {
     copyOwnProps(ctx as unknown as Record<string, unknown>, subStaticCtx)
     return next()
   }
-  return tagMiddleware(mw, "@hyper/core:decorate")
+  return tagMiddleware(mw, "@bunnyts/core:decorate")
 }
 
 function copyOwnProps(target: Record<string, unknown>, source: object): void {
@@ -175,7 +175,7 @@ function wrapSubDerives(derives: readonly PluginDeriveFn[]): Middleware {
     }
     return next()
   }
-  return tagMiddleware(mw, "@hyper/core:derive")
+  return tagMiddleware(mw, "@bunnyts/core:derive")
 }
 
 async function finishSubDerives(
@@ -197,7 +197,7 @@ async function finishSubDerives(
   return next()
 }
 
-function wrapSubPluginHooks(plugin: HyperPlugin, baseRoute: Route): Middleware {
+function wrapSubPluginHooks(plugin: BunnyPlugin, baseRoute: Route): Middleware {
   const before = plugin.request?.before
   const after = plugin.request?.after
   const onError = plugin.request?.onError
@@ -217,13 +217,13 @@ function wrapSubPluginHooks(plugin: HyperPlugin, baseRoute: Route): Middleware {
             throw error
           },
           (hookError) => {
-            console.error("hyper: onError hook failed", hookError)
+            console.error("bunny: onError hook failed", hookError)
             throw error
           },
         )
       }
     } catch (hookError) {
-      console.error("hyper: onError hook failed", hookError)
+      console.error("bunny: onError hook failed", hookError)
     }
     throw error
   }

@@ -1,15 +1,15 @@
 {
-  "name": "@hyper/compress",
+  "name": "@bunnyts/compress",
   "version": "1.1.0",
   "type": "module",
-  "description": "Content-negotiated gzip/brotli compression plugin for Hyper.",
-  "hyper": {
+  "description": "Content-negotiated gzip/brotli compression plugin for BunnyTS.",
+  "bunny": {
     "title": "Compression"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -28,10 +28,10 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*"
+    "@bunnyts/core": "workspace:*"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@types/bun": "1.5.0"
   },
   "engines": {

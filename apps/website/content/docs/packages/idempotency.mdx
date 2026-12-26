@@ -1,28 +1,28 @@
 ---
-title: "@hyper/idempotency"
+title: "@bunnyts/idempotency"
 seoTitle: Idempotency-Key Middleware for Bun
 description: RFC-aligned Idempotency-Key middleware with in-flight locking, response replay, and SQLite persistence.
 ---
 
-`@hyper/idempotency` protects mutating endpoints (`POST`, `PUT`, `PATCH`, `DELETE`) against client retries. The first response for an `Idempotency-Key` is stored and replayed with `Idempotent-Replayed: true`.
+`@bunnyts/idempotency` protects mutating endpoints (`POST`, `PUT`, `PATCH`, `DELETE`) against client retries. The first response for an `Idempotency-Key` is stored and replayed with `Idempotent-Replayed: true`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add idempotency
+bunny add idempotency
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, created } from "@hyper/core"
-import { idempotency } from "@hyper/idempotency"
-import { sqliteIdempotency } from "@hyper/idempotency/sqlite"
+import { Bunny, created } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
+import { sqliteIdempotency } from "@bunnyts/idempotency/sqlite"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     idempotency({
-      store: sqliteIdempotency({ path: "./.hyper/idempotency.sqlite" }),
+      store: sqliteIdempotency({ path: "./.bunny/idempotency.sqlite" }),
       ttlMs: 24 * 60 * 60 * 1000,
     }),
   )
@@ -44,11 +44,11 @@ Server errors, thrown errors, and `408`, `409`, `425`, and `429` aren't stored e
 The in-memory and SQLite stores belong to one machine. A retry can reach another server, so with several of them the keys belong in Redis:
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { idempotency } from "@hyper/idempotency"
-import { redisIdempotency } from "@hyper/idempotency/redis"
+import { Bunny } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
+import { redisIdempotency } from "@bunnyts/idempotency/redis"
 
-export default new Hyper().use(idempotency({ store: redisIdempotency() }))
+export default new Bunny().use(idempotency({ store: redisIdempotency() }))
 ```
 
 It uses Bun's built-in client and reads `REDIS_URL`. Pass `client` for another connection, and `prefix` to change what keys start with. If Redis is down, requests that need it fail with a `500`.

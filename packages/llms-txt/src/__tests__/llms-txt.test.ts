@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { llmsTxt } from "../index.ts"
 
-describe("@hyper/llms-txt", () => {
+describe("@bunnyts/llms-txt", () => {
   test("pre-renders /llms.txt and /llms-full.txt from app routes with ETag 304 support", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         llmsTxt({
-          title: "Hyper Demo API",
+          title: "BunnyTS Demo API",
           description: "Fast Bun API for demo tasks.",
           baseUrl: "https://api.example.com",
           auth: "Use `Authorization: Bearer <key>`.",
@@ -34,7 +34,7 @@ describe("@hyper/llms-txt", () => {
     expect(indexRes.status).toBe(200)
     expect(indexRes.headers.get("content-type")).toBe("text/markdown; charset=utf-8")
     const indexMd = await indexRes.text()
-    expect(indexMd).toContain("# Hyper Demo API")
+    expect(indexMd).toContain("# BunnyTS Demo API")
     expect(indexMd).toContain("> Fast Bun API for demo tasks.")
     expect(indexMd).toContain("`GET /v1/users` — List users")
     expect(indexMd).toContain("`POST /v1/users` — Create user")
@@ -59,8 +59,8 @@ describe("@hyper/llms-txt", () => {
 
   test("parses comma-separated weak/strong If-None-Match tags and isolates compiled docs per app", async () => {
     const sharedPlugin = llmsTxt({ title: "Isolated" })
-    const appA = new Hyper().use(sharedPlugin).get("/alpha", () => ok("a"))
-    const appB = new Hyper().use(sharedPlugin).get("/beta", () => ok("b"))
+    const appA = new Bunny().use(sharedPlugin).get("/alpha", () => ok("a"))
+    const appB = new Bunny().use(sharedPlugin).get("/beta", () => ok("b"))
 
     const resA = await appA.fetch(new Request("http://local/llms.txt"))
     const resB = await appB.fetch(new Request("http://local/llms.txt"))

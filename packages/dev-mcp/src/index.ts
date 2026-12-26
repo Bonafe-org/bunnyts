@@ -1,8 +1,8 @@
 /**
- * @hyper/dev-mcp — dev-time MCP surface mounted at /.hyper/mcp.
+ * @bunnyts/dev-mcp — dev-time MCP surface mounted at /.bunny/mcp.
  *
  * Zero prod exposure: the plugin becomes a no-op unless `enabled: true`
- * or `NODE_ENV !== "production"`. `hyper build` strips it automatically
+ * or `NODE_ENV !== "production"`. `bunny build` strips it automatically
  * because the plugin short-circuits to an empty object in production
  * envs (see `devMcp`).
  */

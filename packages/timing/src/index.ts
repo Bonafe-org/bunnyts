@@ -1,12 +1,12 @@
 /**
- * @hyper/timing — high-precision Server-Timing header plugin & middleware.
+ * @bunnyts/timing — high-precision Server-Timing header plugin & middleware.
  *
  * Powered by `Bun.nanoseconds()` for sub-microsecond monotonic resolution.
- * Stays on Hyper's zero-Promise sync fast path for both plugin hooks and
+ * Stays on BunnyTS's zero-Promise sync fast path for both plugin hooks and
  * route middleware.
  *
  * Usage:
- *   new Hyper()
+ *   new Bunny()
  *     .use(timing())
  *     .get("/users", async ({ ctx }) => {
  *       const rows = await ctx.timing?.measure("db", () => fetchUsers(), "SQL")
@@ -16,12 +16,12 @@
 
 import {
   type HandlerReturn,
-  type HyperPlugin,
+  type BunnyPlugin,
   type Middleware,
   coerce,
   isThenable,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export interface TimingConfig {
   /** Automatically append total request duration. Default: true. */
@@ -51,7 +51,7 @@ export interface ServerTiming {
   toHeader(): string
 }
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly timing?: ServerTiming
   }
@@ -230,19 +230,19 @@ function appendTimingHeaders(
 }
 
 /**
- * App-wide `HyperPlugin` that attaches `ctx.timing` and appends the
+ * App-wide `BunnyPlugin` that attaches `ctx.timing` and appends the
  * `Server-Timing` header on every matched response, including errors.
  */
-export function timingPlugin(config: TimingConfig = {}): HyperPlugin {
+export function timingPlugin(config: TimingConfig = {}): BunnyPlugin {
   const cfg = resolveTimingConfig(config)
   if (!cfg.enabled) {
-    return { name: "@hyper/timing" }
+    return { name: "@bunnyts/timing" }
   }
 
   const recorders = new WeakMap<Request, TimingRecorder>()
 
   return {
-    name: "@hyper/timing",
+    name: "@bunnyts/timing",
     request: {
       before({ req, ctx }) {
         if (cfg.isEnabled !== null && !cfg.isEnabled(req)) return
@@ -265,7 +265,7 @@ export function timingPlugin(config: TimingConfig = {}): HyperPlugin {
 export function timing(config: TimingConfig = {}): Middleware {
   const cfg = resolveTimingConfig(config)
   if (!cfg.enabled) {
-    return tagMiddleware(({ next }) => next(), "@hyper/timing")
+    return tagMiddleware(({ next }) => next(), "@bunnyts/timing")
   }
 
   const finalize = (out: HandlerReturn, rec: TimingRecorder): Response => {
@@ -284,5 +284,5 @@ export function timing(config: TimingConfig = {}): Middleware {
     return finalize(out, rec)
   }
 
-  return tagMiddleware(mw, "@hyper/timing")
+  return tagMiddleware(mw, "@bunnyts/timing")
 }

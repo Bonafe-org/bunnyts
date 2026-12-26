@@ -29,7 +29,7 @@ import {
   assertSafeJson,
   isForbiddenJsonKey,
 } from "../security/defaults.ts"
-import { HyperError } from "../security/error.ts"
+import { BunnyError } from "../security/error.ts"
 import type { AppContext, BodyRuntime, BunRouteHandler } from "../types.ts"
 import { clientIp, currentIpServer, setClientIp, trackServer } from "./client-ip.ts"
 import { isHttpsUrl } from "./url.ts"
@@ -174,7 +174,7 @@ export async function parseBodyAuto(req: Request, opts: ReadBodyOptions = {}): P
     try {
       return await new Response(bytes, { headers: { "content-type": rawCt } }).formData()
     } catch (e) {
-      throw new HyperError({
+      throw new BunnyError({
         status: 400,
         code: "invalid_form_data",
         message: "Request body is not valid multipart/form-data.",
@@ -203,18 +203,18 @@ export function limitBody(
   )
 }
 
-export function payloadTooLarge(got: number, max: number): HyperError {
-  return new HyperError({
+export function payloadTooLarge(got: number, max: number): BunnyError {
+  return new BunnyError({
     status: 413,
     code: "body_too_large",
     message: `Request body exceeds the ${max}-byte limit (got ${got} bytes).`,
-    why: "Hyper caps request bodies by default to prevent memory-exhaustion DoS.",
+    why: "BunnyTS caps request bodies by default to prevent memory-exhaustion DoS.",
     fix: "Send a smaller payload, or raise `bodyLimitBytes` for this route or in `security`.",
   })
 }
 
-function protoToHyperError(e: PrototypePollutionError): HyperError {
-  return new HyperError({
+function protoToBunnyError(e: PrototypePollutionError): BunnyError {
+  return new BunnyError({
     status: 400,
     code: "prototype_pollution_rejected",
     message: e.message,
@@ -223,8 +223,8 @@ function protoToHyperError(e: PrototypePollutionError): HyperError {
   })
 }
 
-function invalidJsonError(err: unknown): HyperError {
-  return new HyperError({
+function invalidJsonError(err: unknown): BunnyError {
+  return new BunnyError({
     status: 400,
     code: "invalid_json",
     message: "Request body is not valid JSON.",
@@ -238,7 +238,7 @@ async function parseBodyForRuntime(req: Request, opts: ReadBodyOptions): Promise
   try {
     return await parseBodyAuto(req, opts)
   } catch (e) {
-    if (e instanceof PrototypePollutionError) throw protoToHyperError(e)
+    if (e instanceof PrototypePollutionError) throw protoToBunnyError(e)
     throw e
   }
 }
@@ -305,7 +305,7 @@ function handleParsedJsonPost(
     return finishOutput(fn(ictx), https, rt, cr, req, ictx)
   } catch (e) {
     return handleErrorSync(
-      e instanceof PrototypePollutionError ? protoToHyperError(e) : e,
+      e instanceof PrototypePollutionError ? protoToBunnyError(e) : e,
       https,
       rt,
     )

@@ -15,7 +15,7 @@ function IntegrationLogoLink({
   return (
     <Link
       href={`/docs/packages/${item.slug}`}
-      title={`@hyper/${item.slug} — ${item.tagline}`}
+      title={`@bunnyts/${item.slug} — ${item.tagline}`}
       aria-label={duplicate ? undefined : `${item.name} integration`}
       tabIndex={duplicate ? -1 : undefined}
       className="group relative flex h-16 shrink-0 items-center px-8 text-zinc-500 transition-colors duration-200 hover:text-white focus-visible:text-white focus-visible:outline-none sm:px-11"

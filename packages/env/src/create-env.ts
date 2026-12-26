@@ -3,8 +3,8 @@
  *
  * Security defaults:
  * - Secret values (`secret(...)`) are automatically masked in `console.log(env)`,
- *   `Bun.inspect(env)`, `JSON.stringify(env)`, validation errors, and `@hyper/log`
- *   (via `@hyper/core`'s `SECRET_PATHS` symbol).
+ *   `Bun.inspect(env)`, `JSON.stringify(env)`, validation errors, and `@bunnyts/log`
+ *   (via `@bunnyts/core`'s `SECRET_PATHS` symbol).
  * - Empty strings (`""`) are treated as `undefined` by default so unset container
  *   variables fail required checks instead of sneaking through as `""`.
  * - Returned `env` is a frozen Proxy: mutation and undeclared property reads throw
@@ -14,9 +14,9 @@
 import type { EnvPreset, EnvSchemaShape } from "./presets.ts"
 import { type InferSchemaOutput, type StandardSchemaV1, getFieldMeta } from "./schemas.ts"
 
-/** Matches `@hyper/core`'s `SECRET_PATHS` symbol so `@hyper/log` redacts automatically. */
-const CORE_SECRET_PATHS: unique symbol = Symbol.for("@hyper/core/secret-paths")
-const ENV_META: unique symbol = Symbol.for("@hyper/env/meta")
+/** Matches `@bunnyts/core`'s `SECRET_PATHS` symbol so `@bunnyts/log` redacts automatically. */
+const CORE_SECRET_PATHS: unique symbol = Symbol.for("@bunnyts/core/secret-paths")
+const ENV_META: unique symbol = Symbol.for("@bunnyts/env/meta")
 const INSPECT_CUSTOM: unique symbol = Symbol.for("nodejs.util.inspect.custom")
 
 type UnionToIntersection<U> = (U extends unknown ? (k: U) => void : never) extends (
@@ -242,7 +242,7 @@ function wrapEnvProxy<T extends Record<string, unknown>>(
   const secretSet = new Set(meta.secretKeys)
   const declared = new Set(meta.keys)
 
-  // Attach @hyper/core SECRET_PATHS symbol & internal metadata (non-enumerable).
+  // Attach @bunnyts/core SECRET_PATHS symbol & internal metadata (non-enumerable).
   Object.defineProperty(parsed, CORE_SECRET_PATHS, {
     value: Object.freeze([...meta.secretKeys]),
     enumerable: false,
@@ -389,7 +389,7 @@ function raiseValidationIssues(
  * Validate and freeze environment variables synchronously at startup.
  *
  * Works standalone (`import { env } from "./env"`) and integrates directly with
- * `@hyper/core` and `@hyper/log` via `hyperEnv(env)`.
+ * `@bunnyts/core` and `@bunnyts/log` via `bunnyEnv(env)`.
  */
 export function createEnv<
   TServer extends EnvSchemaShape = Record<never, never>,
@@ -546,13 +546,13 @@ function pickDeclaredSource(
 }
 
 /**
- * Bridge a `createEnv()` object into `new Hyper().env(hyperEnv(env))`.
+ * Bridge a `createEnv()` object into `new Bunny().env(bunnyEnv(env))`.
  *
  * Passes both the combined Standard Schema and the full `secrets` list so
- * `@hyper/log` automatically redacts every `secret(...)` field and
- * `hyper env --check` validates the exact same schema.
+ * `@bunnyts/log` automatically redacts every `secret(...)` field and
+ * `bunny env --check` validates the exact same schema.
  */
-export function hyperEnv(env: object): {
+export function bunnyEnv(env: object): {
   readonly schema: StandardSchemaV1
   readonly secrets: readonly string[]
   readonly source?: Record<string, string | undefined>
@@ -561,7 +561,7 @@ export function hyperEnv(env: object): {
   const combinedSchema: StandardSchemaV1 = {
     "~standard": {
       version: 1,
-      vendor: "@hyper/env",
+      vendor: "@bunnyts/env",
       async validate(input: unknown) {
         const src =
           input !== null && typeof input === "object"

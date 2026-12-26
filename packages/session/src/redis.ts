@@ -8,7 +8,7 @@ import type { SessionStore } from "./index.ts"
 export interface RedisSessionOptions {
   /** Default: `Bun.redis`, which reads `REDIS_URL`. */
   readonly client?: RedisClient
-  /** Put in front of every key. Default: `"hyper:session:"`. */
+  /** Put in front of every key. Default: `"bunny:session:"`. */
   readonly prefix?: string
 }
 
@@ -16,7 +16,7 @@ export function redisSessions(opts: RedisSessionOptions = {}): SessionStore & {
   touch(id: string, ttlMs: number): Promise<boolean>
 } {
   const client = opts.client ?? redis
-  const prefix = opts.prefix ?? "hyper:session:"
+  const prefix = opts.prefix ?? "bunny:session:"
   return {
     async get(id) {
       const value = await client.get(prefix + id)

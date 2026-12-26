@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { OpenFeature, TypedInMemoryProvider } from "@openfeature/server-sdk"
 import { flags } from "../index.ts"
 
@@ -21,10 +21,10 @@ afterAll(() => OpenFeature.close())
 const get = async (app: { fetch: (r: Request) => Response | Promise<Response> }, user: string) =>
   (await app.fetch(new Request("http://local/", { headers: { "x-test-user": user } }))).json()
 
-describe("@hyper/flags", () => {
+describe("@bunnyts/flags", () => {
   test("evaluates for the request's user, reading the context once", async () => {
     let reads = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         flags(OpenFeature, {
           context: async ({ req }) => {
@@ -46,7 +46,7 @@ describe("@hyper/flags", () => {
   })
 
   test("returns the default for a missing flag or the wrong type", async () => {
-    const app = new Hyper().use(flags(OpenFeature)).get("/", async ({ ctx }) => ({
+    const app = new Bunny().use(flags(OpenFeature)).get("/", async ({ ctx }) => ({
       missing: await ctx.flags!.boolean("nope", true),
       wrong: await ctx.flags!.boolean("label", true),
     }))
@@ -54,7 +54,7 @@ describe("@hyper/flags", () => {
   })
 
   test("returns the default if the context callback throws", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .use(
         flags(OpenFeature, {
           context: () => {

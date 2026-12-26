@@ -1,22 +1,22 @@
-# @hyper/rate-limit
+# @bunnyts/rate-limit
 
-Token-bucket rate limiting for Hyper. In-memory + pluggable stores.
+Token-bucket rate limiting for BunnyTS. In-memory + pluggable stores.
 
 ## Install
 
 ```bash
-bunx hyper add rate-limit
+bunx bunny add rate-limit
 ```
 
-Wires the alias `@hyper/rate-limit` to `src/hyper/rate-limit/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/rate-limit` to `src/bunny/rate-limit/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { authRateLimit, rateLimit } from "@hyper/rate-limit"
+import { Bunny } from "@bunnyts/core"
+import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
 
-export default new Hyper()
+export default new Bunny()
   .use(rateLimit({ limit: 100, window: "1m" }))
   .use(authRateLimit())
   .listen(3000)
@@ -24,7 +24,7 @@ export default new Hyper()
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/rate-limit](https://hyperjs.ai/docs/packages/rate-limit)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/rate-limit](https://bunny.bonafe.org/docs/packages/rate-limit)**.
 
 ## License
 

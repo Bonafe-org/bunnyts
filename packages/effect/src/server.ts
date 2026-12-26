@@ -1,14 +1,14 @@
 /** Scoped Effect server lifecycle primitives (`serveEffect`, `serverLayer`). */
 
-import type { ListenOptions } from "@hyper/core"
+import type { ListenOptions } from "@bunnyts/core"
 import type { Server } from "bun"
 import { Effect, Layer, type Scope } from "effect"
-import { HyperServer } from "./services.ts"
+import { BunnyServer } from "./services.ts"
 import type { ServeEffectTarget } from "./types.ts"
 
-export { HyperServer }
+export { BunnyServer }
 
-/** Run a `Hyper` or satisfied `EffectHyper` server as a scoped Effect resource. */
+/** Run a `Bunny` or satisfied `EffectBunny` server as a scoped Effect resource. */
 export function serveEffect(
   target: ServeEffectTarget,
   portOrOpts?: number | ListenOptions,
@@ -22,10 +22,10 @@ export function serveEffect(
   )
 }
 
-/** Expose a `Hyper` or satisfied `EffectHyper` server as a composable `Layer<HyperServer>`. */
+/** Expose a `Bunny` or satisfied `EffectBunny` server as a composable `Layer<BunnyServer>`. */
 export function serverLayer(
   target: ServeEffectTarget,
   portOrOpts?: number | ListenOptions,
-): Layer.Layer<HyperServer, never, never> {
-  return Layer.effect(HyperServer, serveEffect(target, portOrOpts))
+): Layer.Layer<BunnyServer, never, never> {
+  return Layer.effect(BunnyServer, serveEffect(target, portOrOpts))
 }

@@ -1,4 +1,4 @@
-import { TaggedHttpError } from "@hyper/effect"
+import { TaggedHttpError } from "@bunnyts/effect"
 import { Schema } from "effect"
 
 /**

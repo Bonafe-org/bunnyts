@@ -4,14 +4,14 @@ exact = true
 registry = "https://registry.npmjs.org/"
 
 [test]
-# Fast feedback; Hyper tests should complete in < 5s per package
+# Fast feedback; BunnyTS tests should complete in < 5s per package
 coverage = false
 
 [run]
 # Run .ts files through Bun by default
 bun = true
 
-# Minimum Bun runtime required by all @hyper packages.
+# Minimum Bun runtime required by all @bunnyts packages.
 # Do not downgrade without an ADR.
 [install.cache]
 disable = false
@@ -31,11 +31,11 @@ ignorePatterns = ["apps/website/content/terminal-session.json"]
 ignorePatterns = [
   "node_modules",
   "dist",
-  ".hyper",
+  ".bunny",
   ".next",
   "packages/cli/src/registry/snapshot.ts",
   "apps/website",
-  "apps/examples/*/src/hyper",
+  "apps/examples/*/src/bunny",
   "bench-reports",
 ]
 

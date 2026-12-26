@@ -1,24 +1,24 @@
 ---
-title: "@hyper/cron"
+title: "@bunnyts/cron"
 seoTitle: Cron Job Scheduler for Bun
 description: Zero-dependency cron job scheduler and plugin with pre-compiled bitmask matching, overlap prevention, and timezone support.
 ---
 
-`@hyper/cron` parses standard 5-field and 6-field cron expressions, named ranges (`MON-FRI`, `JAN-DEC`), shorthand aliases (`@daily`, `@hourly`, `@every 30s`), and pre-compiles them into bitmask schedules for microsecond next-run evaluation.
+`@bunnyts/cron` parses standard 5-field and 6-field cron expressions, named ranges (`MON-FRI`, `JAN-DEC`), shorthand aliases (`@daily`, `@hourly`, `@every 30s`), and pre-compiles them into bitmask schedules for microsecond next-run evaluation.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add cron
+bunny add cron
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { cron } from "@hyper/cron"
+import { Bunny, ok } from "@bunnyts/core"
+import { cron } from "@bunnyts/cron"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     cron([
       {

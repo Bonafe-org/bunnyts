@@ -1,29 +1,28 @@
 # Security Policy
 
-Hyper is designed to be **secure by default**, with production security headers, strict JSON nesting depth and body limits, prototype-pollution guards, symlink-sandboxed static serving, and automated checks via `hyper security --check`.
+BunnyTS is designed to be **secure by default**, with production security headers, strict JSON nesting depth and body limits, prototype-pollution guards, symlink-sandboxed static serving, and automated checks via `bunny security --check`.
 
 ## Supported Versions
 
-Security fixes are released on the latest minor version of Hyper and published to the component registry (`hyper update`) and npm (`@usehyper/cli`).
+Security fixes are released on the latest minor version of BunnyTS and published to the component registry (`bunny update`) and npm (`@bunnyts/cli`).
 
 | Version | Supported |
 | ------- | --------- |
-| 1.3.x   | Yes       |
-| < 1.3   | No        |
+| 1.5.x   | Yes       |
+| < 1.5   | No        |
 
 ## Reporting a Vulnerability
 
 Please **do not** report security vulnerabilities through public GitHub issues.
 
-Instead, report them privately using one of the following channels:
+Instead, report them privately through GitHub Private Vulnerability Reporting: [open a security advisory](https://github.com/Bonafe-org/bunnyts/security/advisories/new).
 
-1. **GitHub Private Vulnerability Reporting (preferred):** [Open a security advisory](https://github.com/pontusab/hyper/security/advisories/new)
-2. **Email:** [pontus@lostisland.co](mailto:pontus@lostisland.co)
+If the issue is in code BunnyTS shares with upstream [Hyper](https://github.com/pontusab/hyper), say so in the report so the fix can be coordinated with that project.
 
 Include as much detail as possible to help reproduce and assess the issue:
 
-- Affected component or package (e.g. `@hyper/core`, `@hyper/auth-jwt`, `@hyper/static`)
-- Hyper and Bun versions
+- Affected component or package (e.g. `@bunnyts/core`, `@bunnyts/auth-jwt`, `@bunnyts/static`)
+- BunnyTS and Bun versions
 - Minimal reproduction steps or proof-of-concept
 - Potential impact and any suggested mitigation
 

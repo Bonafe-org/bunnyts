@@ -1,15 +1,15 @@
 {
-  "name": "@hyper/log",
+  "name": "@bunnyts/log",
   "version": "1.2.3",
   "type": "module",
-  "description": "Wide-event structured logger for Hyper — the reference plugin.",
-  "hyper": {
+  "description": "Wide-event structured logger for BunnyTS — the reference plugin.",
+  "bunny": {
     "title": "Logging"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -44,10 +44,10 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*"
+    "@bunnyts/core": "workspace:*"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@types/bun": "1.5.0"
   },
   "engines": {

@@ -1,8 +1,8 @@
 {
-  "name": "@usehyper/cli",
+  "name": "@bunnyts/cli",
   "version": "1.5.1",
   "type": "module",
-  "description": "Hyper CLI — registry-driven scaffolding (init/add/diff/update) plus dev/build/test/openapi/mcp.",
+  "description": "BunnyTS CLI — registry-driven scaffolding (init/add/diff/update) plus dev/build/test/openapi/mcp.",
   "keywords": [
     "bun",
     "bunjs",
@@ -22,17 +22,17 @@
     "standard-schema",
     "valibot",
     "zod",
-    "hyper"
+    "bunny"
   ],
   "license": "MIT",
-  "homepage": "https://hyperjs.ai",
+  "homepage": "https://bunny.bonafe.org",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pontusab/hyper.git",
+    "url": "git+https://github.com/Bonafe-org/bunnyts.git",
     "directory": "packages/cli"
   },
   "bugs": {
-    "url": "https://github.com/pontusab/hyper/issues"
+    "url": "https://github.com/Bonafe-org/bunnyts/issues"
   },
   "files": [
     "bin",
@@ -53,11 +53,11 @@
     "prepack": "bun run ../../tools/build-snapshots.ts"
   },
   "devDependencies": {
-    "@hyper/client": "workspace:*",
-    "@hyper/core": "workspace:*",
-    "@hyper/mcp": "workspace:*",
-    "@hyper/openapi": "workspace:*",
-    "@hyper/testing": "workspace:*",
+    "@bunnyts/client": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/mcp": "workspace:*",
+    "@bunnyts/openapi": "workspace:*",
+    "@bunnyts/testing": "workspace:*",
     "@types/bun": "1.5.0"
   },
   "engines": {
@@ -67,6 +67,6 @@
     "access": "public"
   },
   "bin": {
-    "hyper": "bin/hyper.js"
+    "bunny": "bin/bunny.js"
   }
 }

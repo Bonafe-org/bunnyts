@@ -23,7 +23,7 @@ import {
 
 export type { SpinnerHandle }
 
-export const CANCEL: unique symbol = Symbol("hyper.cli.cancel")
+export const CANCEL: unique symbol = Symbol("bunny.cli.cancel")
 export type PromptResult<T> = T | typeof CANCEL
 
 export function isCancel(v: unknown): v is typeof CANCEL {

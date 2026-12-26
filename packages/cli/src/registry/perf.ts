@@ -1,6 +1,6 @@
 /**
  * Terse dev-focused formatting helpers for `PackagePerf` in CLI output
- * (`hyper add <pkg> --info` and `hyper list`).
+ * (`bunny add <pkg> --info` and `bunny list`).
  */
 
 import type { PackagePerf } from "./types.ts"
@@ -20,7 +20,7 @@ function formatDeps(perf: PackagePerf): string {
   return `${externalDeps} ${externalDeps === 1 ? "peer" : "peers"}`
 }
 
-/** Compact single-cell label for `hyper list` tables (e.g. `0 µs`, `+0.34 µs`, `I/O`). */
+/** Compact single-cell label for `bunny list` tables (e.g. `0 µs`, `+0.34 µs`, `I/O`). */
 export function formatPerfImpact(perf: PackagePerf | undefined): string {
   if (!perf) return ""
   if (perf.tier === "zero") return "0 µs"
@@ -33,7 +33,7 @@ export function formatPerfImpact(perf: PackagePerf | undefined): string {
   return `+${us} µs`
 }
 
-/** Terse one-line breakdown for `hyper add <pkg> --info`. */
+/** Terse one-line breakdown for `bunny add <pkg> --info`. */
 export function formatPerfLine(perf: PackagePerf): string {
   const latency =
     perf.tier === "zero"

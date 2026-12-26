@@ -11,7 +11,7 @@
  *      - Load: 256 concurrent HTTP/1.1 keep-alive connections, pipeline depth 1
  *
  * Competitors (identical multi-worker process pool on the exact same machine):
- *   - Hyper        (Bun 1.5 AOT via `bun compile --production --trim`)
+ *   - BunnyTS        (Bun 1.5 AOT via `bun compile --production --trim`)
  *   - Elysia v2 RC (Bun 1.5 AOT via `bun compile --production --trim`, `elysia@rc`)
  *   - Elysia       (Bun 1.5 AOT via `bun compile --production --trim`, `elysia@latest`)
  *   - Hono         (Bun 1.5 AOT via `bun compile --production --trim`)
@@ -256,7 +256,7 @@ if (process.env.TFB_LOAD_WORKER === "1") {
 
 const WORKSPACE = resolve(import.meta.dir, "..")
 const CORE_INDEX = resolve(WORKSPACE, "packages/core/src/index.ts")
-const BENCH_ROOT = join(tmpdir(), "hyper-tfb-suite-v15")
+const BENCH_ROOT = join(tmpdir(), "bunny-tfb-suite-v15")
 const DEPS_DIR = join(BENCH_ROOT, "deps")
 const APPS_DIR = join(DEPS_DIR, "apps")
 const BINS_DIR = join(BENCH_ROOT, "bins")
@@ -318,7 +318,7 @@ async function ensureDeps(): Promise<void> {
     await writeFile(
       join(DEPS_DIR, "package.json"),
       JSON.stringify({
-        name: "hyper-tfb-deps",
+        name: "bunny-tfb-deps",
         private: true,
         dependencies: {
           elysia: "latest",
@@ -355,7 +355,7 @@ async function ensureDeps(): Promise<void> {
     await writeFile(
       join(elysiaV2Dir, "package.json"),
       JSON.stringify({
-        name: "hyper-tfb-elysia-v2",
+        name: "bunny-tfb-elysia-v2",
         private: true,
         dependencies: { elysia: "rc" },
       }),
@@ -461,10 +461,10 @@ async function generateCompetitors(
   nodeBin: string,
   onlySet: ReadonlySet<string> | null = null,
 ): Promise<FrameworkSpec[]> {
-  // 1. Hyper (Bun 1.5 AOT)
-  const hyperFile = join(APPS_DIR, "hyper.ts")
+  // 1. BunnyTS (Bun 1.5 AOT)
+  const bunnyFile = join(APPS_DIR, "bunny.ts")
   await writeFile(
-    hyperFile,
+    bunnyFile,
     `
 import { app, route, MINIMAL_SECURITY } from ${JSON.stringify(CORE_INDEX)}
 const PORT = Number(process.env.PORT ?? 0)
@@ -489,9 +489,9 @@ const server = Bun.serve({
 console.log("READY:" + server.port)
 `,
   )
-  const hyperHello = join(APPS_DIR, "hyper.hello.ts")
+  const bunnyHello = join(APPS_DIR, "bunny.hello.ts")
   await writeFile(
-    hyperHello,
+    bunnyHello,
     `
 import { app, route, MINIMAL_SECURITY } from ${JSON.stringify(CORE_INDEX)}
 const api = app({ security: MINIMAL_SECURITY, routes: [route.get("/").handle(() => "Hello, World!")] })
@@ -499,8 +499,8 @@ export default api
 `,
   )
 
-  const hyperBin = join(BINS_DIR, "hyper-aot")
-  console.log("Compiling Hyper with Bun 1.5 AOT (`bun compile --production --trim`)...")
+  const bunnyBin = join(BINS_DIR, "bunny-aot")
+  console.log("Compiling BunnyTS with Bun 1.5 AOT (`bun compile --production --trim`)...")
   const compileProc = Bun.spawn(
     [
       "bun",
@@ -508,8 +508,8 @@ export default api
       "--production",
       "--trim",
       `--tsconfig-override=${resolve(WORKSPACE, "tsconfig.base.json")}`,
-      `--outfile=${hyperBin}`,
-      hyperFile,
+      `--outfile=${bunnyBin}`,
+      bunnyFile,
     ],
     { stdout: "pipe", stderr: "pipe" },
   )
@@ -517,10 +517,10 @@ export default api
     throw new Error(`bun compile failed:\n${await new Response(compileProc.stderr).text()}`)
   }
 
-  // 1b. Hyper — default security (Bun 1.5 AOT)
-  const hyperDefaultFile = join(APPS_DIR, "hyper-default.ts")
+  // 1b. BunnyTS — default security (Bun 1.5 AOT)
+  const bunnyDefaultFile = join(APPS_DIR, "bunny-default.ts")
   await writeFile(
-    hyperDefaultFile,
+    bunnyDefaultFile,
     `
 import { app, route } from ${JSON.stringify(CORE_INDEX)}
 const PORT = Number(process.env.PORT ?? 0)
@@ -544,16 +544,16 @@ const server = Bun.serve({
 console.log("READY:" + server.port)
 `,
   )
-  const hyperDefaultHello = join(APPS_DIR, "hyper-default.hello.ts")
+  const bunnyDefaultHello = join(APPS_DIR, "bunny-default.hello.ts")
   await writeFile(
-    hyperDefaultHello,
+    bunnyDefaultHello,
     `
 import { app, route } from ${JSON.stringify(CORE_INDEX)}
 const api = app({ routes: [route.get("/").handle(() => "Hello, World!")] })
 export default api
 `,
   )
-  const hyperDefaultBin = join(BINS_DIR, "hyper-default")
+  const bunnyDefaultBin = join(BINS_DIR, "bunny-default")
   const compileDefaultProc = Bun.spawn(
     [
       "bun",
@@ -561,36 +561,36 @@ export default api
       "--production",
       "--trim",
       `--tsconfig-override=${resolve(WORKSPACE, "tsconfig.base.json")}`,
-      `--outfile=${hyperDefaultBin}`,
-      hyperDefaultFile,
+      `--outfile=${bunnyDefaultBin}`,
+      bunnyDefaultFile,
     ],
     { stdout: "pipe", stderr: "pipe" },
   )
   if ((await compileDefaultProc.exited) !== 0) {
     throw new Error(
-      `bun compile (hyper-default) failed:\n${await new Response(compileDefaultProc.stderr).text()}`,
+      `bun compile (bunny-default) failed:\n${await new Response(compileDefaultProc.stderr).text()}`,
     )
   }
 
-  if (onlySet && [...onlySet].every((id) => id === "hyper-aot" || id === "hyper-default")) {
-    const [hyperBundleKb, hyperDefaultBundleKb] = await Promise.all([
-      measureBundleKb("hyper-aot", hyperHello, "bun"),
-      measureBundleKb("hyper-default", hyperDefaultHello, "bun"),
+  if (onlySet && [...onlySet].every((id) => id === "bunny-aot" || id === "bunny-default")) {
+    const [bunnyBundleKb, bunnyDefaultBundleKb] = await Promise.all([
+      measureBundleKb("bunny-aot", bunnyHello, "bun"),
+      measureBundleKb("bunny-default", bunnyDefaultHello, "bun"),
     ])
     return [
       {
-        id: "hyper-aot",
-        name: "Hyper (minimal)",
+        id: "bunny-aot",
+        name: "BunnyTS (minimal)",
         runtime: "Bun AOT",
-        cmd: [hyperBin],
-        bundleKb: hyperBundleKb,
+        cmd: [bunnyBin],
+        bundleKb: bunnyBundleKb,
       },
       {
-        id: "hyper-default",
-        name: "Hyper",
+        id: "bunny-default",
+        name: "BunnyTS",
         runtime: "Bun AOT",
-        cmd: [hyperDefaultBin],
-        bundleKb: hyperDefaultBundleKb,
+        cmd: [bunnyDefaultBin],
+        bundleKb: bunnyDefaultBundleKb,
       },
     ]
   }
@@ -894,8 +894,8 @@ export const start = () => NestFactory.create(M, { logger: false })
 
   console.log("Measuring minified Hello World JS bundle sizes...")
   const [
-    hyperBundleKb,
-    hyperDefaultBundleKb,
+    bunnyBundleKb,
+    bunnyDefaultBundleKb,
     elysiaV2BundleKb,
     elysiaBundleKb,
     honoBundleKb,
@@ -905,8 +905,8 @@ export const start = () => NestFactory.create(M, { logger: false })
     expressBundleKb,
     nestBundleKb,
   ] = await Promise.all([
-    measureBundleKb("hyper-aot", hyperHello, "bun"),
-    measureBundleKb("hyper-default", hyperDefaultHello, "bun"),
+    measureBundleKb("bunny-aot", bunnyHello, "bun"),
+    measureBundleKb("bunny-default", bunnyDefaultHello, "bun"),
     measureBundleKb("elysia-v2", elysiaV2Hello, "bun"),
     measureBundleKb("elysia", elysiaHello, "bun"),
     measureBundleKb("hono", honoHello, "bun"),
@@ -928,18 +928,18 @@ export const start = () => NestFactory.create(M, { logger: false })
 
   const specs: FrameworkSpec[] = [
     {
-      id: "hyper-aot",
-      name: "Hyper (minimal)",
+      id: "bunny-aot",
+      name: "BunnyTS (minimal)",
       runtime: "Bun AOT",
-      cmd: [hyperBin],
-      bundleKb: hyperBundleKb,
+      cmd: [bunnyBin],
+      bundleKb: bunnyBundleKb,
     },
     {
-      id: "hyper-default",
-      name: "Hyper",
+      id: "bunny-default",
+      name: "BunnyTS",
       runtime: "Bun AOT",
-      cmd: [hyperDefaultBin],
-      bundleKb: hyperDefaultBundleKb,
+      cmd: [bunnyDefaultBin],
+      bundleKb: bunnyDefaultBundleKb,
     },
     {
       id: "elysia-v2",
@@ -1574,7 +1574,7 @@ async function main(): Promise<void> {
   const onlySet = process.env.TFB_ONLY
     ? new Set(process.env.TFB_ONLY.split(",").map((s) => s.trim()))
     : null
-  if (!onlySet || ![...onlySet].every((id) => id === "hyper-aot" || id === "hyper-default")) {
+  if (!onlySet || ![...onlySet].every((id) => id === "bunny-aot" || id === "bunny-default")) {
     await ensureDeps()
   } else {
     await mkdir(APPS_DIR, { recursive: true })
@@ -1642,7 +1642,7 @@ async function main(): Promise<void> {
 
   // Sort & display summary
   const byPlaintext = [...results].sort((a, b) => b.plaintextRps - a.plaintextRps)
-  const hyper = results.find((r) => r.id === "hyper-aot")!
+  const bunny = results.find((r) => r.id === "bunny-aot")!
   const express = results.find((r) => r.id === "express")!
   const fastify = results.find((r) => r.id === "fastify")!
 
@@ -1688,15 +1688,15 @@ async function main(): Promise<void> {
     console.log(`${`${r.name} (${r.runtime})`.padEnd(22)} ${`${r.bundleKb} KB`.padStart(10)}`)
   }
 
-  if (hyper && express && fastify) {
+  if (bunny && express && fastify) {
     console.log(
-      `\nMultipliers (PlainText): ${(hyper.plaintextRps / express.plaintextRps).toFixed(1)}x faster than Express | ${(hyper.plaintextRps / fastify.plaintextRps).toFixed(1)}x faster than Fastify`,
+      `\nMultipliers (PlainText): ${(bunny.plaintextRps / express.plaintextRps).toFixed(1)}x faster than Express | ${(bunny.plaintextRps / fastify.plaintextRps).toFixed(1)}x faster than Fastify`,
     )
     console.log(
-      `Multipliers (JSON):      ${(hyper.jsonRps / express.jsonRps).toFixed(1)}x faster than Express | ${(hyper.jsonRps / fastify.jsonRps).toFixed(1)}x faster than Fastify`,
+      `Multipliers (JSON):      ${(bunny.jsonRps / express.jsonRps).toFixed(1)}x faster than Express | ${(bunny.jsonRps / fastify.jsonRps).toFixed(1)}x faster than Fastify`,
     )
     console.log(
-      `Multipliers (Params + POST avg): ${(hyper.realWorldRps / express.realWorldRps).toFixed(1)}x faster than Express | ${(hyper.realWorldRps / fastify.realWorldRps).toFixed(1)}x faster than Fastify`,
+      `Multipliers (Params + POST avg): ${(bunny.realWorldRps / express.realWorldRps).toFixed(1)}x faster than Express | ${(bunny.realWorldRps / fastify.realWorldRps).toFixed(1)}x faster than Fastify`,
     )
   }
 

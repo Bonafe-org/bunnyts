@@ -1,13 +1,13 @@
 /** Every failure should reach `onError` and the client as a response, however it happens. */
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test"
-import { EnvParseError, Hyper, type HyperPlugin, defineEnv, problemJson } from "../index.ts"
+import { EnvParseError, Bunny, type BunnyPlugin, defineEnv, problemJson } from "../index.ts"
 import type { StandardSchemaV1 } from "../schema/standard.ts"
 
-const get = async (app: Hyper, path = "/") => await app.fetch(new Request(`http://x${path}`))
+const get = async (app: Bunny, path = "/") => await app.fetch(new Request(`http://x${path}`))
 
-function recorder(): { plugin: HyperPlugin; seen: string[] } {
+function recorder(): { plugin: BunnyPlugin; seen: string[] } {
   const seen: string[] = []
-  const plugin: HyperPlugin = {
+  const plugin: BunnyPlugin = {
     name: "recorder",
     reportsErrors: true,
     request: { onError: ({ error }) => void seen.push((error as Error).message) },
@@ -25,7 +25,7 @@ describe("errors", () => {
   for (const requestTimeoutMs of [0, 100, 5_000]) {
     test(`a value JSON can't hold is a 500 (timeout ${requestTimeoutMs})`, async () => {
       const { plugin, seen } = recorder()
-      const app = new Hyper({ security: { requestTimeoutMs } })
+      const app = new Bunny({ security: { requestTimeoutMs } })
         .use(plugin)
         .get("/", async () => ({ big: 1n }))
       const res = await get(app)
@@ -41,7 +41,7 @@ describe("errors", () => {
   ] as const) {
     test(`a ${kind} derive() that throws reaches onError`, async () => {
       const { plugin, seen } = recorder()
-      const app = new Hyper()
+      const app = new Bunny()
         .use(plugin)
         .derive(derive)
         .get("/", () => "ok")
@@ -52,7 +52,7 @@ describe("errors", () => {
 
   test("an onError hook that throws hides neither the error nor the next hook", async () => {
     const { plugin, seen } = recorder()
-    const app = new Hyper()
+    const app = new Bunny()
       .use({ name: "broken", request: { onError: () => fail("hook") } })
       .use(plugin)
       .get("/", () => fail("handler"))
@@ -66,7 +66,7 @@ describe("starting", () => {
   test("a failed start is tried again, and closes what it had opened", async () => {
     const events: string[] = []
     let up = false
-    const app = new Hyper()
+    const app = new Bunny()
       .decorate(() => {
         events.push("open")
         return { file: { [Symbol.dispose]: () => void events.push("close") } }
@@ -86,7 +86,7 @@ describe("starting", () => {
 
   test("a plugin that fails to start closes the decorators too", async () => {
     let closed = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .decorate(() => ({ db: { [Symbol.asyncDispose]: async () => void closed++ } }))
       .use({ name: "broken", build: () => fail("build") })
       .get("/", () => "ok")
@@ -110,7 +110,7 @@ describe("starting", () => {
         },
       },
     }
-    const app = new Hyper().use(defineEnv({ schema })).get("/health", () => "ok")
+    const app = new Bunny().use(defineEnv({ schema })).get("/health", () => "ok")
 
     await expect(app.ready()).rejects.toBeInstanceOf(EnvParseError)
     secret = "sk_live_0123456789abcdef"
@@ -119,7 +119,7 @@ describe("starting", () => {
   })
 
   test("boot failure returns 503 with Retry-After, security headers, and formatError under fetch() and .listen() including static routes", async () => {
-    const app = new Hyper({ formatError: problemJson() })
+    const app = new Bunny({ formatError: problemJson() })
       .decorate(() => fail("db offline"))
       .get("/health", "ok")
       .get("/api", () => ({ ok: true }))
@@ -157,7 +157,7 @@ describe("starting", () => {
   test("startup: 'retry' boots on .listen(), throttles during backoff, and recovers in the background without traffic", async () => {
     let attempts = 0
     let up = false
-    const app = new Hyper({ startup: "retry" })
+    const app = new Bunny({ startup: "retry" })
       .decorate(() => {
         attempts++
         if (!up) fail("db starting")
@@ -201,7 +201,7 @@ describe("starting", () => {
         validate: () => ({ issues: [{ message: "missing STRIPE_KEY", path: ["STRIPE_KEY"] }] }),
       },
     }
-    const app = new Hyper().use(defineEnv({ schema, source: {} })).get("/health", () => "ok")
+    const app = new Bunny().use(defineEnv({ schema, source: {} })).get("/health", () => "ok")
 
     expect(() => app.listen({ port: 0, banner: false, drain: false })).toThrow(EnvParseError)
     expect(app.server).toBeUndefined()
@@ -213,8 +213,8 @@ describe("starting", () => {
       [
         "bun",
         "-e",
-        `import { Hyper } from ${JSON.stringify(import.meta.resolve("../index.ts"))}
-         const app = new Hyper()
+        `import { Bunny } from ${JSON.stringify(import.meta.resolve("../index.ts"))}
+         const app = new Bunny()
            .decorate(async () => { await Bun.sleep(10); throw new Error("db unreachable") })
            .get("/health", () => "ok")
            .listen({ port: 0, banner: true, drain: false })
@@ -230,7 +230,7 @@ describe("starting", () => {
     expect(code).toBe(1)
     expect(stdout).not.toContain("listening on")
     expect(stdout).toContain("server_sync=false")
-    expect(stderr).toContain("hyper: startup failed")
+    expect(stderr).toContain("bunny: startup failed")
     expect(stderr).toContain("db unreachable")
   })
 
@@ -239,8 +239,8 @@ describe("starting", () => {
       [
         "bun",
         "-e",
-        `import { Hyper } from ${JSON.stringify(import.meta.resolve("../index.ts"))}
-         const app = new Hyper()
+        `import { Bunny } from ${JSON.stringify(import.meta.resolve("../index.ts"))}
+         const app = new Bunny()
            .decorate(async () => { await Bun.sleep(20); return { ready: true } })
            .get("/health", ({ ctx }) => ({ ready: ctx.ready }))
            .listen({ port: 0, hostname: "127.0.0.1", banner: false, drain: false })
@@ -263,7 +263,7 @@ describe("starting", () => {
 
   test("async context + failing build rolls back opened resources exactly once", async () => {
     let disposed = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .use({
         name: "async-ctx-bad-build",
         context: async () => {
@@ -290,7 +290,7 @@ describe("starting", () => {
 
   test("close() during async strict boot prevents the port from opening and disposes cleanly", async () => {
     let disposed = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .decorate(async () => {
         await Bun.sleep(30)
         return { db: { [Symbol.dispose]: () => void disposed++ } }
@@ -307,7 +307,7 @@ describe("starting", () => {
 
   test("dispose() after a failed boot does not double-dispose rolled-back plugins or dispose unbooted ones", async () => {
     const events: string[] = []
-    const app = new Hyper()
+    const app = new Bunny()
       .use({
         name: "first",
         build: () => void events.push("first:build"),
@@ -333,7 +333,7 @@ describe("starting", () => {
 
   test("requests that arrive during one start share it", async () => {
     let starts = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .decorate(async () => {
         starts++
         await Bun.sleep(5)
@@ -346,7 +346,7 @@ describe("starting", () => {
 
   test("closing during a start still disposes", async () => {
     let closed = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .decorate(async () => {
         await Bun.sleep(10)
         return { db: { [Symbol.dispose]: () => void closed++ } }
@@ -371,8 +371,8 @@ describe("signals", () => {
       [
         "bun",
         "-e",
-        `import { Hyper, sse } from ${JSON.stringify(import.meta.resolve("../index.ts"))}
-         const app = new Hyper()
+        `import { Bunny, sse } from ${JSON.stringify(import.meta.resolve("../index.ts"))}
+         const app = new Bunny()
            .decorate(() => ({ db: { [Symbol.asyncDispose]: async () => { await Bun.sleep(5); console.log("closed db") } } }))
            .use({ name: "p", dispose: () => console.log("closed plugin") })
            .get("/", ${handler})
@@ -430,7 +430,7 @@ describe("signals", () => {
 
   test("close() with a limit doesn't wait for an endless stream", async () => {
     let closed = 0
-    const app = new Hyper()
+    const app = new Bunny()
       .use({ name: "p", dispose: () => void closed++ })
       .get("/", () => new Response(new ReadableStream({ start: (c) => c.enqueue("x") })))
       .listen(0)

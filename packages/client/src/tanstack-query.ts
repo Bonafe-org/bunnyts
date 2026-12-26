@@ -22,7 +22,7 @@ export function queryOptions<I, T>(
   // A signal belongs to one request, so it can't be part of what identifies the data.
   const { signal: own, ...keyed } = (input ?? {}) as { signal?: AbortSignal }
   return {
-    queryKey: ["hyper", leaf.method, leaf.path, keyed],
+    queryKey: ["bunny", leaf.method, leaf.path, keyed],
     queryFn: (context) => {
       const signal = own ?? context?.signal
       return leaf({ ...keyed, ...(signal && { signal }) } as I)

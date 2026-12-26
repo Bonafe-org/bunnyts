@@ -1,22 +1,22 @@
-# @hyper/openapi-zod
+# @bunnyts/openapi-zod
 
-Zod (v3 + v4) `SchemaConverter` for `@hyper/openapi`.
+Zod (v3 + v4) `SchemaConverter` for `@bunnyts/openapi`.
 
 ## Install
 
 ```bash
-bunx hyper add openapi openapi-zod
+bunx bunny add openapi openapi-zod
 bun add zod
 ```
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { openapiHandlers } from "@hyper/openapi"
-import { zodConverter } from "@hyper/openapi-zod"
+import { Bunny } from "@bunnyts/core"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { zodConverter } from "@bunnyts/openapi-zod"
 
-const app = new Hyper().get("/health", "ok")
+const app = new Bunny().get("/health", "ok")
 const oa = openapiHandlers(app.build(), { converters: [zodConverter] })
 
 app.get("/openapi.json", ({ req }) => oa.spec(req))
@@ -27,7 +27,7 @@ export default app
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/openapi-zod](https://hyperjs.ai/docs/packages/openapi-zod)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/openapi-zod](https://bunny.bonafe.org/docs/packages/openapi-zod)**.
 
 ## License
 

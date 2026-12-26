@@ -1,4 +1,4 @@
-import { Hyper, ok, sse } from "@hyper/core"
+import { Bunny, ok, sse } from "@bunnyts/core"
 import "../context.ts"
 import type { ActivityEvent } from "../db/schema.ts"
 import { assertProjectMember, getAuthUser } from "../middleware/auth.ts"
@@ -10,7 +10,7 @@ import { ActivityQuery } from "../schemas/issues.ts"
  * Mounted beneath the authenticated `/api/v1` sub-app in `src/app.ts`.
  */
 export function createActivityRoutes() {
-  return new Hyper()
+  return new Bunny()
     .get(
       "/",
       {

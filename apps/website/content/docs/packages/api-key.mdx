@@ -1,24 +1,24 @@
 ---
-title: "@hyper/api-key"
+title: "@bunnyts/api-key"
 seoTitle: API Key Auth Middleware for Bun
 description: Constant-time API key and Bearer token authentication middleware with SHA-256 static hashing, scopes, and TTL caching.
 ---
 
-`@hyper/api-key` extracts keys from `Authorization: Bearer <key>` and custom headers (`x-api-key` by default), validates static keys via pre-hashed SHA-256 digests with `timingSafeEqual` or an async `verify` callback, enforces key prefixes and scopes, and populates `ctx.apiKey`.
+`@bunnyts/api-key` extracts keys from `Authorization: Bearer <key>` and custom headers (`x-api-key` by default), validates static keys via pre-hashed SHA-256 digests with `timingSafeEqual` or an async `verify` callback, enforces key prefixes and scopes, and populates `ctx.apiKey`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add api-key
+bunny add api-key
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { apiKey } from "@hyper/api-key"
+import { Bunny, ok } from "@bunnyts/core"
+import { apiKey } from "@bunnyts/api-key"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     apiKey({
       prefix: "sk_live_",

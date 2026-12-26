@@ -1,5 +1,5 @@
 /**
- * @hyper/polar — Polar checkout, customer portal, and typed webhooks.
+ * @bunnyts/polar — Polar checkout, customer portal, and typed webhooks.
  *
  *   app.use(polar(client, { products: { pro: "<product id>" }, … }))
  *
@@ -8,9 +8,9 @@
  * `validateEvent` come from the version your app imports.
  */
 
-import { type BillingCustomer, type BillingOptions, billing } from "@hyper/billing"
-import type { Hyper } from "@hyper/core"
-import { type WebhookEvent, type WebhookHandlers, webhookEvents } from "@hyper/webhook"
+import { type BillingCustomer, type BillingOptions, billing } from "@bunnyts/billing"
+import type { Bunny } from "@bunnyts/core"
+import { type WebhookEvent, type WebhookHandlers, webhookEvents } from "@bunnyts/webhook"
 
 /** The parts of the Polar client used here. */
 export interface PolarClient {
@@ -61,7 +61,7 @@ const MIN_SECRET_LENGTH = 16
 export function polar<E extends WebhookEvent = WebhookEvent>(
   client: PolarClient,
   config: PolarConfig<E>,
-): Hyper {
+): Bunny {
   const { successUrl, returnUrl, webhook, paths } = config
 
   const app = billing<string, PolarCustomer>(

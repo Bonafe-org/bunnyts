@@ -49,10 +49,10 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: regenerate snapshots
         run: bun run build:snapshots
-      - name: pack create-hyper
+      - name: pack create-bunny
         run: bun pm pack --destination ../../release-artifacts
-        working-directory: packages/create-hyper
-      - name: pack @usehyper/cli
+        working-directory: packages/create-bunny
+      - name: pack @bunnyts/cli
         run: bun pm pack --destination ../../release-artifacts
         working-directory: packages/cli
       - name: list tarball contents
@@ -89,21 +89,21 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: regenerate snapshots
         run: bun run build:snapshots
-      - name: publish create-hyper
-        working-directory: packages/create-hyper
+      - name: publish create-bunny
+        working-directory: packages/create-bunny
         run: |
           version="$(node -p "require('./package.json').version")"
-          if npm view "create-hyper@${version}" version >/dev/null 2>&1; then
-            echo "create-hyper@${version} is already published"
+          if npm view "create-bunny@${version}" version >/dev/null 2>&1; then
+            echo "create-bunny@${version} is already published"
           else
             npm publish --provenance --access public
           fi
-      - name: publish @usehyper/cli
+      - name: publish @bunnyts/cli
         working-directory: packages/cli
         run: |
           version="$(node -p "require('./package.json').version")"
-          if npm view "@usehyper/cli@${version}" version >/dev/null 2>&1; then
-            echo "@usehyper/cli@${version} is already published"
+          if npm view "@bunnyts/cli@${version}" version >/dev/null 2>&1; then
+            echo "@bunnyts/cli@${version} is already published"
           else
             npm publish --provenance --access public
           fi
@@ -121,32 +121,32 @@ jobs:
       - name: scaffold + dev (with npm propagation retry)
         run: |
           set -euxo pipefail
-          create_version="$(bun -e "console.log(require('./packages/create-hyper/package.json').version)")"
+          create_version="$(bun -e "console.log(require('./packages/create-bunny/package.json').version)")"
           cli_version="$(bun -e "console.log(require('./packages/cli/package.json').version)")"
           # npm async publish processing + CDN propagation: poll up to 5 minutes.
           for i in $(seq 1 60); do
-            live_create="$(bun pm view "create-hyper@${create_version}" version 2>/dev/null || true)"
-            live_cli="$(bun pm view "@usehyper/cli@${cli_version}" version 2>/dev/null || true)"
+            live_create="$(bun pm view "create-bunny@${create_version}" version 2>/dev/null || true)"
+            live_cli="$(bun pm view "@bunnyts/cli@${cli_version}" version 2>/dev/null || true)"
             if [ "$live_create" = "$create_version" ] && [ "$live_cli" = "$cli_version" ]; then
               break
             fi
-            echo "waiting for create-hyper@${create_version} and @usehyper/cli@${cli_version} ($i/60)…"
+            echo "waiting for create-bunny@${create_version} and @bunnyts/cli@${cli_version} ($i/60)…"
             sleep 5
           done
-          test "$(bun pm view "create-hyper@${create_version}" version)" = "$create_version"
-          test "$(bun pm view "@usehyper/cli@${cli_version}" version)" = "$cli_version"
+          test "$(bun pm view "create-bunny@${create_version}" version)" = "$create_version"
+          test "$(bun pm view "@bunnyts/cli@${cli_version}" version)" = "$cli_version"
           tmp="$(mktemp -d)"
           cd "$tmp"
-          bun create hyper smoke-app --template api
+          bun create bunny smoke-app --template api
           test -d smoke-app
           cd smoke-app
-          test -d src/hyper/core
-          test -f hyper.config.json
-          test -f hyper.lock.json
-          bun pm ls | grep -F "@usehyper/cli@${cli_version}"
+          test -d src/bunny/core
+          test -f bunny.config.json
+          test -f bunny.lock.json
+          bun pm ls | grep -F "@bunnyts/cli@${cli_version}"
           bun check --no-script
           bun test
-          bun run dev >/tmp/hyper-dev.log 2>&1 &
+          bun run dev >/tmp/bunny-dev.log 2>&1 &
           pid=$!
           ok=0
           for i in $(seq 1 20); do
@@ -158,5 +158,5 @@ jobs:
           done
           kill "$pid" || true
           wait "$pid" || true
-          cat /tmp/hyper-dev.log
+          cat /tmp/bunny-dev.log
           test "$ok" -eq 1

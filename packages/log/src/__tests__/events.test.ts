@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Hyper, HyperError } from "@hyper/core"
+import { Bunny, BunnyError } from "@bunnyts/core"
 import {
-  type HyperLogPluginConfig,
+  type BunnyLogPluginConfig,
   type LogBuilder,
   axiomDrain,
   fileDrain,
@@ -16,11 +16,11 @@ import {
 /** Handle one request and return the events it logged. */
 async function events(
   handler: (log: LogBuilder) => unknown,
-  config: HyperLogPluginConfig = {},
+  config: BunnyLogPluginConfig = {},
   headers: HeadersInit = {},
 ) {
   const drain = memoryDrain()
-  const app = new Hyper().use(log({ drains: [drain], ...config })).get("/", ({ ctx }) => {
+  const app = new Bunny().use(log({ drains: [drain], ...config })).get("/", ({ ctx }) => {
     handler((ctx as unknown as { log: LogBuilder }).log)
     return {}
   })
@@ -46,7 +46,7 @@ describe("the request event", () => {
 
   test("a declared error is a warning with its status, anything else an error", async () => {
     const quiet = await events(() => {
-      throw new HyperError({ status: 404, message: "gone", code: "not_found" })
+      throw new BunnyError({ status: 404, message: "gone", code: "not_found" })
     })
     expect(quiet.events).toHaveLength(1)
     expect(quiet.events[0]).toMatchObject({
@@ -234,7 +234,7 @@ describe("redact()", () => {
 describe("drains", () => {
   let dir = ""
   beforeAll(async () => {
-    dir = await mkdtemp(join(tmpdir(), "hyper-log-"))
+    dir = await mkdtemp(join(tmpdir(), "bunny-log-"))
   })
   afterAll(() => rm(dir, { recursive: true, force: true }))
 

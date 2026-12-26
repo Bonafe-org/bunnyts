@@ -5,9 +5,9 @@
 
 import { afterAll, describe, expect, spyOn, test } from "bun:test"
 import {
-  Hyper,
-  type HyperPlugin,
-  HyperError,
+  Bunny,
+  type BunnyPlugin,
+  BunnyError,
   acceptsEncoding,
   invoke,
   ok,
@@ -21,7 +21,7 @@ afterAll(() => {
 
 type Send = (path: string, init?: RequestInit) => Promise<Response>
 
-function both(name: string, build: () => Hyper, run: (send: Send) => Promise<void>): void {
+function both(name: string, build: () => Bunny, run: (send: Send) => Promise<void>): void {
   test(`${name} (in-process)`, async () => {
     const a = build()
     await run(async (path, init) => a.fetch(new Request(`http://local${path}`, init)))
@@ -34,14 +34,14 @@ function both(name: string, build: () => Hyper, run: (send: Send) => Promise<voi
   })
 }
 
-const noop: HyperPlugin = { name: "noop", request: { preRoute: () => undefined } }
+const noop: BunnyPlugin = { name: "noop", request: { preRoute: () => undefined } }
 
 describe("unsupported methods", () => {
   for (const [label, plugin] of [
     ["no plugins", null],
     ["a preRoute plugin", noop],
   ] as const) {
-    const make = (): Hyper => (plugin ? new Hyper().use(plugin) : new Hyper()) as Hyper
+    const make = (): Bunny => (plugin ? new Bunny().use(plugin) : new Bunny()) as Bunny
 
     both(
       `405 with Allow, ${label}`,
@@ -49,7 +49,7 @@ describe("unsupported methods", () => {
         make()
           .get("/items", () => ok([]))
           .post("/items", () => ok({}))
-          .put("/items/:id", () => ok({})) as unknown as Hyper,
+          .put("/items/:id", () => ok({})) as unknown as Bunny,
       async (send) => {
         const res = await send("/items", { method: "DELETE" })
         expect(res.status).toBe(405)
@@ -67,7 +67,7 @@ describe("unsupported methods", () => {
 
     both(
       `OPTIONS lists the methods, ${label}`,
-      () => make().get("/items", () => ok([])) as unknown as Hyper,
+      () => make().get("/items", () => ok([])) as unknown as Bunny,
       async (send) => {
         const res = await send("/items", { method: "OPTIONS" })
         expect(res.status).toBe(204)
@@ -78,7 +78,7 @@ describe("unsupported methods", () => {
 
     both(
       `a static text route only answers its own method, ${label}`,
-      () => make().get("/s", "text") as unknown as Hyper,
+      () => make().get("/s", "text") as unknown as Bunny,
       async (send) => {
         expect(await (await send("/s")).text()).toBe("text")
         expect((await send("/s", { method: "HEAD" })).status).toBe(200)
@@ -93,7 +93,7 @@ describe("unsupported methods", () => {
           .get("/users/me", () => ok({ me: true }))
           .delete("/users/:id", ({ params }) => ok({ deleted: params.id }))
           .get("/files/list", () => ok([]))
-          .post("/files/*", () => ok({ wild: true })) as unknown as Hyper,
+          .post("/files/*", () => ok({ wild: true })) as unknown as Bunny,
       async (send) => {
         expect(await (await send("/users/me")).json()).toEqual({ me: true })
         const del = await send("/users/me", { method: "DELETE" })
@@ -111,7 +111,7 @@ describe("unsupported methods", () => {
       () =>
         make()
           .get("/users/me/posts", () => ok([]))
-          .get("/users/:id", ({ params }) => ok({ id: params.id })) as unknown as Hyper,
+          .get("/users/:id", ({ params }) => ok({ id: params.id })) as unknown as Bunny,
       async (send) => {
         expect(await (await send("/users/me")).json()).toEqual({ id: "me" })
         expect((await send("/users/me/posts")).status).toBe(200)
@@ -121,7 +121,7 @@ describe("unsupported methods", () => {
   }
 
   test("an explicit OPTIONS route wins", async () => {
-    const a = new Hyper()
+    const a = new Bunny()
       .use(route.options("/x").handle(() => ok({ mine: true })))
       .get("/x", () => ok({}))
     const res = await a.fetch(new Request("http://local/x", { method: "OPTIONS" }))
@@ -130,7 +130,7 @@ describe("unsupported methods", () => {
 })
 
 describe("onResponse", () => {
-  const stamp: HyperPlugin = {
+  const stamp: BunnyPlugin = {
     name: "stamp",
     request: {
       onResponse: ({ req, res }) => {
@@ -142,7 +142,7 @@ describe("onResponse", () => {
   both(
     "runs exactly once for every kind of response",
     () =>
-      new Hyper()
+      new Bunny()
         .use(stamp)
         .get("/ok", () => ok({}))
         .get("/text", "static")
@@ -151,13 +151,13 @@ describe("onResponse", () => {
           return ok({})
         })
         .get("/throws", () => {
-          throw new HyperError({ status: 418, message: "teapot" })
+          throw new BunnyError({ status: 418, message: "teapot" })
         })
         .get("/crash", () => {
           throw new Error("boom")
         })
         .get("/redirect", () => Response.redirect("http://local/ok", 302))
-        .post("/body", () => ok({})) as unknown as Hyper,
+        .post("/body", () => ok({})) as unknown as Bunny,
     async (send) => {
       const quiet = spyOn(console, "error").mockImplementation(() => {})
       const cases: [string, number, RequestInit?][] = [
@@ -188,7 +188,7 @@ describe("onResponse", () => {
   both(
     "covers responses from preRoute, and a failing hook doesn't lose the response",
     () =>
-      new Hyper()
+      new Bunny()
         .use({
           name: "gate",
           request: {
@@ -200,7 +200,7 @@ describe("onResponse", () => {
           },
         })
         .use(stamp)
-        .get("/gate", () => ok({})) as unknown as Hyper,
+        .get("/gate", () => ok({})) as unknown as Bunny,
     async (send) => {
       const logged = spyOn(console, "error").mockImplementation(() => {})
       const res = await send("/gate")
@@ -213,7 +213,7 @@ describe("onResponse", () => {
 
   test("covers app.invoke()", async () => {
     let seen = 0
-    const a = new Hyper()
+    const a = new Bunny()
       .use({
         name: "count",
         request: {
@@ -231,7 +231,7 @@ describe("onResponse", () => {
 
 describe("cookies()", () => {
   test("works destructured, and both forms share one jar", async () => {
-    const a = new Hyper().get("/", (c) => {
+    const a = new Bunny().get("/", (c) => {
       const { cookies } = c
       cookies().set("b", "2")
       return ok({ a: cookies().get("a"), b: c.cookies().get("b") })
@@ -270,9 +270,9 @@ describe("server options", () => {
     }) as never)
     const quiet = spyOn(console, "log").mockImplementation(() => {})
     try {
-      await new Hyper({ http3: true }).get("/", "x").listen(0)
-      await new Hyper().get("/", "x").listen({ port: 0, http2: true, http3: true })
-      await new Hyper().get("/", "x").listen(0)
+      await new Bunny({ http3: true }).get("/", "x").listen(0)
+      await new Bunny().get("/", "x").listen({ port: 0, http2: true, http3: true })
+      await new Bunny().get("/", "x").listen(0)
     } finally {
       serve.mockRestore()
       quiet.mockRestore()

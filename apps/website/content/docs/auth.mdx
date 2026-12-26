@@ -4,17 +4,17 @@ seoTitle: JWT Auth and Cookie Sessions in Bun
 description: Verify JWTs, manage cookie sessions with SQLite or memory stores, enforce CSRF tokens, and rate-limit auth routes.
 ---
 
-Hyper ships composable auth, session, and rate-limit modules via the registry (`hyper add auth-jwt session rate-limit`) or workspace packages. For Better Auth or Clerk, see [Auth Providers](/docs/integrations/auth-providers).
+BunnyTS ships composable auth, session, and rate-limit modules via the registry (`bunny add auth-jwt session rate-limit`) or workspace packages. For Better Auth or Clerk, see [Auth Providers](/docs/integrations/auth-providers).
 
-## JWT authentication (`@hyper/auth-jwt`)
+## JWT authentication (`@bunnyts/auth-jwt`)
 
 Verify `Authorization: Bearer <token>` headers and populate `ctx.user` (or your custom claim type):
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { authJwt } from "@hyper/auth-jwt"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwt } from "@bunnyts/auth-jwt"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     authJwt({
       secret: process.env.JWT_SECRET!, // minimum 32 bytes
@@ -26,7 +26,7 @@ export default new Hyper()
 Middleware protects the routes registered **after** it, so put public routes such as login first. To protect every route whatever the order, use `authJwtPlugin({ secret })` and open individual routes, including static text ones such as `/health`, with `meta: { auth: false }`.
 
 <Callout title="Minimum secret length" tone="warn">
-  Both `@hyper/auth-jwt` and `@hyper/session` reject secrets shorter than 32 bytes
+  Both `@bunnyts/auth-jwt` and `@bunnyts/session` reject secrets shorter than 32 bytes
   (`MIN_JWT_SECRET_BYTES` / `MIN_SESSION_SECRET_BYTES`) at boot unless `allowShortSecret: true` is
   explicitly set for local tests.
 </Callout>
@@ -36,10 +36,10 @@ Middleware protects the routes registered **after** it, so put public routes suc
 Auth0, Clerk, Cognito, Entra ID, and similar services sign tokens with a private key and publish the public ones. Pass their JWKS address instead of a secret:
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { authJwt } from "@hyper/auth-jwt"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwt } from "@bunnyts/auth-jwt"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     authJwt({
       jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json",
@@ -50,14 +50,14 @@ export default new Hyper()
   .get("/me", ({ ctx }) => ok({ user: ctx.user }))
 ```
 
-Always set `issuer` and `audience`: without them, a token the provider issued for another app is accepted too. For a single fixed key, use `publicKey` with a PEM string or a JWK. See [`@hyper/auth-jwt`](/docs/packages/auth-jwt) for the supported algorithms.
+Always set `issuer` and `audience`: without them, a token the provider issued for another app is accepted too. For a single fixed key, use `publicKey` with a PEM string or a JWK. See [`@bunnyts/auth-jwt`](/docs/packages/auth-jwt) for the supported algorithms.
 
 ## Roles and permissions
 
 There is no role component, because what a role means depends on your data. A guard is a few lines of middleware:
 
 ```ts title="src/middleware/roles.ts"
-import { type Middleware, createError } from "@hyper/core"
+import { type Middleware, createError } from "@bunnyts/core"
 
 export function requireRole(...allowed: readonly string[]): Middleware {
   return ({ ctx, next }) => {
@@ -78,8 +78,8 @@ export function requireRole(...allowed: readonly string[]): Middleware {
 Add it after authentication, to a route or to a whole sub-app:
 
 ```ts title="src/app.ts"
-import { authJwt } from "@hyper/auth-jwt"
-import { Hyper, noContent, route } from "@hyper/core"
+import { authJwt } from "@bunnyts/auth-jwt"
+import { Bunny, noContent, route } from "@bunnyts/core"
 import { requireRole } from "./middleware/roles"
 
 const removeUser = route
@@ -87,25 +87,25 @@ const removeUser = route
   .use(requireRole("admin"))
   .handle(() => noContent())
 
-export default new Hyper().use(authJwt({ secret: process.env.JWT_SECRET! })).use(removeUser)
+export default new Bunny().use(authJwt({ secret: process.env.JWT_SECRET! })).use(removeUser)
 ```
 
-A role in the token stays valid until the token expires. If removing a role has to take effect at once, look the user up with `loadUser` instead of trusting the claim. Access to a single record, such as "members of this project", belongs in the handler, where the record is loaded. The [workspace-api example](https://github.com/pontusab/hyper/tree/main/apps/examples/workspace-api) does both.
+A role in the token stays valid until the token expires. If removing a role has to take effect at once, look the user up with `loadUser` instead of trusting the claim. Access to a single record, such as "members of this project", belongs in the handler, where the record is loaded. The [workspace-api example](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/workspace-api) does both.
 
-## Cookie sessions & CSRF (`@hyper/session`)
+## Cookie sessions & CSRF (`@bunnyts/session`)
 
 Use `session()` with `sqliteSessions({ path })` (backed by `bun:sqlite`) or `memorySessions()`, paired with `csrfGuard()` for cookie-authenticated mutations:
 
 ```ts title="src/app.ts"
-import { Hyper, noContent, ok } from "@hyper/core"
-import { csrfGuard, session } from "@hyper/session"
-import { sqliteSessions } from "@hyper/session/sqlite"
+import { Bunny, noContent, ok } from "@bunnyts/core"
+import { csrfGuard, session } from "@bunnyts/session"
+import { sqliteSessions } from "@bunnyts/session/sqlite"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     session({
       secret: process.env.SESSION_SECRET!,
-      store: sqliteSessions({ path: "./.hyper/sessions.sqlite" }),
+      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
       cookieName: "sid",
       ttlMs: 7 * 24 * 60 * 60 * 1000,
       rolling: true,
@@ -128,27 +128,27 @@ export default new Hyper()
 | -------------- | ---------------------- | ----------------------------------------------------------------------- |
 | `secret`       | Required               | Signing key (minimum 32 bytes).                                         |
 | `store`        | `memorySessions()`     | Session store (`sqliteSessions({ path })` for single-node persistence). |
-| `cookieName`   | `"hyper.sid"`          | Cookie name sent with `HttpOnly` flag.                                  |
+| `cookieName`   | `"bunny.sid"`          | Cookie name sent with `HttpOnly` flag.                                  |
 | `ttlMs`        | `604_800_000` (7 days) | Session expiration duration.                                            |
 | `rolling`      | `true`                 | Extends expiry on active requests.                                      |
 | `secure`       | `true`                 | Restricts cookie to HTTPS. Set `false` for local HTTP.                  |
 | `sameSite`     | `"Lax"`                | Cookie `SameSite` policy (`"Strict"`, `"Lax"`, `"None"`).               |
 
-## Rate limiting (`@hyper/rate-limit`)
+## Rate limiting (`@bunnyts/rate-limit`)
 
 Protect public endpoints and login routes with `rateLimit()` or `authRateLimit()`:
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { authRateLimit, rateLimit } from "@hyper/rate-limit"
-import { sqliteRateLimit } from "@hyper/rate-limit/sqlite"
+import { Bunny, ok } from "@bunnyts/core"
+import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
+import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     rateLimit({
       window: "1m",
       limit: 120,
-      store: sqliteRateLimit({ path: "./.hyper/ratelimit.sqlite" }),
+      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
     }),
   )
   .use(authRateLimit({ window: "1m", limit: 5 }))
@@ -175,4 +175,4 @@ Rate limits and IP filters use the address of the socket, because any client can
 | A CDN in front of a load balancer                   | `trustedProxies: 2`                 |
 | Cloudflare, with the origin closed to everyone else | `trustedHeader: "cf-connecting-ip"` |
 
-`clientIp(req, options)` from `@hyper/core` does the same lookup in your own code. If you call `app.fetch` from your own `Bun.serve`, pass the server along so it can see the socket: `fetch: (req, server) => app.fetch(req, server)`.
+`clientIp(req, options)` from `@bunnyts/core` does the same lookup in your own code. If you call `app.fetch` from your own `Bun.serve`, pass the server along so it can see the socket: `fetch: (req, server) => app.fetch(req, server)`.

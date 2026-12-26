@@ -1,22 +1,22 @@
-# @hyper/cache
+# @bunnyts/cache
 
-SWR + ETag + stampede protection for Hyper routes.
+SWR + ETag + stampede protection for BunnyTS routes.
 
 ## Install
 
 ```bash
-bunx hyper add cache
+bunx bunny add cache
 ```
 
-Wires the alias `@hyper/cache` to `src/hyper/cache/` (configurable in `hyper.config.json`). See [hyperjs.ai](https://hyperjs.ai) for the full registry.
+Wires the alias `@bunnyts/cache` to `src/bunny/cache/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { cache } from "@hyper/cache"
+import { Bunny, ok } from "@bunnyts/core"
+import { cache } from "@bunnyts/cache"
 
-export default new Hyper()
+export default new Bunny()
   .use(cache({ maxAge: 60 }))
   .get("/feed", async () => ok(await loadFeed()))
   .listen(3000)
@@ -24,7 +24,7 @@ export default new Hyper()
 
 ## Docs
 
-Full guide and API reference: **[hyperjs.ai/docs/packages/cache](https://hyperjs.ai/docs/packages/cache)**.
+Full guide and API reference: **[bunny.bonafe.org/docs/packages/cache](https://bunny.bonafe.org/docs/packages/cache)**.
 
 ## License
 

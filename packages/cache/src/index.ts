@@ -1,5 +1,5 @@
 /**
- * @hyper/cache — stale-while-revalidate + ETag + stampede protection.
+ * @bunnyts/cache — stale-while-revalidate + ETag + stampede protection.
  *
  * Keyed by method + URL. Only caches GET/HEAD, and only for callers it can't identify:
  * a request carrying credentials skips the cache unless you set `key`. Responses that set
@@ -23,7 +23,7 @@ import {
   isThenable,
   tagMiddleware,
   xxh3,
-} from "@hyper/core"
+} from "@bunnyts/core"
 
 export interface CacheEntry {
   readonly status: number
@@ -216,7 +216,7 @@ export function cache(config: CacheConfig): Middleware {
     return handleWithEntry(existing, key, ifNoneMatch, input, next)
   }
 
-  return tagMiddleware(mw, "@hyper/cache")
+  return tagMiddleware(mw, "@bunnyts/cache")
 }
 
 /** Whether one caller's response is safe to give to another. */

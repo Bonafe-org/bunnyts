@@ -2,38 +2,38 @@
 
 Guidance for AI coding agents working in this repository.
 
-This project uses [Hyper](https://hyperjs.ai), a Bun-first TypeScript API framework. Framework components live directly in this repository under `src/hyper/<component>/` and are managed with the `hyper` CLI.
+This project uses [BunnyTS](https://bunny.bonafe.org), a Bun-first TypeScript API framework. Framework components live directly in this repository under `src/bunny/<component>/` and are managed with the `bunny` CLI.
 
 ## Quick orientation
 
-- `src/app.ts` — entrypoint; default-exports a `Hyper` instance (`export default new Hyper()...`). Bun auto-serves default exports without `.listen()`.
-- `src/hyper/core/` — framework runtime, imported as `@hyper/core`.
-- `src/hyper/<component>/` — installed components (`cors`, `auth-jwt`, `static`, `timing`, `webhook`, `health`, `cron`, etc.), imported as `@hyper/<component>`.
-- `hyper.config.json` — registry configuration (`url`, `baseDir`, `alias`).
-- `hyper.lock.json` — pinned component versions and per-file checksums.
+- `src/app.ts` — entrypoint; default-exports a `Bunny` instance (`export default new Bunny()...`). Bun auto-serves default exports without `.listen()`.
+- `src/bunny/core/` — framework runtime, imported as `@bunnyts/core`.
+- `src/bunny/<component>/` — installed components (`cors`, `auth-jwt`, `static`, `timing`, `webhook`, `health`, `cron`, etc.), imported as `@bunnyts/<component>`.
+- `bunny.config.json` — registry configuration (`url`, `baseDir`, `alias`).
+- `bunny.lock.json` — pinned component versions and per-file checksums.
 
 ## Coding conventions
 
-1. Import Hyper modules from `@hyper/<component>` (never `@usehyper/<component>`).
-2. Always return responses through `@hyper/core` helpers (`ok`, `created`, `accepted`, `noContent`, `badRequest`, `unauthorized`, `forbidden`, `notFound`, `conflict`, `unprocessable`, `tooManyRequests`, `redirect`, `html`, `text`, `sse`, `stream`, `file`).
-3. Always validate route `params`, `query`, `body`, and `headers` with a Standard Schema library (`valibot`, `zod`, `arktype`) so routes project automatically to OpenAPI, MCP, `llms.txt`, and typed clients. Prefer `valibot` in new projects, and pass `converters: [valibotConverter]` from `@hyper/openapi-valibot` to `openapiHandlers`.
-4. Attach shared services via `.decorate()` and augment `AppContext` via `declare module "@hyper/core" { interface AppContext { ... } }`.
+1. Import BunnyTS modules from `@bunnyts/<component>`. These resolve to the copied source under `src/bunny/` through `tsconfig.json` paths; do not add them to `package.json`.
+2. Always return responses through `@bunnyts/core` helpers (`ok`, `created`, `accepted`, `noContent`, `badRequest`, `unauthorized`, `forbidden`, `notFound`, `conflict`, `unprocessable`, `tooManyRequests`, `redirect`, `html`, `text`, `sse`, `stream`, `file`).
+3. Always validate route `params`, `query`, `body`, and `headers` with a Standard Schema library (`valibot`, `zod`, `arktype`) so routes project automatically to OpenAPI, MCP, `llms.txt`, and typed clients. Prefer `valibot` in new projects, and pass `converters: [valibotConverter]` from `@bunnyts/openapi-valibot` to `openapiHandlers`.
+4. Attach shared services via `.decorate()` and augment `AppContext` via `declare module "@bunnyts/core" { interface AppContext { ... } }`.
 5. Keep secure-by-default headers, body limits, prototype-pollution guards, and timeouts enabled unless explicitly asked to adjust them.
 6. Use `.ts` extensions on relative imports (`from "./routes/users.ts"`).
-7. Prefer the chain API (`new Hyper().get(...)`) for top-level apps and `route.<verb>()` for modular route files.
+7. Prefer the chain API (`new Bunny().get(...)`) for top-level apps and `route.<verb>()` for modular route files.
 
 ## Examples
 
-App entrypoint. `.use()` accepts plugins, route middleware, routes, and other `Hyper` instances, with an optional path prefix:
+App entrypoint. `.use()` accepts plugins, route middleware, routes, and other `Bunny` instances, with an optional path prefix:
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { cors } from "@hyper/cors"
+import { Bunny, ok } from "@bunnyts/core"
+import { cors } from "@bunnyts/cors"
 import * as v from "valibot"
 import { db } from "./db.ts"
 import { getUser } from "./routes/users.ts"
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly db: typeof db
   }
@@ -41,7 +41,7 @@ declare module "@hyper/core" {
 
 const NewUser = v.object({ name: v.string(), email: v.pipe(v.string(), v.email()) })
 
-export default new Hyper()
+export default new Bunny()
   .decorate(() => ({ db }))
   .use(cors({ origin: ["https://example.com"] }))
   .get("/health", "ok")
@@ -52,7 +52,7 @@ export default new Hyper()
 Reusable route module:
 
 ```ts
-import { notFound, ok, route } from "@hyper/core"
+import { notFound, ok, route } from "@bunnyts/core"
 import * as v from "valibot"
 
 export const getUser = route
@@ -70,7 +70,7 @@ Typed error:
 throw createError({ status: 409, code: "duplicate_email", message: "Email already in use" })
 ```
 
-Test, without opening a socket (or use standalone `invoke(app, ...)` and `testApp(app, ...)` from `@hyper/core` for ctx/env/decorator overrides):
+Test, without opening a socket (or use standalone `invoke(app, ...)` and `testApp(app, ...)` from `@bunnyts/core` for ctx/env/decorator overrides):
 
 ```ts
 import { expect, test } from "bun:test"
@@ -88,23 +88,23 @@ test("GET /health", async () => {
 - Mark login, reset, and token routes `meta: { authEndpoint: true }` and add `authRateLimit()`.
 - Check that the caller may access the record, not only that they are signed in.
 - Throw `createError()` for messages the client should see. Never put a caught error's message in a response.
-- Don't read `X-Forwarded-For` directly. Use `clientIp()` from `@hyper/core`, and set `trustedProxies` only to the number of proxies in front of the app.
+- Don't read `X-Forwarded-For` directly. Use `clientIp()` from `@bunnyts/core`, and set `trustedProxies` only to the number of proxies in front of the app.
 - Keep secrets in validated env, never in code, logs, or responses.
-- Run `hyper security --check` after changing routes, auth, or plugins.
+- Run `bunny security --check` after changing routes, auth, or plugins.
 
 ## Installing & managing components
 
-Always use the `hyper` CLI instead of hand-writing component boilerplate:
+Always use the `bunny` CLI instead of hand-writing component boilerplate:
 
 ```bash
-hyper add cors rate-limit log evlog
-hyper add auth-jwt oauth session api-key basic-auth webhook ip-filter
-hyper add static cache compress etag timing circuit-breaker
-hyper add health cron context-storage proxy
-hyper add openapi openapi-valibot mcp dev-mcp llms-txt
-hyper diff <component>       # inspect local changes vs upstream
-hyper update <component>     # pull upstream updates safely
-hyper add --info <component> # inspect files, deps, and docs before adding
+bunny add cors rate-limit log evlog
+bunny add auth-jwt oauth session api-key basic-auth webhook ip-filter
+bunny add static cache compress etag timing circuit-breaker
+bunny add health cron context-storage proxy
+bunny add openapi openapi-valibot mcp dev-mcp llms-txt
+bunny diff <component>       # inspect local changes vs upstream
+bunny update <component>     # pull upstream updates safely
+bunny add --info <component> # inspect files, deps, and docs before adding
 ```
 
 ## Verification commands
@@ -114,12 +114,12 @@ Run these before finishing changes:
 ```bash
 bun check        # TypeScript typecheck
 bun test         # in-process route tests via app.fetch(new Request(...))
-hyper routes     # inspect compiled route table
+bunny routes     # inspect compiled route table
 ```
 
 ## External documentation & MCP
 
-- Full docs index for agents: `https://hyperjs.ai/llms.txt`
-- Complete docs bundle: `https://hyperjs.ai/llms-full.txt`
-- Any docs page as raw Markdown: `https://hyperjs.ai/docs/<slug>.md`
-- Hosted registry MCP server: `https://hyperjs.ai/mcp`
+- Full docs index for agents: `https://bunny.bonafe.org/llms.txt`
+- Complete docs bundle: `https://bunny.bonafe.org/llms-full.txt`
+- Any docs page as raw Markdown: `https://bunny.bonafe.org/docs/<slug>.md`
+- Hosted registry MCP server: `https://bunny.bonafe.org/mcp`

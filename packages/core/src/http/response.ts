@@ -7,7 +7,7 @@
  */
 
 import { DEFAULT_RESPONSE_HEADERS } from "../security/defaults.ts"
-import { HyperError } from "../security/error.ts"
+import { BunnyError } from "../security/error.ts"
 import type { BunFileLike, HandlerReturn } from "../types.ts"
 
 let utf8Encoder: TextEncoder | null = null
@@ -80,7 +80,7 @@ function trackPrebaked<R extends Response>(res: R): R {
 
 /** Branded `Response` carrying compile-time HTTP status and payload type. */
 export interface TypedResponse<S extends number, B> extends Response {
-  readonly __hyper?: { readonly status: S; readonly body: B }
+  readonly __bunny?: { readonly status: S; readonly body: B }
 }
 
 export function ok<B>(body: B, init?: ResponseInit): TypedResponse<200, B> {
@@ -109,7 +109,7 @@ export function redirect(
   status: 301 | 302 | 303 | 307 | 308 = 302,
 ): TypedResponse<301 | 302 | 303 | 307 | 308, null> {
   if (/[\r\n\0]/.test(location)) {
-    throw new HyperError({
+    throw new BunnyError({
       status: 400,
       code: "invalid_redirect",
       message: "Redirect location must not contain control characters.",
@@ -398,6 +398,6 @@ export function coerce(value: HandlerReturn, withSecurityHeaders = true): Respon
     : Response.json(value)
 }
 
-export function errorResponse(err: HyperError): Response {
+export function errorResponse(err: BunnyError): Response {
   return trackPrebaked(Response.json(err.toJSON(), jsonInitForStatus(err.status)))
 }

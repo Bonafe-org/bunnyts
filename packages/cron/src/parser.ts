@@ -63,7 +63,7 @@ export function parseIntervalMs(raw: string): number {
   const m = /^(\d+)(ms|s|m|h|d)$/i.exec(raw.trim())
   if (!m?.[1] || !m[2]) {
     throw new Error(
-      `@hyper/cron: invalid @every duration "${raw}". ` +
+      `@bunnyts/cron: invalid @every duration "${raw}". ` +
         'Fix: use `<n>(ms|s|m|h|d)` such as `"@every 30s"` or `"@every 5m"`.',
     )
   }
@@ -72,7 +72,7 @@ export function parseIntervalMs(raw: string): number {
   const multiplier = INTERVAL_MULTIPLIERS[unit]!
   const ms = n * multiplier
   if (!Number.isSafeInteger(ms) || ms <= 0) {
-    throw new Error(`@hyper/cron: @every duration must be a positive safe integer, got "${raw}".`)
+    throw new Error(`@bunnyts/cron: @every duration must be a positive safe integer, got "${raw}".`)
   }
   return ms
 }
@@ -89,12 +89,12 @@ function parseAtom(
     return names[upper]!
   }
   if (!/^\d+$/.test(raw)) {
-    throw new Error(`@hyper/cron: invalid field token "${raw}".`)
+    throw new Error(`@bunnyts/cron: invalid field token "${raw}".`)
   }
   let n = Number(raw)
   if (wrapSevenToZero && n === 7) n = 0
   if (n < min || n > max) {
-    throw new Error(`@hyper/cron: value ${n} out of range [${min}..${max}].`)
+    throw new Error(`@bunnyts/cron: value ${n} out of range [${min}..${max}].`)
   }
   return n
 }
@@ -110,17 +110,17 @@ export function parseFieldBigMask(
   const parts = field.split(",")
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i]!.trim()
-    if (!part) throw new Error(`@hyper/cron: empty list item in field "${field}".`)
+    if (!part) throw new Error(`@bunnyts/cron: empty list item in field "${field}".`)
     const slash = part.indexOf("/")
     const rangePart = slash === -1 ? part : part.slice(0, slash)
     const stepStr = slash === -1 ? null : part.slice(slash + 1)
     let step = 1
     if (stepStr !== null) {
       if (!/^\d+$/.test(stepStr)) {
-        throw new Error(`@hyper/cron: invalid step "${stepStr}" in "${field}".`)
+        throw new Error(`@bunnyts/cron: invalid step "${stepStr}" in "${field}".`)
       }
       step = Number(stepStr)
-      if (step <= 0) throw new Error(`@hyper/cron: step must be > 0 in "${field}".`)
+      if (step <= 0) throw new Error(`@bunnyts/cron: step must be > 0 in "${field}".`)
     }
 
     let start: number
@@ -139,7 +139,7 @@ export function parseFieldBigMask(
         // Sunday is both 0 and 7, so `MON-SUN` and `5-7` end at 7.
         if (wrapSevenToZero && end === 0 && start > 0) end = 7
         if (end < start) {
-          throw new Error(`@hyper/cron: descending range "${rangePart}" in "${field}".`)
+          throw new Error(`@bunnyts/cron: descending range "${rangePart}" in "${field}".`)
         }
       }
     }
@@ -156,7 +156,7 @@ export function parseCronFields(expression: string, expanded: string): ParsedCro
   const fields = expanded.split(/\s+/)
   if (fields.length !== 5 && fields.length !== 6) {
     throw new Error(
-      `@hyper/cron: expected 5 or 6 cron fields, got ${fields.length} in "${expression}". ` +
+      `@bunnyts/cron: expected 5 or 6 cron fields, got ${fields.length} in "${expression}". ` +
         'Fix: use `"min hour dom mon dow"` (e.g. `"*/5 * * * *"`) or `"@every 30s"`.',
     )
   }

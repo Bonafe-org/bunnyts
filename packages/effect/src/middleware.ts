@@ -13,7 +13,7 @@ import {
   isThenable,
   middlewareTag,
   tagMiddleware,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { type Context, Effect } from "effect"
 import {
   type EffectRouteMeta,
@@ -28,10 +28,10 @@ import {
   runEffectWithContext,
   setActiveFiberContext,
 } from "./runtime.ts"
-import type { HyperRequestServices } from "./services.ts"
+import type { BunnyRequestServices } from "./services.ts"
 
-/** Symbol tagging a Hyper `Middleware` that carries an Effect-native runner. */
-export const EFFECT_MIDDLEWARE_BRAND: unique symbol = Symbol.for("@hyper/effect/Middleware")
+/** Symbol tagging a BunnyTS `Middleware` that carries an Effect-native runner. */
+export const EFFECT_MIDDLEWARE_BRAND: unique symbol = Symbol.for("@bunnyts/effect/Middleware")
 
 type AnyCtor = abstract new (...args: never[]) => unknown
 
@@ -90,7 +90,7 @@ export type EffectMiddlewareFn<C = AppContext, I = unknown, E = unknown, R = nev
   args: EffectMiddlewareArgs<C, I>,
 ) => Effect.Effect<HandlerReturn, E, R> | Generator<Effect.Effect<any, E, R>, HandlerReturn, any>
 
-/** Hyper `Middleware` carrying its single-fiber Effect runner and phantom `RReq` / `RProvides` / `E`. */
+/** BunnyTS `Middleware` carrying its single-fiber Effect runner and phantom `RReq` / `RProvides` / `E`. */
 export interface EffectMiddleware<
   C = AppContext,
   I = unknown,
@@ -138,15 +138,15 @@ export function effectMiddleware<
   I = unknown,
   E = unknown,
 >(
-  fn: EffectMiddlewareFn<C, I, E, RReq | HyperRequestServices>,
+  fn: EffectMiddlewareFn<C, I, E, RReq | BunnyRequestServices>,
   fallbackOpts?: RunEffectOptions,
-): EffectMiddleware<C, I, Exclude<RReq, HyperRequestServices>, RProvides, E> {
+): EffectMiddleware<C, I, Exclude<RReq, BunnyRequestServices>, RProvides, E> {
   const normalizedFn = normalizeEffectFn<
     [EffectMiddlewareArgs<C, I>],
     Effect.Effect<HandlerReturn, unknown, unknown>
   >(fn)
 
-  // Fallback wrapper when mounted directly onto a plain Hyper route.
+  // Fallback wrapper when mounted directly onto a plain BunnyTS route.
   const mw: Middleware<C, I> = (args: MiddlewareArgs<C, I>) => {
     let cachedUrl: URL | undefined
     let cachedCookies: Bun.CookieMap | undefined
@@ -213,7 +213,7 @@ export function effectMiddleware<
   ;(mw as unknown as Record<PropertyKey, unknown>)[EFFECT_MIDDLEWARE_BRAND] = normalizedFn
   tagMiddleware(mw, fn.name || "effectMiddleware")
 
-  return mw as unknown as EffectMiddleware<C, I, Exclude<RReq, HyperRequestServices>, RProvides, E>
+  return mw as unknown as EffectMiddleware<C, I, Exclude<RReq, BunnyRequestServices>, RProvides, E>
 }
 
 /**
@@ -235,7 +235,7 @@ export function effectProvide<
   In,
   Exclude<
     [Eff] extends [never] ? never : Eff extends Effect.Effect<any, any, infer R> ? R : never,
-    HyperRequestServices
+    BunnyRequestServices
   >,
   I,
   [Eff] extends [never] ? never : Eff extends Effect.Effect<any, infer E, any> ? E : never
@@ -244,7 +244,7 @@ export function effectProvide<I, S, E = never, R = never, C = AppContext, In = u
   service: Context.Service<I, S>,
   fn: (args: EffectProvideArgs<C, In>) => Effect.Effect<S, E, R>,
   fallbackOpts?: RunEffectOptions,
-): EffectMiddleware<C, In, Exclude<R, HyperRequestServices>, I, E>
+): EffectMiddleware<C, In, Exclude<R, BunnyRequestServices>, I, E>
 export function effectProvide<I, S, C = AppContext, In = unknown>(
   service: Context.Service<I, S>,
   fn: (

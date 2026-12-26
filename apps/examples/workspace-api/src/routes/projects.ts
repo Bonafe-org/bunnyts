@@ -1,4 +1,4 @@
-import { Hyper, type Middleware, created, ok } from "@hyper/core"
+import { Bunny, type Middleware, created, ok } from "@bunnyts/core"
 import "../context.ts"
 import {
   projectAccessDeniedError,
@@ -21,7 +21,7 @@ import {
  * Mounted beneath the authenticated `/api/v1` sub-app in `src/app.ts`.
  */
 export function createProjectRoutes(mutationIdempotency: Middleware) {
-  return new Hyper()
+  return new Bunny()
     .get(
       "/",
       {

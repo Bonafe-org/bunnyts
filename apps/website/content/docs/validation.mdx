@@ -4,14 +4,14 @@ seoTitle: Request Validation with Valibot, Zod, ArkType
 description: Validate params, query, body, and headers using any Standard Schema v1 library.
 ---
 
-Hyper accepts any [Standard Schema v1](https://standardschema.dev) validator directly — Valibot, Zod, ArkType, or custom schemas — with zero adapter boilerplate. The docs use [Valibot](https://valibot.dev); see [Choosing a validator](#choosing-a-validator) for why.
+BunnyTS accepts any [Standard Schema v1](https://standardschema.dev) validator directly — Valibot, Zod, ArkType, or custom schemas — with zero adapter boilerplate. The docs use [Valibot](https://valibot.dev); see [Choosing a validator](#choosing-a-validator) for why.
 
 ## Validating route inputs
 
 Pass schemas via the route options object on `.get()` / `.post()` or chained methods on `route.<verb>()`:
 
 ```ts title="src/routes/users.ts"
-import { Hyper, created, ok } from "@hyper/core"
+import { Bunny, created, ok } from "@bunnyts/core"
 import * as v from "valibot"
 
 const createUserBody = v.object({
@@ -26,7 +26,7 @@ const listQuery = v.object({
   cursor: v.optional(v.string()),
 })
 
-export const users = new Hyper()
+export const users = new Bunny()
   .get("/users", { query: listQuery }, ({ query }) => {
     // query: { limit: number; cursor?: string }
     return ok({ limit: query.limit, cursor: query.cursor, items: [] })
@@ -50,7 +50,7 @@ All four input surfaces are supported:
 
 ## Choosing a validator
 
-Hyper does not depend on a validator, so you can use any of them, or several in one app. We measured the same small app with each one, compiled with `bun compile --production --trim` on an Apple silicon Mac:
+BunnyTS does not depend on a validator, so you can use any of them, or several in one app. We measured the same small app with each one, compiled with `bun compile --production --trim` on an Apple silicon Mac:
 
 | Validator | Binary  | Memory after load | Requests/s |
 | --------- | ------- | ----------------- | ---------- |
@@ -62,21 +62,21 @@ Hyper does not depend on a validator, so you can use any of them, or several in 
 - **Zod** v4 converts to OpenAPI with no setup.
 - **ArkType** validates fastest per call, but adds the most to binary size and memory.
 
-Swapping the library doesn't change any Hyper code:
+Swapping the library doesn't change any BunnyTS code:
 
 ```ts title="src/routes/zod.ts"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { z } from "zod"
 
 const paramsSchema = z.object({ id: z.uuid() })
 
-export const orders = new Hyper().get("/orders/:id", { params: paramsSchema }, ({ params }) =>
+export const orders = new Bunny().get("/orders/:id", { params: paramsSchema }, ({ params }) =>
   ok({ orderId: params.id }),
 )
 ```
 
 ```ts title="src/routes/arktype.ts"
-import { Hyper, created } from "@hyper/core"
+import { Bunny, created } from "@bunnyts/core"
 import { type } from "arktype"
 
 const payload = type({
@@ -84,12 +84,12 @@ const payload = type({
   qty: "number.integer > 0",
 })
 
-export const cart = new Hyper().post("/cart", { body: payload }, ({ body }) => created(body))
+export const cart = new Bunny().post("/cart", { body: payload }, ({ body }) => created(body))
 ```
 
 ## Validation error payload
 
-When validation fails, Hyper throws a `SchemaValidationError` (subclass of `HyperError`) and returns `400 Bad Request`:
+When validation fails, BunnyTS throws a `SchemaValidationError` (subclass of `BunnyError`) and returns `400 Bad Request`:
 
 ```json title="400 response"
 {
@@ -116,10 +116,10 @@ When validation fails, Hyper throws a `SchemaValidationError` (subclass of `Hype
 Validate environment variables once at boot with `.env(...)` and mark secrets so structured logs redact them automatically:
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import * as v from "valibot"
 
-export default new Hyper()
+export default new Bunny()
   .env({
     schema: v.object({
       DATABASE_URL: v.pipe(v.string(), v.url()),
@@ -131,4 +131,4 @@ export default new Hyper()
   .get("/health", "ok")
 ```
 
-Run `hyper env --check` in CI or container startup to verify required env vars before booting.
+Run `bunny env --check` in CI or container startup to verify required env vars before booting.

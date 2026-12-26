@@ -1,8 +1,8 @@
 /**
- * `hyper mcp` — serve the app over MCP (JSON-RPC) on localhost. `--host 0.0.0.0` exposes it
+ * `bunny mcp` — serve the app over MCP (JSON-RPC) on localhost. `--host 0.0.0.0` exposes it
  *   to the network.
- * `hyper mcp --audit` — print the exposed surface without serving.
- * `hyper mcp --manifest` — write the manifest JSON to stdout.
+ * `bunny mcp --audit` — print the exposed surface without serving.
+ * `bunny mcp --manifest` — write the manifest JSON to stdout.
  */
 
 import { type ParsedArgs, isJson } from "../args.ts"
@@ -36,16 +36,16 @@ export async function runMcp(args: ParsedArgs): Promise<number> {
     console.error(`error: no default/named 'app' export in ${entry}`)
     return 2
   }
-  const mod = await loadComponentModule<typeof import("@hyper/mcp")>("mcp")
+  const mod = await loadComponentModule<typeof import("@bunnyts/mcp")>("mcp")
   if (!mod) {
-    console.error("error: @hyper/mcp not installed in this project. Run `hyper add mcp` first.")
+    console.error("error: @bunnyts/mcp not installed in this project. Run `bunny add mcp` first.")
     return 2
   }
 
   if (args.flags.manifest === true) {
-    const core = await loadComponentModule<typeof import("@hyper/core")>("core")
+    const core = await loadComponentModule<typeof import("@bunnyts/core")>("core")
     if (!core) {
-      console.error("error: cannot find @hyper/core (run `hyper add core` first?)")
+      console.error("error: cannot find @bunnyts/core (run `bunny add core` first?)")
       return 2
     }
     const manifest = core.toMCPManifest(app, { converters: await loadInstalledConverters() })

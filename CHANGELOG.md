@@ -6,7 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **BunnyTS (BREAKING):** the project is now BunnyTS, an independent fork of [Hyper](https://github.com/pontusab/hyper). Entries below this one predate the fork and keep Hyper's names as written. Every public name changed: `@hyper/*` → `@bunnyts/*`, `@usehyper/cli` → `@bunnyts/cli`, `create-hyper` → `create-bunny`, the `hyper` binary → `bunny`, `hyper.config.json` / `hyper.lock.json` → `bunny.config.json` / `bunny.lock.json`, `src/hyper` → `src/bunny`, `.hyper/` → `.bunny/`, `Hyper*` identifiers → `Bunny*`, `HYPER_*` environment variables → `BUNNY_*`, and the registry and docs moved from `hyperjs.ai` to `bunny.bonafe.org`. Default cookie names (`bunny.sid`, `bunny.oauth`), store table names (`bunny_sessions`, `bunny_cache`, `bunny_rl`, `bunny_idempotency`), and the dev MCP path (`/.bunny/mcp`) changed with them. See `apps/website/content/docs/migrating-from-hyper.mdx`.
+- **`@bunnyts/cli`:** new terminal banner (block capitals, bone and clover, no gradient).
+- **Website:** new identity — grid-drawn wordmark and rabbit mark, bone/clover palette, static hero, generated social cards at `/og/<slug>`. Removed the upstream project's sponsor lists, author links, and recorded hero video.
+
 ### Added
+
+- **`tools/rebrand.ts`:** the rule-based codemod that maps upstream Hyper names to BunnyTS names, kept so upstream changes can be brought over mechanically.
 
 - **`@hyper/core` & `@hyper/effect`:** added `app.ready()` (rejects with the original boot error for `export default` and tests) and `startup: "strict" | "retry"` on `new Hyper()` / `.listen()` — `"strict"` (default) boots `defineEnv()`, `.decorate()`, and plugin `build()` hooks before opening the port (synchronously for sync schemas/plugins, failing fast without opening the port on error); `"retry"` opens the port immediately, retries in the background with 1s–30s exponential backoff, and answers `503 Service Unavailable` with `Retry-After` (including on static routes under `.listen()`) until ready ([#56](https://github.com/pontusab/hyper/issues/56)).
 - **`@hyper/core`:** added typed per-route `.derive()` on `RouteBuilder` (runs in `.use()` registration order, tagged with `@hyper/core:derive`, merges onto per-request `ctx`) and exposed `responseHeaders: Headers` on `HandlerCtx`.

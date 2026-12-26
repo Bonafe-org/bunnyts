@@ -1,22 +1,22 @@
 /**
  * Typed Effect error → HTTP response mapping.
  *
- * Bridges Effect's typed error channel (`Effect<A, E, R>`) to Hyper's
- * structured `HyperError` (`status`, `code`, `message`, `why`, `fix`, `details`)
+ * Bridges Effect's typed error channel (`Effect<A, E, R>`) to BunnyTS's
+ * structured `BunnyError` (`status`, `code`, `message`, `why`, `fix`, `details`)
  * and `Response` return helpers.
  */
 
 import {
-  HyperError,
-  type HyperErrorInit,
+  BunnyError,
+  type BunnyErrorInit,
   type InternalHandlerCtx,
-  asHyperError,
+  asBunnyError,
   errorResponse,
-} from "@hyper/core"
+} from "@bunnyts/core"
 import { Cause, Data, Effect, Option, Result, Schema } from "effect"
 
 /** Brand symbol attached to Effect errors that carry native HTTP metadata. */
-export const HTTP_ERROR_BRAND: unique symbol = Symbol.for("@hyper/effect/HttpError")
+export const HTTP_ERROR_BRAND: unique symbol = Symbol.for("@bunnyts/effect/HttpError")
 
 /** Fields accepted by `HttpError` and `TaggedHttpError`. */
 export interface HttpErrorFields {
@@ -35,7 +35,7 @@ export interface HttpErrorFields {
  *
  * Works seamlessly with `Effect.fail(new HttpError(...))`,
  * `Effect.catchTag("HttpError", ...)`, and `yield* Effect.fail(httpError(...))`
- * while automatically projecting to a Hyper wire error at the HTTP boundary.
+ * while automatically projecting to a BunnyTS wire error at the HTTP boundary.
  */
 export interface HttpError extends Error {
   readonly [HTTP_ERROR_BRAND]: true
@@ -48,7 +48,7 @@ export interface HttpError extends Error {
   readonly details?: Record<string, unknown>
   asEffect(): Effect.Effect<never, HttpError>
   [Symbol.iterator](): Effect.EffectIterator<Effect.Effect<never, HttpError>>
-  toHyperError(): HyperError
+  toBunnyError(): BunnyError
 }
 
 export interface HttpErrorConstructor {
@@ -85,8 +85,8 @@ export const HttpError: HttpErrorConstructor = class HttpError extends Error imp
     return Effect.fail(this)[Symbol.iterator]()
   }
 
-  toHyperError(): HyperError {
-    return toHyperErrorFromInit(this)
+  toBunnyError(): BunnyError {
+    return toBunnyErrorFromInit(this)
   }
 }
 
@@ -119,7 +119,7 @@ export interface TaggedHttpErrorInstance<Tag extends string> {
   readonly links?: readonly string[] | undefined
   readonly details?: Record<string, unknown> | undefined
   [Symbol.iterator](): Effect.EffectIterator<Effect.Effect<never, this>>
-  toHyperError(): HyperError
+  toBunnyError(): BunnyError
 }
 
 /**
@@ -184,8 +184,8 @@ export function TaggedHttpError<const Tag extends string>(
       this.message = msg
     }
 
-    toHyperError(): HyperError {
-      return toHyperErrorFromInit({
+    toBunnyError(): BunnyError {
+      return toBunnyErrorFromInit({
         status: this.status,
         code: this.code,
         message: this.message,
@@ -205,7 +205,7 @@ export function TaggedHttpError<const Tag extends string>(
 }
 
 /** Allowed return values from an Effect error / defect mapper. */
-export type EffectErrorResult = Response | HyperError | HyperErrorInit | number
+export type EffectErrorResult = Response | BunnyError | BunnyErrorInit | number
 
 /** Mapper for a single tagged error: either a numeric HTTP status or a handler function. */
 export type EffectErrorMapper<E = unknown> =
@@ -223,7 +223,7 @@ export interface ErrorMappingOptions {
     ((defect: unknown, ctx: InternalHandlerCtx) => EffectErrorResult | undefined) | undefined
 }
 
-function toHyperErrorFromInit(init: {
+function toBunnyErrorFromInit(init: {
   readonly status?: number | undefined
   readonly code?: string | undefined
   readonly message: string
@@ -232,8 +232,8 @@ function toHyperErrorFromInit(init: {
   readonly links?: readonly string[] | undefined
   readonly details?: Record<string, unknown> | undefined
   readonly cause?: unknown
-}): HyperError {
-  const payload: HyperErrorInit = {
+}): BunnyError {
+  const payload: BunnyErrorInit = {
     message: init.message,
     ...(init.status !== undefined && { status: init.status }),
     ...(init.code !== undefined && { code: init.code }),
@@ -243,12 +243,12 @@ function toHyperErrorFromInit(init: {
     ...(init.details !== undefined && { details: init.details }),
     ...(init.cause !== undefined && { cause: init.cause }),
   }
-  return new HyperError(payload)
+  return new BunnyError(payload)
 }
 
 export type EffectCauseOutcome =
   | { readonly kind: "response"; readonly response: Response }
-  | { readonly kind: "error"; readonly error: HyperError }
+  | { readonly kind: "error"; readonly error: BunnyError }
 
 function resultToOutcome(
   result: EffectErrorResult,
@@ -256,7 +256,7 @@ function resultToOutcome(
   err?: unknown,
 ): EffectCauseOutcome {
   if (result instanceof Response) return { kind: "response", response: result }
-  if (result instanceof HyperError) return { kind: "error", error: result }
+  if (result instanceof BunnyError) return { kind: "error", error: result }
   if (typeof result === "number") {
     const own = (err as { message?: unknown } | null | undefined)?.message
     // A server error's message can hold internals such as SQL. Use a mapper to expose one.
@@ -267,22 +267,22 @@ function resultToOutcome(
     const code = fallbackTag ? toSnakeCase(fallbackTag) : undefined
     return {
       kind: "error",
-      error: new HyperError({
+      error: new BunnyError({
         status: result,
         message,
         ...(code !== undefined && { code }),
       }),
     }
   }
-  return { kind: "error", error: toHyperErrorFromInit(result) }
+  return { kind: "error", error: toBunnyErrorFromInit(result) }
 }
 
-function isHttpErrorLike(u: unknown): u is { toHyperError(): HyperError } {
+function isHttpErrorLike(u: unknown): u is { toBunnyError(): BunnyError } {
   return (
     typeof u === "object" &&
     u !== null &&
     HTTP_ERROR_BRAND in u &&
-    typeof (u as { toHyperError?: unknown }).toHyperError === "function"
+    typeof (u as { toBunnyError?: unknown }).toBunnyError === "function"
   )
 }
 
@@ -293,7 +293,7 @@ function getTag(u: unknown): string | undefined {
 }
 
 /**
- * Project an Effect failure `Cause` into a `HyperError` (so `@hyper/core` drops
+ * Project an Effect failure `Cause` into a `BunnyError` (so `@bunnyts/core` drops
  * staged response side effects and runs `request.onError` / `formatError`) or an
  * explicit raw `Response` when the failure or mapper returned one directly.
  */
@@ -306,7 +306,7 @@ export function causeToOutcome(
   if (Option.isSome(errOpt)) {
     const err = errOpt.value
     if (err instanceof Response) return { kind: "response", response: err }
-    if (err instanceof HyperError) return { kind: "error", error: err }
+    if (err instanceof BunnyError) return { kind: "error", error: err }
 
     const tag = getTag(err)
     if (tag !== undefined && options.errors !== undefined) {
@@ -323,7 +323,7 @@ export function causeToOutcome(
     }
 
     if (isHttpErrorLike(err)) {
-      return { kind: "error", error: err.toHyperError() }
+      return { kind: "error", error: err.toBunnyError() }
     }
 
     if (options.onError !== undefined) {
@@ -336,7 +336,7 @@ export function causeToOutcome(
     if (Schema.isSchemaError(err)) {
       return {
         kind: "error",
-        error: new HyperError({
+        error: new BunnyError({
           status: 400,
           code: "validation_failed",
           message: err.message || "Schema validation failed.",
@@ -349,7 +349,7 @@ export function causeToOutcome(
     if (Cause.isNoSuchElementError(err)) {
       return {
         kind: "error",
-        error: new HyperError({
+        error: new BunnyError({
           status: 404,
           code: "not_found",
           message: err.message || "Resource not found.",
@@ -362,7 +362,7 @@ export function causeToOutcome(
       logUnhandled(err)
       return {
         kind: "error",
-        error: new HyperError({
+        error: new BunnyError({
           status: 504,
           code: "request_timeout",
           message: "Operation timed out.",
@@ -375,7 +375,7 @@ export function causeToOutcome(
     if (Cause.isIllegalArgumentError(err)) {
       return {
         kind: "error",
-        error: new HyperError({
+        error: new BunnyError({
           status: 400,
           code: "illegal_argument",
           message: err.message || "Illegal argument.",
@@ -385,13 +385,13 @@ export function causeToOutcome(
     }
 
     logUnhandled(err)
-    return { kind: "error", error: asHyperError(err) }
+    return { kind: "error", error: asBunnyError(err) }
   }
 
   if (Cause.hasInterruptsOnly(cause)) {
     return {
       kind: "error",
-      error: new HyperError({
+      error: new BunnyError({
         status: 499,
         code: "request_interrupted",
         message: "Request was interrupted.",
@@ -409,13 +409,13 @@ export function causeToOutcome(
         return resultToOutcome(mapped, undefined, defect)
       }
     }
-    if (defect instanceof HyperError) {
+    if (defect instanceof BunnyError) {
       return { kind: "error", error: defect }
     }
     logUnhandled(defect)
     return {
       kind: "error",
-      error: new HyperError({
+      error: new BunnyError({
         status: 500,
         code: "internal_error",
         message: "Internal Server Error",
@@ -427,16 +427,16 @@ export function causeToOutcome(
   }
 
   logUnhandled(Cause.pretty(cause))
-  return { kind: "error", error: asHyperError(undefined) }
+  return { kind: "error", error: asBunnyError(undefined) }
 }
 
 /**
- * Project an Effect failure `Cause` into a Hyper HTTP `Response`.
+ * Project an Effect failure `Cause` into a BunnyTS HTTP `Response`.
  *
  * Precedence for typed failures (`Fail`):
- * `Response` → `HyperError` → `errors[_tag]` → `HttpError` / `TaggedHttpError` →
+ * `Response` → `BunnyError` → `errors[_tag]` → `HttpError` / `TaggedHttpError` →
  * `onError` → built-in Effect errors (`SchemaError` 400, `NoSuchElementError` 404,
- * `TimeoutError` 504, `IllegalArgumentError` 400) → safe 500 `HyperError`.
+ * `TimeoutError` 504, `IllegalArgumentError` 400) → safe 500 `BunnyError`.
  *
  * Interrupts return 499; defects invoke `onDefect` or return a safe 500.
  */
@@ -451,7 +451,7 @@ export function causeToResponse(
 
 /** Core never sees these as thrown errors, and the client only gets a generic 500. */
 function logUnhandled(error: unknown): void {
-  console.error("hyper: unhandled error", error)
+  console.error("bunny: unhandled error", error)
 }
 
 function toSnakeCase(s: string): string {

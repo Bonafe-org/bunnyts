@@ -1,15 +1,15 @@
 {
-  "name": "@hyper/trpc",
+  "name": "@bunnyts/trpc",
   "version": "1.2.1",
   "type": "module",
-  "description": "tRPC bridge — mount tRPC into Hyper, or convert a tRPC router to Hyper routes.",
-  "hyper": {
+  "description": "tRPC bridge — mount tRPC into BunnyTS, or convert a tRPC router to BunnyTS routes.",
+  "bunny": {
     "title": "tRPC"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -28,11 +28,11 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@trpc/server": ">=11.0.0 <12.0.0"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@trpc/server": "11.37.2",
     "@types/bun": "1.5.0",
     "zod": "4.6.7"

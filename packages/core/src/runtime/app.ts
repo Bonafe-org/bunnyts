@@ -1,5 +1,5 @@
 /**
- * `app()` — builds an immutable, secure-by-default `HyperApp` HTTP runtime
+ * `app()` — builds an immutable, secure-by-default `BunnyApp` HTTP runtime
  * with both `fetch()` and native `Bun.serve({ routes })` compilation.
  */
 
@@ -10,7 +10,7 @@ import { DEFAULT_SECURITY, type SecurityDefaults } from "../security/defaults.ts
 import type {
   AppConfig,
   HttpMethod,
-  HyperApp,
+  BunnyApp,
   PlainRouterConfig,
   Route,
   WebSocketRuntime,
@@ -32,7 +32,7 @@ import {
 } from "./dispatch.ts"
 import {
   type BootedState,
-  type HyperPlugin,
+  type BunnyPlugin,
   WARM_EMPTY_BOOT,
   applyOnResponse,
   bootPlugins,
@@ -51,21 +51,21 @@ export interface StartupController {
   readonly onDispose: (cleanup: () => void) => void
 }
 
-let startupControllers: WeakMap<HyperApp, StartupController> | null = null
+let startupControllers: WeakMap<BunnyApp, StartupController> | null = null
 
-export function getStartupController(target: HyperApp): StartupController | undefined {
+export function getStartupController(target: BunnyApp): StartupController | undefined {
   return startupControllers?.get(target)
 }
 
 /**
- * Build an immutable `HyperApp` from routes, groups, routers, and plugins.
+ * Build an immutable `BunnyApp` from routes, groups, routers, and plugins.
  *
  * @example
  * ```ts
  * const api = app({ routes: [route.get("/health").handle(() => ({ ok: true }))] })
  * ```
  */
-export function app(config: AppConfig = {}): HyperApp {
+export function app(config: AppConfig = {}): BunnyApp {
   const security: SecurityDefaults =
     config.security === undefined
       ? DEFAULT_SECURITY
@@ -79,7 +79,7 @@ export function app(config: AppConfig = {}): HyperApp {
   }
   if (config.router) collectPlainRouter(config.router, allRoutes)
 
-  const plugins: readonly HyperPlugin[] = config.plugins ?? []
+  const plugins: readonly BunnyPlugin[] = config.plugins ?? []
   let needsBoot = false
   let hasDispose = false
   for (const p of plugins) {
@@ -159,7 +159,7 @@ export function app(config: AppConfig = {}): HyperApp {
     const onFail = (err: unknown): Response => {
       if (retryStatus === "idle" && err !== lastLogged) {
         lastLogged = err
-        console.error("hyper: startup failed", err)
+        console.error("bunny: startup failed", err)
       }
       return unavailable(req, https)
     }
@@ -294,7 +294,7 @@ export function app(config: AppConfig = {}): HyperApp {
         }
       : noopAsync
 
-  const instance: HyperApp = {
+  const instance: BunnyApp = {
     fetch,
     routes,
     ...(websocket !== undefined && { websocket }),

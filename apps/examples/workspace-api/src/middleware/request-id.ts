@@ -1,10 +1,10 @@
-import type { HyperPlugin } from "@hyper/core"
+import type { BunnyPlugin } from "@bunnyts/core"
 
 /**
  * Echoes `x-request-id` onto every HTTP response so clients and logs can
  * correlate failures end-to-end.
  */
-export function requestIdPlugin(): HyperPlugin {
+export function requestIdPlugin(): BunnyPlugin {
   return {
     name: "workspace-request-id",
     request: {

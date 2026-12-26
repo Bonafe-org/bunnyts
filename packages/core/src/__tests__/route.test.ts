@@ -7,7 +7,7 @@ function objectSchema<T extends Record<string, string>>(shape: T): StandardSchem
   return {
     "~standard": {
       version: 1,
-      vendor: "hyper-test",
+      vendor: "bunny-test",
       validate(value) {
         if (typeof value !== "object" || value === null)
           return { issues: [{ message: "expected object" }] }
@@ -25,7 +25,7 @@ function objectSchema<T extends Record<string, string>>(shape: T): StandardSchem
   }
 }
 
-describe("@hyper/core route builder", () => {
+describe("@bunnyts/core route builder", () => {
   test("bare-data return becomes JSON 200", async () => {
     const r = route.get("/").handle(() => ({ ok: true }))
     const a = app({ routes: [r] })

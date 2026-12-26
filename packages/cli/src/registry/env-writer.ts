@@ -1,9 +1,9 @@
 /**
- * `.env.local` merger for `hyper add`.
+ * `.env.local` merger for `bunny add`.
  *
  * When a component declares `envVars`, the CLI appends entries to the
  * project's `.env.local`, leaving any existing keys untouched. Re-running
- * `hyper add` is therefore idempotent: secrets are generated exactly once.
+ * `bunny add` is therefore idempotent: secrets are generated exactly once.
  *
  * Two kinds of `${...}` interpolation are resolved LOCALLY (so secrets
  * never leave the user's machine):
@@ -67,7 +67,7 @@ export function mergeEnvFile(
 
   // Preserve existing body verbatim, separated from the appended block by one blank line.
   const trimmed = existing.replace(/(?:\r?\n)+$/g, "")
-  const header = "# Added by `hyper add`"
+  const header = "# Added by `bunny add`"
   const block = `${header}\n${newLines.join("\n")}\n`
   const merged = trimmed === "" ? block : `${trimmed}\n\n${block}`
   return { merged, added, preserved }

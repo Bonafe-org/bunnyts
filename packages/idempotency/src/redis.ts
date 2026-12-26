@@ -8,7 +8,7 @@ import type { CachedResponse, IdempotencyStore } from "./store.ts"
 export interface RedisIdempotencyOptions {
   /** Default: `Bun.redis`, which reads `REDIS_URL`. */
   readonly client?: RedisClient
-  /** Put in front of every key. Default: `"hyper:idempotency:"`. */
+  /** Put in front of every key. Default: `"bunny:idempotency:"`. */
   readonly prefix?: string
 }
 
@@ -20,7 +20,7 @@ return 0`
 
 export function redisIdempotency(opts: RedisIdempotencyOptions = {}): IdempotencyStore {
   const client = opts.client ?? redis
-  const prefix = opts.prefix ?? "hyper:idempotency:"
+  const prefix = opts.prefix ?? "bunny:idempotency:"
   // A request that outlived its lock mustn't release the one another server or request has taken since.
   const held = new Map<string, string[]>()
   return {

@@ -1,4 +1,4 @@
-/** `hyper build` — compile ahead-of-time via `bun compile` or bundle with `Bun.build`. */
+/** `bunny build` — compile ahead-of-time via `bun compile` or bundle with `Bun.build`. */
 
 import { spawn } from "node:child_process"
 import { mkdir, rm, stat, writeFile } from "node:fs/promises"
@@ -9,7 +9,7 @@ import { loadApp } from "../load-app.ts"
 import { createUI, formatBytes, formatDuration, resolveMode } from "../ui/index.ts"
 
 /**
- * `hyper build` — compile ahead-of-time via `bun compile`, trimmed by default.
+ * `bunny build` — compile ahead-of-time via `bun compile`, trimmed by default.
  */
 export async function runBuild(args: ParsedArgs): Promise<number> {
   const mode = resolveMode(args.flags)
@@ -22,7 +22,7 @@ export async function runBuild(args: ParsedArgs): Promise<number> {
     else {
       ui.error("No entry file found", {
         detail: "Tried src/app.ts, app.ts, src/index.ts, index.ts",
-        hint: `Pass an explicit path: ${ui.err.cmd("hyper build src/app.ts")}`,
+        hint: `Pass an explicit path: ${ui.err.cmd("bunny build src/app.ts")}`,
       })
     }
     return 2
@@ -32,7 +32,7 @@ export async function runBuild(args: ParsedArgs): Promise<number> {
   await mkdir(absOut, { recursive: true })
 
   if (typeof Bun === "undefined") {
-    ui.error("hyper build requires Bun", { hint: "Run this command with Bun >= 1.5.0." })
+    ui.error("bunny build requires Bun", { hint: "Run this command with Bun >= 1.5.0." })
     return 2
   }
 
@@ -70,7 +70,7 @@ export async function runBuild(args: ParsedArgs): Promise<number> {
     const outfile = explicitOutfile ? resolve(process.cwd(), explicitOutfile) : defaultOut
     await mkdir(dirname(outfile), { recursive: true })
 
-    const bootEntry = join(absOut, ".hyper-aot-entry.ts")
+    const bootEntry = join(absOut, ".bunny-aot-entry.ts")
     const entryImport = JSON.stringify(entry)
     await writeFile(
       bootEntry,

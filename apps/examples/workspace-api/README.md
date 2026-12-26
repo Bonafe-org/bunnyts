@@ -1,23 +1,23 @@
-# Hyper Workspace API Example
+# BunnyTS Workspace API Example
 
-A production-structured, multi-file Hyper API demonstrating recommended patterns for organizing a larger backend application.
+A production-structured, multi-file BunnyTS API demonstrating recommended patterns for organizing a larger backend application.
 
 ## What it demonstrates
 
 - **Modular route composition** — Feature sub-apps (`auth`, `projects`, `issues`, `activity`) mounted cleanly in `src/app.ts` via `.use(prefix, subApp)`.
 - **Typed `AppContext` & lifecycle** — Singleton services attached via `.decorate()`, per-request `x-request-id` via `.derive()`, and `Symbol.asyncDispose` for graceful shutdown.
-- **Auth & RBAC** — HS256 JWT verification via `@hyper/auth-jwt`, role guards (`member` / `admin`), and project membership authorization.
-- **Validation & structured errors** — Valibot schemas for `params`, `query`, and `body`, paired with domain `HyperError` factories carrying `code`, `why`, and `fix`.
+- **Auth & RBAC** — HS256 JWT verification via `@bunnyts/auth-jwt`, role guards (`member` / `admin`), and project membership authorization.
+- **Validation & structured errors** — Valibot schemas for `params`, `query`, and `body`, paired with domain `BunnyError` factories carrying `code`, `why`, and `fix`.
 - **Production middleware & plugins**:
-  - `@hyper/health` (`/livez`, `/readyz`, `/healthz` with store readiness checks)
-  - `@hyper/cors` (explicit allow-list)
-  - `@hyper/rate-limit` (`authRateLimit` protecting login & registration routes)
-  - `@hyper/idempotency` (`Idempotency-Key` safe replay on `POST` mutations)
-  - `@hyper/timing` (`Server-Timing` spans via `ctx.timing?.measure(...)`)
-  - `@hyper/log` (wide-event structured logging)
-  - `@hyper/openapi` + `@hyper/openapi-valibot` (OpenAPI 3.1 spec at `/openapi.json` & Swagger UI at `/docs`)
+  - `@bunnyts/health` (`/livez`, `/readyz`, `/healthz` with store readiness checks)
+  - `@bunnyts/cors` (explicit allow-list)
+  - `@bunnyts/rate-limit` (`authRateLimit` protecting login & registration routes)
+  - `@bunnyts/idempotency` (`Idempotency-Key` safe replay on `POST` mutations)
+  - `@bunnyts/timing` (`Server-Timing` spans via `ctx.timing?.measure(...)`)
+  - `@bunnyts/log` (wide-event structured logging)
+  - `@bunnyts/openapi` + `@bunnyts/openapi-valibot` (OpenAPI 3.1 spec at `/openapi.json` & Swagger UI at `/docs`)
 - **Real-time Server-Sent Events** — Live workspace activity stream at `/api/v1/activity/stream`.
-- **In-process test suite** — Multi-file `bun test` suite using `@hyper/testing` (`call`, `assertResponse`) with isolated app instances per test.
+- **In-process test suite** — Multi-file `bun test` suite using `@bunnyts/testing` (`call`, `assertResponse`) with isolated app instances per test.
 
 ## Project structure
 
@@ -25,8 +25,8 @@ A production-structured, multi-file Hyper API demonstrating recommended patterns
 src/
 ├── app.ts                    # App composition, plugins, OpenAPI, Bun auto-serve default export
 ├── config.ts                 # Valibot-validated runtime configuration
-├── context.ts                # Shared AppContext augmentation (`declare module "@hyper/core"`)
-├── errors.ts                 # Domain HyperError factories (code, why, fix)
+├── context.ts                # Shared AppContext augmentation (`declare module "@bunnyts/core"`)
+├── errors.ts                 # Domain BunnyError factories (code, why, fix)
 ├── db/
 │   ├── schema.ts             # Domain entity interfaces
 │   └── store.ts              # Repository + cursor pagination + SSE pub/sub + AsyncDisposable

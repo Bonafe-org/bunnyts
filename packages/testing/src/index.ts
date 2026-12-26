@@ -1,7 +1,7 @@
 /**
- * @hyper/testing — ergonomic primitives for testing Hyper apps.
+ * @bunnyts/testing — ergonomic primitives for testing BunnyTS apps.
  *
- * Philosophy: testing a Hyper route should feel like testing a plain
+ * Philosophy: testing a BunnyTS route should feel like testing a plain
  * async function. No supertest, no dev-server juggling, no mock server.
  */
 

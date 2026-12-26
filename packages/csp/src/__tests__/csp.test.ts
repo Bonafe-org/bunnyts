@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { app, route } from "@hyper/core"
+import { app, route } from "@bunnyts/core"
 import { csp } from "../index.ts"
 
-describe("@hyper/csp", () => {
+describe("@bunnyts/csp", () => {
   test("emits strict default-src 'none' CSP for JSON APIs", async () => {
     const a = app({
       routes: [route.get("/").handle(() => ({ ok: true }))],

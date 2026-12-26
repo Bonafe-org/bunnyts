@@ -1,5 +1,5 @@
 /**
- * @hyper/testing/fuzz — request-boundary attack corpus.
+ * @bunnyts/testing/fuzz — request-boundary attack corpus.
  *
  * `fuzzRoute(app, "POST /users")` hammers the given route with a
  * baseline set of nasty inputs. Each entry expects the framework to
@@ -8,7 +8,7 @@
  * Consumers get parity coverage with the framework's own fuzz suite.
  */
 
-import type { HttpMethod, HyperApp } from "@hyper/core"
+import type { HttpMethod, BunnyApp } from "@bunnyts/core"
 import { fakeRequest } from "./request.ts"
 
 export interface FuzzCase {
@@ -152,7 +152,7 @@ export interface FuzzResult {
  * expected status predicate).
  */
 export async function fuzzRoute(
-  app: HyperApp,
+  app: BunnyApp,
   entry: `${HttpMethod} ${string}`,
   opts: { readonly rounds?: number; readonly extraCases?: readonly FuzzCase[] } = {},
 ): Promise<FuzzReport> {

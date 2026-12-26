@@ -1,25 +1,25 @@
-# @hyper/workos
+# @bunnyts/workos
 
 Verify [WorkOS](https://workos.com) AuthKit sealed session cookies on `ctx.auth` and handle signed WorkOS webhooks.
 
 ## Install
 
 ```bash
-hyper add workos
+bunny add workos
 ```
 
 ## Usage
 
 ```ts
-import { Hyper } from "@hyper/core"
-import { requireSession, workosAuth, workosWebhook } from "@hyper/workos"
+import { Bunny } from "@bunnyts/core"
+import { requireSession, workosAuth, workosWebhook } from "@bunnyts/workos"
 import { WorkOS } from "@workos-inc/node"
 
 const workos = new WorkOS(process.env.WORKOS_API_KEY!, {
   clientId: process.env.WORKOS_CLIENT_ID!,
 })
 
-export default new Hyper()
+export default new Bunny()
   .use(
     workosAuth(workos, {
       cookiePassword: process.env.WORKOS_COOKIE_PASSWORD!,

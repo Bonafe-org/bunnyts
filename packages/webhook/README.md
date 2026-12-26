@@ -1,20 +1,20 @@
-# @hyper/webhook
+# @bunnyts/webhook
 
-Zero-dependency HMAC webhook signature verification middleware for Hyper with built-in presets for **Stripe**, **GitHub**, **Slack**, **Standard Webhooks (Svix)**, and custom HMAC providers.
+Zero-dependency HMAC webhook signature verification middleware for BunnyTS with built-in presets for **Stripe**, **GitHub**, **Slack**, **Standard Webhooks (Svix)**, and custom HMAC providers.
 
 ## Install
 
 ```bash
-bunx hyper add webhook
+bunx bunny add webhook
 ```
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { webhook } from "@hyper/webhook"
+import { Bunny, ok } from "@bunnyts/core"
+import { webhook } from "@bunnyts/webhook"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     webhook({
       path: "/webhooks/stripe",

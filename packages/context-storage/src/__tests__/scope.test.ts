@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import {
   type ContextStorageConfig,
   contextStorage,
@@ -10,7 +10,7 @@ import {
 } from "../index.ts"
 
 const send = (config: ContextStorageConfig = {}, headers: HeadersInit = {}) =>
-  new Hyper()
+  new Bunny()
     .use(contextStorage(config))
     .get("/", () => ({ id: getRequestId() }))
     .fetch(new Request("http://local/", { headers }))
@@ -18,7 +18,7 @@ const id = async (res: Response) => ((await res.json()) as { id: string }).id
 
 describe("contextStorage()", () => {
   test("many overlapping requests never see each other", async () => {
-    const app = new Hyper().use(contextStorage()).get("/:n", async ({ ctx, params }) => {
+    const app = new Bunny().use(contextStorage()).get("/:n", async ({ ctx, params }) => {
       const before = getRequestId()
       await Bun.sleep(Math.random() * 5)
       await new Promise((r) => setImmediate(r))

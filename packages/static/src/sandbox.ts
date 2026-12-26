@@ -1,5 +1,5 @@
 /**
- * Root-sandboxed path resolution, symlink containment, and dotfile checks for `@hyper/static`.
+ * Root-sandboxed path resolution, symlink containment, and dotfile checks for `@bunnyts/static`.
  */
 
 import type { Stats } from "node:fs"

@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 /**
  * Bootstraps registry components for every example in `apps/examples/*`
- * that uses the registry workflow (i.e. has a `hyper.config.json` +
- * `hyper.lock.json`).
+ * that uses the registry workflow (i.e. has a `bunny.config.json` +
+ * `bunny.lock.json`).
  *
  * Why centralize this in the repo-root `postinstall` instead of having each
  * example run its own postinstall hook?
  *
- *   1. `apps/examples/*` are gitignored at `src/hyper/` — the components
+ *   1. `apps/examples/*` are gitignored at `src/bunny/` — the components
  *      need to land somewhere. They have to be regenerated on every fresh
  *      clone.
  *   2. The CLI's offline snapshot fallback (`packages/cli/src/registry/
@@ -17,8 +17,8 @@
  *   3. Workspace symlinks are already in place by the time the root
  *      `postinstall` runs, so `packages/cli/src/bin.ts` is invokable.
  *
- * Idempotent: skips examples whose `src/hyper/<component>` already exists
- * (the `hyper add` applier will warn on a hash mismatch — `--force` is left
+ * Idempotent: skips examples whose `src/bunny/<component>` already exists
+ * (the `bunny add` applier will warn on a hash mismatch — `--force` is left
  * off intentionally so local edits aren't blasted away).
  */
 
@@ -44,8 +44,8 @@ async function pathExists(p: string): Promise<boolean> {
 }
 
 async function bootstrap(dir: string): Promise<void> {
-  const config = join(dir, "hyper.config.json")
-  const lock = join(dir, "hyper.lock.json")
+  const config = join(dir, "bunny.config.json")
+  const lock = join(dir, "bunny.lock.json")
   if (!(await pathExists(config)) || !(await pathExists(lock))) return
 
   const lockText = await Bun.file(lock).text()
@@ -62,7 +62,7 @@ async function bootstrap(dir: string): Promise<void> {
   // and preserves any local edits the dev has made.
   const missing: string[] = []
   for (const c of components) {
-    if (!(await pathExists(join(dir, "src/hyper", c)))) missing.push(c)
+    if (!(await pathExists(join(dir, "src/bunny", c)))) missing.push(c)
   }
   if (missing.length === 0) return
 
@@ -76,7 +76,7 @@ async function bootstrap(dir: string): Promise<void> {
     })
     child.on("error", rej)
     child.on("exit", (code) => {
-      if (code !== 0) rej(new Error(`hyper add exited ${code} in ${dir}`))
+      if (code !== 0) rej(new Error(`bunny add exited ${code} in ${dir}`))
       else res()
     })
   })

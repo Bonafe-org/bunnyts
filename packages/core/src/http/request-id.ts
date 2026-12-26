@@ -2,8 +2,8 @@
  * Safe `X-Request-Id` validation, generation, and WeakMap-backed context binding.
  *
  * Keeps request IDs out of enumerable underscore properties on `ctx` while letting
- * observability packages (`@hyper/log`, `@hyper/evlog`, `@hyper/sentry`,
- * `@hyper/context-storage`) share one ID cleanly.
+ * observability packages (`@bunnyts/log`, `@bunnyts/evlog`, `@bunnyts/sentry`,
+ * `@bunnyts/context-storage`) share one ID cleanly.
  */
 
 let requestIds: WeakMap<object, string> | null = null

@@ -2,7 +2,7 @@
 
 import { lstat, readFile, readdir, rmdir, unlink } from "node:fs/promises"
 import { dirname, posix, resolve, sep } from "node:path"
-import type { HyperLock, LockedComponent } from "../config/types.ts"
+import type { BunnyLock, LockedComponent } from "../config/types.ts"
 import { isDeniedControlPath, normalizeProjectRelPath, resolveSafeProjectPath } from "./rewrite.ts"
 
 export interface RemovalCandidate {
@@ -209,7 +209,7 @@ export async function executeFileRemovals(
 export async function findUntrackedComponentFiles(
   cwd: string,
   baseDir: string,
-  lock: HyperLock,
+  lock: BunnyLock,
 ): Promise<readonly UntrackedComponentFiles[]> {
   const normalizedBase = normalizeProjectRelPath(baseDir)
   if (normalizedBase === null) return []

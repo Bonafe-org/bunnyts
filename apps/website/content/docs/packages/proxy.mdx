@@ -1,24 +1,24 @@
 ---
-title: "@hyper/proxy"
+title: "@bunnyts/proxy"
 seoTitle: Reverse Proxy and API Gateway for Bun
 description: Zero-buffering streaming HTTP reverse proxy and API gateway plugin powered by Bun's native fetch().
 ---
 
-`@hyper/proxy` streams request and response bodies directly to upstream services using Bun's native `fetch()`, strips RFC 9110 hop-by-hop headers, appends `X-Forwarded-*` headers, enforces timeouts (`504 Gateway Timeout`), and locks the target origin against SSRF.
+`@bunnyts/proxy` streams request and response bodies directly to upstream services using Bun's native `fetch()`, strips RFC 9110 hop-by-hop headers, appends `X-Forwarded-*` headers, enforces timeouts (`504 Gateway Timeout`), and locks the target origin against SSRF.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add proxy
+bunny add proxy
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { proxy } from "@hyper/proxy"
+import { Bunny, ok } from "@bunnyts/core"
+import { proxy } from "@bunnyts/proxy"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     proxy({
       prefix: "/api/billing",
@@ -33,7 +33,7 @@ export default new Hyper()
 For per-route forwarding, use the standalone `proxy()` helper inside any handler:
 
 ```ts title="src/app.ts"
-import { proxy } from "@hyper/proxy"
+import { proxy } from "@bunnyts/proxy"
 
 const forward = proxy({ target: "https://upstream.internal" })
 app.get("/reports/*", ({ req }) => forward(req))

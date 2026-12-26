@@ -1,20 +1,20 @@
-# @hyper/llms-txt
+# @bunnyts/llms-txt
 
-Auto-generates and serves pre-rendered `/llms.txt` and `/llms-full.txt` Markdown documentation directly from your Hyper route graph — compiled once at boot for zero per-request overhead.
+Auto-generates and serves pre-rendered `/llms.txt` and `/llms-full.txt` Markdown documentation directly from your BunnyTS route graph — compiled once at boot for zero per-request overhead.
 
 ## Install
 
 ```bash
-bunx hyper add llms-txt
+bunx bunny add llms-txt
 ```
 
 ## Usage
 
 ```ts
-import { Hyper, ok } from "@hyper/core"
-import { llmsTxt } from "@hyper/llms-txt"
+import { Bunny, ok } from "@bunnyts/core"
+import { llmsTxt } from "@bunnyts/llms-txt"
 
-export default new Hyper()
+export default new Bunny()
   .use(
     llmsTxt({
       title: "Acme API",

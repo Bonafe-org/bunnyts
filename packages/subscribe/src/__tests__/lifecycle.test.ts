@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, app } from "@hyper/core"
+import { Bunny, app } from "@bunnyts/core"
 import { type SubscribeHandler, collect, subscribe } from "../index.ts"
 
 const open = (handler: SubscribeHandler<unknown>, init?: RequestInit) =>
@@ -103,7 +103,7 @@ test("a stream can continue where the client left off", async () => {
     },
     { keepAliveMs: 0 },
   )
-  const app = new Hyper().use([feed])
+  const app = new Bunny().use([feed])
   const get = async (headers: Record<string, string>) =>
     (await app.fetch(new Request("http://x/feed", { headers }))).text()
   expect(await get({})).toBe("retry: 500\nid: 1\ndata: 1\n\n")

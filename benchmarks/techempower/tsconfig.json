@@ -3,7 +3,7 @@
   "compilerOptions": {
     "isolatedDeclarations": false,
     "paths": {
-      "@hyper/core": ["../../packages/core/src/index.ts"]
+      "@bunnyts/core": ["../../packages/core/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts"]

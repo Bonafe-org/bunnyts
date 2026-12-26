@@ -1,11 +1,11 @@
-# @hyper/evlog
+# @bunnyts/evlog
 
-Native [evlog](https://www.evlog.dev) wide-event observability for Hyper.
+Native [evlog](https://www.evlog.dev) wide-event observability for BunnyTS.
 
 ## Install
 
 ```bash
-hyper add evlog
+bunny add evlog
 ```
 
 ## Usage
@@ -13,8 +13,8 @@ hyper add evlog
 Pass `evlog.config.ts` directly — no `initLogger()`, `toLoggerConfig()`, `toMiddlewareOptions()`, or context generic boilerplate:
 
 ```ts
-import { hyper } from "@hyper/core"
-import { evlog, useLogger } from "@hyper/evlog"
+import { bunny } from "@bunnyts/core"
+import { evlog, useLogger } from "@bunnyts/evlog"
 import config from "./evlog.config"
 
 function loadOrder(id: string) {
@@ -22,7 +22,7 @@ function loadOrder(id: string) {
   return { id, status: "paid" }
 }
 
-export default hyper()
+export default bunny()
   .use(evlog(config))
   .get("/orders/:id", ({ params, ctx }) => {
     ctx.log.set({ actor: { role: "member" } })
@@ -33,11 +33,11 @@ export default hyper()
 Or configure inline without a config file:
 
 ```ts
-import { hyper } from "@hyper/core"
-import { evlog } from "@hyper/evlog"
+import { bunny } from "@bunnyts/core"
+import { evlog } from "@bunnyts/evlog"
 import { createAxiomDrain } from "evlog/axiom"
 
-export default hyper()
+export default bunny()
   .use(evlog({ service: "orders-api", drain: createAxiomDrain() }))
   .get("/health", "ok")
 ```

@@ -2,10 +2,10 @@
  * Zero-dependency CLI argument parser.
  *
  * Supports:
- *   hyper <command> [positional...] [--flag value] [--flag=value] [--bool] [-s] [-- ...]
+ *   bunny <command> [positional...] [--flag value] [--flag=value] [--bool] [-s] [-- ...]
  *
  * Known boolean flags never greedily consume a following positional argument,
- * so both `hyper add cors --force` and `hyper add --force cors` work cleanly.
+ * so both `bunny add cors --force` and `bunny add --force cors` work cleanly.
  */
 
 export interface ParsedArgs {
@@ -96,7 +96,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   let command: string | undefined
   const rest: string[] = []
 
-  // Allow global flags before the command (e.g. `hyper --cwd foo routes`, `hyper -v`).
+  // Allow global flags before the command (e.g. `bunny --cwd foo routes`, `bunny -v`).
   let i = 0
   while (i < argv.length) {
     const a = argv[i]!
@@ -158,7 +158,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       }
     } else if (a.startsWith("-") && a.length > 1) {
       const short = a.slice(1)
-      // `-n` is special: in `hyper bench -n 5000` it's numeric, in `hyper add -n cors` it's --dry-run.
+      // `-n` is special: in `bunny bench -n 5000` it's numeric, in `bunny add -n cors` it's --dry-run.
       const next = rest[j + 1]
       if (short === "n") {
         if (next !== undefined && /^\d+$/.test(next)) {

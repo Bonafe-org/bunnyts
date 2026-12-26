@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { serve } from "../adapters/bun.ts"
-import { Hyper, MINIMAL_SECURITY, type Middleware, clientIp, route } from "../index.ts"
+import { Bunny, MINIMAL_SECURITY, type Middleware, clientIp, route } from "../index.ts"
 
 const wrap =
   <T extends (...args: never[]) => unknown>(fn: T) =>
@@ -12,7 +12,7 @@ function buildApp(minimal: boolean) {
     return ({ next }) => next(`mapped-${label}`)
   }
 
-  let app = new Hyper()
+  let app = new Bunny()
   if (minimal) app = app.security(MINIMAL_SECURITY)
 
   return app
@@ -123,7 +123,7 @@ describe("handlers with rest, default, or zero formal parameters (#49)", () => {
   }
 
   test("receives context with lifecycle hooks and .derive() (dispatchFullAsync)", async () => {
-    const app = new Hyper()
+    const app = new Bunny()
       .derive(() => ({ role: "admin" }))
       .use(
         route.get("/derived-wrapped").handle(

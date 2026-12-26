@@ -3,7 +3,7 @@
  * body limits, prototype-pollution protection, and JSON nesting depth bounds.
  */
 
-import { HyperError } from "./error.ts"
+import { BunnyError } from "./error.ts"
 
 /** Security settings enforced on every `app()` unless explicitly opted out. */
 export interface SecurityDefaults {
@@ -42,7 +42,7 @@ export const DEFAULT_RESPONSE_HEADERS: Readonly<Record<string, string>> =
     "permissions-policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   })
 
-/** Response headers Hyper always strips. */
+/** Response headers BunnyTS always strips. */
 export const SUPPRESSED_HEADERS: readonly string[] = /* @__PURE__ */ Object.freeze(["server"])
 
 // Concatenated at runtime so `bun compile --trim` does not treat literal "constructor"
@@ -211,8 +211,8 @@ export class PrototypePollutionError extends Error {
   }
 }
 
-function jsonTooDeepError(maxDepth: number): HyperError {
-  return new HyperError({
+function jsonTooDeepError(maxDepth: number): BunnyError {
+  return new BunnyError({
     status: 400,
     code: "json_too_deep",
     message: `JSON nesting exceeds the maximum depth of ${maxDepth}.`,

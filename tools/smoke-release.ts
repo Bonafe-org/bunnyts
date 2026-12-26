@@ -2,7 +2,7 @@
 /**
  * Local pre-release smoke test.
  *
- * Packs `create-hyper` and `@usehyper/cli` into temporary tarballs, installs
+ * Packs `create-bunny` and `@bunnyts/cli` into temporary tarballs, installs
  * them into a throwaway directory, and runs the same scaffold-and-boot flow
  * the public install does:
  *
@@ -10,8 +10,8 @@
  *   2. Spin up a tiny static-file http server pointing at a fake-npm dir
  *      that contains the freshly-packed tarballs, so `bun create` can
  *      resolve them without us touching the public registry.
- *   3. Run the equivalent of `bun create hyper smoke-app --template api`,
- *      verify the directory layout, boot `hyper dev` for ~5s.
+ *   3. Run the equivalent of `bun create bunny smoke-app --template api`,
+ *      verify the directory layout, boot `bunny dev` for ~5s.
  *
  * Run with:
  *
@@ -27,7 +27,7 @@ import { join, resolve } from "node:path"
 
 const ROOT = resolve(import.meta.dir, "..")
 const CLI_DIR = join(ROOT, "packages/cli")
-const CREATE_DIR = join(ROOT, "packages/create-hyper")
+const CREATE_DIR = join(ROOT, "packages/create-bunny")
 
 async function pkgVersion(dir: string): Promise<string> {
   const raw = await readFile(join(dir, "package.json"), "utf8")
@@ -94,44 +94,44 @@ async function step<T>(label: string, fn: () => Promise<T>): Promise<T> {
 }
 
 async function main(): Promise<number> {
-  const work = await mkdtemp(join(tmpdir(), "hyper-smoke-"))
+  const work = await mkdtemp(join(tmpdir(), "bunny-smoke-"))
   const tarballs = join(work, "tarballs")
   const target = join(work, "smoke-app")
   await mkdir(tarballs, { recursive: true })
 
   try {
-    await step("pack create-hyper", async () => {
+    await step("pack create-bunny", async () => {
       const r = await run("bun", ["pm", "pack", "--destination", tarballs], {
         cwd: CREATE_DIR,
       })
-      if (r.code !== 0) throw new Error(`pack create-hyper failed:\n${r.stderr}`)
+      if (r.code !== 0) throw new Error(`pack create-bunny failed:\n${r.stderr}`)
     })
 
-    await step("pack @usehyper/cli (runs prepack snapshot build)", async () => {
+    await step("pack @bunnyts/cli (runs prepack snapshot build)", async () => {
       const r = await run("bun", ["pm", "pack", "--destination", tarballs], {
         cwd: CLI_DIR,
       })
-      if (r.code !== 0) throw new Error(`pack @usehyper/cli failed:\n${r.stderr}`)
+      if (r.code !== 0) throw new Error(`pack @bunnyts/cli failed:\n${r.stderr}`)
     })
 
     const cliVersion = await pkgVersion(CLI_DIR)
     const createVersion = await pkgVersion(CREATE_DIR)
-    const cliTgz = join(tarballs, `usehyper-cli-${cliVersion}.tgz`)
-    const createTgz = join(tarballs, `create-hyper-${createVersion}.tgz`)
+    const cliTgz = join(tarballs, `bunnyts-cli-${cliVersion}.tgz`)
+    const createTgz = join(tarballs, `create-bunny-${createVersion}.tgz`)
     if (!(await pathExists(cliTgz))) throw new Error(`missing ${cliTgz}`)
     if (!(await pathExists(createTgz))) throw new Error(`missing ${createTgz}`)
 
     await step("scaffold smoke-app from local tarballs", async () => {
       // Bypass `bun create` (which insists on the public registry) and run the
       // CLI's `init` command directly out of the freshly-packed tarball — the
-      // exact same code path `create-hyper` would invoke after npm propagation.
-      // Pass `--no-install` first so we can point `@usehyper/cli` at the local
+      // exact same code path `create-bunny` would invoke after npm propagation.
+      // Pass `--no-install` first so we can point `@bunnyts/cli` at the local
       // tarball before running `bun install` (otherwise unreleased versions
       // wouldn't resolve on npm yet).
       await mkdir(target, { recursive: true })
       const r = await run(
         "bunx",
-        [`--package=${cliTgz}`, "hyper", "init", "api", "--dir", target, "--no-install"],
+        [`--package=${cliTgz}`, "bunny", "init", "api", "--dir", target, "--no-install"],
         { cwd: work, timeoutMs: 60_000 },
       )
       if (r.code !== 0) {
@@ -141,7 +141,7 @@ async function main(): Promise<number> {
       const pkg = JSON.parse(await readFile(pkgPath, "utf8")) as {
         devDependencies?: Record<string, string>
       }
-      pkg.devDependencies = { ...pkg.devDependencies, "@usehyper/cli": `file:${cliTgz}` }
+      pkg.devDependencies = { ...pkg.devDependencies, "@bunnyts/cli": `file:${cliTgz}` }
       await Bun.write(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`)
 
       const inst = await run("bun", ["install"], { cwd: target, timeoutMs: 60_000 })
@@ -153,7 +153,7 @@ async function main(): Promise<number> {
     })
 
     await step("verify expected layout", async () => {
-      const expected = ["hyper.config.json", "hyper.lock.json", "tsconfig.json", "src/hyper/core"]
+      const expected = ["bunny.config.json", "bunny.lock.json", "tsconfig.json", "src/bunny/core"]
       for (const rel of expected) {
         if (!(await pathExists(join(target, rel)))) {
           throw new Error(`missing ${rel}`)

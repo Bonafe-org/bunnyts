@@ -1,16 +1,16 @@
 /**
- * `hyper add [component...]` — copy component source into the user's repo.
+ * `bunny add [component...]` — copy component source into the user's repo.
  *
- *   hyper add                      # interactive searchable component picker (TTY)
- *   hyper add cors                 # install cors + transitively required deps
- *   hyper add auth-jwt session     # install multiple
- *   hyper add --all                # install every component in the registry
- *   hyper add cors --info          # print readme + metadata, install nothing
- *   hyper add cors --view          # preview file contents (implies --dry-run)
- *   hyper add cors --diff          # preview unified diff (implies --dry-run)
- *   hyper add cors --force         # overwrite local edits (alias: --overwrite, -o)
- *   hyper add cors --dry-run       # preview without writing
- *   hyper add cors --install       # auto-install required peer deps via `bun add`
+ *   bunny add                      # interactive searchable component picker (TTY)
+ *   bunny add cors                 # install cors + transitively required deps
+ *   bunny add auth-jwt session     # install multiple
+ *   bunny add --all                # install every component in the registry
+ *   bunny add cors --info          # print readme + metadata, install nothing
+ *   bunny add cors --view          # preview file contents (implies --dry-run)
+ *   bunny add cors --diff          # preview unified diff (implies --dry-run)
+ *   bunny add cors --force         # overwrite local edits (alias: --overwrite, -o)
+ *   bunny add cors --dry-run       # preview without writing
+ *   bunny add cors --install       # auto-install required peer deps via `bun add`
  */
 
 import { lstat, readFile } from "node:fs/promises"
@@ -68,7 +68,7 @@ export async function runAdd(args: ParsedArgs): Promise<number> {
         console.log(JSON.stringify({ error: "missing component names" }))
       } else {
         ui.error("No components specified", {
-          hint: `Run ${ui.err.cmd("hyper add <component>...")} or ${ui.err.cmd("hyper list")} to browse the registry.`,
+          hint: `Run ${ui.err.cmd("bunny add <component>...")} or ${ui.err.cmd("bunny list")} to browse the registry.`,
         })
       }
       return 2
@@ -96,7 +96,7 @@ export async function runAdd(args: ParsedArgs): Promise<number> {
       return a.name.localeCompare(b.name)
     })
 
-    ui.intro("hyper add")
+    ui.intro("bunny add")
     const picked = await ui.multiselect({
       message: "Add components",
       searchable: true,
@@ -158,7 +158,7 @@ export async function runAdd(args: ParsedArgs): Promise<number> {
     const suggestions = await suggestComponentFromError(msg, client)
     ui.error(msg, {
       ...(suggestions.length > 0 && { suggestions }),
-      hint: `Run ${ui.err.cmd("hyper list")} to see all available components.`,
+      hint: `Run ${ui.err.cmd("bunny list")} to see all available components.`,
     })
     return 1
   }
@@ -182,7 +182,7 @@ export async function runAdd(args: ParsedArgs): Promise<number> {
     }
     const first = outcome.conflicts[0]?.component ?? requested[0] ?? "<component>"
     console.error(
-      `\n  ${ui.err.dim("Inspect with:")} ${ui.err.cmd(`hyper diff ${first}`)}\n  ${ui.err.dim("Overwrite with:")} ${ui.err.cmd(`hyper add ${requested.join(" ")} --force`)}`,
+      `\n  ${ui.err.dim("Inspect with:")} ${ui.err.cmd(`bunny diff ${first}`)}\n  ${ui.err.dim("Overwrite with:")} ${ui.err.cmd(`bunny add ${requested.join(" ")} --force`)}`,
     )
     return 1
   }
@@ -326,7 +326,7 @@ async function infoComponent(
         const suggestions = await suggestComponentFromError(c.message, client)
         ui.error(c.message, {
           ...(suggestions.length > 0 && { suggestions }),
-          hint: `Run ${ui.err.cmd("hyper list")} to see all components.`,
+          hint: `Run ${ui.err.cmd("bunny list")} to see all components.`,
         })
       }
       return 2

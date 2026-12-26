@@ -1,22 +1,22 @@
 ---
-title: "@hyper/inngest"
-seoTitle: Inngest Durable Functions for Hyper APIs
-description: Serve durable Inngest background jobs, retries, and multi-step workflows from a Hyper API on Bun.
+title: "@bunnyts/inngest"
+seoTitle: Inngest Durable Functions for BunnyTS APIs
+description: Serve durable Inngest background jobs, retries, and multi-step workflows from a BunnyTS API on Bun.
 ---
 
-`@hyper/inngest` serves durable [Inngest](https://inngest.com) functions from your Hyper app on `GET`, `POST`, and `PUT`, keeping raw request bodies intact for Inngest's signature verification while running inside Hyper's middleware and security-header chain.
+`@bunnyts/inngest` serves durable [Inngest](https://inngest.com) functions from your BunnyTS app on `GET`, `POST`, and `PUT`, keeping raw request bodies intact for Inngest's signature verification while running inside BunnyTS's middleware and security-header chain.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add inngest
+bunny add inngest
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper } from "@hyper/core"
-import { inngest } from "@hyper/inngest"
+import { Bunny } from "@bunnyts/core"
+import { inngest } from "@bunnyts/inngest"
 import { Inngest } from "inngest"
 
 const client = new Inngest({ id: "my-app" })
@@ -29,7 +29,7 @@ const sendWelcome = client.createFunction(
   },
 )
 
-export default new Hyper().use(inngest({ client, functions: [sendWelcome] }))
+export default new Bunny().use(inngest({ client, functions: [sendWelcome] }))
 ```
 
 In production, configure `INNGEST_SIGNING_KEY` (or pass `signingKey` to `new Inngest(...)`) so Inngest rejects unsigned invocations.

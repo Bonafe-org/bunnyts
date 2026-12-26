@@ -28,7 +28,7 @@ let output: string[] = []
 let spies: { mockRestore(): void }[] = []
 
 beforeEach(async () => {
-  dir = await realpath(await mkdtemp(join(tmpdir(), "hyper-safe-")))
+  dir = await realpath(await mkdtemp(join(tmpdir(), "bunny-safe-")))
   process.chdir(dir)
   output = []
   const record = (...args: unknown[]) => void output.push(args.join(" "))
@@ -41,7 +41,7 @@ beforeEach(async () => {
     }) as never),
   ]
   await writeConfig(
-    { registryUrl: "https://x.invalid", baseDir: "src/hyper", alias: "@hyper" },
+    { registryUrl: "https://x.invalid", baseDir: "src/bunny", alias: "@bunnyts" },
     dir,
   )
 })
@@ -94,7 +94,7 @@ describe("an older registry", () => {
     await run(runAdd, ["cors"])
     await setVersion("core", "99.0.0")
     await setVersion("cors", "0.0.1")
-    const coreFile = join(dir, "src/hyper/core/index.ts")
+    const coreFile = join(dir, "src/bunny/core/index.ts")
     await appendFile(coreFile, "// from 99.0.0\n")
     expect(await run(runUpdate, [], { force: true })).toBe(0)
     expect(await versionOf("core")).toBe("99.0.0")
@@ -110,7 +110,7 @@ describe("an older registry", () => {
 describe("remove", () => {
   test("refuses edited files without --force, and removes nothing", async () => {
     await run(runAdd, ["cors"])
-    const file = join(dir, "src/hyper/cors/index.ts")
+    const file = join(dir, "src/bunny/cors/index.ts")
     await appendFile(file, "// mine\n")
     expect(await run(runRemove, ["cors"])).toBe(1)
     expect(await readFile(file, "utf8")).toContain("// mine")
@@ -120,7 +120,7 @@ describe("remove", () => {
     expect(await run(runRemove, ["cors"], { json: true })).toBe(1)
     expect(JSON.parse(output.join(""))).toEqual({
       error: "conflicts",
-      conflicts: [{ path: "src/hyper/cors/index.ts", component: "cors" }],
+      conflicts: [{ path: "src/bunny/cors/index.ts", component: "cors" }],
     })
     expect(await run(runRemove, ["cors"], { force: true })).toBe(0)
     expect(existsSync(file)).toBe(false)
@@ -128,7 +128,7 @@ describe("remove", () => {
 
   test("a file that's already gone is no reason to refuse", async () => {
     await run(runAdd, ["cors"])
-    await rm(join(dir, "src/hyper/cors/index.ts"))
+    await rm(join(dir, "src/bunny/cors/index.ts"))
     expect(await run(runRemove, ["cors"])).toBe(0)
   })
 })
@@ -282,7 +282,7 @@ describe("obsolete-file reconciliation (issue #55)", () => {
   test("reorganized upgrade removes obsolete files, prunes empty dirs, matches dry-run/JSON preview, and passes bun check", async () => {
     const reg = startMockRegistry([coreV1])
     try {
-      await writeConfig({ registryUrl: reg.url, baseDir: "src/hyper", alias: "@hyper" }, dir)
+      await writeConfig({ registryUrl: reg.url, baseDir: "src/bunny", alias: "@bunnyts" }, dir)
       await writeFile(
         join(dir, "tsconfig.json"),
         JSON.stringify(
@@ -294,7 +294,7 @@ describe("obsolete-file reconciliation (issue #55)", () => {
               allowImportingTsExtensions: true,
               strict: true,
               noEmit: true,
-              paths: { "@hyper/*": ["./src/hyper/*", "./src/hyper/*/index.ts"] },
+              paths: { "@bunnyts/*": ["./src/bunny/*", "./src/bunny/*/index.ts"] },
             },
           },
           null,
@@ -304,17 +304,17 @@ describe("obsolete-file reconciliation (issue #55)", () => {
       await mkdir(join(dir, "src"), { recursive: true })
       await writeFile(
         join(dir, "src/main.ts"),
-        'import { createApp } from "@hyper/core"\nexport const out: string = createApp()\n',
+        'import { createApp } from "@bunnyts/core"\nexport const out: string = createApp()\n',
       )
 
       expect(await runOnline(runAdd, ["core"])).toBe(0)
-      expect(existsSync(join(dir, "src/hyper/core/app.ts"))).toBe(true)
-      expect(existsSync(join(dir, "src/hyper/core/dispatch.ts"))).toBe(true)
-      expect(existsSync(join(dir, "src/hyper/core/legacy/old.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/bunny/core/app.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/bunny/core/dispatch.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/bunny/core/legacy/old.ts"))).toBe(true)
 
       reg.set([coreV2])
 
-      // `hyper diff` surfaces obsolete files before updating.
+      // `bunny diff` surfaces obsolete files before updating.
       output = []
       expect(await runOnline(runDiff, ["core"], { json: true })).toBe(1)
       const diffJson = JSON.parse(output.join("")) as {
@@ -322,9 +322,9 @@ describe("obsolete-file reconciliation (issue #55)", () => {
       }
       const obsoleteInDiff = diffJson.files.filter((f) => f.status === "obsolete")
       expect(obsoleteInDiff.map((f) => f.path)).toEqual([
-        "src/hyper/core/app.ts",
-        "src/hyper/core/dispatch.ts",
-        "src/hyper/core/legacy/old.ts",
+        "src/bunny/core/app.ts",
+        "src/bunny/core/dispatch.ts",
+        "src/bunny/core/legacy/old.ts",
       ])
       expect(obsoleteInDiff.every((f) => f.modified === false)).toBe(true)
 
@@ -338,16 +338,16 @@ describe("obsolete-file reconciliation (issue #55)", () => {
       }
       expect(dryJson.dryRun).toBe(true)
       expect(dryJson.written.map((w) => w.path).sort()).toEqual([
-        "src/hyper/core/index.ts",
-        "src/hyper/core/runtime/app.ts",
+        "src/bunny/core/index.ts",
+        "src/bunny/core/runtime/app.ts",
       ])
       expect(dryJson.removed.map((r) => r.path)).toEqual([
-        "src/hyper/core/app.ts",
-        "src/hyper/core/dispatch.ts",
-        "src/hyper/core/legacy/old.ts",
+        "src/bunny/core/app.ts",
+        "src/bunny/core/dispatch.ts",
+        "src/bunny/core/legacy/old.ts",
       ])
-      expect(existsSync(join(dir, "src/hyper/core/app.ts"))).toBe(true)
-      expect(existsSync(join(dir, "src/hyper/core/runtime/app.ts"))).toBe(false)
+      expect(existsSync(join(dir, "src/bunny/core/app.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/bunny/core/runtime/app.ts"))).toBe(false)
       expect(await versionOf("core")).toBe("1.3.1")
 
       // Real apply matches dry-run exactly.
@@ -358,17 +358,17 @@ describe("obsolete-file reconciliation (issue #55)", () => {
       expect(applyJson.written).toEqual(dryJson.written)
       expect(applyJson.removed).toEqual(dryJson.removed)
 
-      expect(existsSync(join(dir, "src/hyper/core/app.ts"))).toBe(false)
-      expect(existsSync(join(dir, "src/hyper/core/dispatch.ts"))).toBe(false)
-      expect(existsSync(join(dir, "src/hyper/core/legacy/old.ts"))).toBe(false)
-      expect(existsSync(join(dir, "src/hyper/core/legacy"))).toBe(false)
-      expect(existsSync(join(dir, "src/hyper/core/runtime/app.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/bunny/core/app.ts"))).toBe(false)
+      expect(existsSync(join(dir, "src/bunny/core/dispatch.ts"))).toBe(false)
+      expect(existsSync(join(dir, "src/bunny/core/legacy/old.ts"))).toBe(false)
+      expect(existsSync(join(dir, "src/bunny/core/legacy"))).toBe(false)
+      expect(existsSync(join(dir, "src/bunny/core/runtime/app.ts"))).toBe(true)
       expect(await versionOf("core")).toBe("1.5.0")
 
       const lockAfter = await readLock(dir)
       expect(lockAfter.components.core!.files.map((f) => f.path)).toEqual([
-        "src/hyper/core/index.ts",
-        "src/hyper/core/runtime/app.ts",
+        "src/bunny/core/index.ts",
+        "src/bunny/core/runtime/app.ts",
       ])
 
       // Upgraded project typechecks cleanly with `bun check`.
@@ -387,22 +387,22 @@ describe("obsolete-file reconciliation (issue #55)", () => {
   test("edited obsolete file blocks dry-run and apply atomically, appears in diff, and removes with --force", async () => {
     const reg = startMockRegistry([coreV1])
     try {
-      await writeConfig({ registryUrl: reg.url, baseDir: "src/hyper", alias: "@hyper" }, dir)
+      await writeConfig({ registryUrl: reg.url, baseDir: "src/bunny", alias: "@bunnyts" }, dir)
       expect(await runOnline(runAdd, ["core"])).toBe(0)
 
-      const editedObsolete = join(dir, "src/hyper/core/dispatch.ts")
+      const editedObsolete = join(dir, "src/bunny/core/dispatch.ts")
       await appendFile(editedObsolete, "// custom local edit\n")
-      const lockBefore = await readFile(join(dir, "hyper.lock.json"), "utf8")
+      const lockBefore = await readFile(join(dir, "bunny.lock.json"), "utf8")
 
       reg.set([coreV2])
 
-      // `hyper diff` marks the obsolete file as locally edited.
+      // `bunny diff` marks the obsolete file as locally edited.
       output = []
       expect(await runOnline(runDiff, ["core"], { json: true })).toBe(1)
       const diffJson = JSON.parse(output.join("")) as {
         files: { path: string; status: string; modified?: boolean }[]
       }
-      expect(diffJson.files.find((f) => f.path === "src/hyper/core/dispatch.ts")).toMatchObject({
+      expect(diffJson.files.find((f) => f.path === "src/bunny/core/dispatch.ts")).toMatchObject({
         status: "obsolete",
         modified: true,
       })
@@ -414,7 +414,7 @@ describe("obsolete-file reconciliation (issue #55)", () => {
         error: "conflicts",
         conflicts: [
           {
-            path: "src/hyper/core/dispatch.ts",
+            path: "src/bunny/core/dispatch.ts",
             component: "core",
             reason: "obsolete-modified",
           },
@@ -426,23 +426,23 @@ describe("obsolete-file reconciliation (issue #55)", () => {
       output = []
       expect(await runOnline(runUpdate, [])).toBe(1)
       expect(Bun.stripANSI(output.join("\n"))).toContain("removed in new version")
-      expect(existsSync(join(dir, "src/hyper/core/runtime/app.ts"))).toBe(false)
-      expect(existsSync(join(dir, "src/hyper/core/app.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/bunny/core/runtime/app.ts"))).toBe(false)
+      expect(existsSync(join(dir, "src/bunny/core/app.ts"))).toBe(true)
       expect(await readFile(editedObsolete, "utf8")).toContain("// custom local edit")
-      expect(await readFile(join(dir, "hyper.lock.json"), "utf8")).toBe(lockBefore)
+      expect(await readFile(join(dir, "bunny.lock.json"), "utf8")).toBe(lockBefore)
 
       // `--force` proceeds cleanly.
       expect(await runOnline(runUpdate, [], { force: true })).toBe(0)
       expect(existsSync(editedObsolete)).toBe(false)
-      expect(existsSync(join(dir, "src/hyper/core/app.ts"))).toBe(false)
-      expect(existsSync(join(dir, "src/hyper/core/runtime/app.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/bunny/core/app.ts"))).toBe(false)
+      expect(existsSync(join(dir, "src/bunny/core/runtime/app.ts"))).toBe(true)
       expect(await versionOf("core")).toBe("1.5.0")
     } finally {
       reg.stop()
     }
   })
 
-  test("transitive upgrade via `hyper add` and deletion-only updates both reconcile files and lock", async () => {
+  test("transitive upgrade via `bunny add` and deletion-only updates both reconcile files and lock", async () => {
     const corsV1: MockComponentSpec = {
       name: "cors",
       version: "1.0.0",
@@ -464,10 +464,10 @@ describe("obsolete-file reconciliation (issue #55)", () => {
     }
     const reg = startMockRegistry([coreV1, corsV1, slimV1])
     try {
-      await writeConfig({ registryUrl: reg.url, baseDir: "src/hyper", alias: "@hyper" }, dir)
+      await writeConfig({ registryUrl: reg.url, baseDir: "src/bunny", alias: "@bunnyts" }, dir)
       expect(await runOnline(runAdd, ["cors", "slim"])).toBe(0)
-      expect(existsSync(join(dir, "src/hyper/core/app.ts"))).toBe(true)
-      expect(existsSync(join(dir, "src/hyper/slim/extra.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/bunny/core/app.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/bunny/slim/extra.ts"))).toBe(true)
 
       reg.set([coreV2, corsV1, slimV2])
 
@@ -478,11 +478,11 @@ describe("obsolete-file reconciliation (issue #55)", () => {
         removed: { path: string; component: string }[]
       }
       expect(addCorsJson.removed.map((r) => r.path)).toEqual([
-        "src/hyper/core/app.ts",
-        "src/hyper/core/dispatch.ts",
-        "src/hyper/core/legacy/old.ts",
+        "src/bunny/core/app.ts",
+        "src/bunny/core/dispatch.ts",
+        "src/bunny/core/legacy/old.ts",
       ])
-      expect(existsSync(join(dir, "src/hyper/core/app.ts"))).toBe(false)
+      expect(existsSync(join(dir, "src/bunny/core/app.ts"))).toBe(false)
 
       // Deletion-only upgrade (0 written, 1 removed) still persists the updated lockfile.
       output = []
@@ -492,11 +492,11 @@ describe("obsolete-file reconciliation (issue #55)", () => {
         removed: { path: string }[]
       }
       expect(addSlimJson.written).toEqual([])
-      expect(addSlimJson.removed.map((r) => r.path)).toEqual(["src/hyper/slim/extra.ts"])
-      expect(existsSync(join(dir, "src/hyper/slim/extra.ts"))).toBe(false)
+      expect(addSlimJson.removed.map((r) => r.path)).toEqual(["src/bunny/slim/extra.ts"])
+      expect(existsSync(join(dir, "src/bunny/slim/extra.ts"))).toBe(false)
       expect(await versionOf("slim")).toBe("1.0.1")
       expect((await readLock(dir)).components.slim!.files.map((f) => f.path)).toEqual([
-        "src/hyper/slim/index.ts",
+        "src/bunny/slim/index.ts",
       ])
     } finally {
       reg.stop()
@@ -541,9 +541,9 @@ describe("obsolete-file reconciliation (issue #55)", () => {
     }
     const reg = startMockRegistry([alphaV1, betaV1])
     try {
-      await writeConfig({ registryUrl: reg.url, baseDir: "src/hyper", alias: "@hyper" }, dir)
+      await writeConfig({ registryUrl: reg.url, baseDir: "src/bunny", alias: "@bunnyts" }, dir)
       expect(await runOnline(runAdd, ["alpha", "beta"])).toBe(0)
-      expect(await readFile(join(dir, "src/hyper/shared/util.ts"), "utf8")).toBe(
+      expect(await readFile(join(dir, "src/bunny/shared/util.ts"), "utf8")).toBe(
         "export const u = 1\n",
       )
 
@@ -552,14 +552,14 @@ describe("obsolete-file reconciliation (issue #55)", () => {
       expect(await runOnline(runUpdate, [], { json: true })).toBe(0)
       const json = JSON.parse(output.join("")) as { removed: { path: string }[] }
       expect(json.removed).toEqual([])
-      expect(await readFile(join(dir, "src/hyper/shared/util.ts"), "utf8")).toBe(
+      expect(await readFile(join(dir, "src/bunny/shared/util.ts"), "utf8")).toBe(
         "export const u = 2\n",
       )
 
       // Now simulate both components owning the same path and remove `alpha`: shared file stays.
       const lock = await readLock(dir)
       const sharedEntry = lock.components.beta!.files.find(
-        (f) => f.path === "src/hyper/shared/util.ts",
+        (f) => f.path === "src/bunny/shared/util.ts",
       )!
       await writeLock(
         {
@@ -575,8 +575,8 @@ describe("obsolete-file reconciliation (issue #55)", () => {
         dir,
       )
       expect(await runOnline(runRemove, ["alpha"])).toBe(0)
-      expect(existsSync(join(dir, "src/hyper/alpha/index.ts"))).toBe(false)
-      expect(existsSync(join(dir, "src/hyper/shared/util.ts"))).toBe(true)
+      expect(existsSync(join(dir, "src/bunny/alpha/index.ts"))).toBe(false)
+      expect(existsSync(join(dir, "src/bunny/shared/util.ts"))).toBe(true)
     } finally {
       reg.stop()
     }
@@ -585,17 +585,17 @@ describe("obsolete-file reconciliation (issue #55)", () => {
   test("already-missing obsolete files do not fail upgrades and are not reported as removed", async () => {
     const reg = startMockRegistry([coreV1])
     try {
-      await writeConfig({ registryUrl: reg.url, baseDir: "src/hyper", alias: "@hyper" }, dir)
+      await writeConfig({ registryUrl: reg.url, baseDir: "src/bunny", alias: "@bunnyts" }, dir)
       expect(await runOnline(runAdd, ["core"])).toBe(0)
-      await rm(join(dir, "src/hyper/core/dispatch.ts"))
+      await rm(join(dir, "src/bunny/core/dispatch.ts"))
 
       reg.set([coreV2])
       output = []
       expect(await runOnline(runUpdate, [], { json: true })).toBe(0)
       const json = JSON.parse(output.join("")) as { removed: { path: string }[] }
       expect(json.removed.map((r) => r.path)).toEqual([
-        "src/hyper/core/app.ts",
-        "src/hyper/core/legacy/old.ts",
+        "src/bunny/core/app.ts",
+        "src/bunny/core/legacy/old.ts",
       ])
       expect(await versionOf("core")).toBe("1.5.0")
     } finally {
@@ -616,13 +616,13 @@ describe("obsolete-file reconciliation (issue #55)", () => {
     }
     const reg = startMockRegistry([v1])
     try {
-      await writeConfig({ registryUrl: reg.url, baseDir: "src/hyper", alias: "@hyper" }, dir)
+      await writeConfig({ registryUrl: reg.url, baseDir: "src/bunny", alias: "@bunnyts" }, dir)
       expect(await runOnline(runAdd, ["core"])).toBe(0)
       reg.set([v2])
       expect(await runOnline(runUpdate, [])).toBe(0)
-      const entries = await readdir(join(dir, "src/hyper/core"))
+      const entries = await readdir(join(dir, "src/bunny/core"))
       expect(entries).toEqual(["helper.ts"])
-      expect(await readFile(join(dir, "src/hyper/core/helper.ts"), "utf8")).toBe(
+      expect(await readFile(join(dir, "src/bunny/core/helper.ts"), "utf8")).toBe(
         "export const n = 1\n",
       )
     } finally {
@@ -631,17 +631,17 @@ describe("obsolete-file reconciliation (issue #55)", () => {
   })
 
   test("refuses tampered, symlinked, protected control, and directory obsolete paths before touching disk", async () => {
-    const outer = await mkdtemp(join(tmpdir(), "hyper-upd-sec-"))
+    const outer = await mkdtemp(join(tmpdir(), "bunny-upd-sec-"))
     const outsideSecret = join(outer, "secret.txt")
     const reg = startMockRegistry([coreV1])
     try {
       await writeFile(outsideSecret, "DO_NOT_DELETE")
-      await writeConfig({ registryUrl: reg.url, baseDir: "src/hyper", alias: "@hyper" }, dir)
+      await writeConfig({ registryUrl: reg.url, baseDir: "src/bunny", alias: "@bunnyts" }, dir)
       await writeFile(join(dir, "package.json"), '{"name":"keep-me"}\n')
       await writeFile(join(dir, ".env"), "SECRET=1\n")
       expect(await runOnline(runAdd, ["core"])).toBe(0)
 
-      const linkPath = join(dir, "src/hyper/core/escape-link.ts")
+      const linkPath = join(dir, "src/bunny/core/escape-link.ts")
       await symlink(outsideSecret, linkPath)
 
       reg.set([coreV2])
@@ -649,10 +649,10 @@ describe("obsolete-file reconciliation (issue #55)", () => {
 
       for (const badPath of [
         "../secret.txt",
-        "src/hyper/core/escape-link.ts",
+        "src/bunny/core/escape-link.ts",
         "package.json",
         ".env",
-        "src/hyper/core/legacy",
+        "src/bunny/core/legacy",
       ]) {
         await writeLock(
           {
@@ -666,13 +666,13 @@ describe("obsolete-file reconciliation (issue #55)", () => {
           },
           dir,
         )
-        const lockBefore = await readFile(join(dir, "hyper.lock.json"), "utf8")
+        const lockBefore = await readFile(join(dir, "bunny.lock.json"), "utf8")
         expect(await runOnline(runUpdate, [], { force: true })).toBe(1)
         expect(existsSync(outsideSecret)).toBe(true)
         expect(existsSync(join(dir, "package.json"))).toBe(true)
         expect(existsSync(join(dir, ".env"))).toBe(true)
-        expect(existsSync(join(dir, "src/hyper/core/runtime/app.ts"))).toBe(false)
-        expect(await readFile(join(dir, "hyper.lock.json"), "utf8")).toBe(lockBefore)
+        expect(existsSync(join(dir, "src/bunny/core/runtime/app.ts"))).toBe(false)
+        expect(await readFile(join(dir, "bunny.lock.json"), "utf8")).toBe(lockBefore)
       }
 
       // `remove` also blocks protected control files in tampered lockfiles.
@@ -698,9 +698,9 @@ describe("obsolete-file reconciliation (issue #55)", () => {
 
   test("doctor warns on pre-existing untracked files under component dirs without touching root files", async () => {
     await run(runAdd, ["core", "agent-rules"])
-    await mkdir(join(dir, "src/hyper/core/legacy"), { recursive: true })
-    const orphan1 = join(dir, "src/hyper/core/old-app.ts")
-    const orphan2 = join(dir, "src/hyper/core/legacy/old.ts")
+    await mkdir(join(dir, "src/bunny/core/legacy"), { recursive: true })
+    const orphan1 = join(dir, "src/bunny/core/old-app.ts")
+    const orphan2 = join(dir, "src/bunny/core/legacy/old.ts")
     await writeFile(orphan1, "// leftover from 1.3.1\n")
     await writeFile(orphan2, "// leftover from 1.3.1\n")
     await mkdir(join(dir, "src"), { recursive: true })
@@ -715,13 +715,13 @@ describe("obsolete-file reconciliation (issue #55)", () => {
     expect(untrackedCheck).toBeDefined()
     expect(untrackedCheck!.status).toBe("warn")
     expect(untrackedCheck!.message).toContain("2 untracked file(s)")
-    expect(untrackedCheck!.message).toContain("src/hyper/core/old-app.ts")
+    expect(untrackedCheck!.message).toContain("src/bunny/core/old-app.ts")
     expect(untrackedCheck!.message).not.toContain("src/user-app.ts")
     expect(existsSync(orphan1)).toBe(true)
 
     // Once cleaned up, `untracked-files` warning disappears.
     await rm(orphan1)
-    await rm(join(dir, "src/hyper/core/legacy"), { recursive: true })
+    await rm(join(dir, "src/bunny/core/legacy"), { recursive: true })
     output = []
     await run(runDoctor, [], { json: true })
     const cleanReport = JSON.parse(output.join("")) as {

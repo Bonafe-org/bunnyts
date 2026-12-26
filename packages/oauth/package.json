@@ -1,15 +1,15 @@
 {
-  "name": "@hyper/oauth",
+  "name": "@bunnyts/oauth",
   "version": "1.0.2",
   "type": "module",
-  "description": "Zero-dependency OAuth 2.1 and OpenID Connect sign-in for Hyper, with PKCE, JWKS verification, session rotation, and ctx.auth.",
-  "hyper": {
+  "description": "Zero-dependency OAuth 2.1 and OpenID Connect sign-in for BunnyTS, with PKCE, JWKS verification, session rotation, and ctx.auth.",
+  "bunny": {
     "title": "OAuth & OIDC"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/pontusab/hyper.git"
+    "url": "git+https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -27,16 +27,16 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/auth": "workspace:*",
-    "@hyper/auth-jwt": "workspace:*",
-    "@hyper/core": "workspace:*",
-    "@hyper/session": "workspace:*"
+    "@bunnyts/auth": "workspace:*",
+    "@bunnyts/auth-jwt": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/session": "workspace:*"
   },
   "devDependencies": {
-    "@hyper/auth": "workspace:*",
-    "@hyper/auth-jwt": "workspace:*",
-    "@hyper/core": "workspace:*",
-    "@hyper/session": "workspace:*",
+    "@bunnyts/auth": "workspace:*",
+    "@bunnyts/auth-jwt": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/session": "workspace:*",
     "@types/bun": "1.5.0"
   },
   "engines": {

@@ -1,9 +1,9 @@
 {
-  "name": "@hyper/inngest",
+  "name": "@bunnyts/inngest",
   "version": "1.0.0",
   "type": "module",
-  "description": "Serve durable Inngest functions and background workflows on Hyper.",
-  "hyper": {
+  "description": "Serve durable Inngest functions and background workflows on BunnyTS.",
+  "bunny": {
     "title": "Inngest",
     "envVars": {
       "INNGEST_EVENT_KEY": "",
@@ -13,7 +13,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/pontusab/hyper.git"
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
   },
   "sideEffects": false,
   "files": [
@@ -31,11 +31,11 @@
     "test": "bun test"
   },
   "peerDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "inngest": "^4.28.1"
   },
   "devDependencies": {
-    "@hyper/core": "workspace:*",
+    "@bunnyts/core": "workspace:*",
     "@types/bun": "1.5.0",
     "inngest": "4.28.1"
   },

@@ -53,18 +53,18 @@ function mdxToCleanMarkdown(source: string, heading?: string): string {
       /<CreateCommand\s+command="([^"]+)"\s*\/>/g,
       (_m, cmd: string) => `\`\`\`bash\n${cmd}\n\`\`\``,
     )
-    .replace(/<CreateCommand\s*\/>/g, "```bash\nbun create hyper app\n```")
+    .replace(/<CreateCommand\s*\/>/g, "```bash\nbun create bunny app\n```")
     // Expand <AgentToolSetup /> into concise setup instructions.
     .replace(
       /<AgentToolSetup\s*\/>/g,
       [
         "```bash",
-        "# Install Hyper agent rules (AGENTS.md)",
-        "bunx hyper add agent-rules",
+        "# Install BunnyTS agent rules (AGENTS.md)",
+        "bunx bunny add agent-rules",
         "",
-        "# Connect the hosted registry MCP server (any MCP client: https://hyperjs.ai/mcp)",
-        "grok mcp add --transport http hyper https://hyperjs.ai/mcp",
-        "claude mcp add --transport http hyper https://hyperjs.ai/mcp",
+        "# Connect the hosted registry MCP server (any MCP client: https://bunny.bonafe.org/mcp)",
+        "grok mcp add --transport http bunny https://bunny.bonafe.org/mcp",
+        "claude mcp add --transport http bunny https://bunny.bonafe.org/mcp",
         "```",
       ].join("\n"),
     )
@@ -98,7 +98,7 @@ function mdxToCleanMarkdown(source: string, heading?: string): string {
   return `${cleaned}\n`
 }
 
-/** Package pages keep the import name next to the display name: `JWT auth (@hyper/auth-jwt)`. */
+/** Package pages keep the import name next to the display name: `JWT auth (@bunnyts/auth-jwt)`. */
 function markdownTitle(item: DocNavItem): string {
   return item.packageId ? `${item.title} (${item.packageId})` : item.title
 }
@@ -123,25 +123,25 @@ export function docMarkdownHref(slug: string): string {
 
 export async function buildLlmsTxt(): Promise<string> {
   const lines: string[] = [
-    "# Hyper",
+    "# BunnyTS",
     "",
     `> ${HOME_HEADLINE}. ${DESCRIPTION}`,
     "",
-    "Hyper is an open-source (MIT) API framework that runs on Bun. Routes compile onto `Bun.serve({ routes })` with Standard Schema validation and secure-by-default headers. Components are copied into your repository as TypeScript source.",
+    "BunnyTS is an open-source (MIT) API framework that runs on Bun. Routes compile onto `Bun.serve({ routes })` with Standard Schema validation and secure-by-default headers. Components are copied into your repository as TypeScript source.",
     "",
     "## Quick start for coding agents",
     "",
-    "- Scaffold a new project: `bun create hyper my-api`",
-    "- Install agent instructions (`AGENTS.md`): `hyper add agent-rules`",
-    "- Add any component into `src/hyper/<name>/`: `hyper add <name>`",
-    "- Hosted registry MCP server (JSON-RPC 2.0): `https://hyperjs.ai/mcp`",
-    "- Complete docs bundle in a single file: `https://hyperjs.ai/llms-full.txt`",
+    "- Scaffold a new project: `bun create bunny my-api`",
+    "- Install agent instructions (`AGENTS.md`): `bunny add agent-rules`",
+    "- Add any component into `src/bunny/<name>/`: `bunny add <name>`",
+    "- Hosted registry MCP server (JSON-RPC 2.0): `https://bunny.bonafe.org/mcp`",
+    "- Complete docs bundle in a single file: `https://bunny.bonafe.org/llms-full.txt`",
     "- Every documentation page is available as clean Markdown by appending `.md` to its URL.",
     "",
     "## Core conventions",
     "",
-    "- Default-export `new Hyper()` in `src/app.ts` so Bun auto-serves without calling `.listen()`.",
-    "- Always return through `@hyper/core` response helpers (`ok`, `created`, `notFound`, `noContent`, etc.).",
+    "- Default-export `new Bunny()` in `src/app.ts` so Bun auto-serves without calling `.listen()`.",
+    "- Always return through `@bunnyts/core` response helpers (`ok`, `created`, `notFound`, `noContent`, etc.).",
     "- Always validate route `params`, `query`, `body`, and `headers` with a Standard Schema library (`valibot`, `zod`, `arktype`).",
     "- Verify changes with `bun check && bun test` using in-process `app.fetch(new Request(...))` tests.",
   ]
@@ -171,9 +171,9 @@ export async function buildLlmsTxt(): Promise<string> {
 
 export async function buildLlmsFullTxt(): Promise<string> {
   const sections: string[] = [
-    "# Hyper — Complete Documentation",
+    "# BunnyTS — Complete Documentation",
     "",
-    "> Complete Markdown documentation for Hyper and all official packages. Source index: https://hyperjs.ai/llms.txt",
+    "> Complete Markdown documentation for BunnyTS and all official packages. Source index: https://bunny.bonafe.org/llms.txt",
   ]
 
   for (const item of FLAT_DOCS) {

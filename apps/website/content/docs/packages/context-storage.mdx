@@ -1,22 +1,22 @@
 ---
-title: "@hyper/context-storage"
+title: "@bunnyts/context-storage"
 seoTitle: AsyncLocalStorage Request Context for Bun
 description: AsyncLocalStorage request context propagation and sortable UUIDv7 X-Request-Id middleware.
 ---
 
-`@hyper/context-storage` wraps each request in Node/Bun's `AsyncLocalStorage` so deep service functions, repositories, and log helpers can read the current `ctx`, `req`, and `requestId` without prop-drilling. It also generates sortable UUIDv7 request IDs via `Bun.randomUUIDv7()` and propagates `X-Request-Id`.
+`@bunnyts/context-storage` wraps each request in Node/Bun's `AsyncLocalStorage` so deep service functions, repositories, and log helpers can read the current `ctx`, `req`, and `requestId` without prop-drilling. It also generates sortable UUIDv7 request IDs via `Bun.randomUUIDv7()` and propagates `X-Request-Id`.
 
 ## Install
 
 ```bash title="Terminal"
-hyper add context-storage
+bunny add context-storage
 ```
 
 ## Usage
 
 ```ts title="src/app.ts"
-import { Hyper, ok } from "@hyper/core"
-import { contextStorage, getContext, getRequestId } from "@hyper/context-storage"
+import { Bunny, ok } from "@bunnyts/core"
+import { contextStorage, getContext, getRequestId } from "@bunnyts/context-storage"
 
 async function audit(action: string) {
   return {
@@ -26,7 +26,7 @@ async function audit(action: string) {
   }
 }
 
-export default new Hyper().use(contextStorage()).get("/audit", async () => ok(await audit("read")))
+export default new Bunny().use(contextStorage()).get("/audit", async () => ok(await audit("read")))
 ```
 
 ## Exports & options

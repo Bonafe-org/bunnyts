@@ -1,7 +1,7 @@
 ---
 title: Auth Providers
-seoTitle: Better Auth or Clerk for a Hyper API
-description: Choose between Better Auth, Clerk, and plain JWTs for a Hyper API, and guard routes the same way with each.
+seoTitle: Better Auth or Clerk for a BunnyTS API
+description: Choose between Better Auth, Clerk, and plain JWTs for a BunnyTS API, and guard routes the same way with each.
 ---
 
 | Use                                       | When                                                                       |
@@ -19,11 +19,11 @@ description: Choose between Better Auth, Clerk, and plain JWTs for a Hyper API, 
 Better Auth, Clerk, Supabase, and WorkOS share `ctx.auth` and `requireSession()`. Put public routes on the root app and private ones in a sub-app:
 
 ```ts title="src/app.ts"
-import { betterAuth, requireSession, withAuth } from "@hyper/better-auth"
-import { Hyper } from "@hyper/core"
+import { betterAuth, requireSession, withAuth } from "@bunnyts/better-auth"
+import { Bunny } from "@bunnyts/core"
 import { auth } from "./auth"
 
-const account = new Hyper()
+const account = new Bunny()
   .use(withAuth(auth))
   .use(requireSession())
   .get("/projects", async ({ ctx }) => {
@@ -31,7 +31,7 @@ const account = new Hyper()
     return db.projects.findMany({ ownerId: user.id })
   })
 
-export default new Hyper()
+export default new Bunny()
   .use(betterAuth(auth))
   .get("/health", () => ({ ok: true }))
   .use(account)
@@ -45,4 +45,4 @@ What the session holds depends on the provider: `{ user, session }` with Better 
 
 ## Another provider
 
-[`@hyper/auth`](/docs/packages/auth) turns any function that finds a session into the same `ctx.auth` and guard.
+[`@bunnyts/auth`](/docs/packages/auth) turns any function that finds a session into the same `ctx.auth` and guard.

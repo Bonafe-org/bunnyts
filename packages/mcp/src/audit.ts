@@ -2,7 +2,7 @@
  * Audit — list the MCP-exposed surface and whether each tool requires auth.
  */
 
-import { type HyperApp, type Route, toMCPManifest } from "@hyper/core"
+import { type BunnyApp, type Route, toMCPManifest } from "@bunnyts/core"
 
 export interface AuditReport {
   readonly exposedCount: number
@@ -19,10 +19,10 @@ export interface AuditReport {
 }
 
 const AUTH_MIDDLEWARE = new Set([
-  "@hyper/auth",
-  "@hyper/auth-jwt",
-  "@hyper/api-key",
-  "@hyper/basic-auth",
+  "@bunnyts/auth",
+  "@bunnyts/auth-jwt",
+  "@bunnyts/api-key",
+  "@bunnyts/basic-auth",
 ])
 const READ_ONLY = new Set(["GET", "HEAD", "OPTIONS"])
 
@@ -34,7 +34,7 @@ function requiresAuth(route: Route): boolean {
   )
 }
 
-export function auditMcp(app: HyperApp): AuditReport {
+export function auditMcp(app: BunnyApp): AuditReport {
   const manifest = toMCPManifest(app)
   const byPath = new Map(app.routeList.map((r) => [`${r.method} ${r.path}`, r]))
   const tools = manifest.tools.map((t) => {
@@ -68,7 +68,7 @@ export function formatAuditHuman(report: AuditReport): string {
   if (report.unauthenticatedMutations.length > 0) {
     lines.push(
       `\nWarning: ${report.unauthenticatedMutations.length} tool(s) can change data without auth: ${report.unauthenticatedMutations.join(", ")}`,
-      "Add auth middleware, or set `meta: { auth: true }` if yours isn't a Hyper component.",
+      "Add auth middleware, or set `meta: { auth: true }` if yours isn't a BunnyTS component.",
     )
   }
   return lines.join("\n")

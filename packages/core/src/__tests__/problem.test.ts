@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper, type StandardSchemaV1, createError, problem, problemJson } from "../index.ts"
+import { Bunny, type StandardSchemaV1, createError, problem, problemJson } from "../index.ts"
 
 const orderBodySchema: StandardSchemaV1<{ amount: number }> = {
   "~standard": {
@@ -20,7 +20,7 @@ const orderBodySchema: StandardSchemaV1<{ amount: number }> = {
 
 describe("formatError & RFC 9457 problemJson()", () => {
   const buildApp = () =>
-    new Hyper({
+    new Bunny({
       formatError: problemJson({ typeBase: "https://api.example.com/errors" }),
     })
       .get("/orders/:id", ({ params }) => {
@@ -48,10 +48,10 @@ describe("formatError & RFC 9457 problemJson()", () => {
         }),
       )
 
-  test("formats thrown HyperError, validation failure, 404, 405, method-override, and 500 as application/problem+json", async () => {
+  test("formats thrown BunnyError, validation failure, 404, 405, method-override, and 500 as application/problem+json", async () => {
     const app = buildApp()
 
-    // Thrown HyperError (query string stripped from instance!)
+    // Thrown BunnyError (query string stripped from instance!)
     const missing = await app.fetch(new Request("http://local/orders/missing?token=secret"))
     expect(missing.status).toBe(404)
     expect(missing.headers.get("content-type")).toBe("application/problem+json; charset=utf-8")
@@ -142,7 +142,7 @@ describe("formatError & RFC 9457 problemJson()", () => {
   })
 
   test("defaults type to about:blank and supports includeInstance: false", async () => {
-    const app = new Hyper({
+    const app = new Bunny({
       formatError: problemJson({ includeInstance: false }),
     }).get("/fail", () => {
       throw createError({ status: 422, code: "bad_input", message: "Invalid input" })
@@ -159,7 +159,7 @@ describe("formatError & RFC 9457 problemJson()", () => {
   })
 
   test("custom formatError keeps security headers and fails closed if formatter throws", async () => {
-    const app = new Hyper({
+    const app = new Bunny({
       formatError: (err) => {
         if (err.code === "explode_formatter") throw new Error("formatter_secret_crash")
         return Response.json({ custom: err.code }, { status: err.status })
@@ -183,8 +183,8 @@ describe("formatError & RFC 9457 problemJson()", () => {
   })
 
   test("mounted sub-app with formatError fails closed at mount time", () => {
-    const sub = new Hyper({ formatError: problemJson() }).get("/x", () => ({ ok: true }))
-    expect(() => new Hyper().use("/sub", sub)).toThrow(/formatError/)
+    const sub = new Bunny({ formatError: problemJson() }).get("/x", () => ({ ok: true }))
+    expect(() => new Bunny().use("/sub", sub)).toThrow(/formatError/)
   })
 
   test("parity between app.fetch() and .listen() for formatError", async () => {

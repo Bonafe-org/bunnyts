@@ -1,14 +1,15 @@
 {
-  "name": "@hyper/website",
+  "name": "@bunnyts/website",
   "version": "0.0.0",
   "private": true,
-  "description": "hyperjs.ai marketing site & docs — Next.js App Router, Tailwind v4.",
+  "description": "bunny.bonafe.org marketing site & docs — Next.js App Router, Tailwind v4.",
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
     "typecheck": "tsc --noEmit",
     "record:terminal": "bun run scripts/record-terminal.ts",
+    "brand": "bun run scripts/build-brand.ts",
     "vercel-build": "cd ../.. && bun run ./tools/build-snapshots.ts && cd apps/website && next build"
   },
   "dependencies": {

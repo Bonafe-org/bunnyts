@@ -11,7 +11,7 @@ export interface TrpcRouterLike {
 }
 
 export interface TrpcBridgeOptions<Ctx = unknown> {
-  /** Build a tRPC context from the Hyper AppContext. */
+  /** Build a tRPC context from the BunnyTS AppContext. */
   readonly createContext?: (args: {
     readonly req: Request
     readonly ctx: Ctx
@@ -20,8 +20,8 @@ export interface TrpcBridgeOptions<Ctx = unknown> {
   readonly onError?: (args: { readonly path?: string; readonly error: unknown }) => void
 }
 
-export interface TrpcToHyperOptions {
+export interface TrpcToBunnyOptions {
   readonly prefix?: string
-  /** Convert a tRPC procedure shape to Hyper `meta` (auth, mcp, etc.). */
+  /** Convert a tRPC procedure shape to BunnyTS `meta` (auth, mcp, etc.). */
   readonly mapMeta?: (procName: string, procedure: unknown) => Record<string, unknown>
 }

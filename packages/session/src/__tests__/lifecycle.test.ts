@@ -2,19 +2,19 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { exists, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { type SessionConfig, type SessionStore, memorySessions, session } from "../index.ts"
 import { sqliteSessions } from "../sqlite.ts"
 
 let dir = ""
 beforeAll(async () => {
-  dir = await mkdtemp(join(tmpdir(), "hyper-session-"))
+  dir = await mkdtemp(join(tmpdir(), "bunny-session-"))
 })
 afterAll(() => rm(dir, { recursive: true, force: true }))
 
 const secret = "s".repeat(32)
 function setup(config: Partial<SessionConfig> = {}) {
-  const app = new Hyper()
+  const app = new Bunny()
     .use(session({ secret, ...config }))
     .get("/read", ({ ctx }) => ({ user: ctx.session!.get("user") ?? null }))
     .get("/login", ({ ctx }) => {

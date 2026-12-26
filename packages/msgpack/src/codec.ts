@@ -1,7 +1,7 @@
 /**
  * Minimal MessagePack encoder/decoder.
  *
- * Covers the subset Hyper traffic uses in practice:
+ * Covers the subset BunnyTS traffic uses in practice:
  *   nil, bool, int, float, string, bin, array, map.
  *
  * Values encode as they would in JSON: `toJSON()` is used when present (so a `Date` is an
@@ -12,7 +12,7 @@
  * via `app({ encoders: { "application/msgpack": custom } })`.
  */
 
-import { FORBIDDEN_JSON_KEYS } from "@hyper/core"
+import { FORBIDDEN_JSON_KEYS } from "@bunnyts/core"
 
 const MAX_DEPTH = 100
 

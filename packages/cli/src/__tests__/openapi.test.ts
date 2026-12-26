@@ -5,21 +5,21 @@ import { join } from "node:path"
 
 const BIN = join(import.meta.dir, "../bin.ts")
 const PACKAGES = join(import.meta.dir, "../../..")
-const dir = mkdtempSync(join(tmpdir(), "hyper-openapi-"))
+const dir = mkdtempSync(join(tmpdir(), "bunny-openapi-"))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-describe("hyper openapi", () => {
+describe("bunny openapi", () => {
   test("uses the converter installed in the project", () => {
     for (const name of ["core", "openapi", "openapi-valibot"]) {
-      mkdirSync(join(dir, "src/hyper", name), { recursive: true })
+      mkdirSync(join(dir, "src/bunny", name), { recursive: true })
       writeFileSync(
-        join(dir, "src/hyper", name, "index.ts"),
+        join(dir, "src/bunny", name, "index.ts"),
         `export * from ${JSON.stringify(join(PACKAGES, name, "src/index.ts"))}\n`,
       )
     }
     writeFileSync(
       join(dir, "src/app.ts"),
-      `import { Hyper, ok } from "./hyper/core/index.ts"
+      `import { Bunny, ok } from "./bunny/core/index.ts"
 const name = {
   kind: "schema",
   type: "string",
@@ -34,7 +34,7 @@ const body = {
   entries: { name },
   "~standard": { version: 1, vendor: "valibot", validate: (value) => ({ value }) },
 }
-export default new Hyper().post("/users", { body }, () => ok({}))
+export default new Bunny().post("/users", { body }, () => ok({}))
 `,
     )
     const run = Bun.spawnSync(["bun", BIN, "openapi"], { cwd: dir })

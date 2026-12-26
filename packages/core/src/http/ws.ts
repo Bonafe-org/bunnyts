@@ -20,7 +20,7 @@ import {
   assertJsonDepthText,
   assertNoProtoKeys,
 } from "../security/defaults.ts"
-import { HyperError } from "../security/error.ts"
+import { BunnyError } from "../security/error.ts"
 import type { AppContext, RouteMeta, WebSocketRuntime } from "../types.ts"
 
 export interface UpgradeServer {
@@ -174,7 +174,7 @@ export function checkWsOrigin(
     if (reqOrigin === origin) return
     if (isLoopbackUrl(req.url) && isLoopbackUrl(origin)) return
   }
-  throw new HyperError({
+  throw new BunnyError({
     status: 403,
     code: "ws_origin_forbidden",
     message: "WebSocket origin is not allowed.",
@@ -207,7 +207,7 @@ function sendAutoReply(ws: WsSocket, value: unknown): void {
   ws.send(JSON.stringify(value))
 }
 
-function sendValidationFrame(ws: WsSocket, err: SchemaValidationError | HyperError): void {
+function sendValidationFrame(ws: WsSocket, err: SchemaValidationError | BunnyError): void {
   if (err instanceof SchemaValidationError) {
     ws.send(
       JSON.stringify({
@@ -249,16 +249,16 @@ function deliverWsError(ws: WsSocket, data: WsSocketData, err: unknown): void {
       const out = data.error({ ...eventCtx(ws, data), error: err })
       if (isThenable(out)) {
         void Promise.resolve(out).catch((hookErr) => {
-          console.error("hyper: websocket error hook failed", hookErr)
+          console.error("bunny: websocket error hook failed", hookErr)
         })
       }
       return
     } catch (hookErr) {
-      console.error("hyper: websocket error hook failed", hookErr)
+      console.error("bunny: websocket error hook failed", hookErr)
       return
     }
   }
-  if (err instanceof SchemaValidationError || err instanceof HyperError) {
+  if (err instanceof SchemaValidationError || err instanceof BunnyError) {
     try {
       sendValidationFrame(ws, err)
     } catch {
@@ -266,7 +266,7 @@ function deliverWsError(ws: WsSocket, data: WsSocketData, err: unknown): void {
     }
     return
   }
-  console.error("hyper: unhandled websocket error", err)
+  console.error("bunny: unhandled websocket error", err)
 }
 
 function parseIncomingPayload(
@@ -281,7 +281,7 @@ function parseIncomingPayload(
   try {
     parsed = JSON.parse(raw)
   } catch {
-    throw new HyperError({
+    throw new BunnyError({
       status: 400,
       code: "invalid_json",
       message: "WebSocket message is not valid JSON.",
@@ -293,7 +293,7 @@ function parseIncomingPayload(
       assertNoProtoKeys(parsed)
     } catch (e) {
       if (e instanceof PrototypePollutionError) {
-        throw new HyperError({
+        throw new BunnyError({
           status: 400,
           code: "prototype_pollution_rejected",
           message: e.message,
@@ -363,7 +363,7 @@ export function createBunWebSocketHandler(
   }
 }
 
-/** WebSocket runtime capability attached by `Hyper.ws()` so HTTP-only apps never bundle `ws.ts`. */
+/** WebSocket runtime capability attached by `Bunny.ws()` so HTTP-only apps never bundle `ws.ts`. */
 export const WS_RUNTIME: WebSocketRuntime = {
   createHandler: createBunWebSocketHandler,
   bindServer: bindUpgradeServer,

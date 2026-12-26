@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test"
 import { type KeyObject, createHmac, generateKeyPairSync, sign } from "node:crypto"
-import { Hyper, ok } from "@hyper/core"
+import { Bunny, ok } from "@bunnyts/core"
 import { type AuthJwtConfig, authJwt, compileJwksVerifier, compileJwtVerifier } from "../index.ts"
 
 const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 })
@@ -28,7 +28,7 @@ function token(alg: string, key: KeyObject, claims: object = {}, kid?: string): 
 const pem = (k: KeyObject) => k.export({ type: "spki", format: "pem" }) as string
 
 async function call(config: AuthJwtConfig, jwt: string) {
-  const app = new Hyper().use(authJwt(config)).get("/", ({ ctx }) => ok(ctx.user))
+  const app = new Bunny().use(authJwt(config)).get("/", ({ ctx }) => ok(ctx.user))
   const res = await app.fetch(
     new Request("http://local/", { headers: { authorization: `Bearer ${jwt}` } }),
   )
@@ -134,7 +134,7 @@ describe("jwksUrl", () => {
       jwk(rsaOther.publicKey, "enc", { use: "enc" }),
       { kty: "oct", k: "c2VjcmV0", kid: "oct" },
     ])
-    const app = new Hyper().use(authJwt({ jwksUrl: p.url })).get("/", ({ ctx }) => ok(ctx.user))
+    const app = new Bunny().use(authJwt({ jwksUrl: p.url })).get("/", ({ ctx }) => ok(ctx.user))
     const get = async (jwt: string) =>
       (
         await app.fetch(

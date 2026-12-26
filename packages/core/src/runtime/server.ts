@@ -1,6 +1,6 @@
 /**
  * `Bun.serve` lifecycle, startup banner, and graceful `SIGTERM`/`SIGINT` draining
- * shared by `Hyper.listen()` and `Hyper.close()`.
+ * shared by `Bunny.listen()` and `Bunny.close()`.
  */
 
 import type { Server, TLSOptions } from "bun"
@@ -8,7 +8,7 @@ import { largestBodyLimit } from "../adapters/bun.ts"
 import { type WsServerOptions, createBunWebSocketHandler } from "../http/ws.ts"
 import { isThenable } from "../schema/standard.ts"
 import { DEFAULT_SECURITY } from "../security/defaults.ts"
-import type { HyperApp } from "../types.ts"
+import type { BunnyApp } from "../types.ts"
 import { type StartupController, getStartupController } from "./app.ts"
 
 /**
@@ -35,7 +35,7 @@ export interface ListenOptions {
   readonly reusePort?: boolean
   /** Native `Bun.serve` `maxRequestBodySize` in bytes. Defaults to the largest route limit. */
   readonly maxRequestBodySize?: number
-  /** Server-level WebSocket resource limits (overrides `new Hyper({ websocket })`). */
+  /** Server-level WebSocket resource limits (overrides `new Bunny({ websocket })`). */
   readonly websocket?: WsServerOptions
   /** Print the startup banner. Default: `true` outside production. */
   readonly banner?: boolean
@@ -43,7 +43,7 @@ export interface ListenOptions {
   readonly drain?: boolean
   /** Maximum ms to wait for in-flight requests during signal shutdown. Default: `9_000`. */
   readonly drainTimeoutMs?: number
-  /** Startup failure policy (overrides `new Hyper({ startup })`). Default: `"strict"`. */
+  /** Startup failure policy (overrides `new Bunny({ startup })`). Default: `"strict"`. */
   readonly startup?: StartupMode
 }
 
@@ -86,7 +86,7 @@ function installDrainHandlersOnce(): void {
 
 export function startServer(
   owner: DrainableServer,
-  built: HyperApp,
+  built: BunnyApp,
   defaults: ServerDefaults,
   opts: ListenOptions,
 ): Server<unknown> {
@@ -174,7 +174,7 @@ const RETRY_MAX_MS = 30_000
 
 export interface LaunchServerArgs {
   readonly owner: DrainableServer
-  readonly built: HyperApp
+  readonly built: BunnyApp
   readonly defaults: ServerDefaults
   readonly opts: ListenOptions
   readonly startup: StartupMode
@@ -200,7 +200,7 @@ export function launchServer(args: LaunchServerArgs): void {
         },
         async (err) => {
           if (!isActive()) return
-          console.error("hyper: startup failed", err)
+          console.error("bunny: startup failed", err)
           await built.dispose().catch(() => {})
           process.exit(1)
         },
@@ -215,7 +215,7 @@ export function launchServer(args: LaunchServerArgs): void {
   }
 }
 
-function startStartupRetry(built: HyperApp, controller: StartupController): void {
+function startStartupRetry(built: BunnyApp, controller: StartupController): void {
   if (controller.isReady()) return
   let delayMs = RETRY_MIN_MS
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -234,7 +234,7 @@ function startStartupRetry(built: HyperApp, controller: StartupController): void
     controller.setRetry("attempting")
     built.ready().then(
       () => {
-        if (!stopped && failed) console.log("hyper: startup recovered")
+        if (!stopped && failed) console.log("bunny: startup recovered")
       },
       (err) => {
         if (stopped) return
@@ -242,7 +242,7 @@ function startStartupRetry(built: HyperApp, controller: StartupController): void
         const waitMs = delayMs
         delayMs = Math.min(delayMs * 2, RETRY_MAX_MS)
         controller.setRetry(Date.now() + waitMs)
-        console.error(`hyper: startup failed, retrying in ${Math.ceil(waitMs / 1000)}s`, err)
+        console.error(`bunny: startup failed, retrying in ${Math.ceil(waitMs / 1000)}s`, err)
         timer = setTimeout(attempt, waitMs)
       },
     )

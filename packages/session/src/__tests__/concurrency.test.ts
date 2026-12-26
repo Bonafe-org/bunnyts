@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Hyper } from "@hyper/core"
+import { Bunny } from "@bunnyts/core"
 import { type SessionStore, memorySessions, session } from "../index.ts"
 import { sqliteSessions } from "../sqlite.ts"
 
@@ -30,7 +30,7 @@ describe.each(STORES)("%s", (_, makeStore) => {
   async function setup() {
     const store = makeStore()
     let release = () => {}
-    const app = new Hyper()
+    const app = new Bunny()
       .use(session({ secret: "s".repeat(32), store }))
       .get("/all", ({ ctx }) => ({
         cart: ctx.session!.get("cart") ?? null,
@@ -81,7 +81,7 @@ describe.each(STORES)("%s", (_, makeStore) => {
   test("a slow request that only reads doesn't undo a change", async () => {
     const { call, all, while_ } = await setup()
     const res = await while_("/slow", "GET", () => call("/cart/2", "POST"))
-    expect(res.headers.get("set-cookie")).toContain("hyper.sid=")
+    expect(res.headers.get("set-cookie")).toContain("bunny.sid=")
     expect(await all()).toEqual({ cart: "2", theme: null })
   })
 

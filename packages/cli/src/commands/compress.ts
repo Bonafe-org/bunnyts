@@ -1,5 +1,5 @@
 /**
- * `hyper compress <dir>` — write `.zst`, `.br`, and `.gz` files next to compressible
+ * `bunny compress <dir>` — write `.zst`, `.br`, and `.gz` files next to compressible
  * assets, for `staticFiles({ precompressed: true })`.
  *
  * Runs at build time, so it can use the slowest and smallest settings. Files that are
@@ -109,7 +109,7 @@ export async function runCompress(args: ParsedArgs): Promise<number> {
   if (!target) {
     return fail(
       "No directory given",
-      `Pass the folder you serve: ${ui.err.cmd("hyper compress public")}`,
+      `Pass the folder you serve: ${ui.err.cmd("bunny compress public")}`,
     )
   }
   const dir = resolve(target)

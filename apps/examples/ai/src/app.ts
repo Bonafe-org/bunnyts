@@ -5,12 +5,12 @@
  * `.example()` contract tests so the agent can discover how to call it.
  */
 
-import { type HyperApp, app, created, decorate, ok, route } from "@hyper/core"
-import { log } from "@hyper/log"
+import { type BunnyApp, app, created, decorate, ok, route } from "@bunnyts/core"
+import { log } from "@bunnyts/log"
 import { CreateNote, SearchQuery } from "./schemas.ts"
 import { type NoteStore, memoryNotes } from "./tools.ts"
 
-declare module "@hyper/core" {
+declare module "@bunnyts/core" {
   interface AppContext {
     readonly notes: NoteStore
   }
@@ -48,7 +48,7 @@ const searchNotes = route
   })
   .handle(async (c) => ok(await c.ctx.notes.search(c.query)))
 
-const a: HyperApp = app({
+const a: BunnyApp = app({
   routes: [health, listNotes, createNote, searchNotes],
   plugins: [decorate(() => ({ notes: memoryNotes() })), log({ service: "ai-example" })],
 })

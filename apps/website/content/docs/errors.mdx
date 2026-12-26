@@ -1,19 +1,19 @@
 ---
 title: Error Handling
 seoTitle: Structured API Error Handling
-description: Structured HyperError payloads, agent-actionable why/fix fields, declared error contracts, and custom error hooks.
+description: Structured BunnyError payloads, agent-actionable why/fix fields, declared error contracts, and custom error hooks.
 ---
 
-Hyper separates **contract errors** (returned via helpers like `notFound()`) from **thrown errors** (`HyperError`). Every uncaught error is normalized at the boundary into a consistent JSON envelope without leaking internal stack traces.
+BunnyTS separates **contract errors** (returned via helpers like `notFound()`) from **thrown errors** (`BunnyError`). Every uncaught error is normalized at the boundary into a consistent JSON envelope without leaking internal stack traces.
 
-## Throwing `HyperError`
+## Throwing `BunnyError`
 
-Use `createError` (or `new HyperError(...)`) to attach an HTTP status, machine-readable `code`, and optional `why` / `fix` guidance:
+Use `createError` (or `new BunnyError(...)`) to attach an HTTP status, machine-readable `code`, and optional `why` / `fix` guidance:
 
 ```ts title="src/routes/billing.ts"
-import { Hyper, createError, ok } from "@hyper/core"
+import { Bunny, createError, ok } from "@bunnyts/core"
 
-export const billing = new Hyper().post("/charges", async ({ ctx }) => {
+export const billing = new Bunny().post("/charges", async ({ ctx }) => {
   const customer = await ctx.billing.findCustomer()
   if (!customer) {
     throw createError({
@@ -42,7 +42,7 @@ Wire response emitted to clients:
 }
 ```
 
-### `HyperErrorInit` fields
+### `BunnyErrorInit` fields
 
 | Field     | Type                      | Wire output? | Description                                                               |
 | --------- | ------------------------- | ------------ | ------------------------------------------------------------------------- |
@@ -60,7 +60,7 @@ Wire response emitted to clients:
 On `route.<verb>` builders, declare expected error statuses with `.throws()` so OpenAPI specs and generated clients include typed error branches:
 
 ```ts title="src/routes/users.ts"
-import { ok, route } from "@hyper/core"
+import { ok, route } from "@bunnyts/core"
 import * as v from "valibot"
 
 export const getUser = route
@@ -77,12 +77,12 @@ A path no route matches is a `404` with `code: "not_found"`. A path that exists 
 
 ## RFC 9457 Problem Details & `formatError`
 
-Pass `formatError: problemJson()` to `new Hyper({ ... })` (or `app({ ... })`) to emit [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` responses for every error path — thrown `HyperError`s, validation failures, `404`, `405` (preserving `Allow`), body limits, and unhandled `500`s:
+Pass `formatError: problemJson()` to `new Bunny({ ... })` (or `app({ ... })`) to emit [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` responses for every error path — thrown `BunnyError`s, validation failures, `404`, `405` (preserving `Allow`), body limits, and unhandled `500`s:
 
 ```ts title="src/app.ts"
-import { Hyper, problem, problemJson } from "@hyper/core"
+import { Bunny, problem, problemJson } from "@bunnyts/core"
 
-export default new Hyper({
+export default new Bunny({
   formatError: problemJson({ typeBase: "https://api.example.com/errors/" }),
 }).get("/orders/:id", ({ params }) => {
   if (params.id === "missing") {
@@ -96,21 +96,21 @@ export default new Hyper({
 })
 ```
 
-`problemJson()` sets `Content-Type: application/problem+json; charset=utf-8`, strips query strings from `instance` so tokens never leak into error bodies, and keeps Hyper's `code`, `fix`, `links`, and `details` extension members. You can also pass any `(error: HyperError, req?: Request) => Response` function to `formatError` for custom wire envelopes — if your formatter throws, Hyper logs the error and falls back to a safe `500` response.
+`problemJson()` sets `Content-Type: application/problem+json; charset=utf-8`, strips query strings from `instance` so tokens never leak into error bodies, and keeps BunnyTS's `code`, `fix`, `links`, and `details` extension members. You can also pass any `(error: BunnyError, req?: Request) => Response` function to `formatError` for custom wire envelopes — if your formatter throws, BunnyTS logs the error and falls back to a safe `500` response.
 
 ## Observing errors
 
 Use the `onError` middleware helper or a plugin's `request.onError` hook to report errors to logs, Sentry, or OpenTelemetry without changing wire serialization:
 
 ```ts title="src/plugins/error-reporter.ts"
-import { asHyperError, type HyperPlugin } from "@hyper/core"
+import { asBunnyError, type BunnyPlugin } from "@bunnyts/core"
 
-export const errorReporter: HyperPlugin = {
+export const errorReporter: BunnyPlugin = {
   name: "error-reporter",
   reportsErrors: true,
   request: {
     onError({ error, req }) {
-      const err = asHyperError(error)
+      const err = asBunnyError(error)
       if (err.status >= 500) {
         console.error(req.method, new URL(req.url).pathname, err.status, err.cause ?? err)
       }
@@ -120,7 +120,7 @@ export const errorReporter: HyperPlugin = {
 ```
 
 <Callout title="Unknown errors">
-  Anything other than a `HyperError` becomes a generic `500` with `code: "internal_error"`, and the
+  Anything other than a `BunnyError` becomes a generic `500` with `code: "internal_error"`, and the
   original is printed to stderr. Set `reportsErrors: true` on a plugin that logs errors itself to
   avoid printing them twice.
 </Callout>
