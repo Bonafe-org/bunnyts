@@ -101,11 +101,12 @@ The inferred client covers routes built with `route.*().handle()` and grouped in
 
 ## Exports
 
-| Export                               | Entrypoint                       | Purpose                                                                                |
-| ------------------------------------ | -------------------------------- | -------------------------------------------------------------------------------------- |
-| `createClient` / `routerToClient`    | `@bunnyts/client`                | Typed RPC caller with `:param` interpolation (`applyPathParams`).                      |
-| `createTypedClient` / `toRouteTable` | `@bunnyts/client`                | Client inferred from `typeof router`, and the method/path table it needs at runtime.   |
-| `fetchTransport`                     | `@bunnyts/client`                | Fetch-backed transport supporting base URL, headers, and custom `fetch`.               |
-| `generateClient`                     | `@bunnyts/client/codegen`        | Code generator behind `bunny client`. Results are typed from each route's `responses`. |
-| `subscribe`                          | `@bunnyts/client`                | Typed SSE client subscription helper with `AbortSignal`.                               |
-| `queryOptions` / `mutationOptions`   | `@bunnyts/client/tanstack-query` | Type-safe TanStack Query bindings.                                                     |
+| Export                                | Entrypoint                       | Purpose                                                                                              |
+| ------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `createClient` / `routerToClient`     | `@bunnyts/client`                | Typed RPC caller with `:param` interpolation (`applyPathParams`).                                    |
+| `createTypedClient` / `toRouteTable`  | `@bunnyts/client`                | Client inferred from `typeof router`, and the method/path table it needs at runtime.                 |
+| `mapRouteTree` / `toTransportRequest` | `@bunnyts/client`                | Building blocks for a client with its own way of running requests, as `@bunnyts/client-effect` does. |
+| `fetchTransport`                      | `@bunnyts/client`                | Fetch-backed transport supporting base URL, headers, and custom `fetch`.                             |
+| `generateClient`                      | `@bunnyts/client/codegen`        | Code generator behind `bunny client`. Results are typed from each route's `responses`.               |
+| `subscribe`                           | `@bunnyts/client`                | Typed SSE client subscription helper with `AbortSignal`.                                             |
+| `queryOptions` / `mutationOptions`    | `@bunnyts/client/tanstack-query` | Type-safe TanStack Query bindings.                                                                   |

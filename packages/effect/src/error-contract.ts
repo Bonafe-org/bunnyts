@@ -6,18 +6,45 @@
  * `fails`. The status and code come from each class's `TaggedHttpError` defaults.
  */
 
-import type { StandardSchemaV1 } from "@bunnyts/core"
+import type { StandardSchemaV1, TypedResponse } from "@bunnyts/core"
 import { Schema } from "effect"
 import { type EffectDecoderSchema, effectSchema } from "./schema.ts"
 
 type ErrorBody = EffectDecoderSchema<unknown>
 
 /** The HTTP status and wire code a `TaggedHttpError` class answers with by default. */
-export interface HttpErrorContract<Tag extends string = string> {
+export interface HttpErrorContract<
+  Tag extends string = string,
+  Status extends number = number,
+  Code extends string = string,
+> {
   readonly tag: Tag
-  readonly status: number
-  readonly code: string
+  readonly status: Status
+  readonly code: Code
 }
+
+/** The body `errorResponse()` sends for an error with this status and code. */
+export interface HttpErrorBody<Status extends number = number, Code extends string = string> {
+  readonly error: {
+    readonly status: Status
+    readonly code: Code
+    readonly message: string
+    readonly why?: string
+    readonly fix?: string
+    readonly links?: readonly string[]
+    readonly details?: Record<string, unknown>
+  }
+}
+
+/**
+ * The typed responses a list of error classes stands for: what `effectRoute().fails(...)`
+ * records in the route's type, so typed clients know each failure's status and body.
+ */
+export type FailureResponse<Declared> = Declared extends {
+  readonly contract: HttpErrorContract<string, infer Status, infer Code>
+}
+  ? TypedResponse<Status, HttpErrorBody<Status, Code>>
+  : never
 
 /** Anything that states its contract: every `TaggedHttpError` class does. */
 export interface DeclaresHttpError {

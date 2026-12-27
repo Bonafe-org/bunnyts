@@ -60,6 +60,12 @@ const featured = [
     path: "M3 5H25V23H3ZM8 10L12 14L8 18M15 18H20",
   },
   {
+    name: "client-effect",
+    category: "API",
+    summary: "Call your routes as Effects, with typed failures and interruption.",
+    path: "M3 5H25V23H3ZM8 9L14 6L20 9L14 12ZM8 14L14 17L20 14M8 18L14 21L20 18",
+  },
+  {
     name: "openapi",
     category: "API",
     summary: "Generate an OpenAPI 3.1 spec and Scalar API Reference.",
