@@ -43,7 +43,7 @@ const PACKAGES = [
   "compress",
   "context-storage",
   "cors",
-  "create-bunny",
+  "create-bunnyts",
   "cron",
   "csp",
   "dev-mcp",

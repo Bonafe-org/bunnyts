@@ -57,7 +57,7 @@ Results are written to `bench-reports/techempower.json`.
 
 Every package doc page, registry manifest (`/r/<name>.json`, `/r/index.json`), `/mcp` response, and `bunny add <pkg> --info` output includes measured bundle delta and runtime impact from [`tools/bench-packages.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-packages.ts):
 
-- **Bundle delta** — minified (`Bun.build({ minify: true, target: "bun" })`) and level-9 gzipped KB added on top of `@bunnyts/core`, with required npm peer SDKs marked external and counted separately (`core`, `client`, `cli`, and `create-bunny` report standalone totals; `agent-rules` ships `0 B` runtime JS).
+- **Bundle delta** — minified (`Bun.build({ minify: true, target: "bun" })`) and level-9 gzipped KB added on top of `@bunnyts/core`, with required npm peer SDKs marked external and counted separately (`core`, `client`, `cli`, and `create-bunnyts` report standalone totals; `agent-rules` ships `0 B` runtime JS).
 - **Hot-path latency** — median per-request overhead (`+µs/req`) across 7 interleaved rounds of 50,000 in-process `app.fetch()` calls against bare `@bunnyts/core`, with preflight assertions verifying each middleware actually ran.
 - **Execution scope** — packages that only run at boot, build, or dev time report `0 µs/req`; route-scoped handlers report `route`; external SDK wrappers report `Network I/O` instead of synthetic req/s figures.
 

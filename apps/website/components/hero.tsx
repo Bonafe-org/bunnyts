@@ -44,7 +44,7 @@ export function Hero() {
         </p>
 
         <CreateCommand
-          command="bun create bunny"
+          command="bun create bunnyts"
           location="hero"
           className="mt-8 max-w-sm sm:text-sm"
         />

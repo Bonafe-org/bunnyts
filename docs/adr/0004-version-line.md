@@ -50,6 +50,9 @@ Restart at 0.x, decided by the project owner on 2026-12-27.
 - `tools/__tests__/versions.test.ts` fails if a package reaches `1.0.0` or a
   version constant drifts from its `package.json`.
 
+- `create-bunny` was renamed `create-bunnyts` on 2026-12-27, before any release.
+  The owner already had that name on npm. This ADR applies to it unchanged.
+
 ## Validation criteria
 
 - No `package.json` in the workspace has a version at or above `1.0.0` when

@@ -3,7 +3,7 @@ import { REGISTRY_INDEX } from "./registry-data"
 /** npm packages that aren't registry components, so the registry has no title for them. */
 const NPM_PACKAGES: Readonly<Record<string, { readonly title: string; readonly pkg: string }>> = {
   cli: { title: "CLI", pkg: "@bunnyts/cli" },
-  "create-bunny": { title: "Project scaffolder", pkg: "create-bunny" },
+  "create-bunnyts": { title: "Project scaffolder", pkg: "create-bunnyts" },
 }
 
 const TITLES = new Map(REGISTRY_INDEX.components.map((c) => [c.name, c.title ?? c.name]))

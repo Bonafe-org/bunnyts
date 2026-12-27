@@ -1,14 +1,14 @@
 #!/usr/bin/env bun
 /**
- * `bun create bunny [name]` — thin shim that delegates to `@bunnyts/cli`'s
+ * `bun create bunnyts [name]` — thin shim that delegates to `@bunnyts/cli`'s
  * `init` command. The CLI is the source of truth for templates, interactive
  * prompts, registry resolution, and tsconfig patching.
  *
- *   bun create bunny                                # interactive wizard
- *   bun create bunny my-app                         # scaffold into ./my-app
- *   bun create bunny my-app --template api          # pick a template
- *   bun create bunny my-app --template production --yes
- *   bun create bunny my-app --add cors,openapi --agent-rules
+ *   bun create bunnyts                                # interactive wizard
+ *   bun create bunnyts my-app                         # scaffold into ./my-app
+ *   bun create bunnyts my-app --template api          # pick a template
+ *   bun create bunnyts my-app --template production --yes
+ *   bun create bunnyts my-app --add cors,openapi --agent-rules
  */
 
 import { spawn } from "node:child_process"
@@ -103,10 +103,10 @@ function parse(argv: readonly string[]): Argv {
 }
 
 function printHelp(): void {
-  console.log(`create-bunny — scaffold a new BunnyTS app
+  console.log(`create-bunnyts — scaffold a new BunnyTS app
 
 Usage:
-  bun create bunny [name] [options]
+  bun create bunnyts [name] [options]
 
 Templates:
   minimal      Core runtime only (/health + /hello/:name)
@@ -128,9 +128,9 @@ Options:
   -h, --help              Show this help
 
 Examples:
-  bun create bunny
-  bun create bunny my-api --template api
-  bun create bunny my-api --template production --agent-rules --yes`)
+  bun create bunnyts
+  bun create bunnyts my-api --template api
+  bun create bunnyts my-api --template production --agent-rules --yes`)
 }
 
 function errorCode(err: unknown): string | undefined {

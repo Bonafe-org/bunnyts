@@ -273,7 +273,7 @@
       },
       "tags": ["0 deps", "pre-compiled", "AOT"]
     },
-    "create-bunny": {
+    "create-bunnyts": {
       "tier": "zero",
       "scope": "dev",
       "standalone": true,

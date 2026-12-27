@@ -145,17 +145,17 @@ export function AgentToolSetup() {
 }
 
 function resolveInstallCommand(pkgName: string): string {
-  if (pkgName === "create-bunny") return "bun create bunny my-api"
+  if (pkgName === "create-bunnyts") return "bun create bunnyts my-api"
   if (pkgName === "cli") return "bun add -g @bunnyts/cli"
   return `bunny add ${pkgName}`
 }
 
 function buildPackageAgentPrompt(pkgName: string, title: string, description: string): string {
   const mdUrl = `https://bunny.bonafe.org/docs/packages/${pkgName}.md`
-  if (pkgName === "create-bunny") {
+  if (pkgName === "create-bunnyts") {
     return [
       "Scaffold a new BunnyTS API project and set up agent best practices:",
-      "1. Run `bun create bunny my-api` and enter the project directory.",
+      "1. Run `bun create bunnyts my-api` and enter the project directory.",
       "2. Run `bunny add agent-rules` so AGENTS.md is present.",
       `3. Read ${mdUrl} and AGENTS.md before editing routes.`,
       "4. Keep `export default new Bunny()` in src/app.ts, validate inputs with Standard Schema, return via @bunnyts/core helpers (`ok`, `created`, `notFound`), and verify with `bun check && bun test`.",

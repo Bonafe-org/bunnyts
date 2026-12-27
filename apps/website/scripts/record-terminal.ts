@@ -220,7 +220,7 @@ try {
 
   chapter("Create")
   await Bun.sleep(500)
-  let from = await type("bun create bunny app")
+  let from = await type("bun create bunnyts app")
   await waitFor("Pick a template", from)
   await Bun.sleep(900)
   pty.write("\x1b[A") // up from the default, API, to Minimal, which doesn't log requests

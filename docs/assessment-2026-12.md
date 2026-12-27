@@ -33,13 +33,13 @@ proposed; nothing here is done unless section H lists it.
 
 ### What is not live
 
-| Thing                      | State on 2026-12-27                                                 |
-| -------------------------- | ------------------------------------------------------------------- |
-| `https://bunny.bonafe.org` | Returns 404. The registry, docs, and `/mcp` are not deployed        |
-| `@bunnyts/cli` on npm      | Not published                                                       |
-| `create-bunny` on npm      | Not published. The name was used and unpublished by someone in 2025 |
-| `bun create bunny`         | Cannot work until both of the above exist                           |
-| `bunnyts` on npm           | Placeholder `0.0.0`, owned by Bonafé                                |
+| Thing                      | State on 2026-12-27                                           |
+| -------------------------- | ------------------------------------------------------------- |
+| `https://bunny.bonafe.org` | Returns 404. The registry, docs, and `/mcp` are not deployed  |
+| `@bunnyts/cli` on npm      | Not published                                                 |
+| `create-bunny` on npm      | Not published. Renamed `create-bunnyts` after this assessment |
+| `bun create bunny`         | Cannot work until both of the above exist                     |
+| `bunnyts` on npm           | Placeholder `0.0.0`, owned by Bonafé                          |
 
 The CLI falls back to a bundled registry snapshot, so a locally built CLI
 works offline. Nobody outside this repository can install BunnyTS today.
