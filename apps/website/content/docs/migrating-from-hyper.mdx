@@ -6,7 +6,7 @@ description: Every name that changed between Hyper and BunnyTS — packages, CLI
 
 BunnyTS is a fork of [Hyper](https://github.com/pontusab/hyper). The runtime, the route model, the registry design, and the security defaults are the same code. What changed is every name, and the infrastructure those names point at. Nothing in a BunnyTS project installs, calls, or fetches from Hyper.
 
-There is no compatibility layer: BunnyTS does not re-export Hyper's names. Migrating is a rename.
+There is no compatibility layer: BunnyTS does not re-export Hyper's names. Migrating is a rename, and [a codemod](#migrating-an-app) does most of it.
 
 ## What changed
 
@@ -85,37 +85,36 @@ All of the above are breaking for an existing Hyper app. Three of them change be
 
 ## Migrating an app
 
-1. Replace the CLI dependency.
+Commit your work, then preview the changes and make them:
+
+```bash
+bunx @bunnyts/cli codemod hyper-to-bunny --dry-run
+bunx @bunnyts/cli codemod hyper-to-bunny
+```
+
+It changes your own source, `package.json`, `tsconfig.json`, `.gitignore`, and the project files in the tables above:
+
+- Names are followed from each import to where they're used. Strings, comments, and names that only look alike (`HyperDX`, your own `HyperError`) stay.
+- What your files export keeps its name. `export { Hyper }` becomes `export { Bunny as Hyper }`.
+- A project with its own alias or component folder keeps them.
+- A file it can't parse is listed and left alone.
+
+Running it again changes nothing. It ends with what is left for you:
+
+1. Replace the copied components. This overwrites `src/bunny/`, so re-apply any local edits from the diff. The codemod prints this command with your components filled in:
 
    ```bash
-   bun remove @usehyper/cli
-   bun add -d @bunnyts/cli
+   bun install
+   bunx bunny add core log --force
    ```
 
-2. Rename the project files and the component directory.
+2. Rename environment variables wherever they are set. The codemod doesn't open `.env` files.
 
-   ```bash
-   git mv hyper.config.json bunny.config.json
-   git mv hyper.lock.json bunny.lock.json
-   git mv src/hyper src/bunny
-   ```
-
-3. In `bunny.config.json`, set `registryUrl` to `https://bunny.bonafe.org`, `baseDir` to `src/bunny`, and `alias` to `@bunnyts`. In `tsconfig.json`, replace the `@hyper/*` path entry with `"@bunnyts/*": ["./src/bunny/*", "./src/bunny/*/index.ts"]`.
-
-4. Rename imports and identifiers in your own source using the tables above: `@hyper/` to `@bunnyts/`, then each `Hyper…` name to its `Bunny…` equivalent.
-
-5. Replace the copied components with the BunnyTS versions. This overwrites `src/bunny/`, so commit first and re-apply any local edits from the diff.
-
-   ```bash
-   bunx bunny add core --force   # repeat for each installed component
-   bunx bunny doctor
-   ```
-
-6. Decide on each default in [Defaults that reach clients or storage](#defaults-that-reach-clients-or-storage), then run `bun check` and `bun test`.
+3. Decide on each default in [Defaults that reach clients or storage](#defaults-that-reach-clients-or-storage), then run `bunx bunny check` and `bun test`.
 
 ## Compatibility
 
 - **Bun.** Unchanged: BunnyTS requires Bun 1.5 or later.
-- **Versions.** BunnyTS continues Hyper's version numbers rather than restarting at 1.0, so a component version means the same code in both projects at the point of the fork.
+- **Versions.** BunnyTS restarted at `0.1.0`. Its version numbers say nothing about Hyper's.
 - **Registries.** The two registries are separate. A Hyper lockfile's checksums will not match BunnyTS components, because the rename changes the file contents.
 - **Licence.** Both projects are MIT. Hyper's copyright notice is kept in `LICENSE`.

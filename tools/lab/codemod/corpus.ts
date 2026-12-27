@@ -196,4 +196,17 @@ export const Root = () => <HyperProvider title="Hyper">Hyper</HyperProvider>
 export const Root = () => <BunnyProvider title="Hyper">Hyper</BunnyProvider>
 `,
   },
+  {
+    name: "code that lint rules would rewrite",
+    input: `import { Hyper } from "@hyper/core"
+let retries = 3
+var strict = !!process.env.STRICT
+export default strict ? new Hyper() : retries
+`,
+    expected: `import { Bunny } from "@bunnyts/core"
+let retries = 3
+var strict = !!process.env.STRICT
+export default strict ? new Bunny() : retries
+`,
+  },
 ]

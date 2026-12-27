@@ -233,6 +233,16 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
     ],
     examples: ["bunny check", "bunny check --fix", "bunny check --skip doctor --json"],
   },
+  codemod: {
+    usage: "bunny codemod [name] [options]",
+    summary: "Rewrite your code for a breaking change. No name lists them.",
+    options: [
+      ["-n, --dry-run", "Show the changes without writing"],
+      ["-f, --force", "Run over uncommitted work"],
+      ["--json", "JSON outcome"],
+    ],
+    examples: ["bunny codemod hyper-to-bunny --dry-run", "bunny codemod hyper-to-bunny"],
+  },
   mcp: {
     usage: "bunny mcp [entry] [options]",
     summary: "Serve or audit the MCP tool surface.",
@@ -322,6 +332,7 @@ Inspect & Generate:
   mcp [entry]           Serve or audit MCP tools
   env [entry]           Validate environment variables
   bench [entry]         Benchmark the app
+  codemod [name]        Rewrite your code for a breaking change
   compress <dir>        Precompress static assets
   version               Print versions
 
@@ -428,6 +439,7 @@ export async function runHelp(args?: ParsedArgs, targetCommand?: string): Promis
     ["mcp [entry]", "Serve or audit MCP tools"],
     ["env [entry]", "Validate environment variables"],
     ["bench [entry]", "Benchmark the app"],
+    ["codemod [name]", "Rewrite your code for a breaking change"],
     ["compress <dir>", "Precompress static assets"],
     ["version", "Print versions"],
   ])

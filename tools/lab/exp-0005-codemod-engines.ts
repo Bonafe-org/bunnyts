@@ -30,13 +30,8 @@ if (ours) {
   exec(["add", `putout@${PUTOUT}`], putoutDir)
 }
 
-const lintConfig = `[lint]
-plugins = [${JSON.stringify(join(ENGINES, "lint-plugin.ts").replaceAll("\\", "/"))}]
-[lint.rules]
-"codemod/hyper" = "error"
-`
 const engines = {
-  lint: { description: "a rule for bun lint --fix", args: ["lint", "--no-script", "--fix", "src"] },
+  lint: { description: "a bun lint rule that reports edits", args: [join(ENGINES, "lint.ts")] },
   typescript: {
     description: "TypeScript language service rename",
     args: [join(ENGINES, "typescript.ts")],
@@ -49,7 +44,6 @@ const engines = {
 async function project(name: string, count: number): Promise<string> {
   const cwd = join(work, name)
   await rm(cwd, { recursive: true, force: true })
-  await Bun.write(join(cwd, "bunfig.toml"), lintConfig)
   await Bun.write(join(cwd, "package.json"), `{"private":true,"type":"module"}`)
   await Promise.all(
     Array.from({ length: count }, (_, i) =>

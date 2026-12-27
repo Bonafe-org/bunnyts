@@ -1,7 +1,21 @@
-/** EXP-0005 engine: a rule for `bun lint --fix`, which edits the source text through its scopes. */
+/**
+ * The source half of the Hyper to BunnyTS codemod, as a `bun lint` rule.
+ *
+ * It finds each import of Hyper and follows what it binds through the file's scopes. It changes
+ * nothing itself: the edits are the text of its one report, and `../edits.ts` applies them.
+ */
 
-import { isOurs, newName, newSpecifier } from "./names.ts"
+import { posix } from "node:path"
+import type { Edit } from "../edits.ts"
 
+export interface RenameOptions {
+  /** Import alias before and after. They are equal when a project keeps its own. */
+  readonly alias: readonly [from: string, to: string]
+  /** Component folder before and after, relative to the project. */
+  readonly baseDir: readonly [from: string, to: string]
+  /** The project path of each file, by the name it is linted under. */
+  readonly paths: Readonly<Record<string, string>>
+}
 // Only what this rule touches; the shapes are ESLint's.
 interface Node {
   readonly type: string
@@ -19,8 +33,9 @@ interface Scope {
   readonly through: readonly { readonly identifier: Node }[]
   readonly upper: Scope | null
 }
-type Edit = readonly [range: readonly [number, number], text: string]
 interface Context {
+  readonly filename: string
+  readonly options: readonly [RenameOptions]
   readonly sourceCode: {
     readonly scopeManager: { readonly scopes: readonly Scope[] }
     getDeclaredVariables(node: Node): readonly Variable[]
@@ -40,19 +55,55 @@ function isTaken(name: string, variable: Variable, scopes: readonly Scope[]): bo
   })
 }
 
+const newName = (name: string): string =>
+  name
+    .replaceAll("HYPER", "BUNNY")
+    .replaceAll("Hyper", "Bunny")
+    .replace(/^hyper/, "bunny")
+
+/** Calls whose first argument is a module: `require("x")`, `mock.module("x")`, `vi.mock("x")`. */
+function takesModule(callee: Node): boolean {
+  if (callee.type === "Identifier") return callee.name === "require"
+  if (callee.type !== "MemberExpression" || callee.computed) return false
+  return /^(?:module|mock|unmock|doMock|requireActual|importActual|resolve)$/.test(
+    callee.property.name,
+  )
+}
+
 function create(context: Context) {
   const edits: Edit[] = []
   const { sourceCode } = context
+  const [{ alias, baseDir, paths }] = context.options
+  const path = paths[posix.basename(context.filename.replaceAll("\\", "/"))] ?? ""
 
+  /** The specifier after the move, or undefined when it isn't one of Hyper's. */
+  const newSpecifier = (specifier: unknown): string | undefined => {
+    if (typeof specifier !== "string") return undefined
+    if (specifier === "@usehyper/cli") return "@bunnyts/cli"
+    if (specifier.startsWith(`${alias[0]}/`)) {
+      return `${alias[1]}/${specifier.slice(alias[0].length + 1).replaceAll("hyper", "bunny")}`
+    }
+    if (!specifier.startsWith(".")) return undefined
+    const target = posix.join(posix.dirname(path), specifier)
+    if (!target.startsWith(`${baseDir[0]}/`)) return undefined
+    const moved = `${baseDir[1]}/${target.slice(baseDir[0].length + 1)}`
+    const relative = posix.relative(posix.dirname(path), moved)
+    return relative.startsWith(".") ? relative : `./${relative}`
+  }
+
+  const replace = (node: Node, text: string): void => {
+    edits.push([node.range[0], node.range[1], text])
+  }
   const source = (node: Node | null | undefined): boolean => {
-    if (!node || !isOurs(node.value)) return false
+    const to = newSpecifier(node?.value)
+    if (!node || to === undefined) return false
     // Inside the quotes, so the file's quote style stays.
-    edits.push([[node.range[0] + 1, node.range[1] - 1], newSpecifier(node.value)])
+    if (to !== node.value) edits.push([node.range[0] + 1, node.range[1] - 1, to])
     return true
   }
   const rename = (id: Node): void => {
     const to = newName(id.name)
-    if (to !== id.name) edits.push([id.range, to])
+    if (to !== id.name) replace(id, to)
   }
 
   return {
@@ -73,20 +124,20 @@ function create(context: Context) {
         const to = newName(imported.name)
         if (to === imported.name) continue
         if (imported.range[0] !== local.range[0]) {
-          edits.push([imported.range, to])
+          replace(imported, to)
           continue
         }
         if (!variable || isTaken(to, variable, sourceCode.scopeManager.scopes)) {
-          edits.push([imported.range, `${to} as ${local.name}`])
+          replace(imported, `${to} as ${local.name}`)
           continue
         }
-        edits.push([imported.range, to])
+        replace(imported, to)
         for (const { identifier } of variable.references) {
           const { parent } = identifier
           const shorthand = parent.type === "Property" && parent.shorthand
           const exported = parent.type === "ExportSpecifier" && parent.exported.name === local.name
           const text = shorthand ? `${local.name}: ${to}` : exported ? `${to} as ${local.name}` : to
-          edits.push([identifier.range, text])
+          replace(identifier, text)
         }
       }
     },
@@ -96,7 +147,7 @@ function create(context: Context) {
         const to = newName(local.name)
         if (to === local.name) continue
         const same = local.range[0] === exported.range[0]
-        edits.push([local.range, same ? `${to} as ${exported.name}` : to])
+        replace(local, same ? `${to} as ${exported.name}` : to)
       }
     },
     ExportAllDeclaration: (node: Node) => void source(node.source),
@@ -106,22 +157,16 @@ function create(context: Context) {
       if (ours && node.qualifier?.type === "Identifier") rename(node.qualifier)
     },
     TSModuleDeclaration: (node: Node) => void source(node.id),
-    // One report for the file: overlapping fixes would need a pass each, and passes are limited.
+    CallExpression(node: Node) {
+      if (takesModule(node.callee)) source(node.arguments[0])
+    },
     "Program:exit"(node: Node) {
-      if (edits.length === 0) return
-      // A name used twice by one node (`{ Hyper }`) is visited once per role.
-      const unique = [...new Map(edits.map((edit) => [edit[0].join(), edit])).values()]
-      context.report({
-        node,
-        message: "Uses Hyper's names",
-        fix: (fixer: { replaceTextRange(range: Edit[0], text: string): unknown }) =>
-          unique.map(([range, text]) => fixer.replaceTextRange(range, text)),
-      })
+      if (edits.length > 0) context.report({ node, message: JSON.stringify(edits) })
     },
   }
 }
 
 export default {
   meta: { name: "codemod" },
-  rules: { hyper: { meta: { type: "problem", fixable: "code", schema: [] }, create } },
+  rules: { edits: { meta: { type: "problem", schema: false }, create } },
 }
