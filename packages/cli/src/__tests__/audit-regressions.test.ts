@@ -398,10 +398,10 @@ export default app({
 
   test("createRegistryClient rejects insecure registry URLs and mismatched remote component names", async () => {
     expect(() => createRegistryClient({ url: "http://evil.example.com" })).toThrow(RegistryError)
-    expect(() => createRegistryClient({ url: "https://user:pass@bunny.bonafe.org" })).toThrow(
+    expect(() => createRegistryClient({ url: "https://user:pass@bunnyts.bonafe.org" })).toThrow(
       RegistryError,
     )
-    expect(() => createRegistryClient({ url: "https://bunny.bonafe.org?inject=1" })).toThrow(
+    expect(() => createRegistryClient({ url: "https://bunnyts.bonafe.org?inject=1" })).toThrow(
       RegistryError,
     )
     expect(() => createRegistryClient({ url: "http://localhost:4000" })).not.toThrow()
@@ -520,7 +520,7 @@ export default app({
       await writeConfig(
         {
           schema: 1,
-          registryUrl: "https://bunny.bonafe.org",
+          registryUrl: "https://bunnyts.bonafe.org",
           alias: "@bunnyts",
           baseDir: "src/bunny",
         },
@@ -530,7 +530,7 @@ export default app({
       await writeLock(
         {
           schema: 1,
-          registryUrl: "https://bunny.bonafe.org",
+          registryUrl: "https://bunnyts.bonafe.org",
           components: {
             evlog: {
               version: "1.0.1",

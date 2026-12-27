@@ -27,7 +27,7 @@ export default new Bunny()
   .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
 ```
 
-See the [documentation](https://bunny.bonafe.org/docs/packages/auth) for all options.
+See the [documentation](https://bunnyts.bonafe.org/docs/packages/auth) for all options.
 
 ## License
 

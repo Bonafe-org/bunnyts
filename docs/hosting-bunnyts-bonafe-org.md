@@ -1,6 +1,6 @@
-# Hosting bunny.bonafe.org
+# Hosting bunnyts.bonafe.org
 
-`https://bunny.bonafe.org` is the canonical BunnyTS hostname. One Next.js app
+`https://bunnyts.bonafe.org` is the canonical BunnyTS hostname. One Next.js app
 (`apps/website`) serves everything on it:
 
 | Path                                                          | What it is                                            |
@@ -14,31 +14,34 @@
 
 The hostname is set in one place, `SITE_URL` in `apps/website/lib/site.ts`, and
 the CLI's default registry is `DEFAULT_REGISTRY_URL` in
-`packages/cli/src/config/types.ts`. Both already point at `bunny.bonafe.org`.
+`packages/cli/src/config/types.ts`. Both already point at `bunnyts.bonafe.org`.
 
-**Nothing is deployed yet.** Until the steps below are done, the hostname does
-not resolve. The CLI still works, because every release bundles an offline
-snapshot of the registry and falls back to it when the registry is unreachable.
+Three other names redirect to it and keep the path: `bunny.bonafe.org`,
+`bunnyts.bonafé.org`, and `bunny.bonafé.org`. The last two are written with
+`xn--bonaf-fsa.org` in configuration. The redirects are in
+`apps/website/vercel.json`. Don't use these names as a `registryUrl`, because
+the CLI refuses redirects.
 
-## What has to be set up
+If the site is down, the CLI still works: every release bundles an offline
+snapshot of the registry and falls back to it.
+
+## How it is set up
 
 1. **Host the app.** Any host that runs Next.js works. `apps/website/vercel.json`
    is a working Vercel configuration: set the project root to `apps/website`, and
    the build command there (`bun run vercel-build`) regenerates the registry
    snapshot from `packages/` before `next build`. Bun 1.5 or later must be
    available at build time.
-2. **Point DNS at it.** In the `bonafe.org` zone, add a record for the `bunny`
-   subdomain as your host instructs — for Vercel, a `CNAME` from `bunny` to the
-   target shown in the project's domain settings. Add `bunny.bonafe.org` as a
-   domain on the project so a certificate is issued.
+2. **Point DNS at it.** Both zones use Vercel's nameservers, so adding the four
+   names as domains on the project is enough. Vercel issues the certificates.
 3. **Serve HTTPS only.** The CLI refuses a registry URL that is not `https://`
    (loopback excepted) and refuses redirects, so the apex of the hostname must
    answer directly over HTTPS rather than redirect from another host.
 4. **Check it.**
 
    ```bash
-   curl -fsS https://bunny.bonafe.org/r/index.json | head -c 200
-   curl -fsS https://bunny.bonafe.org/schema.json | head -c 200
+   curl -fsS https://bunnyts.bonafe.org/r/index.json | head -c 200
+   curl -fsS https://bunnyts.bonafe.org/schema.json | head -c 200
    bunx bunny doctor
    ```
 

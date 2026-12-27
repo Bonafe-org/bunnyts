@@ -37,20 +37,20 @@ bunny list redis                  # search the catalog
 
 ```json
 {
-  "$schema": "https://bunny.bonafe.org/schema.json",
-  "registryUrl": "https://bunny.bonafe.org",
+  "$schema": "https://bunnyts.bonafe.org/schema.json",
+  "registryUrl": "https://bunnyts.bonafe.org",
   "baseDir": "src/bunny",
   "alias": "@bunnyts",
   "tsx": false
 }
 ```
 
-| field         | default                    | meaning                                                              |
-| ------------- | -------------------------- | -------------------------------------------------------------------- |
-| `registryUrl` | `https://bunny.bonafe.org` | Base URL. Override with `BUNNY_REGISTRY_URL` env var.                |
-| `baseDir`     | `src/bunny`                | Where components are installed, relative to project root.            |
-| `alias`       | `@bunnyts`                 | Import alias. Use `"relative"` to rewrite imports to relative paths. |
-| `tsx`         | `false`                    | Reserved.                                                            |
+| field         | default                      | meaning                                                              |
+| ------------- | ---------------------------- | -------------------------------------------------------------------- |
+| `registryUrl` | `https://bunnyts.bonafe.org` | Base URL. Override with `BUNNY_REGISTRY_URL` env var.                |
+| `baseDir`     | `src/bunny`                  | Where components are installed, relative to project root.            |
+| `alias`       | `@bunnyts`                   | Import alias. Use `"relative"` to rewrite imports to relative paths. |
+| `tsx`         | `false`                      | Reserved.                                                            |
 
 Switch to a custom alias:
 
@@ -66,7 +66,7 @@ in the manifest becomes `import { ok } from "@/lib/bunny/core"` on disk.
 ```json
 {
   "schema": 1,
-  "registryUrl": "https://bunny.bonafe.org",
+  "registryUrl": "https://bunnyts.bonafe.org",
   "components": {
     "core": {
       "version": "1.0.0",
@@ -166,7 +166,7 @@ Manifest shape:
 
 ```ts
 interface RegistryComponent {
-  $schema?: string // "https://bunny.bonafe.org/schema/registry-item.json"
+  $schema?: string // "https://bunnyts.bonafe.org/schema/registry-item.json"
   name: string // "core" | "cors" | "log" | …
   version: string // "1.0.0"
   title?: string // human-readable display name (browse UI, MCP, list)
@@ -191,7 +191,7 @@ Index shape:
 
 ```ts
 interface RegistryIndex {
-  $schema?: string // "https://bunny.bonafe.org/schema/registry.json"
+  $schema?: string // "https://bunnyts.bonafe.org/schema/registry.json"
   schema: 1
   generatedAt: string // ISO-8601
   source: string // upstream repo URL
@@ -303,10 +303,10 @@ Wire it into Grok Build or Claude Code:
 
 ```bash
 # Grok Build
-grok mcp add --transport http bunny https://bunny.bonafe.org/mcp
+grok mcp add --transport http bunny https://bunnyts.bonafe.org/mcp
 
 # Claude Code
-claude mcp add --transport http bunny https://bunny.bonafe.org/mcp
+claude mcp add --transport http bunny https://bunnyts.bonafe.org/mcp
 ```
 
 Now any AI agent can browse + install BunnyTS components conversationally

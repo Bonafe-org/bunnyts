@@ -16,7 +16,7 @@ const CreateUser = v.object({
   email: v.pipe(v.string(), v.email()),
 })
 
-const users = new Map([["1", { id: "1", name: "Ada", email: "ada@bunny.bonafe.org" }]])
+const users = new Map([["1", { id: "1", name: "Ada", email: "ada@bunnyts.bonafe.org" }]])
 
 export default new Bunny()
   .get("/health", () => ok({ ok: true }))
@@ -48,7 +48,7 @@ describe("users", () => {
       new Request("http://localhost/users", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: "Grace", email: "grace@bunny.bonafe.org" }),
+        body: JSON.stringify({ name: "Grace", email: "grace@bunnyts.bonafe.org" }),
       }),
     )
     expect(res.status).toBe(201)
@@ -65,7 +65,7 @@ const api = build({ baseUrl: "http://localhost:3000" })
 const users = await api.getUsers()
 const ada = await api.getUsersById({ params: { id: "1" } })
 const grace = await api.postUsers({
-  body: { name: "Grace", email: "grace@bunny.bonafe.org" },
+  body: { name: "Grace", email: "grace@bunnyts.bonafe.org" },
 })`,
   },
   OpenAPI: {

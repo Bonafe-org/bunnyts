@@ -33,13 +33,13 @@ proposed; nothing here is done unless section H lists it.
 
 ### What is not live
 
-| Thing                      | State on 2026-12-27                                           |
-| -------------------------- | ------------------------------------------------------------- |
-| `https://bunny.bonafe.org` | Returns 404. The registry, docs, and `/mcp` are not deployed  |
-| `@bunnyts/cli` on npm      | Not published                                                 |
-| `create-bunny` on npm      | Not published. Renamed `create-bunnyts` after this assessment |
-| `bun create bunny`         | Cannot work until both of the above exist                     |
-| `bunnyts` on npm           | Placeholder `0.0.0`, owned by Bonafé                          |
+| Thing                        | State on 2026-12-27                                           |
+| ---------------------------- | ------------------------------------------------------------- |
+| `https://bunnyts.bonafe.org` | Returns 404. The registry, docs, and `/mcp` are not deployed  |
+| `@bunnyts/cli` on npm        | Not published                                                 |
+| `create-bunny` on npm        | Not published. Renamed `create-bunnyts` after this assessment |
+| `bun create bunny`           | Cannot work until both of the above exist                     |
+| `bunnyts` on npm             | Placeholder `0.0.0`, owned by Bonafé                          |
 
 The CLI falls back to a bundled registry snapshot, so a locally built CLI
 works offline. Nobody outside this repository can install BunnyTS today.
@@ -142,8 +142,8 @@ In dependency order. Items 1 to 3 need the owner; the rest do not.
 
 1. **Decide the names** (`@bunnyts/*` kept, as recommended above) and secure
    them on npm: the `@bunnyts` organisation and `create-bunny`.
-2. **Deploy `apps/website` to `bunny.bonafe.org`** following
-   `docs/hosting-bunny-bonafe-org.md`, then run `bunx bunny doctor` against it.
+2. **Deploy `apps/website` to `bunnyts.bonafe.org`** following
+   `docs/hosting-bunnyts-bonafe-org.md`, then run `bunx bunny doctor` against it.
 3. **First release**: reset versions to 0.x ([ADR 0004](adr/0004-version-line.md),
    decided), dry-run the release workflow, then tag.
 4. Make the test suite pass on Windows and add `windows-latest` to CI.

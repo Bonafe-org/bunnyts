@@ -1,11 +1,11 @@
 /**
  * JSON Schemas for the BunnyTS registry — published at stable, IDE-friendly URLs.
  *
- *   GET https://bunny.bonafe.org/schema.json                   -> bunny.config.json schema (alias)
- *   GET https://bunny.bonafe.org/schema/bunny-config.json      -> bunny.config.json schema
- *   GET https://bunny.bonafe.org/schema/registry-item.json     -> single-component manifest
- *   GET https://bunny.bonafe.org/schema/registry.json          -> registry index
- *   GET https://bunny.bonafe.org/schema/routes.json            -> output of `bunny routes --json`
+ *   GET https://bunnyts.bonafe.org/schema.json                   -> bunny.config.json schema (alias)
+ *   GET https://bunnyts.bonafe.org/schema/bunny-config.json      -> bunny.config.json schema
+ *   GET https://bunnyts.bonafe.org/schema/registry-item.json     -> single-component manifest
+ *   GET https://bunnyts.bonafe.org/schema/registry.json          -> registry index
+ *   GET https://bunnyts.bonafe.org/schema/routes.json            -> output of `bunny routes --json`
  *
  * Pure constants — kept in their own module so consumers (the registry app,
  * the snapshot generator, the build tool) can import without pulling in the
@@ -13,9 +13,9 @@
  */
 
 export const REGISTRY_ITEM_SCHEMA_URL =
-  "https://bunny.bonafe.org/schema/registry-item.json" as const
-export const REGISTRY_INDEX_SCHEMA_URL = "https://bunny.bonafe.org/schema/registry.json" as const
-export const BUNNY_CONFIG_SCHEMA_URL = "https://bunny.bonafe.org/schema.json" as const
+  "https://bunnyts.bonafe.org/schema/registry-item.json" as const
+export const REGISTRY_INDEX_SCHEMA_URL = "https://bunnyts.bonafe.org/schema/registry.json" as const
+export const BUNNY_CONFIG_SCHEMA_URL = "https://bunnyts.bonafe.org/schema.json" as const
 
 export const BUNNY_CONFIG_SCHEMA = {
   $schema: "http://json-schema.org/draft-07/schema#",
@@ -28,7 +28,7 @@ export const BUNNY_CONFIG_SCHEMA = {
     registryUrl: {
       type: "string",
       format: "uri",
-      description: "Base URL of the BunnyTS registry. Defaults to https://bunny.bonafe.org.",
+      description: "Base URL of the BunnyTS registry. Defaults to https://bunnyts.bonafe.org.",
     },
     baseDir: {
       type: "string",
@@ -193,7 +193,7 @@ const STRING_LIST = { type: "array", items: { type: "string" } } as const
 
 export const ROUTE_GRAPH_SCHEMA = {
   $schema: "http://json-schema.org/draft-07/schema#",
-  $id: "https://bunny.bonafe.org/schema/routes.json",
+  $id: "https://bunnyts.bonafe.org/schema/routes.json",
   title: "BunnyTS route graph",
   description: "What `bunny routes --json` prints. New fields may be added at any time.",
   type: "object",

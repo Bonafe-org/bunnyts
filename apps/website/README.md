@@ -1,6 +1,6 @@
 # @bunnyts/website
 
-The site at [bunny.bonafe.org](https://bunny.bonafe.org). The marketing page lives
+The site at [bunnyts.bonafe.org](https://bunnyts.bonafe.org). The marketing page lives
 side-by-side with the component registry — same Next.js app, same domain.
 
 - **Framework:** Next.js 16 (App Router) + React 19

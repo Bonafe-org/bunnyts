@@ -17,7 +17,7 @@ These steps need the owner's npm account.
    `Bonafe-org`, repository `bunnyts`, workflow `release.yml`, no environment,
    with `npm publish` allowed. The first publish must succeed within 2 days, or
    npm drops the setting. No token is stored in GitHub.
-3. **Put the site online**, by [the hosting guide](hosting-bunny-bonafe-org.md).
+3. **Put the site online**, by [the hosting guide](hosting-bunnyts-bonafe-org.md).
    Without it, `bunny add` uses the copy inside the CLI, and links in the docs
    and in `$schema` don't open.
 

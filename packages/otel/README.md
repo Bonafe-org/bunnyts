@@ -8,7 +8,7 @@ OpenTelemetry tracing + SLO histograms for BunnyTS.
 bunx bunny add otel
 ```
 
-Wires the alias `@bunnyts/otel` to `src/bunny/otel/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/otel` to `src/bunny/otel/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -22,7 +22,7 @@ export default new Bunny().use(otel({ tracer: trace.getTracer("my-api") })).list
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/otel](https://bunny.bonafe.org/docs/packages/otel)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/otel](https://bunnyts.bonafe.org/docs/packages/otel)**.
 
 ## License
 

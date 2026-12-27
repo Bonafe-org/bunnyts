@@ -31,7 +31,7 @@ export default new Bunny().use(
 )
 ```
 
-See the [documentation](https://bunny.bonafe.org/docs/packages/billing) for all options.
+See the [documentation](https://bunnyts.bonafe.org/docs/packages/billing) for all options.
 
 ## License
 

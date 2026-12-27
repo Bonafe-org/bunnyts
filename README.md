@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://bunny.bonafe.org">
+  <a href="https://bunnyts.bonafe.org">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="./apps/website/public/brand/bunny-wordmark.svg" />
       <source media="(prefers-color-scheme: light)" srcset="./apps/website/public/brand/bunny-wordmark-ink.svg" />
@@ -22,10 +22,10 @@
 </p>
 
 <p align="center">
-  <a href="https://bunny.bonafe.org">Website</a> ·
-  <a href="https://bunny.bonafe.org/docs">Docs</a> ·
-  <a href="https://bunny.bonafe.org/docs/quick-start">Quick Start</a> ·
-  <a href="https://bunny.bonafe.org/docs/packages">Packages</a> ·
+  <a href="https://bunnyts.bonafe.org">Website</a> ·
+  <a href="https://bunnyts.bonafe.org/docs">Docs</a> ·
+  <a href="https://bunnyts.bonafe.org/docs/quick-start">Quick Start</a> ·
+  <a href="https://bunnyts.bonafe.org/docs/packages">Packages</a> ·
   <a href="./apps/examples">Examples</a> ·
   <a href="./CHANGELOG.md">Changelog</a> ·
   <a href="./CONTRIBUTING.md">Contributing</a> ·
@@ -86,28 +86,28 @@ These figures were measured on the upstream Hyper codebase at the point BunnyTS 
 
 Install any component directly into your repo with `bunny add <name>`:
 
-- [`@bunnyts/core`](https://bunny.bonafe.org/docs/packages/core) — Bun-native HTTP router, Standard Schema validation (Valibot, Zod, ArkType), typed context, and security defaults
-- [`@bunnyts/openapi`](https://bunny.bonafe.org/docs/packages/openapi) — OpenAPI 3.1/3.2 generation & Swagger UI with Standard JSON Schema v1
-- [`@bunnyts/client`](https://bunny.bonafe.org/docs/packages/client) — End-to-end typed RPC client codegen
-- [`@bunnyts/auth-jwt`](https://bunny.bonafe.org/docs/packages/auth-jwt) & [`@bunnyts/session`](https://bunny.bonafe.org/docs/packages/session) — Asymmetric JWKS/JWT auth, signed cookie sessions, and CSRF protection
-- [`@bunnyts/rate-limit`](https://bunny.bonafe.org/docs/packages/rate-limit) & [`@bunnyts/idempotency`](https://bunny.bonafe.org/docs/packages/idempotency) — Per-route rate limiting and idempotent mutations (Redis, SQLite, memory)
-- [`@bunnyts/log`](https://bunny.bonafe.org/docs/packages/log) & [`@bunnyts/otel`](https://bunny.bonafe.org/docs/packages/otel) — Wide-event structured logging and OpenTelemetry tracing
-- [Integrations](https://bunny.bonafe.org/docs/integrations) — Better Auth, Clerk, Stripe, Polar, Sentry, PostHog, OpenFeature flags, and verified webhooks, each installed on its own
-- [`@bunnyts/mcp`](https://bunny.bonafe.org/docs/packages/mcp) — Expose typed API routes as an MCP `2025-11-25` server
-- [`@bunnyts/effect`](https://bunny.bonafe.org/docs/packages/effect) — Idiomatic Effect v4 integration (`function*` handlers, `effectProvide`, typed DI & errors)
-- [`@bunnyts/testing`](https://bunny.bonafe.org/docs/packages/testing) — In-process test runner, contract assertions, and route fuzzing
+- [`@bunnyts/core`](https://bunnyts.bonafe.org/docs/packages/core) — Bun-native HTTP router, Standard Schema validation (Valibot, Zod, ArkType), typed context, and security defaults
+- [`@bunnyts/openapi`](https://bunnyts.bonafe.org/docs/packages/openapi) — OpenAPI 3.1/3.2 generation & Swagger UI with Standard JSON Schema v1
+- [`@bunnyts/client`](https://bunnyts.bonafe.org/docs/packages/client) — End-to-end typed RPC client codegen
+- [`@bunnyts/auth-jwt`](https://bunnyts.bonafe.org/docs/packages/auth-jwt) & [`@bunnyts/session`](https://bunnyts.bonafe.org/docs/packages/session) — Asymmetric JWKS/JWT auth, signed cookie sessions, and CSRF protection
+- [`@bunnyts/rate-limit`](https://bunnyts.bonafe.org/docs/packages/rate-limit) & [`@bunnyts/idempotency`](https://bunnyts.bonafe.org/docs/packages/idempotency) — Per-route rate limiting and idempotent mutations (Redis, SQLite, memory)
+- [`@bunnyts/log`](https://bunnyts.bonafe.org/docs/packages/log) & [`@bunnyts/otel`](https://bunnyts.bonafe.org/docs/packages/otel) — Wide-event structured logging and OpenTelemetry tracing
+- [Integrations](https://bunnyts.bonafe.org/docs/integrations) — Better Auth, Clerk, Stripe, Polar, Sentry, PostHog, OpenFeature flags, and verified webhooks, each installed on its own
+- [`@bunnyts/mcp`](https://bunnyts.bonafe.org/docs/packages/mcp) — Expose typed API routes as an MCP `2025-11-25` server
+- [`@bunnyts/effect`](https://bunnyts.bonafe.org/docs/packages/effect) — Idiomatic Effect v4 integration (`function*` handlers, `effectProvide`, typed DI & errors)
+- [`@bunnyts/testing`](https://bunnyts.bonafe.org/docs/packages/testing) — In-process test runner, contract assertions, and route fuzzing
 
-[Browse all packages →](https://bunny.bonafe.org/docs/packages)
+[Browse all packages →](https://bunnyts.bonafe.org/docs/packages)
 
 ## Documentation & Examples
 
-Read the full guides, benchmarks, and CLI reference at **[bunny.bonafe.org/docs](https://bunny.bonafe.org/docs)**.
+Read the full guides, benchmarks, and CLI reference at **[bunnyts.bonafe.org/docs](https://bunnyts.bonafe.org/docs)**.
 
 Explore runnable apps in [`apps/examples/`](./apps/examples) — [`workspace-api`](./apps/examples/workspace-api) (full production API), [`todo`](./apps/examples/todo), [`effect`](./apps/examples/effect), and [`ai`](./apps/examples/ai).
 
 ## Relationship to Hyper
 
-BunnyTS is an independent fork of [Hyper](https://github.com/pontusab/hyper) by Pontus Abrahamsson and contributors. The runtime, the registry design, and the security defaults come from Hyper; the names, the CLI, the registry, and the identity are BunnyTS's own, and nothing in a BunnyTS project depends on Hyper's packages or infrastructure. Coming from Hyper? See [Migrating from Hyper](https://bunny.bonafe.org/docs/migrating-from-hyper). Attribution is recorded in [`NOTICE`](./NOTICE) and [`LICENSE`](./LICENSE).
+BunnyTS is an independent fork of [Hyper](https://github.com/pontusab/hyper) by Pontus Abrahamsson and contributors. The runtime, the registry design, and the security defaults come from Hyper; the names, the CLI, the registry, and the identity are BunnyTS's own, and nothing in a BunnyTS project depends on Hyper's packages or infrastructure. Coming from Hyper? See [Migrating from Hyper](https://bunnyts.bonafe.org/docs/migrating-from-hyper). Attribution is recorded in [`NOTICE`](./NOTICE) and [`LICENSE`](./LICENSE).
 
 ## Contributing
 

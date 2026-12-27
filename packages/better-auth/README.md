@@ -23,7 +23,7 @@ const account = new Bunny()
 export default new Bunny().use(betterAuth(auth)).use(account)
 ```
 
-See the [documentation](https://bunny.bonafe.org/docs/packages/better-auth) for all options.
+See the [documentation](https://bunnyts.bonafe.org/docs/packages/better-auth) for all options.
 
 ## License
 

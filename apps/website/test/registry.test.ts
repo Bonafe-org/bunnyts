@@ -44,7 +44,7 @@ describe("/r", () => {
     expect(res.status).toBe(200)
     expect(res.headers.get("cache-control")).toContain("s-maxage=300")
     const body = (await res.json()) as { $schema: string; schema: 1; components: unknown[] }
-    expect(body.$schema).toBe("https://bunny.bonafe.org/schema/registry.json")
+    expect(body.$schema).toBe("https://bunnyts.bonafe.org/schema/registry.json")
     expect(body.components.length).toBeGreaterThan(0)
   })
 

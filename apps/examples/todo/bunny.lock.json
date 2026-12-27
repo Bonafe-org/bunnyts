@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "registryUrl": "https://bunny.bonafe.org",
+  "registryUrl": "https://bunnyts.bonafe.org",
   "components": {
     "core": {
       "version": "0.1.0",
