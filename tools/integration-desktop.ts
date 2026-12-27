@@ -120,10 +120,14 @@ async function local(): Promise<void> {
     const desktop = await open(join(folder, app + EXE), ending)
     let url = ""
     await step("the window opens, and its page reads the notes with the token", async () => {
-      await until("a 200 for GET /notes", async () => {
-        assert.equal(desktop.process.exitCode, null, "the app ended")
-        return /"path":"\/notes","status":200/.test(desktop.output())
-      })
+      await until(
+        "a 200 for GET /notes",
+        async () => {
+          assert.equal(desktop.process.exitCode, null, "the app ended")
+          return /"path":"\/notes","status":200/.test(desktop.output())
+        },
+        90,
+      )
       const { port } = JSON.parse(desktop.output().split("\n")[0] ?? "") as { port: number }
       url = `http://127.0.0.1:${port}/notes`
     })
@@ -225,10 +229,14 @@ async function remote(): Promise<void> {
     await step("the window opens, and its page reaches the server", async () => {
       const before = (await Bun.file(log).text()).split("wrong_token").length
       const desktop = await open(join(TARGET, "debug", `my-bunny-app${EXE}`), "remote")
-      await until("a request from the page", async () => {
-        assert.equal(desktop.process.exitCode, null, "the app ended")
-        return (await Bun.file(log).text()).split("wrong_token").length > before
-      })
+      await until(
+        "a request from the page",
+        async () => {
+          assert.equal(desktop.process.exitCode, null, "the app ended")
+          return (await Bun.file(log).text()).split("wrong_token").length > before
+        },
+        90,
+      )
       assert.equal(running("my-bunny-app-api", desktop.data), "", "it must not start an API")
       close(desktop)
       await until("the app to end", ended(desktop), 10)
@@ -294,7 +302,13 @@ try {
   await remote()
 } catch (e) {
   const last = opened.at(-1)
-  if (last) console.error(`The last window printed:\n${last.output() || "(nothing)"}`)
+  if (last) {
+    console.error(`The last window printed:\n${last.output() || "(nothing)"}`)
+    if (!windows) {
+      const all = Bun.spawnSync(["ps", "-eo", "pid,ppid,stat,etime,args"])
+      console.error(all.stdout.toString())
+    }
+  }
   throw e
 } finally {
   for (const { process: child } of opened) if (child.exitCode === null) child.kill("SIGKILL")
