@@ -38,6 +38,7 @@ export type {
   EffectHandlerOptions,
   EffectHandlerReturn,
   ExtractHandlerError,
+  HandlerSuccess,
   NonEffectHandlerReturn,
 } from "./route.ts"
 
@@ -81,7 +82,13 @@ export type {
 
 // Typed errors → route contract (OpenAPI, client manifest)
 export { projectErrors } from "./error-contract.ts"
-export type { DeclaresHttpError, HttpErrorContract, ProjectedErrors } from "./error-contract.ts"
+export type {
+  DeclaresHttpError,
+  FailureResponse,
+  HttpErrorBody,
+  HttpErrorContract,
+  ProjectedErrors,
+} from "./error-contract.ts"
 // Effect Schema ↔ Standard Schema + OpenAPI converter
 export { effectSchema, effectSchemaConverter, isEffectSchema, toStandardSchema } from "./schema.ts"
 export type {

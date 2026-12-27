@@ -160,6 +160,7 @@ export const report = effectRoute
 
 - The documented body is the one the route sends: `{ error: { status, code, message, why?, fix?, links?, details? } }`. Errors that share a status become one `anyOf` under it.
 - A status or code you declare by hand with `throws` / `errors` keeps your schema.
+- On `effectRoute`, `.fails()` and the handler's result are also recorded in the route's type, so [`createTypedClient`](/docs/packages/client#inferred-client) and [`createEffectClient`](/docs/packages/client-effect#with-an-effect-server) type the result and each declared failure. Routes registered with the verbs of `bunnyEffect()` are not in a router object and are not visible to those clients.
 - `fails` is a declaration, not a check: it is not compared against the handler's error channel, and it documents each class's defaults. An instance that overrides `status` or `code`, a `.catchTags()` mapper that answers a declared class differently, and errors mapped only through `.catchTags()` are not reflected.
 
 ## Effect Schema & Zero-Config OpenAPI 3.2

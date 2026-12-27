@@ -19,7 +19,11 @@ import {
   type TypedRoute,
 } from "@bunnyts/core"
 import { Context, Effect, Layer, type ManagedRuntime } from "effect"
-import { type DeclaresHttpError, withProjectedErrors } from "./error-contract.ts"
+import {
+  type DeclaresHttpError,
+  type FailureResponse,
+  withProjectedErrors,
+} from "./error-contract.ts"
 import type { EffectErrorMap, EffectErrorMapper, EffectErrorResult } from "./errors.ts"
 import { type EffectMiddleware, applyMixedMiddleware, normalizeEffectFn } from "./middleware.ts"
 import {
@@ -85,6 +89,14 @@ export type ExtractHandlerError<Ret> =
           : never
       : never
 
+/** What a handler resolves to: the success of its `Effect`, the return of its `function*`, or its plain value. */
+export type HandlerSuccess<Ret> =
+  Ret extends Effect.Effect<infer A, any, any>
+    ? A
+    : Ret extends Generator<any, infer A, any>
+      ? A
+      : Awaited<Ret>
+
 /** Options for `effectHandler(...)`. */
 export interface EffectHandlerOptions<R = never, E = unknown> extends RunEffectOptions {
   readonly layer?: Layer.Layer<R, E, never> | undefined
@@ -146,6 +158,8 @@ export class EffectRouteBuilder<
   Body = unknown,
   HeadersT = unknown,
   R = never,
+  /** The typed error responses declared with `.fails()`, recorded in the route's type. */
+  Fails = never,
 > {
   readonly #method: M
   readonly #path: string
@@ -167,7 +181,7 @@ export class EffectRouteBuilder<
 
   params<S extends EffectOrStandardSchema>(
     schema: S,
-  ): EffectRouteBuilder<M, InferEffectOrStandard<S, Params>, Query, Body, HeadersT, R> {
+  ): EffectRouteBuilder<M, InferEffectOrStandard<S, Params>, Query, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       params: toStandardSchema(schema),
@@ -176,7 +190,7 @@ export class EffectRouteBuilder<
 
   query<S extends EffectOrStandardSchema>(
     schema: S,
-  ): EffectRouteBuilder<M, Params, InferEffectOrStandard<S, Query>, Body, HeadersT, R> {
+  ): EffectRouteBuilder<M, Params, InferEffectOrStandard<S, Query>, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       query: toStandardSchema(schema),
@@ -185,7 +199,7 @@ export class EffectRouteBuilder<
 
   body<S extends EffectOrStandardSchema>(
     schema: S,
-  ): EffectRouteBuilder<M, Params, Query, InferEffectOrStandard<S, Body>, HeadersT, R> {
+  ): EffectRouteBuilder<M, Params, Query, InferEffectOrStandard<S, Body>, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       body: toStandardSchema(schema),
@@ -194,28 +208,28 @@ export class EffectRouteBuilder<
 
   headers<S extends EffectOrStandardSchema>(
     schema: S,
-  ): EffectRouteBuilder<M, Params, Query, Body, InferEffectOrStandard<S, HeadersT>, R> {
+  ): EffectRouteBuilder<M, Params, Query, Body, InferEffectOrStandard<S, HeadersT>, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       headers: toStandardSchema(schema),
     })
   }
 
-  meta(meta: RouteMeta): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  meta(meta: RouteMeta): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       meta: { ...this.#state.meta, ...meta },
     })
   }
 
-  example(ex: RouteExample): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  example(ex: RouteExample): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       meta: { ...this.#state.meta, examples: [...(this.#state.meta.examples ?? []), ex] },
     })
   }
 
-  timeout(ms: number): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  timeout(ms: number): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails> {
     if (!Number.isFinite(ms) || ms < 0) {
       throw new Error(
         `effectRoute.timeout(${ms}): must be a non-negative finite number of milliseconds`,
@@ -229,7 +243,7 @@ export class EffectRouteBuilder<
 
   throws(
     map: Record<number, EffectOrStandardSchema>,
-  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       throws: convertSchemaRecord(map, this.#state.throws),
@@ -238,7 +252,7 @@ export class EffectRouteBuilder<
 
   errors(
     map: Record<string, EffectOrStandardSchema>,
-  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       errors: convertSchemaRecord(map, this.#state.errors),
@@ -248,11 +262,20 @@ export class EffectRouteBuilder<
   /**
    * Name the `TaggedHttpError` classes this route can fail with. Each one's default status and
    * code is added to `throws` and `errors`, so OpenAPI and typed clients describe it. A status
-   * or code declared with `.throws()` / `.errors()` keeps its own schema.
+   * or code declared with `.throws()` / `.errors()` keeps its own schema. The route's type
+   * records them too, so `createTypedClient` and `createEffectClient` type each failure.
    */
-  fails(
-    ...declared: readonly DeclaresHttpError[]
-  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  fails<const Declared extends readonly DeclaresHttpError[]>(
+    ...declared: Declared
+  ): EffectRouteBuilder<
+    M,
+    Params,
+    Query,
+    Body,
+    HeadersT,
+    R,
+    Fails | FailureResponse<Declared[number]>
+  > {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       ...withProjectedErrors(declared, this.#state),
@@ -260,14 +283,14 @@ export class EffectRouteBuilder<
   }
 
   /** Declare Effect services (`RReq`) provided by the parent app's Layer when mounted. */
-  require<RReq>(): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | RReq> {
-    return this as unknown as EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | RReq>
+  require<RReq>(): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | RReq, Fails> {
+    return this as unknown as EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | RReq, Fails>
   }
 
   /** Provide a Layer to this route, widening its available Effect services `R`. */
   provide<ROut, EOut, RIn extends R>(
     layer: Layer.Layer<ROut, EOut, RIn>,
-  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | ROut> {
+  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | ROut, Fails> {
     const current = (this.#state.layer ?? Layer.empty) as Layer.Layer<R, unknown, never>
     const combined = Layer.provideMerge(
       layer as unknown as Layer.Layer<ROut, unknown, R>,
@@ -283,7 +306,7 @@ export class EffectRouteBuilder<
   provideService<I, S>(
     service: Context.Service<I, S>,
     impl: S,
-  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | I> {
+  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | I, Fails> {
     return this.provide(Layer.succeed(service, impl))
   }
 
@@ -291,7 +314,7 @@ export class EffectRouteBuilder<
   catchTag<const Tag extends string, E = unknown>(
     tag: Tag,
     mapper: EffectErrorMapper<E>,
-  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       errorMap: { ...this.#state.errorMap, [tag]: mapper },
@@ -299,7 +322,7 @@ export class EffectRouteBuilder<
   }
 
   /** Map multiple tagged Effect errors at once. */
-  catchTags(map: EffectErrorMap): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  catchTags(map: EffectErrorMap): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       errorMap: { ...this.#state.errorMap, ...map },
@@ -309,7 +332,7 @@ export class EffectRouteBuilder<
   /** Register a fallback Effect error mapper for this route. */
   catchError(
     mapper: (error: unknown, ctx: InternalHandlerCtx) => EffectErrorResult | undefined,
-  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       onError: mapper,
@@ -319,7 +342,7 @@ export class EffectRouteBuilder<
   /** Register a defect mapper for this route. */
   catchDefect(
     mapper: (defect: unknown, ctx: InternalHandlerCtx) => EffectErrorResult | undefined,
-  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       onDefect: mapper,
@@ -327,7 +350,7 @@ export class EffectRouteBuilder<
   }
 
   /** Enable `Effect.withSpan` tracing for this route. */
-  trace(enabled = true): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+  trace(enabled = true): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       trace: enabled,
@@ -337,11 +360,11 @@ export class EffectRouteBuilder<
   /** Attach middleware (plain BunnyTS middleware, `effectMiddleware`, or `effectProvide`). */
   use<RReq extends R | BunnyRequestServices, RProvides = never, EMw = never>(
     mw: EffectMiddleware<AppContext, unknown, RReq, RProvides, EMw>,
-  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | RProvides>
-  use(mw: Middleware): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R>
+  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R | RProvides, Fails>
+  use(mw: Middleware): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R, Fails>
   use(
     mw: Middleware | EffectMiddleware,
-  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, any> {
+  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, any, Fails> {
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       middleware: [...this.#state.middleware, mw],
@@ -349,11 +372,17 @@ export class EffectRouteBuilder<
   }
 
   /** Close the builder with a `function*`, Effect-returning function, direct Effect, or plain handler. */
+  handle<A extends HandlerReturn>(
+    effect: Effect.Effect<A, unknown, R | BunnyRequestServices>,
+  ): TypedRoute<M, Params, Query, Body, HeadersT, A | Fails>
+  handle<Ret extends EffectHandlerReturn<R>>(
+    fn: (ctx: HandlerCtx<Params, Query, Body, HeadersT>) => Ret,
+  ): TypedRoute<M, Params, Query, Body, HeadersT, HandlerSuccess<Ret> | Fails>
   handle(
     fnOrEffect:
       | ((ctx: HandlerCtx<Params, Query, Body, HeadersT>) => EffectHandlerReturn<R>)
       | Effect.Effect<HandlerReturn, unknown, R | BunnyRequestServices>,
-  ): TypedRoute<M, Params, Query, Body, HeadersT, HandlerReturn> {
+  ): TypedRoute<M, Params, Query, Body, HeadersT, unknown> {
     const fn = normalizeEffectFn<[InternalHandlerCtx], unknown>(
       fnOrEffect as
         ((ctx: InternalHandlerCtx) => unknown) | Effect.Effect<HandlerReturn, unknown, unknown>,
@@ -469,7 +498,7 @@ export class EffectRouteBuilder<
         ? applyMixedMiddleware(baseRoute, s.middleware, this.#path, wrapRouteEffect, this.#path)
         : baseRoute
 
-    return finalRoute as unknown as TypedRoute<M, Params, Query, Body, HeadersT, HandlerReturn>
+    return finalRoute as unknown as TypedRoute<M, Params, Query, Body, HeadersT, unknown>
   }
 }
 

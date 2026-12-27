@@ -124,12 +124,16 @@ export interface TaggedHttpErrorInstance<Tag extends string> {
 }
 
 /** A class made by `TaggedHttpError(...)`: constructs the error and states its default status and code. */
-export interface TaggedHttpErrorClass<Tag extends string> {
+export interface TaggedHttpErrorClass<
+  Tag extends string,
+  Status extends number = number,
+  Code extends string = string,
+> {
   new <A extends Record<string, unknown> = Record<string, never>>(
     args: keyof A extends never ? void | Record<string, never> : A,
   ): Error & Readonly<A> & TaggedHttpErrorInstance<Tag>
   /** Read by a route's `fails` to describe this error in OpenAPI and typed clients. */
-  readonly contract: HttpErrorContract<Tag>
+  readonly contract: HttpErrorContract<Tag, Status, Code>
 }
 
 /**
@@ -146,10 +150,18 @@ export interface TaggedHttpErrorClass<Tag extends string> {
  * Works with `Effect.catchTag("UserNotFound", ...)` in business logic AND
  * automatically maps to HTTP 404 when unhandled at the route boundary.
  */
-export function TaggedHttpError<const Tag extends string>(
+export function TaggedHttpError<
+  const Tag extends string,
+  const Defaults extends TaggedHttpErrorDefaults,
+>(
   tag: Tag,
-  defaults: TaggedHttpErrorDefaults,
-): TaggedHttpErrorClass<Tag> {
+  defaults: Defaults,
+): TaggedHttpErrorClass<
+  Tag,
+  Defaults["status"],
+  // Without an explicit code the wire code is the tag in snake_case, known only at runtime.
+  Defaults extends { readonly code: infer Code extends string } ? Code : string
+> {
   const Base = Data.TaggedError(tag) as unknown as new (
     args?: Record<string, unknown>,
   ) => Error & Record<string, unknown> & { readonly _tag: Tag }
@@ -210,7 +222,11 @@ export function TaggedHttpError<const Tag extends string>(
     }
   }
 
-  return CustomTaggedHttpError as unknown as TaggedHttpErrorClass<Tag>
+  return CustomTaggedHttpError as unknown as TaggedHttpErrorClass<
+    Tag,
+    Defaults["status"],
+    Defaults extends { readonly code: infer Code extends string } ? Code : string
+  >
 }
 
 /** Allowed return values from an Effect error / defect mapper. */

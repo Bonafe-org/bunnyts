@@ -63,10 +63,54 @@ Every method returns `Effect<Result, ApiError | TransportError>`.
 - **`TransportError`** means no response arrived: the network failed or the transport threw. The original error is its `cause`.
 - **Interruption** aborts the request: the Effect passes its own `AbortSignal` to the transport, so there is no `signal` input.
 
+## With an Effect server
+
+A route built with `effectRoute` from [`@bunnyts/effect`](/docs/packages/effect) records its handler's result and the classes named in `.fails()` in its type, so a failure is typed from the server's error class to the client's `catchTag`:
+
+```ts title="src/api.ts"
+import { fetchTransport, toRouteTable } from "@bunnyts/client"
+import { createEffectClient } from "@bunnyts/client-effect"
+import { ok } from "@bunnyts/core"
+import { TaggedHttpError, effectRoute } from "@bunnyts/effect"
+import { Effect } from "effect"
+
+class UserNotFound extends TaggedHttpError("UserNotFound", {
+  status: 404,
+  code: "user_not_found",
+})<{ readonly id: string }> {}
+
+const router = {
+  users: {
+    get: effectRoute
+      .get("/users/:id")
+      .fails(UserNotFound)
+      .handle(function* ({ params }) {
+        if (params.id === "missing") return yield* new UserNotFound({ id: params.id })
+        return ok({ id: params.id, name: "Ada" })
+      }),
+  },
+}
+
+const api = createEffectClient<typeof router>(
+  fetchTransport({ baseUrl: "https://api.example.com" }),
+  toRouteTable(router),
+)
+
+const name = api.users.get({ params: { id: "u_1" } }).pipe(
+  Effect.map((user) => user.name),
+  Effect.catchTag("ApiError", (error) =>
+    // `error.body.error.code` is the literal "user_not_found".
+    error.is(404) ? Effect.succeed(error.body.error.message) : Effect.fail(error),
+  ),
+)
+```
+
+The body is the one BunnyTS sends for an error, `{ error: { status, code, message, ... } }`, with `status` and `code` as the literals the class declares. A class without an explicit `code` types it as `string`, because the default code is computed from the tag at runtime.
+
 ## Limits
 
 - Types come from routes built with `route.*().handle()` and grouped in a router object. Routes chained on the app carry no types the client can read.
-- A route built with `effectRoute` from `@bunnyts/effect` does not record its result or its `fails` in its type, so the client sees `unknown` for its result and no declared failures. Its `fails` still reach OpenAPI and `bunny client`.
+- Routes registered with the verbs of `bunnyEffect()` (`.get(path, opts, handler)`) are not in a router object, so the client cannot see them. Use `effectRoute` for the routes a client calls.
 - `error.is()` trusts the status: a proxy in front of the API that answers with a declared status and a different body is typed as the handler's body.
 
 ## Exports
