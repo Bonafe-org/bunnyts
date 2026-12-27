@@ -242,7 +242,9 @@ or a pass/fail gate. Gates run in CI; experiments run on the lab machine.
 
 ## 9. Implementation milestones
 
-Ordered by what each unlocks. A milestone is done when its gate is in CI.
+Ordered by what each unlocks. A milestone is done when its gate is in CI. On
+2026-12-27, T1 to T7 and T9 are implemented, and T8 is deferred. The experiments
+in section 8 are [recorded](experiments/README.md).
 
 | Milestone | Content                                                    | Done when                                                           |
 | --------- | ---------------------------------------------------------- | ------------------------------------------------------------------- |
