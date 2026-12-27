@@ -4,10 +4,11 @@ Measurements that back an engineering decision or a published number. The
 method is [ADR 0003](../adr/0003-experiment-method.md); the code is in
 `tools/lab/`.
 
-| ID                      | Question                                                   | Result                                         |
-| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
-| [EXP-0001](EXP-0001.md) | What do the default security settings cost per request?    | See the page; one machine, in-process dispatch |
-| [EXP-0002](EXP-0002.md) | Does the runner report differences between identical apps? | At the expected 5% rate                        |
+| ID                      | Question                                                   | Result                                           |
+| ----------------------- | ---------------------------------------------------------- | ------------------------------------------------ |
+| [EXP-0001](EXP-0001.md) | What do the default security settings cost per request?    | See the page; one machine, in-process dispatch   |
+| [EXP-0002](EXP-0002.md) | Does the runner report differences between identical apps? | At the expected 5% rate                          |
+| [EXP-0005](EXP-0005.md) | Which engine should `bunny codemod` use?                   | `bun lint`: 16 of 16 correct, nothing to install |
 
 ## Writing an experiment
 

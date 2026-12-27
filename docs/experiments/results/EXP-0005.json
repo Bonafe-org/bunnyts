@@ -19,10 +19,10 @@
     "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
     "logicalCpus": 22,
     "memoryGb": 32,
-    "commit": "dda9581139c2e066add86cd5b4e16574d660f713"
+    "commit": "3ecb40e009b9de471315f29c689dd6cb18254d06"
   },
-  "startedAt": "2026-12-27T04:54:25.600Z",
-  "durationMs": 36531,
+  "startedAt": "2026-12-27T04:59:01.927Z",
+  "durationMs": 37958,
   "order": [
     [
       "putout",
@@ -100,90 +100,90 @@
   "variants": [
     {
       "id": "lint",
-      "description": "a rule for bun lint --fix",
-      "median": 426.94555,
-      "medianAbsoluteDeviation": 6.219149999999985,
-      "p05": 398.20488,
-      "p95": 439.97651,
+      "description": "a bun lint rule that reports edits",
+      "median": 514.8670999999999,
+      "medianAbsoluteDeviation": 21.25679999999997,
+      "p05": 485.22683,
+      "p95": 561.559785,
       "samples": [
-        427.579,
-        412.8657,
-        397.7728,
-        398.5584,
-        404.6947,
-        429.9828,
-        431.2175,
-        433.5389,
-        426.3121,
-        422.2082,
-        432.7905,
-        447.8447
+        515.9238,
+        583.1271,
+        488.8774,
+        513.8104,
+        491.3589,
+        513.5956,
+        533.8725,
+        527.0367,
+        518.7818,
+        483.8592,
+        486.3458,
+        543.9138
       ]
     },
     {
       "id": "typescript",
       "description": "TypeScript language service rename",
-      "median": 709.6216,
-      "medianAbsoluteDeviation": 38.82770000000005,
-      "p05": 636.023195,
-      "p95": 767.46056,
+      "median": 704.8307500000001,
+      "medianAbsoluteDeviation": 49.01970000000006,
+      "p05": 639.11617,
+      "p95": 827.2233849999999,
       "samples": [
-        645.8552,
-        655.4475,
-        757.4073,
-        739.4913,
-        624.0063,
-        699.8141,
-        713.7596,
-        706.3624,
-        763.9403,
-        682.2921,
-        712.8808,
-        771.7631
+        702.8192,
+        698.3772,
+        724.5055,
+        649.0149,
+        706.8423,
+        645.0838,
+        662.6072,
+        773.5891,
+        766.7444,
+        707.5047,
+        631.8224,
+        892.7764
       ]
     },
     {
       "id": "putout",
       "description": "Putout 42.33.0 plugin",
-      "median": 918.78395,
-      "medianAbsoluteDeviation": 33.38850000000002,
-      "p05": 870.018215,
-      "p95": 964.535885,
+      "median": 903.3567499999999,
+      "medianAbsoluteDeviation": 28.181349999999895,
+      "p05": 836.98297,
+      "p95": 1047.29312,
       "samples": [
-        895.7041,
-        874.8707,
-        961.3421,
-        864.0874,
-        884.659,
-        941.6078,
-        899.8901,
-        959.4863,
-        939.1957,
-        937.6778,
-        968.4394,
-        886.1319
+        956.0187,
+        889.7132,
+        886.8671,
+        903.5482,
+        853.2403,
+        863.4837,
+        1020.1331,
+        916.6217,
+        903.1653,
+        817.1129,
+        1080.4887,
+        903.621
       ]
     },
     {
       "id": "text",
       "description": "find and replace",
-      "median": 172.58155,
-      "medianAbsoluteDeviation": 5.506249999999994,
-      "p05": 151.2866,
-      "p95": 181.832835,
+      "median": 159.7,
+      "medianAbsoluteDeviation": 4.935000000000002,
+      "p05": 151.181705,
+      "p95": 185.79187,
       "samples": [
-        154.4699,
-        164.0628,
-        180.8175,
-        168.409,
-        147.3959,
-        173.4064,
-        172.7743,
-        166.0335,
-        177.046,
-        173.2209,
-        172.3888,
-        183.0738
+        204.2073,
+        159.3138,
+        165.011,
+        156.3453,
+        155.612,
+        170.7247,
+        160.0862,
+        170.6781,
+        164.259,
+        151.0777,
+        151.2668,
+        159.1679
       ]
     }
   ],
@@ -192,15 +192,15 @@
       "variant": "typescript",
       "baseline": "lint",
       "difference": {
-        "estimate": 276.4569,
-        "low": 251.33285,
-        "high": 330.7733,
+        "estimate": 201.1894,
+        "low": 133.34635000000003,
+        "high": 241.09025,
         "confidence": 0.95
       },
       "relativeToBaseline": {
-        "estimate": 0.6475226173454671,
-        "low": 0.5886765888530751,
-        "high": 0.7747435240863852,
+        "estimate": 0.3907598679348516,
+        "low": 0.25899178642410836,
+        "high": 0.4682572454134281,
         "confidence": 0.95
       },
       "distinguishable": true
@@ -209,15 +209,15 @@
       "variant": "putout",
       "baseline": "lint",
       "difference": {
-        "estimate": 495.79465,
-        "low": 466.82705,
-        "high": 520.7085000000001,
+        "estimate": 386.98425000000003,
+        "low": 354.79765,
+        "high": 419.04229999999995,
         "confidence": 0.95
       },
       "relativeToBaseline": {
-        "estimate": 1.16125967351106,
-        "low": 1.0934112089937462,
-        "high": 1.2196133675593996,
+        "estimate": 0.7516196898189845,
+        "low": 0.689105305038912,
+        "high": 0.8138843985175981,
         "confidence": 0.95
       },
       "distinguishable": true
@@ -226,15 +226,15 @@
       "variant": "text",
       "baseline": "lint",
       "difference": {
-        "estimate": -256.93760000000003,
-        "low": -262.5863,
-        "high": -248.89509999999999,
+        "estimate": -348.69685,
+        "low": -365.62569999999994,
+        "high": -333.93025,
         "confidence": 0.95
       },
       "relativeToBaseline": {
-        "estimate": -0.6018041410667004,
-        "low": -0.6150346338075194,
-        "high": -0.5829668443669221,
+        "estimate": -0.6772560336444104,
+        "low": -0.7101360720077083,
+        "high": -0.6485756227189503,
         "confidence": 0.95
       },
       "distinguishable": true
@@ -256,7 +256,8 @@
       "property with the same name": "exact",
       "unusual spacing, single quotes, and semicolons": "exact",
       "already migrated": "exact",
-      "JSX": "exact"
+      "JSX": "exact",
+      "code that lint rules would rewrite": "exact"
     },
     "typescript": {
       "class and type uses": "exact",
@@ -273,7 +274,8 @@
       "property with the same name": "exact",
       "unusual spacing, single quotes, and semicolons": "exact",
       "already migrated": "exact",
-      "JSX": "exact"
+      "JSX": "exact",
+      "code that lint rules would rewrite": "exact"
     },
     "putout": {
       "class and type uses": "reformatted",
@@ -290,7 +292,8 @@
       "property with the same name": "reformatted",
       "unusual spacing, single quotes, and semicolons": "reformatted",
       "already migrated": "reformatted",
-      "JSX": "reformatted"
+      "JSX": "reformatted",
+      "code that lint rules would rewrite": "reformatted"
     },
     "text": {
       "class and type uses": "exact",
@@ -307,7 +310,8 @@
       "property with the same name": "wrong",
       "unusual spacing, single quotes, and semicolons": "exact",
       "already migrated": "wrong",
-      "JSX": "wrong"
+      "JSX": "wrong",
+      "code that lint rules would rewrite": "exact"
     }
   }
 }

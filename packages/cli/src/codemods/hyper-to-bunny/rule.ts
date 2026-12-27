@@ -55,6 +55,8 @@ function isTaken(name: string, variable: Variable, scopes: readonly Scope[]): bo
   })
 }
 
+type Visitor = Readonly<Record<string, (node: Node) => void>>
+
 const newName = (name: string): string =>
   name
     .replaceAll("HYPER", "BUNNY")
@@ -70,7 +72,7 @@ function takesModule(callee: Node): boolean {
   )
 }
 
-function create(context: Context) {
+function create(context: Context): Visitor {
   const edits: Edit[] = []
   const { sourceCode } = context
   const [{ alias, baseDir, paths }] = context.options
@@ -166,7 +168,14 @@ function create(context: Context) {
   }
 }
 
-export default {
+interface Plugin {
+  readonly meta: { readonly name: string }
+  readonly rules: Readonly<Record<string, unknown>>
+}
+
+const plugin: Plugin = {
   meta: { name: "codemod" },
   rules: { edits: { meta: { type: "problem", schema: false }, create } },
 }
+
+export default plugin
