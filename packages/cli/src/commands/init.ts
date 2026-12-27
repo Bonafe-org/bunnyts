@@ -315,7 +315,15 @@ export async function runInit(args: ParsedArgs): Promise<number> {
   if (!installRan) {
     nextLines.push(`${ui.err.cyan("bun install")}`)
   }
-  nextLines.push(`${ui.err.cyan("bun run dev")}     ${ui.err.dim("# start with hot reload")}`)
+  const pkg = await readPackageJson(cwd)
+  // A package.json that was already there is kept, so it may lack the CLI and the scripts.
+  // Without the CLI installed, `bunx bunny` downloads an unrelated npm package.
+  if (!pkg.dependencies?.["@bunnyts/cli"] && !pkg.devDependencies?.["@bunnyts/cli"]) {
+    nextLines.push(ui.err.cyan("bun add -d @bunnyts/cli"))
+  }
+  if (pkg.scripts?.dev) {
+    nextLines.push(`${ui.err.cyan("bun run dev")}     ${ui.err.dim("# start with hot reload")}`)
+  }
   nextLines.push(`${ui.err.cyan("bunx bunny add")}  ${ui.err.dim("# browse components")}`)
   if (template.name === "ai" || template.name === "production") {
     nextLines.push("")
@@ -339,6 +347,20 @@ async function pathExists(p: string): Promise<boolean> {
     return true
   } catch {
     return false
+  }
+}
+
+interface PackageJson {
+  readonly scripts?: Readonly<Record<string, string>>
+  readonly dependencies?: Readonly<Record<string, string>>
+  readonly devDependencies?: Readonly<Record<string, string>>
+}
+
+async function readPackageJson(cwd: string): Promise<PackageJson> {
+  try {
+    return JSON.parse(await readFile(resolve(cwd, "package.json"), "utf8")) as PackageJson
+  } catch {
+    return {}
   }
 }
 
