@@ -269,6 +269,10 @@ export default api
 - `serveEffect(app, listenOpts?)` & `serverLayer(app, listenOpts?)` — run BunnyTS as a scoped Effect resource or composable `Layer<BunnyServer>` (compile-time enforced `RMissing = never`).
 - `app.withLayer(MockLayer)` — creates an isolated, immutable test clone backed by mock layers without mutating the production app (works on both root apps and standalone sub-apps).
 
+## Tracing
+
+Spans created with `Effect.withSpan` and `Effect.fn` stay inside Effect unless a tracer exports them. [`@bunnyts/effect-otel`](/docs/packages/effect-otel) sends them through your OpenTelemetry tracer, as children of the request span [`@bunnyts/otel`](/docs/packages/otel) opens.
+
 ## Exports
 
 | Export                                                  | Purpose                                                                                               |

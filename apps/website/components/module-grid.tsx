@@ -96,6 +96,12 @@ const featured = [
     path: "M2 15H7L11 4L15 24L19 11L21 15H26M3 9H5M22 21H24",
   },
   {
+    name: "effect-otel",
+    category: "Tools",
+    summary: "Export Effect spans under each request's trace.",
+    path: "M2 15H7L11 4L15 24L19 11L21 15H26M4 7L8 5L12 7M17 21L21 23L25 21",
+  },
+  {
     name: "mcp",
     category: "AI",
     summary: "Expose API routes as tools for agents.",
