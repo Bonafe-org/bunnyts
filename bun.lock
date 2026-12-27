@@ -35,6 +35,31 @@
         "@types/bun": "1.5.0",
       },
     },
+    "apps/examples/next": {
+      "name": "example-next",
+      "dependencies": {
+        "valibot": "1.6.0",
+      },
+      "devDependencies": {
+        "@bunnyts/cli": "workspace:*",
+        "@types/bun": "1.5.0",
+      },
+    },
+    "apps/examples/next/web": {
+      "name": "web",
+      "dependencies": {
+        "next": "16.5.3",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "valibot": "1.6.0",
+      },
+      "devDependencies": {
+        "@types/node": "26.6.12",
+        "@types/react": "19.3.4",
+        "@types/react-dom": "19.3.0",
+        "typescript": "5.9.2",
+      },
+    },
     "apps/examples/todo": {
       "name": "example-todo",
       "dependencies": {
@@ -1685,6 +1710,8 @@
 
     "example-effect": ["example-effect@workspace:apps/examples/effect"],
 
+    "example-next": ["example-next@workspace:apps/examples/next"],
+
     "example-todo": ["example-todo@workspace:apps/examples/todo"],
 
     "example-workspace-api": ["example-workspace-api@workspace:apps/examples/workspace-api"],
@@ -2100,6 +2127,8 @@
     "vfile-message": ["vfile-message@4.0.4", "", { "dependencies": { "@types/unist": "^3.0.0", "unist-util-stringify-position": "^4.0.0" } }, "sha512-66ycRswIkNmHH9PHku7ADtv5RVwgIrOcuv3J8Svz6h4qgGRrKVa+9/neuKyJZUXyOpYwLTvS+whZ4R2urHHgQg=="],
 
     "vgpu": ["vgpu@0.7.0", "", { "dependencies": { "@modelcontextprotocol/server": "2.0.0", "@vgpu/adapter-mock": "0.7.0", "@vgpu/adapter-node": "0.7.0", "@vgpu/core": "0.7.0", "@vgpu/wgsl": "0.7.0", "@vgpu/wgsl-std": "0.7.0", "@webgpu/types": "^0.1.69", "pixelmatch": "^7.2.0", "pngjs": "^7.0.0", "wgpu-matrix": "^3.4.2", "zod": "^4.4.3" }, "peerDependencies": { "three": ">=0.180.0 <0.200.0" }, "optionalPeers": ["three"], "bin": { "vgpu": "bin/vgpu.js" } }, "sha512-S3kedMKBznJ+RSje3sIwptRE1Xq2If4rPEMxLykClC7eYiLFWoXCkX6Mh49CegMS0SYpKnlIKF/qfGbLnjCxSg=="],
+
+    "web": ["web@workspace:apps/examples/next/web"],
 
     "web-streams-polyfill": ["web-streams-polyfill@3.3.3", "", {}, "sha512-d2JWLCivmZYTSIoge9MsgFCZrt571BikcWGYkjC1khllbTeDlGqZ2D8vD8E/lJa8WGWbb7Plm8/XJYV7IJHZZw=="],
 

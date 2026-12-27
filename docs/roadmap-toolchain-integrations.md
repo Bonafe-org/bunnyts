@@ -204,14 +204,14 @@ depends on `apps/api` except through types.
 
 Status on 2026-12-27. "Planned" means designed here and untested.
 
-| Target                  | A: remote API | B: local sidecar            | C: native + API |
-| ----------------------- | ------------- | --------------------------- | --------------- |
-| Browser (Next.js, Vite) | Planned       | Not applicable              | Not applicable  |
-| Tauri Windows           | Planned       | Planned; shutdown open      | Planned         |
-| Tauri macOS             | Planned       | Planned; needs notarization | Planned         |
-| Tauri Linux             | Planned       | Planned                     | Planned         |
-| Tauri Android           | Planned       | Not offered                 | Planned         |
-| Tauri iOS               | Planned       | Not offered                 | Planned         |
+| Target            | A: remote API | B: local sidecar            | C: native + API |
+| ----------------- | ------------- | --------------------------- | --------------- |
+| Browser (Next.js) | Tested in CI  | Not applicable              | Not applicable  |
+| Tauri Windows     | Planned       | Planned; shutdown open      | Planned         |
+| Tauri macOS       | Planned       | Planned; needs notarization | Planned         |
+| Tauri Linux       | Planned       | Planned                     | Planned         |
+| Tauri Android     | Planned       | Not offered                 | Planned         |
+| Tauri iOS         | Planned       | Not offered                 | Planned         |
 
 | BunnyTS itself | Linux         | macOS         | Windows       |
 | -------------- | ------------- | ------------- | ------------- |

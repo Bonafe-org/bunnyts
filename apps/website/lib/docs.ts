@@ -152,6 +152,7 @@ export const DOCS_NAV: readonly DocNavGroup[] = [
     title: "Ecosystem",
     items: [
       { slug: "client", title: "Typed Client", href: "/docs/client" },
+      { slug: "nextjs", title: "Next.js", href: "/docs/nextjs" },
       { slug: "openapi", title: "OpenAPI", href: "/docs/openapi" },
       { slug: "mcp", title: "MCP", href: "/docs/mcp" },
       { slug: "auth", title: "Auth & Sessions", href: "/docs/auth" },

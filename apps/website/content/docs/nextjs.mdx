@@ -1,0 +1,83 @@
+---
+title: Next.js
+seoTitle: Use a Bun API from Next.js with End-to-End Types
+description: Put a Next.js App Router frontend in front of a BunnyTS API, with typed calls from the server and the browser, first-party sessions, and shared schemas.
+---
+
+The API and the Next.js app are two deployables in one repository. The web app imports the API's **types**, plus the schemas both sides share, and never its server code.
+
+## Start
+
+A new project:
+
+```bash title="Terminal"
+bunx create-bunny my-app --template next
+cd my-app
+bun run dev
+```
+
+Open `http://localhost:3000`. `bun run dev` starts the API on port 3001 and Next.js on port 3000.
+
+To add the same layout to a BunnyTS app you already have:
+
+```bash title="Terminal"
+bunny add --template next
+bun install
+```
+
+It never replaces your files. The ones you already have, such as `src/app.ts`, are listed so you can merge them: the web app needs your API to use `session()`, `csrfGuard()`, and the exported `router`, on port 3001.
+
+## Two ways to call the API
+
+| From               | Goes to                              | As                                           |
+| ------------------ | ------------------------------------ | -------------------------------------------- |
+| A Server Component | `API_URL`, directly                  | The visitor, by forwarding their cookies     |
+| The browser        | `/api/*` on the web app's own origin | The visitor, with the cookie the browser has |
+
+Both use [the inferred client](/docs/packages/client), so a call is the same in either place:
+
+```tsx title="web/app/notes/page.tsx"
+import { api } from "../../lib/api/server.ts"
+
+export default async function NotesPage() {
+  const notes = await api.notes.list()
+  return (
+    <ul>
+      {notes.map((note) => (
+        <li key={note.id}>{note.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+The rewrite in `next.config.ts` forwards `/api/*` to the API. Cookies stay first-party, and no CORS setup is needed.
+
+Next.js fixes rewrites when it **builds**, so set `API_URL` for `next build` as well as for `next start`.
+
+## Sessions
+
+The API owns the session. The web app asks who is signed in with `api.auth.me()` and never decodes the cookie. A `401` sends the visitor to the login page; anything else goes to `error.tsx`.
+
+Writes from the browser send the CSRF token that `csrfGuard()` sets in a cookie. `web/lib/api/browser.ts` does that for every call.
+
+## Shared schemas
+
+`src/contracts.ts` holds what both sides use: the API validates requests with it, and forms check input with it before sending. Two rules keep it safe to import from the browser:
+
+- It imports nothing from the rest of the project, only the schema library.
+- The project's other modules import it, never the reverse.
+
+With more than one frontend, move it to its own workspace package, `packages/contracts`. The rules stay the same.
+
+## The route table
+
+A browser client needs each route's method and path, and importing the router for that would pull the server into the bundle. `bun run routes` writes them to `web/lib/api/routes.json`. A test in the template fails when that file is out of date.
+
+## Separate repositories
+
+Without a shared workspace there are no types to import. Generate a client from the API instead, and publish or commit it: see [Typed Client](/docs/client). Both clients name their methods the same way.
+
+## Static export
+
+With `output: "export"`, Next.js writes files and has no server. Rewrites, Server Actions, middleware, and reading cookies or headers during render all stop working, so this layout doesn't apply. Call the API by its full URL from the browser, with [`cors`](/docs/packages/cors).

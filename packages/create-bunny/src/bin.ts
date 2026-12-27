@@ -115,7 +115,7 @@ Templates:
   production   Logging, strict CORS, rate limit, /healthz probes, Scalar /docs
 
 Options:
-  -t, --template <name>   Template to use (minimal, api, ai, production)
+  -t, --template <name>   Template to use (minimal, api, ai, production, next)
   --add <a,b,...>         Extra registry components to install
   --agent-rules           Include AI agent rules (AGENTS.md)
   --git / --no-git        Initialize a git repository

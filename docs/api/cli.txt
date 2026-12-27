@@ -4,6 +4,7 @@ add --info
 add --install
 add --json
 add --offline
+add --template <name>
 add --view
 add -a, --all
 add -f, --force

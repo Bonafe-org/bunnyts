@@ -11,12 +11,14 @@
  *   bunny add cors --force         # overwrite local edits (alias: --overwrite, -o)
  *   bunny add cors --dry-run       # preview without writing
  *   bunny add cors --install       # auto-install required peer deps via `bun add`
+ *   bunny add --template next      # add a tested app layout, keeping the files you have
  */
 
 import { lstat, readFile } from "node:fs/promises"
 import { spawn } from "node:child_process"
-import { type ParsedArgs, boolFlag, isJson } from "../args.ts"
-import { readConfig, readLock, writeLock } from "../config/index.ts"
+import { resolve } from "node:path"
+import { type ParsedArgs, boolFlag, isJson, stringFlag } from "../args.ts"
+import { readConfig, readLock, writeLintBunfig, writeLock } from "../config/index.ts"
 import {
   applyComponents,
   collectOwnedPaths,
@@ -30,6 +32,8 @@ import {
   sha256,
 } from "../registry/index.ts"
 import { formatPerfLine } from "../registry/perf.ts"
+import { mergePackageJson, writeTemplate } from "../scaffold.ts"
+import { EXAMPLE_TEMPLATES, type Template, loadTemplate } from "../templates.ts"
 import {
   CATEGORY_ORDER,
   type UI,
@@ -43,6 +47,7 @@ import {
   shortHint,
   suggest,
 } from "../ui/index.ts"
+import { readCliVersion } from "./version.ts"
 
 export async function runAdd(args: ParsedArgs): Promise<number> {
   const mode = resolveMode(args.flags)
@@ -58,6 +63,20 @@ export async function runAdd(args: ParsedArgs): Promise<number> {
   }
 
   let requested = [...args.positional]
+
+  let template: Template | undefined
+  if (args.flags.template !== undefined) {
+    const name = stringFlag(args.flags, "template") ?? ""
+    const available = Object.keys(EXAMPLE_TEMPLATES)
+    if (!available.includes(name)) {
+      const error = `unknown template "${name}"`
+      if (isJson(args.flags)) console.log(JSON.stringify({ error, available }))
+      else ui.error(error, { hint: `Available templates: ${available.join(", ")}` })
+      return 2
+    }
+    template = await loadTemplate(name)
+    requested.push(...(template?.components ?? []))
+  }
 
   if (boolFlag(args.flags, "all", "a")) {
     const idx = await client.getIndex()
@@ -199,6 +218,8 @@ export async function runAdd(args: ParsedArgs): Promise<number> {
     await writeLock(outcome.lock)
   }
 
+  const scaffold = template && (await addTemplate(template, config, { force, dryRun }))
+
   if (isJson(args.flags)) {
     const docsByComponent = collectDocs(outcome)
     console.log(
@@ -217,6 +238,7 @@ export async function runAdd(args: ParsedArgs): Promise<number> {
           envVars: outcome.envVars,
           docs: docsByComponent,
           warnings: outcome.warnings,
+          ...(scaffold && { template: scaffold }),
           dryRun,
         },
         null,
@@ -227,6 +249,7 @@ export async function runAdd(args: ParsedArgs): Promise<number> {
   }
 
   printOutcome(outcome, dryRun, config.alias, ui)
+  if (template && scaffold) printTemplate(template.name, scaffold, dryRun, ui)
 
   // Offer or run peer dependency installation when required peer deps exist.
   const peers = Object.entries(outcome.peerDeps)
@@ -635,4 +658,52 @@ async function runBunAdd(cwd: string, specs: readonly string[]): Promise<boolean
     child.on("error", () => res(false))
     child.on("exit", (code) => res(code === 0))
   })
+}
+
+interface AddedTemplate {
+  readonly written: readonly string[]
+  /** Files and scripts the project already had, left alone. */
+  readonly kept: readonly string[]
+  readonly keptScripts: readonly string[]
+}
+
+async function addTemplate(
+  template: Template,
+  config: { readonly alias: string; readonly baseDir: string },
+  opts: { readonly force: boolean; readonly dryRun: boolean },
+): Promise<AddedTemplate> {
+  const cwd = process.cwd()
+  const { "package.json": manifest = "{}", ...files } = template.files
+  const { written, kept } = await writeTemplate(
+    { ...template, files },
+    { cwd, ...config, ...opts, cliVersion: await readCliVersion() },
+  )
+  if (!opts.dryRun) await writeLintBunfig(config.baseDir, cwd)
+
+  // Merged even with --force: replacing it would drop the project's own dependencies.
+  const path = resolve(cwd, "package.json")
+  const current = await readFile(path, "utf8").catch(() => "{}")
+  const { merged, keptScripts } = mergePackageJson(
+    current,
+    manifest.replaceAll("__BUNNY_CLI_VERSION__", await readCliVersion()),
+  )
+  if (merged === current) return { written, kept, keptScripts }
+  if (!opts.dryRun) await Bun.write(path, merged)
+  return { written: [...written, "package.json"], kept, keptScripts }
+}
+
+function printTemplate(name: string, added: AddedTemplate, dryRun: boolean, ui: UI): void {
+  const s = ui.out
+  const verb = dryRun ? "would write" : "wrote"
+  console.log(`\n  ${s.dim("template:")}  ${name}, ${verb} ${added.written.length} file(s)`)
+  for (const file of added.written) console.log(`    ${s.green("+")} ${file}`)
+  if (added.kept.length > 0) {
+    console.log(`\n  ${s.yellow("kept yours:")}  the template has its own version of these`)
+    for (const file of added.kept) console.log(`    ${file}`)
+    console.log(s.dim("    Merge them by hand, or replace them with --force."))
+  }
+  if (added.keptScripts.length > 0) {
+    console.log(`\n  ${s.yellow("kept your scripts:")}  ${added.keptScripts.join(", ")}`)
+  }
+  if (!dryRun) console.log(`\n  ${s.dim("next:")}  ${s.cyan("bun install")}`)
 }

@@ -19,6 +19,7 @@ junit.xml
 # `vercel-build` hooks). No JSON is committed — `tools/build-snapshots.ts`
 # is the single source of truth.
 packages/cli/src/registry/snapshot.ts
+packages/cli/src/registry/template-snapshot.ts
 apps/website/lib/registry-data.ts
 
 # Next.js build/runtime output for apps/website.
@@ -29,5 +30,8 @@ next-env.d.ts
 # postinstall (which calls `bunny add`). Treat them as build output, not
 # source.
 apps/examples/*/src/bunny/
+
+# Written by `next dev`.
+apps/examples/*/web/AGENTS.md
 
 tools/.docs-check/

@@ -215,6 +215,33 @@ bunx bunny check           # lint, format, types, security, and doctor
 \`\`\`
 `
 
+/**
+ * Templates whose files are an example in `apps/examples/`, embedded by `tools/build-snapshots.ts`.
+ * They are also the ones `bunny add --template` can add to an existing app.
+ */
+export const EXAMPLE_TEMPLATES: Record<string, Omit<Template, "files">> = {
+  next: {
+    name: "next",
+    label: "Next.js",
+    description: "An API with sessions, and a Next.js app typed from it",
+    components: ["core", "log", "session", "client", "lint"],
+  },
+}
+
+/** A template with its files. The embedded ones are read only when asked for. */
+export async function loadTemplate(name: string): Promise<Template | undefined> {
+  if (Object.hasOwn(TEMPLATES, name)) return TEMPLATES[name]
+  const example = Object.hasOwn(EXAMPLE_TEMPLATES, name) ? EXAMPLE_TEMPLATES[name] : undefined
+  if (!example) return undefined
+  const { EXAMPLE_FILES } = await import("./registry/template-snapshot.ts")
+  const files = EXAMPLE_FILES[name]
+  if (!files) throw new Error(`the files of template "${name}" are missing from this build`)
+  return {
+    ...example,
+    files: { ...files, ".gitignore": `${GITIGNORE}.next/\nnext-env.d.ts\n*.tsbuildinfo\n` },
+  }
+}
+
 export const TEMPLATES: Record<string, Template> = {
   minimal: {
     name: "minimal",

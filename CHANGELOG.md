@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Next.js:** `bunny init next` creates an API and a Next.js app typed from it, with sessions, CSRF protection, and shared schemas. `bunny add --template next` adds the same layout to an existing app and keeps your files. [Guide](https://bunny.bonafe.org/docs/nextjs).
+- **`@bunnyts/session`:** `bunny add session` writes a random `SESSION_SECRET` to `.env.local`.
 - **`bunny check`:** runs `bun lint`, `bun fmt --check`, `bun check`, `bunny security`, and `bunny doctor` together with one exit code. `--fix`, `--skip <steps>`, and `--json`.
 - **`@bunnyts/lint`:** five rules for `bun lint`: `client-ip`, `no-error-leak`, `no-secret-fallback`, `preserve-set-cookie`, and `timing-safe-secret`. `bunny init` installs it and writes a `bunfig.toml` that turns the rules on.
 

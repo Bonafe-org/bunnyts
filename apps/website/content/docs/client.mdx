@@ -50,7 +50,7 @@ new Bunny().get("/users/:id", { meta: { name: "users.get" } }, ({ params }) =>
 )
 ```
 
-Without a name, the method and path are used: `GET /users/:id` becomes `api.getUsersById`. Two routes that end up with the same name are an error.
+A route from a router object is named by its keys, so `.router({ users: { get } })` gives `api.users.get`. Without either, the method and path are used: `GET /users/:id` becomes `api.getUsersById`. Two routes that end up with the same name are an error.
 
 ## Result-typed errors (`--result-types`)
 
