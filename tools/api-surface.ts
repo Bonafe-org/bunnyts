@@ -42,9 +42,9 @@ function clean(text: string): string {
   return text.replace(/import\("[^"]*"\)\./g, "").replace(/\s+/g, " ")
 }
 
-function describe(symbol: ts.Symbol, checker: ts.TypeChecker, at: ts.Node): string[] {
+function describe(symbol: ts.Symbol, checker: ts.TypeChecker, at: ts.Node, prefix = ""): string[] {
   const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol
-  const name = symbol.name
+  const name = `${prefix}${symbol.name}`
   const lines: string[] = []
   const members = (label: string, properties: readonly ts.Symbol[]) => {
     for (const member of properties) {
@@ -57,7 +57,12 @@ function describe(symbol: ts.Symbol, checker: ts.TypeChecker, at: ts.Node): stri
     }
   }
 
-  if (target.flags & ts.SymbolFlags.Class) {
+  if (target.flags & ts.SymbolFlags.ValueModule) {
+    // `export * as route`: the namespace is its members.
+    for (const member of checker.getExportsOfModule(target)) {
+      if (!isInternal(member, checker)) lines.push(...describe(member, checker, at, `${name}.`))
+    }
+  } else if (target.flags & ts.SymbolFlags.Class) {
     const type = checker.getDeclaredTypeOfSymbol(target)
     const constructors = checker.getTypeOfSymbolAtLocation(target, at).getConstructSignatures()
     for (const signature of constructors) {

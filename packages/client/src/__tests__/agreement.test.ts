@@ -200,9 +200,11 @@ describe("clients agree with the server", () => {
       join(dir, "check.ts"),
       `import type { api } from "./client.js"
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
-declare const client: typeof api
-const load = () => client.notes.get({ params: { id: "a" } })
-export const same: Equal<Awaited<ReturnType<typeof load>>, { id: string; at: string }> = true
+export async function check(client: typeof api): Promise<void> {
+  const note = await client.notes.get({ params: { id: "a" } })
+  const same: Equal<typeof note, { id: string; at: string }> = true
+  void same
+}
 export const input: Parameters<typeof api.notes.create>[0] = { body: { title: "x" } }
 // @ts-expect-error the body needs a title
 export const wrong: Parameters<typeof api.notes.create>[0] = { body: {} }

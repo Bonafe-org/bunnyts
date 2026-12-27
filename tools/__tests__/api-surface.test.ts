@@ -23,11 +23,15 @@ describe("public API", () => {
     for (const line of [
       "class Bunny.get",
       "function ok:",
-      "const route:",
+      "function route.get:",
       "class BunnyError new",
     ]) {
       expect(core).toContain(line)
     }
     expect(surface.get("cli")).toContain("check --json")
+  })
+
+  test("reads the same on every machine", () => {
+    for (const text of surface.values()) expect(text).not.toContain("import(")
   })
 })
