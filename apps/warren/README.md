@@ -90,6 +90,9 @@ Unit tests always run. Integration tests need the compose services and the
 warning. They truncate the test database, and refuse any database whose name does not
 end in `_test`.
 
+CI starts the same compose services in its `warren` job and runs these tests and the
+`warren-langgraph` ones there; a skipped test fails that job.
+
 ## Documents
 
 - [Readiness: what is tested, measured and missing](docs/readiness.md)
