@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { join, resolve } from "node:path"
 import { resolveProjectPath, resolveTarget } from "../rewrite.ts"
 
 const file = (path: string, target?: string) => ({
@@ -47,9 +48,10 @@ describe("resolveTarget", () => {
 
 describe("resolveProjectPath", () => {
   test("stays strictly inside cwd and rejects traversal, absolute, null, empty, and dot paths", () => {
-    const cwd = "/tmp/my-project"
+    // Resolved here too, so the expected path has this platform's root and separators.
+    const cwd = resolve("/tmp/my-project")
     expect(resolveProjectPath(cwd, "src/bunny/cors/index.ts")).toBe(
-      "/tmp/my-project/src/bunny/cors/index.ts",
+      join(cwd, "src", "bunny", "cors", "index.ts"),
     )
     expect(resolveProjectPath(cwd, "../other/file.ts")).toBeNull()
     expect(resolveProjectPath(cwd, "src/../../outside.ts")).toBeNull()

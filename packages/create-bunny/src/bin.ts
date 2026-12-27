@@ -154,7 +154,12 @@ async function prepareDir(dir: string, force: boolean): Promise<string | undefin
     if (errorCode(err) !== "ENOENT") {
       return `cannot access ${dir}: ${err instanceof Error ? err.message : String(err)}`
     }
-    await mkdir(dir, { recursive: true })
+    // Windows reports a path under a file as missing, so the refusal only shows up here.
+    try {
+      await mkdir(dir, { recursive: true })
+    } catch (mkdirError) {
+      return `cannot access ${dir}: ${mkdirError instanceof Error ? mkdirError.message : String(mkdirError)}`
+    }
     return undefined
   }
 }

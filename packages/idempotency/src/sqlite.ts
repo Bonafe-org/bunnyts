@@ -101,7 +101,24 @@ export function sqliteIdempotency(opts: SqliteIdempotencyOptions = {}): Idempote
   // Most keys are never used again, so clear the expired ones now and then.
   sweep()
   let writes = 0
-  const close = () => db.close()
+  // Finalize first: with a statement still open, close() only takes effect at the next GC,
+  // and until then the file stays open (and cannot be deleted or replaced on Windows).
+  const close = () => {
+    for (const statement of [
+      stmtGet,
+      stmtSet,
+      stmtCount,
+      stmtPrune,
+      stmtLock,
+      stmtRenew,
+      stmtLockDel,
+      stmtSweep,
+      stmtSweepLocks,
+    ]) {
+      statement.finalize()
+    }
+    db.close()
+  }
 
   return {
     get(key) {

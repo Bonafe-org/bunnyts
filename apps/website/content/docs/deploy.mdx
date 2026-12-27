@@ -63,6 +63,8 @@ Compiled binaries (`bunny build`) and programmatic `.listen()` calls install `SI
 
 Docker kills a container after 10 seconds and Kubernetes after 30. For longer requests, raise both that limit and `.listen({ drainTimeoutMs: 25_000 })`. A second signal exits at once.
 
+On Windows a process that is stopped by another process (`taskkill`, a service manager, `process.kill()`) is terminated at once and none of these steps run, because Windows does not deliver `SIGTERM` to it. Call `app.close()` yourself from whatever tells your service to shut down.
+
 ## When startup fails
 
 `.listen()` boots `defineEnv()`, `.decorate()`, and plugin `build()` hooks **before opening the port** (`startup: "strict"`, the default). If an environment variable is invalid or a plugin fails to start, the port never opens and the process fails immediately instead of passing TCP health checks while failing every request.

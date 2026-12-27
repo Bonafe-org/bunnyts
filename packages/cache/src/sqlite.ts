@@ -78,7 +78,13 @@ export function sqliteCache(opts: SqliteCacheOptions = {}): CacheStore & {
       approxCount = count
     }
   }
-  const close = () => db.close()
+  // Finalize first: with a statement still open, close() only takes effect at the next GC,
+  // and until then the file stays open (and cannot be deleted or replaced on Windows).
+  const close = () => {
+    for (const statement of [stmtGet, stmtSet, stmtExpire, stmtCount, stmtPrune])
+      statement.finalize()
+    db.close()
+  }
 
   return {
     get(key) {

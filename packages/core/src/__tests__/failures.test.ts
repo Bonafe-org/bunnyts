@@ -404,7 +404,11 @@ describe("signals", () => {
     return { output, code: await child.exited, body: await response }
   }
 
-  test("SIGTERM finishes open requests, then disposes", async () => {
+  // Windows has no signal delivery between processes: kill() ends the child at once, with no
+  // handler run, so there is nothing for these three to observe there.
+  const testWithSignals = test.skipIf(process.platform === "win32")
+
+  testWithSignals("SIGTERM finishes open requests, then disposes", async () => {
     const slow = `async () => { await Bun.sleep(300); return "done" }`
     const { output, code, body } = await run("SIGTERM", slow)
     expect(body).toBe("done")
@@ -413,13 +417,13 @@ describe("signals", () => {
     expect(code).toBe(143)
   })
 
-  test("SIGINT does the same", async () => {
+  testWithSignals("SIGINT does the same", async () => {
     const { output, code } = await run("SIGINT", `() => "ok"`)
     expect(output).toContain("closed db")
     expect(code).toBe(130)
   })
 
-  test("an endless stream doesn't keep SIGTERM from cleaning up", async () => {
+  testWithSignals("an endless stream doesn't keep SIGTERM from cleaning up", async () => {
     const endless = `() => sse((async function* () { for (;;) { yield { data: "x" }; await Bun.sleep(10) } })())`
     const start = performance.now()
     const { output, code } = await run("SIGTERM", endless, "{ port: 0, drainTimeoutMs: 200 }")

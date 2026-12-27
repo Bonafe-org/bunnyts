@@ -4,6 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib"
 import { compressDir } from "../commands/compress.ts"
+import { canSymlink } from "./symlink-support.ts"
 
 const BODY = "body { color: red }\n".repeat(200)
 const dirs: string[] = []
@@ -44,8 +45,10 @@ describe("bunny compress", () => {
       ".git/config.txt": BODY,
       "small.css": "a{}",
     })
-    await symlink(join(outside, "secret.txt"), join(dir, "link.txt"))
-    await symlink(outside, join(dir, "folder"))
+    if (canSymlink) {
+      await symlink(join(outside, "secret.txt"), join(dir, "link.txt"))
+      await symlink(outside, join(dir, "folder"))
+    }
     expect((await compressDir(dir)).written).toEqual([])
     expect(await Bun.file(join(outside, "secret.txt.gz")).exists()).toBe(false)
   })

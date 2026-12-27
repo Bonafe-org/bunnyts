@@ -69,6 +69,12 @@ export function sqliteSessions(opts: SqliteSessionOptions = {}): SessionStore & 
       return stmtTouch.run(now + ttlMs, id, now).changes > 0
     },
     sweep,
-    close: () => db.close(),
+    // Finalize first: with a statement still open, close() only takes effect at the next GC,
+    // and until then the file stays open (and cannot be deleted or replaced on Windows).
+    close: () => {
+      for (const statement of [stmtGet, stmtSet, stmtDel, stmtTouch, stmtSweep])
+        statement.finalize()
+      db.close()
+    },
   }
 }

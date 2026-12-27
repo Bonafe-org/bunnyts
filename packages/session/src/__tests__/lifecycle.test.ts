@@ -10,7 +10,12 @@ let dir = ""
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "bunny-session-"))
 })
-afterAll(() => rm(dir, { recursive: true, force: true }))
+// Windows cannot delete a database file that is still open, so every store is closed first.
+const opened: { close(): void }[] = []
+afterAll(async () => {
+  for (const store of opened) store.close()
+  await rm(dir, { recursive: true, force: true })
+})
 
 const secret = "s".repeat(32)
 function setup(config: Partial<SessionConfig> = {}) {
@@ -42,7 +47,14 @@ function setup(config: Partial<SessionConfig> = {}) {
 
 const stores: [string, () => SessionStore][] = [
   ["memory", memorySessions],
-  ["sqlite", () => sqliteSessions({ path: join(dir, crypto.randomUUID(), "s.sqlite") })],
+  [
+    "sqlite",
+    () => {
+      const store = sqliteSessions({ path: join(dir, crypto.randomUUID(), "s.sqlite") })
+      opened.push(store)
+      return store
+    },
+  ],
 ]
 
 describe.each(stores)("sessions in %s", (_name, store) => {
