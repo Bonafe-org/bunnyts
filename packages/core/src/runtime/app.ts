@@ -339,8 +339,12 @@ async function runShortCircuit(
   return next()
 }
 
-function collectPlainRouter(router: PlainRouterConfig, out: Route[]): void {
-  for (const v of Object.values(router)) {
+function collectPlainRouter(
+  router: PlainRouterConfig,
+  out: Route[],
+  parents: readonly string[] = [],
+): void {
+  for (const [key, v] of Object.entries(router)) {
     if (!v || typeof v !== "object") continue
     const r = v as Partial<Route>
     if (
@@ -348,9 +352,9 @@ function collectPlainRouter(router: PlainRouterConfig, out: Route[]): void {
       typeof r.method === "string" &&
       typeof r.path === "string"
     ) {
-      out.push(v as Route)
+      out.push({ ...(v as Route), clientPath: [...parents, key] })
     } else {
-      collectPlainRouter(v as PlainRouterConfig, out)
+      collectPlainRouter(v as PlainRouterConfig, out, [...parents, key])
     }
   }
 }

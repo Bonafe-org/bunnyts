@@ -95,6 +95,12 @@ export const api = createTypedClient<typeof router>(fetchTransport({ baseUrl: "/
 
 The table holds only `{ method, path }` per route, and routes marked `meta({ internal: true })` are left out of it.
 
+### Both clients, one shape
+
+`bunny client` names its methods the same way: a route from a router object keeps its keys, so `api.notes.get` is the same call in the inferred and the generated client. A route's `meta.name` overrides that in the generated client, and a route that has neither is named after its method and path (`getNotesById`).
+
+A test in this repository runs both clients against a server over HTTP, next to a plain `fetch`, and requires the same data and the same errors from all three.
+
 ### When to use codegen instead
 
 The inferred client covers routes built with `route.*().handle()` and grouped in a router object. Routes chained on the app (`new Bunny().get(...)`) carry no types the client can read; use `bunny client` for those. In a project that sets `isolatedDeclarations`, an exported router needs an explicit type, which defeats the inference: keep the router in a file that option does not cover, or use codegen.

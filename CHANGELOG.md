@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Generated client (BREAKING):** a route registered with `.router({ notes: { get } })` is now `api.notes.get`, as in the inferred client, and no longer `api.getNotesById`. Set `meta.name` to choose another name.
 - **BunnyTS (BREAKING):** the project is now BunnyTS, an independent fork of [Hyper](https://github.com/pontusab/hyper). Entries below this one predate the fork and keep Hyper's names as written. Every public name changed: `@hyper/*` → `@bunnyts/*`, `@usehyper/cli` → `@bunnyts/cli`, `create-hyper` → `create-bunny`, the `hyper` binary → `bunny`, `hyper.config.json` / `hyper.lock.json` → `bunny.config.json` / `bunny.lock.json`, `src/hyper` → `src/bunny`, `.hyper/` → `.bunny/`, `Hyper*` identifiers → `Bunny*`, `HYPER_*` environment variables → `BUNNY_*`, and the registry and docs moved from `hyperjs.ai` to `bunny.bonafe.org`. Default cookie names (`bunny.sid`, `bunny.oauth`), store table names (`bunny_sessions`, `bunny_cache`, `bunny_rl`, `bunny_idempotency`), and the dev MCP path (`/.bunny/mcp`) changed with them. See `apps/website/content/docs/migrating-from-hyper.mdx`.
 - **Versions (BREAKING):** every package, component, and the CLI restart at `0.1.0` (ADR 0004). Version numbers in the entries that predate the fork are Hyper's.
 - **`@bunnyts/cli`:** new terminal banner (block capitals, bone and clover, no gradient).

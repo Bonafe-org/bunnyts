@@ -29,6 +29,8 @@ export interface ProjectedRoute {
   readonly responses?: Readonly<Record<string, SchemaDescriptor>>
   readonly throws?: readonly number[]
   readonly errors?: readonly string[]
+  /** Set in the client manifest: the route's keys in the router object it came from. */
+  readonly clientPath?: readonly string[]
 }
 
 const UNKNOWN_DESC: SchemaDescriptor = { kind: "unknown" }
@@ -314,6 +316,7 @@ export function toClientManifest(source: RouteSource, cfg: ManifestConfig = {}):
           ...(r.query !== undefined && { query: withSchema(r.query) }),
           ...(r.body !== undefined && { body: withSchema(r.body) }),
           ...(responses !== undefined && { responses }),
+          ...(r.clientPath !== undefined && { clientPath: r.clientPath }),
         }
       }),
   }
