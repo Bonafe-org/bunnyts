@@ -20,7 +20,7 @@ interface CommandHelp {
 export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
   init: {
     usage: "bunny init [template] [options]",
-    summary: "Scaffold a new app. Templates: minimal, api, ai, production.",
+    summary: "Scaffold a new app. Templates: minimal, api, ai, production, next.",
     options: [
       ["-t, --template <name>", "Template name"],
       ["-d, --dir <path>", "Target directory"],
@@ -54,6 +54,7 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["-n, --dry-run", "Preview changes"],
       ["-f, --force", "Overwrite local edits"],
       ["--install", "Install required peer deps"],
+      ["--template <name>", "Add an app layout to this project (next)"],
       ["--offline", "Use the bundled snapshot"],
       ["--json", "JSON outcome"],
     ],

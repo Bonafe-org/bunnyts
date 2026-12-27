@@ -4,7 +4,10 @@
   "type": "module",
   "description": "Signed-cookie session middleware for BunnyTS. Pluggable stores.",
   "bunny": {
-    "title": "Sessions"
+    "title": "Sessions",
+    "envVars": {
+      "SESSION_SECRET": "${random:hex:32}"
+    }
   },
   "license": "MIT",
   "repository": {

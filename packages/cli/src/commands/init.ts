@@ -15,7 +15,7 @@
 
 import { spawn } from "node:child_process"
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises"
-import { basename, dirname, relative, resolve } from "node:path"
+import { basename, relative, resolve } from "node:path"
 import { type ParsedArgs, boolFlag, isJson, stringFlag } from "../args.ts"
 import { printBanner } from "../banner.ts"
 import {
@@ -26,20 +26,12 @@ import {
   writeLintBunfig,
   writeLock,
 } from "../config/index.ts"
-import { applyComponents, createRegistryClient, rewriteFile } from "../registry/index.ts"
-import { TEMPLATES } from "../templates.ts"
+import { applyComponents, createRegistryClient } from "../registry/index.ts"
+import { sanitizePkgName, writeTemplate } from "../scaffold.ts"
+import { EXAMPLE_TEMPLATES, TEMPLATES, loadTemplate } from "../templates.ts"
 import { INIT_ADDON_PICKS, createUI, isCancel, resolveMode, suggest } from "../ui/index.ts"
 import { isValidPeerDep } from "./add.ts"
 import { readCliVersion } from "./version.ts"
-
-function sanitizePkgName(raw: string): string {
-  const cleaned = raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-  return cleaned || "my-bunny-app"
-}
 
 function parseAddFlag(raw: string | boolean | undefined): string[] {
   if (typeof raw !== "string") return []
@@ -64,8 +56,9 @@ export async function runInit(args: ParsedArgs): Promise<number> {
   const force = boolFlag(args.flags, "force", "overwrite")
 
   // Validate explicit template early (policy before presentation).
-  if (explicitTemplate && !TEMPLATES[explicitTemplate]) {
-    const available = Object.keys(TEMPLATES)
+  const choices = { ...TEMPLATES, ...EXAMPLE_TEMPLATES }
+  if (explicitTemplate && !Object.hasOwn(choices, explicitTemplate)) {
+    const available = Object.keys(choices)
     if (isJson(args.flags)) {
       console.log(
         JSON.stringify({
@@ -118,7 +111,7 @@ export async function runInit(args: ParsedArgs): Promise<number> {
     const choice = await ui.select({
       message: "Pick a template",
       initialValue: "api",
-      options: Object.values(TEMPLATES).map((t) => ({
+      options: Object.values(choices).map((t) => ({
         value: t.name,
         label: t.label,
         hint: t.description,
@@ -131,7 +124,7 @@ export async function runInit(args: ParsedArgs): Promise<number> {
     templateName = choice
   }
 
-  const template = TEMPLATES[templateName]!
+  const template = (await loadTemplate(templateName))!
 
   // 3. Optional extra components (only in interactive mode when neither --add nor --no-components given)
   let extraComponents = [...explicitAdd]
@@ -207,26 +200,8 @@ export async function runInit(args: ParsedArgs): Promise<number> {
   const baseDir = explicitBaseDir ?? "src/bunny"
 
   // Write template files
-  const writtenFiles: string[] = []
-  for (const [rel, contents] of Object.entries(template.files)) {
-    const abs = resolve(cwd, rel)
-    if (!force && (await pathExists(abs))) continue // never clobber existing files without --force
-    await mkdir(dirname(abs), { recursive: true })
-    let final = contents.replaceAll("__BUNNY_CLI_VERSION__", cliVersion)
-    if (rel === "package.json" || rel === "README.md" || rel === "src/app.ts") {
-      final = final.replaceAll("my-bunny-app", appName)
-    }
-    if (rel.endsWith(".ts") && alias !== "@bunnyts") {
-      final = rewriteFile(final, {
-        alias,
-        targetPath: rel,
-        baseDir,
-        subpathsByComponent: new Map(),
-      })
-    }
-    await writeFile(abs, final)
-    writtenFiles.push(abs)
-  }
+  const files = await writeTemplate(template, { cwd, alias, baseDir, cliVersion, force })
+  const writtenFiles = files.written.map((rel) => resolve(cwd, rel))
 
   const config = defaultConfig({ alias, baseDir })
   await writeConfig(config, cwd)

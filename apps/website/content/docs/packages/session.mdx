@@ -14,6 +14,8 @@ bunny add session
 
 ## Usage
 
+`bunny add` also writes a random `SESSION_SECRET` to `.env.local`. Set another one in production.
+
 ```ts title="src/app.ts"
 import { Bunny, noContent, ok } from "@bunnyts/core"
 import { csrfGuard, session } from "@bunnyts/session"

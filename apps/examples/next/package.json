@@ -1,0 +1,30 @@
+{
+  "name": "example-next",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "bun run --parallel dev:api dev:web",
+    "dev:api": "bun --hot src/app.ts",
+    "dev:web": "bun run --cwd web dev",
+    "build": "bun run routes && bun run --cwd web build",
+    "start": "bun run --parallel start:api start:web",
+    "start:api": "bun src/app.ts",
+    "start:web": "bun run --cwd web start",
+    "routes": "bun scripts/routes.ts",
+    "test": "bun test",
+    "typecheck": "bun check --no-script && bun check --no-script -p web",
+    "lint": "bun lint --no-script",
+    "format": "bun fmt --no-script",
+    "check": "bunny check"
+  },
+  "dependencies": {
+    "valibot": "1.6.0"
+  },
+  "devDependencies": {
+    "@bunnyts/cli": "workspace:*",
+    "@types/bun": "1.5.0"
+  }
+}
