@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { gzipSync } from "node:zlib"
 import { Bunny, ok } from "@bunnyts/core"
 import { staticFiles } from "../index.ts"
+import { canSymlink } from "./symlink-support.ts"
 
 describe("@bunnyts/static", () => {
   let root = ""
@@ -201,49 +202,52 @@ describe("@bunnyts/static", () => {
     expect(() => staticFiles({ root: "" })).toThrow(/root/)
   })
 
-  test("refuses symlinks pointing outside root by default (including precompressed sidecars)", async () => {
-    const outside = await mkdtemp(join(tmpdir(), "bunny-outside-"))
-    const secret = join(outside, "secret.txt")
-    const escapeLink = join(root, "escape.txt")
-    const insideLink = join(root, "inside-link.txt")
-    const precompBase = join(root, "note.txt")
-    const precompGz = join(root, "note.txt.gz")
-    try {
-      await writeFile(secret, "TOP_SECRET_OUTSIDE_ROOT")
-      await symlink(secret, escapeLink)
-      await symlink(join(root, "sub", "data.txt"), insideLink)
-      await writeFile(precompBase, "plain".repeat(100))
-      await symlink(secret, precompGz)
+  test.skipIf(!canSymlink)(
+    "refuses symlinks pointing outside root by default (including precompressed sidecars)",
+    async () => {
+      const outside = await mkdtemp(join(tmpdir(), "bunny-outside-"))
+      const secret = join(outside, "secret.txt")
+      const escapeLink = join(root, "escape.txt")
+      const insideLink = join(root, "inside-link.txt")
+      const precompBase = join(root, "note.txt")
+      const precompGz = join(root, "note.txt.gz")
+      try {
+        await writeFile(secret, "TOP_SECRET_OUTSIDE_ROOT")
+        await symlink(secret, escapeLink)
+        await symlink(join(root, "sub", "data.txt"), insideLink)
+        await writeFile(precompBase, "plain".repeat(100))
+        await symlink(secret, precompGz)
 
-      const locked = new Bunny().use(staticFiles({ root, precompressed: true }))
-      const escaped = await locked.fetch(new Request("http://local/escape.txt"))
-      expect(escaped.status).toBe(403)
-      expect(await escaped.text()).not.toContain("TOP_SECRET")
+        const locked = new Bunny().use(staticFiles({ root, precompressed: true }))
+        const escaped = await locked.fetch(new Request("http://local/escape.txt"))
+        expect(escaped.status).toBe(403)
+        expect(await escaped.text()).not.toContain("TOP_SECRET")
 
-      // Symlinks staying within root remain allowed.
-      const inside = await locked.fetch(new Request("http://local/inside-link.txt"))
-      expect(inside.status).toBe(200)
-      expect(await inside.text()).toBe("0123456789abcdef")
+        // Symlinks staying within root remain allowed.
+        const inside = await locked.fetch(new Request("http://local/inside-link.txt"))
+        expect(inside.status).toBe(200)
+        expect(await inside.text()).toBe("0123456789abcdef")
 
-      // Precompressed sidecar symlink outside root is ignored; plain file is served instead.
-      const pre = await locked.fetch(
-        new Request("http://local/note.txt", { headers: { "accept-encoding": "gzip" } }),
-      )
-      expect(pre.status).toBe(200)
-      expect(pre.headers.get("content-encoding")).toBeNull()
-      expect(await pre.text()).toBe("plain".repeat(100))
+        // Precompressed sidecar symlink outside root is ignored; plain file is served instead.
+        const pre = await locked.fetch(
+          new Request("http://local/note.txt", { headers: { "accept-encoding": "gzip" } }),
+        )
+        expect(pre.status).toBe(200)
+        expect(pre.headers.get("content-encoding")).toBeNull()
+        expect(await pre.text()).toBe("plain".repeat(100))
 
-      // Explicit opt-in still allows following symlinks when intentionally configured.
-      const optedIn = new Bunny().use(staticFiles({ root, followSymlinks: true }))
-      expect((await optedIn.fetch(new Request("http://local/escape.txt"))).status).toBe(200)
-    } finally {
-      await rm(escapeLink, { force: true })
-      await rm(insideLink, { force: true })
-      await rm(precompBase, { force: true })
-      await rm(precompGz, { force: true })
-      await rm(outside, { recursive: true, force: true })
-    }
-  })
+        // Explicit opt-in still allows following symlinks when intentionally configured.
+        const optedIn = new Bunny().use(staticFiles({ root, followSymlinks: true }))
+        expect((await optedIn.fetch(new Request("http://local/escape.txt"))).status).toBe(200)
+      } finally {
+        await rm(escapeLink, { force: true })
+        await rm(insideLink, { force: true })
+        await rm(precompBase, { force: true })
+        await rm(precompGz, { force: true })
+        await rm(outside, { recursive: true, force: true })
+      }
+    },
+  )
 
   test("does not poison realRootPromise when root is created after the first request", async () => {
     const base = await mkdtemp(join(tmpdir(), "bunny-static-late-"))
@@ -252,7 +256,8 @@ describe("@bunnyts/static", () => {
     const lateRoot = join(linkParent, "public")
     try {
       await mkdir(realParent, { recursive: true })
-      await symlink(realParent, linkParent)
+      // A junction links a directory on Windows without the symlink privilege; POSIX ignores the type.
+      await symlink(realParent, linkParent, "junction")
 
       const app = new Bunny().use(staticFiles({ root: lateRoot }))
 
@@ -271,28 +276,31 @@ describe("@bunnyts/static", () => {
     }
   })
 
-  test("blocks symlinks inside root pointing to dotfiles unless dotfiles: allow", async () => {
-    const dotLink = join(root, "public-alias.txt")
-    try {
-      await symlink(join(root, ".env"), dotLink)
+  test.skipIf(!canSymlink)(
+    "blocks symlinks inside root pointing to dotfiles unless dotfiles: allow",
+    async () => {
+      const dotLink = join(root, "public-alias.txt")
+      try {
+        await symlink(join(root, ".env"), dotLink)
 
-      const denied = new Bunny().use(staticFiles({ root }))
-      const resDenied = await denied.fetch(new Request("http://local/public-alias.txt"))
-      expect(resDenied.status).toBe(403)
-      expect(await resDenied.text()).not.toContain("SECRET=1")
+        const denied = new Bunny().use(staticFiles({ root }))
+        const resDenied = await denied.fetch(new Request("http://local/public-alias.txt"))
+        expect(resDenied.status).toBe(403)
+        expect(await resDenied.text()).not.toContain("SECRET=1")
 
-      const ignored = new Bunny().use(staticFiles({ root, dotfiles: "ignore" }))
-      const resIgnored = await ignored.fetch(new Request("http://local/public-alias.txt"))
-      expect(resIgnored.status).toBe(404)
+        const ignored = new Bunny().use(staticFiles({ root, dotfiles: "ignore" }))
+        const resIgnored = await ignored.fetch(new Request("http://local/public-alias.txt"))
+        expect(resIgnored.status).toBe(404)
 
-      const allowed = new Bunny().use(staticFiles({ root, dotfiles: "allow" }))
-      const resAllowed = await allowed.fetch(new Request("http://local/public-alias.txt"))
-      expect(resAllowed.status).toBe(200)
-      expect(await resAllowed.text()).toBe("SECRET=1")
-    } finally {
-      await rm(dotLink, { force: true })
-    }
-  })
+        const allowed = new Bunny().use(staticFiles({ root, dotfiles: "allow" }))
+        const resAllowed = await allowed.fetch(new Request("http://local/public-alias.txt"))
+        expect(resAllowed.status).toBe(200)
+        expect(await resAllowed.text()).toBe("SECRET=1")
+      } finally {
+        await rm(dotLink, { force: true })
+      }
+    },
+  )
 
   test("merges config.headers safely: skips server and appends vary/set-cookie", async () => {
     const app = new Bunny().use(

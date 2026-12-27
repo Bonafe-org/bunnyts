@@ -10,6 +10,16 @@ let dir = ""
 beforeAll(async () => {
   dir = await realpath(await mkdtemp(join(tmpdir(), "create-bunny-")))
   // Stands in for `bunx`: prints its arguments and exits with $FAKE_EXIT.
+  if (process.platform === "win32") {
+    // Windows cannot run a shebang script, so a .cmd hands the untouched arguments to a Bun script.
+    const script = join(dir, "fake", "bunx.ts")
+    await Bun.write(
+      script,
+      "for (const a of process.argv.slice(2)) console.log(a)\nprocess.exit(Number(process.env.FAKE_EXIT ?? 0))\n",
+    )
+    await Bun.write(join(dir, "fake", "bunx.cmd"), `@"${process.execPath}" "${script}" %*\r\n`)
+    return
+  }
   const fake = join(dir, "fake", "bunx")
   await Bun.write(fake, '#!/bin/sh\nfor a in "$@"; do echo "$a"; done\nexit "${FAKE_EXIT:-0}"\n')
   await chmod(fake, 0o755)
@@ -29,7 +39,7 @@ async function run(args: string[], env: Record<string, string> = {}) {
     new Response(proc.stderr).text(),
     proc.exited,
   ])
-  return { args: out.trimEnd().split("\n"), out, err, code }
+  return { args: out.trimEnd().split(/\r?\n/), out, err, code }
 }
 
 describe("create-bunny", () => {
@@ -83,6 +93,8 @@ describe("create-bunny", () => {
     expect(underFile.code).toBe(1)
     expect(underFile.err).toContain("cannot access")
 
+    // Permission bits do nothing on Windows, so there is no unreadable directory to refuse.
+    if (process.platform === "win32") return
     const locked = join(dir, "locked-dir")
     await mkdir(locked)
     await chmod(locked, 0o000)

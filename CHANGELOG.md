@@ -31,6 +31,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`@bunnyts/cache`, `@bunnyts/rate-limit`, `@bunnyts/idempotency`, `@bunnyts/session`:** the SQLite stores' `close()` (and `[Symbol.dispose]` / `[Symbol.asyncDispose]`) now finalizes their prepared statements first. Before, the database file stayed open until the next garbage collection, which on Windows meant it could not be deleted or replaced after closing.
+- **`create-bunny`:** a target under an existing file (`existing-file/sub`) is refused with the same `cannot access` message on Windows as elsewhere.
+- **Tests and CI:** `bun test` passes on Windows, and CI runs it on `windows-latest`. Tests that need a symlink skip that part when the user may not create one; three cross-process signal tests and one raw pseudo-terminal test are skipped on Windows. The deploy guide says what graceful shutdown cannot do there.
+
 - **`@usehyper/cli`:** reconciled obsolete component files across `hyper update`, `hyper add`, `hyper diff`, `hyper remove`, and `hyper doctor` ([#55](https://github.com/pontusab/hyper/issues/55)) — `applyComponents()` now computes final whole-lock ownership before touching disk, deletes unmodified exclusively-owned obsolete files via non-recursive `unlink()`, prunes empty subdirectories strictly inside `baseDir` via `rmdir()`, preserves files moved between or shared by components, handles macOS case-only renames safely, blocks atomically on edited obsolete files (unless `--force`) or tampered/symlinked/protected control paths, runs the same preflight for `hyper update --dry-run --json` as apply, surfaces obsolete files (clean vs locally edited) in `hyper diff` and `hyper add --diff`, and adds a non-fatal `untracked-files` warning in `hyper doctor` for pre-existing orphaned files under installed component directories.
 - **Full-workspace security audit (23 findings across 15 packages):**
   - **`@hyper/webhook`:** decoded each `/`-delimited path segment independently in `decodePath()` to match `@hyper/core`'s `Router.decodeSeg()`, closing a signature-verification bypass on dynamic routes via malformed `%XX` in another segment.

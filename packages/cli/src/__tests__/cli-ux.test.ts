@@ -248,38 +248,43 @@ describe("bunny remove", () => {
 })
 
 describe("spinner", () => {
-  test("redraws a long status on one line instead of wrapping", async () => {
-    const cols = 40
-    const fixture = join(import.meta.dir, "spinner-fixture.ts")
-    const chunks: Uint8Array[] = []
-    const proc = Bun.spawn([process.execPath, fixture], {
-      cwd: tmpdir(),
-      env: {
-        PATH: process.env.PATH,
-        TERM: "xterm-256color",
-        COLORTERM: "truecolor",
-        FORCE_COLOR: "1",
-      },
-      terminal: {
-        cols,
-        rows: 12,
-        data(_terminal, data) {
-          chunks.push(data)
+  // The Windows pseudo-terminal repaints the screen itself instead of relaying the escape
+  // sequences the spinner wrote, so the raw stream this test inspects does not exist there.
+  test.skipIf(process.platform === "win32")(
+    "redraws a long status on one line instead of wrapping",
+    async () => {
+      const cols = 40
+      const fixture = join(import.meta.dir, "spinner-fixture.ts")
+      const chunks: Uint8Array[] = []
+      const proc = Bun.spawn([process.execPath, fixture], {
+        cwd: tmpdir(),
+        env: {
+          PATH: process.env.PATH,
+          TERM: "xterm-256color",
+          COLORTERM: "truecolor",
+          FORCE_COLOR: "1",
         },
-      },
-    })
-    const code = await proc.exited
-    const raw = Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8")
-    expect(code).toBe(0)
-    expect(raw).toContain("\x1b[2K")
-    expect(raw).toMatch(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/)
+        terminal: {
+          cols,
+          rows: 12,
+          data(_terminal, data) {
+            chunks.push(data)
+          },
+        },
+      })
+      const code = await proc.exited
+      const raw = Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf8")
+      expect(code).toBe(0)
+      expect(raw).toContain("\x1b[2K")
+      expect(raw).toMatch(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/)
 
-    for (const part of raw.split("\x1b[2K").slice(1)) {
-      const line = stripAnsi(part.split("\n")[0] ?? "").replace(/\r/g, "")
-      if (!/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/.test(line) && !line.includes("Installing")) continue
-      expect(visibleWidth(line)).toBeLessThanOrEqual(cols - 1)
-    }
-  })
+      for (const part of raw.split("\x1b[2K").slice(1)) {
+        const line = stripAnsi(part.split("\n")[0] ?? "").replace(/\r/g, "")
+        if (!/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/.test(line) && !line.includes("Installing")) continue
+        expect(visibleWidth(line)).toBeLessThanOrEqual(cols - 1)
+      }
+    },
+  )
 })
 
 describe("CLI perf telemetry output", () => {

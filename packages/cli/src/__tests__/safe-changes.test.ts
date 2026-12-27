@@ -21,6 +21,7 @@ import { runRemove } from "../commands/remove.ts"
 import { runUpdate } from "../commands/update.ts"
 import { readLock, writeConfig, writeLock } from "../config/index.ts"
 import { type RegistryComponent, compareVersions, sha256 } from "../registry/index.ts"
+import { canSymlink } from "./symlink-support.ts"
 
 const previous = process.cwd()
 let dir = ""
@@ -642,14 +643,14 @@ describe("obsolete-file reconciliation (issue #55)", () => {
       expect(await runOnline(runAdd, ["core"])).toBe(0)
 
       const linkPath = join(dir, "src/bunny/core/escape-link.ts")
-      await symlink(outsideSecret, linkPath)
+      if (canSymlink) await symlink(outsideSecret, linkPath)
 
       reg.set([coreV2])
       const baseLock = await readLock(dir)
 
       for (const badPath of [
         "../secret.txt",
-        "src/bunny/core/escape-link.ts",
+        ...(canSymlink ? ["src/bunny/core/escape-link.ts"] : []),
         "package.json",
         ".env",
         "src/bunny/core/legacy",
