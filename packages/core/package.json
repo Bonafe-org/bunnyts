@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/core",
-  "version": "1.5.1",
+  "version": "0.1.0",
   "type": "module",
   "description": "BunnyTS core — Bun-first, AI-native API framework runtime.",
   "bunny": {

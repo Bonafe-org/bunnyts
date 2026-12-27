@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/supabase",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Supabase JWT verification on ctx.auth and signed database webhooks.",
   "bunny": {

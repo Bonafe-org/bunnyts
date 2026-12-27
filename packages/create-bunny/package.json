@@ -1,6 +1,6 @@
 {
   "name": "create-bunny",
-  "version": "1.5.1",
+  "version": "0.1.0",
   "type": "module",
   "description": "Scaffolder for BunnyTS apps — thin shim over `@bunnyts/cli init`.",
   "keywords": [

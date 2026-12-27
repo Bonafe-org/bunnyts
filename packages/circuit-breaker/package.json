@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/circuit-breaker",
-  "version": "1.2.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Zero-allocation 3-state circuit breaker middleware & wrapper for BunnyTS.",
   "bunny": {

@@ -21,7 +21,8 @@ describe("crawling", () => {
 
     const files = await Array.fromAsync(new Bun.Glob("**/*.mdx").scan(join(ROOT, "content/docs")))
     for (const file of files) {
-      const slug = file.replace(/\.mdx$/, "")
+      // Bun.Glob yields backslashes on Windows; URLs always use forward slashes.
+      const slug = file.replaceAll("\\", "/").replace(/\.mdx$/, "")
       expect(urls).toContain(`https://bunny.bonafe.org/docs${slug === "index" ? "" : `/${slug}`}`)
     }
   })

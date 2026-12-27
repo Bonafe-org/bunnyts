@@ -34,6 +34,7 @@ import {
   stripAnsi,
   visibleWidth,
 } from "../ui/index.ts"
+import { canSymlink } from "./symlink-support.ts"
 
 async function withCwd<T>(dir: string, fn: () => Promise<T>): Promise<T> {
   const prev = process.cwd()
@@ -373,24 +374,27 @@ export default app({
     expect(categoryOf("env")).toBe("Core")
   })
 
-  test("resolveSafeProjectPath rejects symlink escapes on read/write/delete", async () => {
-    const root = await mkdtemp(join(tmpdir(), "bunny-symlink-audit-"))
-    const outside = join(root, "outside")
-    const proj = join(root, "proj")
-    try {
-      await mkdir(outside, { recursive: true })
-      await mkdir(join(proj, "src/bunny"), { recursive: true })
-      await writeFile(join(outside, "secret.txt"), "top-secret")
-      await symlink(outside, join(proj, "src/bunny/escape"))
-      await symlink(join(outside, "secret.txt"), join(proj, ".env.local"))
+  test.skipIf(!canSymlink)(
+    "resolveSafeProjectPath rejects symlink escapes on read/write/delete",
+    async () => {
+      const root = await mkdtemp(join(tmpdir(), "bunny-symlink-audit-"))
+      const outside = join(root, "outside")
+      const proj = join(root, "proj")
+      try {
+        await mkdir(outside, { recursive: true })
+        await mkdir(join(proj, "src/bunny"), { recursive: true })
+        await writeFile(join(outside, "secret.txt"), "top-secret")
+        await symlink(outside, join(proj, "src/bunny/escape"))
+        await symlink(join(outside, "secret.txt"), join(proj, ".env.local"))
 
-      expect(await resolveSafeProjectPath(proj, "src/bunny/escape/secret.txt")).toBeNull()
-      expect(await resolveSafeProjectPath(proj, ".env.local")).toBeNull()
-      expect(await resolveSafeProjectPath(proj, "src/bunny/cors/index.ts")).not.toBeNull()
-    } finally {
-      await rm(root, { recursive: true, force: true })
-    }
-  })
+        expect(await resolveSafeProjectPath(proj, "src/bunny/escape/secret.txt")).toBeNull()
+        expect(await resolveSafeProjectPath(proj, ".env.local")).toBeNull()
+        expect(await resolveSafeProjectPath(proj, "src/bunny/cors/index.ts")).not.toBeNull()
+      } finally {
+        await rm(root, { recursive: true, force: true })
+      }
+    },
+  )
 
   test("createRegistryClient rejects insecure registry URLs and mismatched remote component names", async () => {
     expect(() => createRegistryClient({ url: "http://evil.example.com" })).toThrow(RegistryError)
@@ -599,20 +603,23 @@ export default app({
     expect(infFindings.find((f) => f.id === "sec-route-body-limit")?.level).toBe("warn")
   })
 
-  test("compressDir refuses to overwrite pre-existing symlinked sidecar outputs", async () => {
-    const root = await mkdtemp(join(tmpdir(), "bunny-compress-symlink-"))
-    const pub = join(root, "public")
-    const victim = join(root, "victim.txt")
-    try {
-      await mkdir(pub, { recursive: true })
-      await writeFile(victim, "untouched")
-      await writeFile(join(pub, "app.js"), "console.log('hello');\n".repeat(200))
-      await symlink(victim, join(pub, "app.js.gz"))
+  test.skipIf(!canSymlink)(
+    "compressDir refuses to overwrite pre-existing symlinked sidecar outputs",
+    async () => {
+      const root = await mkdtemp(join(tmpdir(), "bunny-compress-symlink-"))
+      const pub = join(root, "public")
+      const victim = join(root, "victim.txt")
+      try {
+        await mkdir(pub, { recursive: true })
+        await writeFile(victim, "untouched")
+        await writeFile(join(pub, "app.js"), "console.log('hello');\n".repeat(200))
+        await symlink(victim, join(pub, "app.js.gz"))
 
-      await expect(compressDir(pub)).rejects.toThrow(/symlink/i)
-      expect(await readFile(victim, "utf8")).toBe("untouched")
-    } finally {
-      await rm(root, { recursive: true, force: true })
-    }
-  })
+        await expect(compressDir(pub)).rejects.toThrow(/symlink/i)
+        expect(await readFile(victim, "utf8")).toBe("untouched")
+      } finally {
+        await rm(root, { recursive: true, force: true })
+      }
+    },
+  )
 })

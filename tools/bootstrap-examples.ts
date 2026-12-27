@@ -80,6 +80,17 @@ async function bootstrap(dir: string): Promise<void> {
       else res()
     })
   })
+
+  // `bunny add` stamps every install time. When nothing else moved, keep the committed lockfile
+  // so a fresh clone doesn't start with a modified tree.
+  if (sameExceptInstallTimes(lockText, await Bun.file(lock).text())) await Bun.write(lock, lockText)
+}
+
+/** True when two lockfiles differ in nothing but their `installedAt` stamps. */
+function sameExceptInstallTimes(before: string, after: string): boolean {
+  const strip = (text: string) =>
+    JSON.stringify(JSON.parse(text), (key, value) => (key === "installedAt" ? undefined : value))
+  return strip(before) === strip(after)
 }
 
 async function main(): Promise<number> {

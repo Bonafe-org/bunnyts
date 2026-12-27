@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/trpc",
-  "version": "1.2.1",
+  "version": "0.1.0",
   "type": "module",
   "description": "tRPC bridge — mount tRPC into BunnyTS, or convert a tRPC router to BunnyTS routes.",
   "bunny": {

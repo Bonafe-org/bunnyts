@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/static",
-  "version": "1.2.2",
+  "version": "0.1.0",
   "type": "module",
   "description": "Zero-copy static file & SPA server plugin for BunnyTS powered by Bun.file().",
   "bunny": {

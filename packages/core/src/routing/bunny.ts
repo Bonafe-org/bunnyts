@@ -51,7 +51,7 @@ import { type HandlerCtx, RouteBuilder } from "./route.ts"
 
 export type { PathParams }
 
-export const VERSION: string = "1.5.1"
+export const VERSION: string = "0.1.0"
 
 export interface BunnyOptions {
   /** Mount all routes registered on this instance under this prefix. */

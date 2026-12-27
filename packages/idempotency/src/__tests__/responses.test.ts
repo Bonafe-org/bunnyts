@@ -10,7 +10,12 @@ let dir = ""
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "bunny-idem-"))
 })
-afterAll(() => rm(dir, { recursive: true, force: true }))
+// Windows cannot delete a database file that is still open, so every store is closed first.
+const opened: { close(): void }[] = []
+afterAll(async () => {
+  for (const store of opened) store.close()
+  await rm(dir, { recursive: true, force: true })
+})
 
 function setup(make: () => Response | Promise<Response>, config: IdempotencyConfig = {}) {
   const seen = { calls: 0 }
@@ -32,7 +37,14 @@ function setup(make: () => Response | Promise<Response>, config: IdempotencyConf
 const stores = [
   ["memory", () => memoryStore()],
   // The folder doesn't exist yet, as in a fresh project using the documented path.
-  ["sqlite", () => sqliteIdempotency({ path: join(dir, crypto.randomUUID(), "i.sqlite") })],
+  [
+    "sqlite",
+    () => {
+      const store = sqliteIdempotency({ path: join(dir, crypto.randomUUID(), "i.sqlite") })
+      opened.push(store)
+      return store
+    },
+  ],
 ] as const
 
 describe.each(stores)("replays from the %s store", (_name, store) => {

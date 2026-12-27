@@ -104,7 +104,7 @@
     },
     "packages/api-key": {
       "name": "@bunnyts/api-key",
-      "version": "1.1.3",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -115,7 +115,7 @@
     },
     "packages/arcjet": {
       "name": "@bunnyts/arcjet",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@arcjet/bun": "1.17.0",
         "@bunnyts/core": "workspace:*",
@@ -128,7 +128,7 @@
     },
     "packages/auth": {
       "name": "@bunnyts/auth",
-      "version": "1.0.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -139,7 +139,7 @@
     },
     "packages/auth-jwt": {
       "name": "@bunnyts/auth-jwt",
-      "version": "1.2.2",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -150,7 +150,7 @@
     },
     "packages/basic-auth": {
       "name": "@bunnyts/basic-auth",
-      "version": "1.1.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -161,7 +161,7 @@
     },
     "packages/better-auth": {
       "name": "@bunnyts/better-auth",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/auth": "workspace:*",
         "@bunnyts/billing": "workspace:*",
@@ -177,7 +177,7 @@
     },
     "packages/billing": {
       "name": "@bunnyts/billing",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -188,7 +188,7 @@
     },
     "packages/cache": {
       "name": "@bunnyts/cache",
-      "version": "1.2.2",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -199,7 +199,7 @@
     },
     "packages/circuit-breaker": {
       "name": "@bunnyts/circuit-breaker",
-      "version": "1.2.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -210,7 +210,7 @@
     },
     "packages/clerk": {
       "name": "@bunnyts/clerk",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/auth": "workspace:*",
         "@bunnyts/core": "workspace:*",
@@ -225,7 +225,7 @@
     },
     "packages/cli": {
       "name": "@bunnyts/cli",
-      "version": "1.5.1",
+      "version": "0.1.0",
       "bin": {
         "bunny": "bin/bunny.js",
       },
@@ -240,7 +240,7 @@
     },
     "packages/client": {
       "name": "@bunnyts/client",
-      "version": "1.3.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -251,7 +251,7 @@
     },
     "packages/client-effect": {
       "name": "@bunnyts/client-effect",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/client": "workspace:*",
         "@bunnyts/core": "workspace:*",
@@ -266,7 +266,7 @@
     },
     "packages/compress": {
       "name": "@bunnyts/compress",
-      "version": "1.1.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -277,7 +277,7 @@
     },
     "packages/context-storage": {
       "name": "@bunnyts/context-storage",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -288,7 +288,7 @@
     },
     "packages/core": {
       "name": "@bunnyts/core",
-      "version": "1.5.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@types/bun": "1.5.0",
         "expect-type": "1.2.2",
@@ -296,7 +296,7 @@
     },
     "packages/cors": {
       "name": "@bunnyts/cors",
-      "version": "1.2.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -307,7 +307,7 @@
     },
     "packages/create-bunny": {
       "name": "create-bunny",
-      "version": "1.5.1",
+      "version": "0.1.0",
       "bin": {
         "create-bunny": "bin/create-bunny.js",
       },
@@ -317,7 +317,7 @@
     },
     "packages/cron": {
       "name": "@bunnyts/cron",
-      "version": "1.2.2",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -328,7 +328,7 @@
     },
     "packages/csp": {
       "name": "@bunnyts/csp",
-      "version": "1.2.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -339,7 +339,7 @@
     },
     "packages/dev-mcp": {
       "name": "@bunnyts/dev-mcp",
-      "version": "1.2.3",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -350,7 +350,7 @@
     },
     "packages/effect": {
       "name": "@bunnyts/effect",
-      "version": "1.2.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@bunnyts/openapi": "workspace:*",
@@ -365,7 +365,7 @@
     },
     "packages/env": {
       "name": "@bunnyts/env",
-      "version": "1.0.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@bunnyts/log": "workspace:*",
@@ -381,7 +381,7 @@
     },
     "packages/etag": {
       "name": "@bunnyts/etag",
-      "version": "1.1.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -392,7 +392,7 @@
     },
     "packages/evlog": {
       "name": "@bunnyts/evlog",
-      "version": "1.0.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -405,7 +405,7 @@
     },
     "packages/flags": {
       "name": "@bunnyts/flags",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@openfeature/core": "1.12.0",
@@ -420,7 +420,7 @@
     },
     "packages/health": {
       "name": "@bunnyts/health",
-      "version": "1.2.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -431,7 +431,7 @@
     },
     "packages/idempotency": {
       "name": "@bunnyts/idempotency",
-      "version": "1.2.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -442,7 +442,7 @@
     },
     "packages/inngest": {
       "name": "@bunnyts/inngest",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -455,7 +455,7 @@
     },
     "packages/ip-filter": {
       "name": "@bunnyts/ip-filter",
-      "version": "1.2.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -466,7 +466,7 @@
     },
     "packages/llms-txt": {
       "name": "@bunnyts/llms-txt",
-      "version": "1.2.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -477,7 +477,7 @@
     },
     "packages/log": {
       "name": "@bunnyts/log",
-      "version": "1.2.3",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -488,7 +488,7 @@
     },
     "packages/mcp": {
       "name": "@bunnyts/mcp",
-      "version": "1.2.2",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -499,7 +499,7 @@
     },
     "packages/msgpack": {
       "name": "@bunnyts/msgpack",
-      "version": "1.2.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -510,7 +510,7 @@
     },
     "packages/oauth": {
       "name": "@bunnyts/oauth",
-      "version": "1.0.2",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/auth": "workspace:*",
         "@bunnyts/auth-jwt": "workspace:*",
@@ -527,7 +527,7 @@
     },
     "packages/openapi": {
       "name": "@bunnyts/openapi",
-      "version": "1.2.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -538,7 +538,7 @@
     },
     "packages/openapi-arktype": {
       "name": "@bunnyts/openapi-arktype",
-      "version": "1.1.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/openapi": "workspace:*",
         "@types/bun": "1.5.0",
@@ -549,7 +549,7 @@
     },
     "packages/openapi-valibot": {
       "name": "@bunnyts/openapi-valibot",
-      "version": "1.2.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/openapi": "workspace:*",
         "@types/bun": "1.5.0",
@@ -561,7 +561,7 @@
     },
     "packages/openapi-zod": {
       "name": "@bunnyts/openapi-zod",
-      "version": "1.1.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@bunnyts/openapi": "workspace:*",
@@ -574,7 +574,7 @@
     },
     "packages/otel": {
       "name": "@bunnyts/otel",
-      "version": "2.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@opentelemetry/api": "1.10.0",
@@ -587,7 +587,7 @@
     },
     "packages/polar": {
       "name": "@bunnyts/polar",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/billing": "workspace:*",
         "@bunnyts/core": "workspace:*",
@@ -604,7 +604,7 @@
     },
     "packages/posthog": {
       "name": "@bunnyts/posthog",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -617,7 +617,7 @@
     },
     "packages/proxy": {
       "name": "@bunnyts/proxy",
-      "version": "1.2.2",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -628,7 +628,7 @@
     },
     "packages/rate-limit": {
       "name": "@bunnyts/rate-limit",
-      "version": "1.2.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -639,7 +639,7 @@
     },
     "packages/sentry": {
       "name": "@bunnyts/sentry",
-      "version": "1.0.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@sentry/bun": "11.29.0",
@@ -652,7 +652,7 @@
     },
     "packages/session": {
       "name": "@bunnyts/session",
-      "version": "1.2.4",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -663,7 +663,7 @@
     },
     "packages/static": {
       "name": "@bunnyts/static",
-      "version": "1.2.2",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -674,7 +674,7 @@
     },
     "packages/stripe": {
       "name": "@bunnyts/stripe",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/billing": "workspace:*",
         "@bunnyts/core": "workspace:*",
@@ -691,7 +691,7 @@
     },
     "packages/subscribe": {
       "name": "@bunnyts/subscribe",
-      "version": "1.1.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -702,7 +702,7 @@
     },
     "packages/supabase": {
       "name": "@bunnyts/supabase",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/auth": "workspace:*",
         "@bunnyts/core": "workspace:*",
@@ -719,7 +719,7 @@
     },
     "packages/testing": {
       "name": "@bunnyts/testing",
-      "version": "1.2.2",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@bunnyts/log": "workspace:*",
@@ -734,7 +734,7 @@
     },
     "packages/timing": {
       "name": "@bunnyts/timing",
-      "version": "1.2.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -745,7 +745,7 @@
     },
     "packages/trpc": {
       "name": "@bunnyts/trpc",
-      "version": "1.2.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@trpc/server": "11.37.2",
@@ -762,7 +762,7 @@
     },
     "packages/upstash": {
       "name": "@bunnyts/upstash",
-      "version": "1.0.1",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/cache": "workspace:*",
         "@bunnyts/core": "workspace:*",
@@ -787,7 +787,7 @@
     },
     "packages/webhook": {
       "name": "@bunnyts/webhook",
-      "version": "1.3.2",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/core": "workspace:*",
         "@types/bun": "1.5.0",
@@ -798,7 +798,7 @@
     },
     "packages/workos": {
       "name": "@bunnyts/workos",
-      "version": "1.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@bunnyts/auth": "workspace:*",
         "@bunnyts/core": "workspace:*",

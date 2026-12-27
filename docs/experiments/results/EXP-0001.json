@@ -1,0 +1,310 @@
+{
+  "id": "EXP-0001",
+  "title": "Per-request cost of default security on GET /json",
+  "hypothesis": "The default security settings add a measurable per-request cost over MINIMAL_SECURITY on a trivial JSON route dispatched through app.fetch().",
+  "unit": "ns/request",
+  "design": "randomized-complete-block",
+  "blocks": 40,
+  "warmupTrials": 3,
+  "seed": 20261227,
+  "parameters": {
+    "requestsPerTrial": 20000,
+    "route": "GET /json",
+    "dispatch": "app.fetch(), in-process, sequential",
+    "mode": "JIT"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "c3cd20800a2c87a013ae8bd8d74f589d20bb10f7"
+  },
+  "startedAt": "2026-12-27T03:52:46.346Z",
+  "durationMs": 1492,
+  "order": [
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "default",
+      "minimal"
+    ],
+    [
+      "minimal",
+      "default"
+    ],
+    [
+      "minimal",
+      "default"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "minimal",
+      "description": "app({ security: MINIMAL_SECURITY })",
+      "median": 631.75,
+      "medianAbsoluteDeviation": 93.60750000000002,
+      "p05": 475.58225,
+      "p95": 828.1505,
+      "samples": [
+        828.35,
+        755.17,
+        771.795,
+        674.91,
+        720.88,
+        647.265,
+        623.585,
+        563.915,
+        580.315,
+        831.935,
+        460.3,
+        733.455,
+        716.465,
+        553.68,
+        732.79,
+        526.375,
+        644.15,
+        639.915,
+        476.185,
+        583.075,
+        515.825,
+        464.13,
+        745.39,
+        523.39,
+        615.935,
+        542.13,
+        534.905,
+        545.285,
+        722.12,
+        602.295,
+        658.13,
+        490.825,
+        617.665,
+        784.89,
+        737.06,
+        530.26,
+        579.355,
+        828.14,
+        785.76,
+        686.665
+      ]
+    },
+    {
+      "id": "default",
+      "description": "app() with default security",
+      "median": 937.085,
+      "medianAbsoluteDeviation": 120.745,
+      "p05": 731.0425,
+      "p95": 1168.052,
+      "samples": [
+        1119.54,
+        1203.145,
+        1045.495,
+        976.855,
+        1069.64,
+        1078.35,
+        892.45,
+        742.82,
+        756.17,
+        990.38,
+        927.75,
+        812.06,
+        707.435,
+        957.885,
+        936.355,
+        732.285,
+        872.43,
+        896.04,
+        937.815,
+        750.995,
+        1349.93,
+        756.305,
+        850.68,
+        1084.335,
+        908.1,
+        1053.55,
+        676.915,
+        842.73,
+        1027.835,
+        1166.205,
+        840.33,
+        1078.24,
+        1106.745,
+        971.72,
+        1021.76,
+        779.79,
+        1075.635,
+        878.665,
+        1020.83,
+        788.32
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "default",
+      "baseline": "minimal",
+      "difference": {
+        "estimate": 279.2,
+        "low": 217.09499999999997,
+        "high": 303.83000000000004,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.44194697269489513,
+        "low": 0.34364068064899084,
+        "high": 0.48093391373169775,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

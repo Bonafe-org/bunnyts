@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/cron",
-  "version": "1.2.2",
+  "version": "0.1.0",
   "type": "module",
   "description": "Zero-dependency cron job scheduler & plugin for BunnyTS with pre-compiled bitmask matching, overlap protection, and timezone support.",
   "bunny": {

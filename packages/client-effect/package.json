@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/client-effect",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Effect client for BunnyTS — every call is an Effect typed from the router, with typed failures and interruption.",
   "bunny": {

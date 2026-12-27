@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/openapi-arktype",
-  "version": "1.1.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "SchemaConverter for ArkType to @bunnyts/openapi.",
   "bunny": {
