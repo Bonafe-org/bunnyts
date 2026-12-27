@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/cli",
-  "version": "1.5.1",
+  "version": "0.1.0",
   "type": "module",
   "description": "BunnyTS CLI — registry-driven scaffolding (init/add/diff/update) plus dev/build/test/openapi/mcp.",
   "keywords": [

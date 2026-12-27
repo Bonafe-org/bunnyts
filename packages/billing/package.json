@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/billing",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Shared checkout, customer portal, and webhook routes that BunnyTS's billing providers build on.",
   "bunny": {

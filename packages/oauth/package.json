@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/oauth",
-  "version": "1.0.2",
+  "version": "0.1.0",
   "type": "module",
   "description": "Zero-dependency OAuth 2.1 and OpenID Connect sign-in for BunnyTS, with PKCE, JWKS verification, session rotation, and ctx.auth.",
   "bunny": {

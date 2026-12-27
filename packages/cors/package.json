@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/cors",
-  "version": "1.2.1",
+  "version": "0.1.0",
   "type": "module",
   "description": "Minimal, strict CORS middleware for BunnyTS.",
   "bunny": {

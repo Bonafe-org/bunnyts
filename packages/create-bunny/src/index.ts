@@ -5,4 +5,4 @@
  * `@bunnyts/cli`'s `runInit` directly.
  */
 
-export const VERSION = "1.5.1"
+export const VERSION = "0.1.0"

@@ -3,8 +3,8 @@
   "registryUrl": "https://bunny.bonafe.org",
   "components": {
     "core": {
-      "version": "1.5.1",
-      "installedAt": "2026-12-26T23:54:26.989Z",
+      "version": "0.1.0",
+      "installedAt": "2026-12-27T04:16:36.708Z",
       "alias": "@bunnyts",
       "files": [
         {
@@ -49,7 +49,7 @@
         },
         {
           "path": "src/bunny/core/routing/bunny.ts",
-          "sha256": "47e05affc88093d9d519a2237497608eff22109efbd1221e53050a10c7d6c739"
+          "sha256": "887085921a4034dcbb534d8a2f413d0d42b8b1d7d7923bc0bc1721e704e24ae0"
         },
         {
           "path": "src/bunny/core/routing/group.ts",
@@ -174,8 +174,8 @@
       ]
     },
     "log": {
-      "version": "1.2.3",
-      "installedAt": "2026-12-26T23:54:27.004Z",
+      "version": "0.1.0",
+      "installedAt": "2026-12-27T04:16:36.711Z",
       "alias": "@bunnyts",
       "files": [
         {

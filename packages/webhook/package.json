@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/webhook",
-  "version": "1.3.2",
+  "version": "0.1.0",
   "type": "module",
   "description": "Zero-dependency HMAC webhook signature verification (Stripe, GitHub, Slack, Standard Webhooks / Svix, custom) for BunnyTS.",
   "bunny": {

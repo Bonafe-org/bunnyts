@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/ip-filter",
-  "version": "1.2.1",
+  "version": "0.1.0",
   "type": "module",
   "description": "Pre-compiled IPv4/IPv6 CIDR allowlist & denylist middleware and plugin for BunnyTS.",
   "bunny": {

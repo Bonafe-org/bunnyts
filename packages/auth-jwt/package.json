@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/auth-jwt",
-  "version": "1.2.2",
+  "version": "0.1.0",
   "type": "module",
   "description": "JWT auth middleware + .auth() route builder sugar for BunnyTS.",
   "bunny": {

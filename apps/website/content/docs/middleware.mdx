@@ -34,7 +34,7 @@ const api = new Bunny()
 
 ### Automatic shutdown with `Symbol.asyncDispose`
 
-Any decorated object implementing `[Symbol.asyncDispose]()` or `[Symbol.dispose]()` is automatically closed when the server drains on `SIGTERM`/`SIGINT` or `api.stop()`.
+Any decorated object implementing `[Symbol.asyncDispose]()` or `[Symbol.dispose]()` is automatically closed when the server drains on `SIGTERM`/`SIGINT` or when you call `api.close()`.
 
 ```ts title="src/db.ts"
 import { SQL } from "bun"

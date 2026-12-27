@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/mcp",
-  "version": "1.2.2",
+  "version": "0.1.0",
   "type": "module",
   "description": "Model Context Protocol (MCP) adapter for BunnyTS.",
   "bunny": {

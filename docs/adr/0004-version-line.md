@@ -30,8 +30,8 @@ written down yet, and the numbers describe another project's history.
 Restart at 0.x, decided by the project owner on 2026-12-27.
 
 - `@bunnyts/cli`, `create-bunny`, and every component in the registry are
-  reset to the same first 0.x version (`0.1.0`, or `0.2.0`; see Consequences). Component versions
-  stay independent of each other from then on.
+  reset to `0.1.0`. Component versions stay independent of each other from then
+  on; the CLI and `create-bunny` are always released together.
 - `CHANGELOG.md` keeps the pre-fork entries as history and starts a BunnyTS
   section; pre-fork version numbers in it refer to Hyper.
 - `1.0.0` is released when the public API boundary and support policy
@@ -43,11 +43,12 @@ Restart at 0.x, decided by the project owner on 2026-12-27.
   refers to upstream commits, not versions, so porting is unaffected.
 - The reset must land before the first publication, because a version on npm
   cannot be reused or lowered afterwards.
-- The remote carries ten tags inherited from upstream (`v0.1.0`, `v0.1.1`,
-  `v1.0.0` to `v1.5.0`), and the release workflow publishes on any `v*` tag.
-  `v0.1.0` is therefore taken. Either the inherited tags are deleted from the
-  remote before the first release, or the first release is `0.2.0`. Deleting
-  tags is the owner's call and is not done by this ADR.
+- The ten tags inherited from upstream (`v0.1.0`, `v0.1.1`, `v1.0.0` to
+  `v1.5.0`) were deleted from the remote on 2026-12-27, on the owner's decision,
+  because the release workflow publishes on any `v*` tag and `v0.1.0` was taken.
+  They still exist in the upstream repository.
+- `tools/__tests__/versions.test.ts` fails if a package reaches `1.0.0` or a
+  version constant drifts from its `package.json`.
 
 ## Validation criteria
 

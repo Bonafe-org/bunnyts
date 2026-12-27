@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/msgpack",
-  "version": "1.2.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "MessagePack wire format for BunnyTS — content-negotiated encode/decode.",
   "bunny": {

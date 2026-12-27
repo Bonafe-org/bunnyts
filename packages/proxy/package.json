@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/proxy",
-  "version": "1.2.2",
+  "version": "0.1.0",
   "type": "module",
   "description": "Zero-buffering streaming HTTP reverse proxy & gateway plugin for BunnyTS.",
   "bunny": {

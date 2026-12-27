@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/testing",
-  "version": "1.2.2",
+  "version": "0.1.0",
   "type": "module",
   "description": "Testing helpers for BunnyTS apps \u2014 app.test, fakeRequest, matchers, memory stores, fuzz.",
   "bunny": {

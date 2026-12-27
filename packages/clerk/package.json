@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/clerk",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Clerk sessions on ctx, with a guard for private routes.",
   "bunny": {

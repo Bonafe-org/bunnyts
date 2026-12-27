@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/csp",
-  "version": "1.2.1",
+  "version": "0.1.0",
   "type": "module",
   "description": "Content-Security-Policy + sibling headers (CSP, CORP, COEP, COOP, Report-To) for BunnyTS.",
   "bunny": {

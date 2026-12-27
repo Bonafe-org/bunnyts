@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/session",
-  "version": "1.2.4",
+  "version": "0.1.0",
   "type": "module",
   "description": "Signed-cookie session middleware for BunnyTS. Pluggable stores.",
   "bunny": {

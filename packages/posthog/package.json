@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/posthog",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "PostHog events and error tracking, tied to the signed-in user.",
   "bunny": {

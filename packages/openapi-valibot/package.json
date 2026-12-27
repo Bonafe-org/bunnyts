@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/openapi-valibot",
-  "version": "1.2.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "SchemaConverter for Valibot to @bunnyts/openapi.",
   "bunny": {
