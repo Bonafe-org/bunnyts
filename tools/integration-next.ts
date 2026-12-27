@@ -10,43 +10,12 @@ import { strict as assert } from "node:assert"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { freePort, openBrowser, run, start, step, until } from "./integration.ts"
 
 const CLI = join(import.meta.dir, "../packages/cli/src/bin.ts")
 const WORK = await mkdtemp(join(tmpdir(), "bunny-next-"))
 const APP = join(WORK, "my-app")
 const DEMO = { email: "demo@example.com", password: "demo-password" }
-const windows = process.platform === "win32"
-
-interface Server {
-  stop(): Promise<void>
-}
-
-function start(command: readonly string[], cwd: string, env: Record<string, string>): Server {
-  const child = Bun.spawn([process.execPath, ...command], {
-    cwd,
-    env: { ...process.env, ...env },
-    stdout: "ignore",
-    stderr: "inherit",
-    // Its own process group on POSIX, so stopping it also stops what it started.
-    detached: !windows,
-  })
-  return {
-    async stop() {
-      if (child.exitCode !== null || child.signalCode !== null) return
-      if (windows) Bun.spawnSync(["taskkill", "/T", "/F", "/PID", String(child.pid)])
-      else process.kill(-child.pid, "SIGKILL")
-      await child.exited
-    },
-  }
-}
-
-function freePort(): number {
-  const probe = Bun.serve({ port: 0, fetch: () => new Response() })
-  const { port } = probe
-  probe.stop(true)
-  assert(port)
-  return port
-}
 
 function isFree(port: number): boolean {
   try {
@@ -57,50 +26,7 @@ function isFree(port: number): boolean {
   }
 }
 
-/** Waits until `check` returns something truthy. */
-async function until<T>(what: string, check: () => Promise<T>, seconds = 30): Promise<T> {
-  const deadline = Date.now() + seconds * 1000
-  let last: unknown
-  while (Date.now() < deadline) {
-    try {
-      const value = await check()
-      if (value) return value
-    } catch (e) {
-      last = e
-    }
-    await Bun.sleep(100)
-  }
-  throw new Error(`timed out waiting for ${what}`, { cause: last })
-}
-
 const answers = (url: string) => async () => (await fetch(url, { redirect: "manual" })).status < 500
-
-async function step(name: string, run: () => Promise<void>): Promise<void> {
-  const from = performance.now()
-  await run()
-  console.log(`ok   ${name} (${Math.round(performance.now() - from)} ms)`)
-}
-
-function openBrowser(): Bun.WebView {
-  const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-  const path = process.env.BUN_CHROME_PATH
-  return new Bun.WebView({
-    width: 900,
-    height: 700,
-    backend: {
-      type: "chrome",
-      url: false,
-      ...(path ? { path } : windows && !Bun.which("chrome") && { path: chromeOnWindows(edge) }),
-      // GitHub's Linux runners don't allow Chrome's sandbox.
-      ...(process.env.CI && process.platform === "linux" && { argv: ["--no-sandbox"] }),
-    },
-  })
-}
-
-function chromeOnWindows(fallback: string): string {
-  const chrome = "C:/Program Files/Google/Chrome/Application/chrome.exe"
-  return Bun.file(chrome).size > 0 ? chrome : fallback
-}
 
 async function production(): Promise<void> {
   const api = `http://localhost:${freePort()}`
@@ -238,15 +164,6 @@ async function development(): Promise<void> {
     }
     await until("both ports to be released", async () => isFree(3000) && isFree(3001), 10)
   })
-}
-
-/** Runs a command to its end and fails with its output. */
-function run(command: readonly string[], cwd: string, env: Record<string, string> = {}): void {
-  const { exitCode, stdout, stderr } = Bun.spawnSync([process.execPath, ...command], {
-    cwd,
-    env: { ...process.env, ...env },
-  })
-  assert.equal(exitCode, 0, `bun ${command.join(" ")}\n${stdout}${stderr}`)
 }
 
 async function create(): Promise<void> {

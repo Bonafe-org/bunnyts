@@ -1,0 +1,344 @@
+{
+  "id": "EXP-0007",
+  "title": "Type-check time as routes grow, with and without the inferred client",
+  "hypothesis": "Time grows no faster than the number of routes, and 1000 routes stay under 5 s.",
+  "unit": "ms",
+  "design": "randomized-complete-block",
+  "blocks": 12,
+  "warmupTrials": 1,
+  "seed": 20261227,
+  "parameters": {
+    "routesPerGroup": 10,
+    "checker": "bun check"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "a1cf47e63078fbb2cbbb9afb5f35e80f358a0699"
+  },
+  "startedAt": "2026-12-27T05:28:46.228Z",
+  "durationMs": 7198,
+  "order": [
+    [
+      "server-50",
+      "server-1000",
+      "client-200",
+      "client-1000",
+      "client-50",
+      "server-200"
+    ],
+    [
+      "client-50",
+      "client-1000",
+      "client-200",
+      "server-50",
+      "server-1000",
+      "server-200"
+    ],
+    [
+      "client-200",
+      "server-50",
+      "client-1000",
+      "client-50",
+      "server-200",
+      "server-1000"
+    ],
+    [
+      "client-1000",
+      "server-50",
+      "server-200",
+      "client-200",
+      "server-1000",
+      "client-50"
+    ],
+    [
+      "server-200",
+      "client-50",
+      "client-200",
+      "server-1000",
+      "client-1000",
+      "server-50"
+    ],
+    [
+      "client-50",
+      "client-1000",
+      "server-1000",
+      "server-200",
+      "client-200",
+      "server-50"
+    ],
+    [
+      "client-1000",
+      "server-50",
+      "client-50",
+      "server-1000",
+      "server-200",
+      "client-200"
+    ],
+    [
+      "client-200",
+      "client-1000",
+      "server-1000",
+      "server-50",
+      "client-50",
+      "server-200"
+    ],
+    [
+      "client-1000",
+      "server-50",
+      "client-200",
+      "server-1000",
+      "client-50",
+      "server-200"
+    ],
+    [
+      "client-1000",
+      "client-200",
+      "server-50",
+      "client-50",
+      "server-200",
+      "server-1000"
+    ],
+    [
+      "client-50",
+      "client-1000",
+      "client-200",
+      "server-1000",
+      "server-50",
+      "server-200"
+    ],
+    [
+      "server-50",
+      "server-1000",
+      "client-50",
+      "server-200",
+      "client-1000",
+      "client-200"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "server-50",
+      "description": "50 routes, no client",
+      "median": 67.25165,
+      "medianAbsoluteDeviation": 1.4880000000000067,
+      "p05": 64.15373,
+      "p95": 70.888045,
+      "samples": [
+        69.8781,
+        68.1409,
+        64.5347,
+        67.7983,
+        71.7835,
+        65.8808,
+        66.1123,
+        70.1554,
+        63.6881,
+        68.8568,
+        66.705,
+        66.2218
+      ]
+    },
+    {
+      "id": "client-50",
+      "description": "50 routes and a client that calls 10 of them",
+      "median": 67.02895000000001,
+      "medianAbsoluteDeviation": 1.4022500000000093,
+      "p05": 65.43348,
+      "p95": 72.654775,
+      "samples": [
+        67.2923,
+        66.7656,
+        66.2512,
+        69.7422,
+        65.3754,
+        70.2514,
+        65.7724,
+        68.2631,
+        74.4794,
+        65.481,
+        66.7278,
+        71.1619
+      ]
+    },
+    {
+      "id": "server-200",
+      "description": "200 routes, no client",
+      "median": 72.1252,
+      "medianAbsoluteDeviation": 4.180700000000009,
+      "p05": 65.573195,
+      "p95": 83.475765,
+      "samples": [
+        69.7681,
+        74.2341,
+        66.3584,
+        67.9691,
+        64.6135,
+        78.2532,
+        89.8589,
+        67.9199,
+        72.0488,
+        72.2016,
+        76.8864,
+        74.1864
+      ]
+    },
+    {
+      "id": "client-200",
+      "description": "200 routes and a client that calls 40 of them",
+      "median": 73.6288,
+      "medianAbsoluteDeviation": 1.4634500000000017,
+      "p05": 69.18396000000001,
+      "p95": 83.60513999999999,
+      "samples": [
+        71.4737,
+        72.9463,
+        73.7573,
+        70.5066,
+        72.857,
+        67.5674,
+        86.5989,
+        78.6183,
+        73.5003,
+        74.2152,
+        81.1557,
+        74.3635
+      ]
+    },
+    {
+      "id": "server-1000",
+      "description": "1000 routes, no client",
+      "median": 114.03975,
+      "medianAbsoluteDeviation": 4.9816,
+      "p05": 106.09703,
+      "p95": 133.09042,
+      "samples": [
+        108.8189,
+        109.746,
+        113.2407,
+        113.3717,
+        102.7703,
+        114.0464,
+        146.0086,
+        114.0331,
+        122.521,
+        121.3788,
+        118.7821,
+        121.1078
+      ]
+    },
+    {
+      "id": "client-1000",
+      "description": "1000 routes and a client that calls 200 of them",
+      "median": 140.68085000000002,
+      "medianAbsoluteDeviation": 6.0398,
+      "p05": 131.269005,
+      "p95": 150.51810999999998,
+      "samples": [
+        128.8935,
+        147.6288,
+        149.5588,
+        133.4633,
+        143.5279,
+        143.5509,
+        135.5492,
+        143.2211,
+        138.1406,
+        133.2126,
+        135.5869,
+        151.6906
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "client-50",
+      "baseline": "server-50",
+      "difference": {
+        "estimate": -0.1585499999999982,
+        "low": -2.239050000000006,
+        "high": 3.1572500000000048,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.00235756297429131,
+        "low": -0.03329360692265552,
+        "high": 0.0469468035356754,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    },
+    {
+      "variant": "server-200",
+      "baseline": "server-50",
+      "difference": {
+        "estimate": 4.718999999999994,
+        "low": 0.030400000000000205,
+        "high": 9.271049999999999,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.07016928209196345,
+        "low": 0.000452033518880209,
+        "high": 0.13785609721099779,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "client-200",
+      "baseline": "server-50",
+      "difference": {
+        "estimate": 6.7500499999999946,
+        "low": 2.1974500000000106,
+        "high": 9.517399999999999,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.10037002809596485,
+        "low": 0.03267503473892478,
+        "high": 0.14151920436152865,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "server-1000",
+      "baseline": "server-50",
+      "difference": {
+        "estimate": 48.43580000000001,
+        "low": 42.7414,
+        "high": 53.70399999999999,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.7202172734795356,
+        "low": 0.6355442580219222,
+        "high": 0.7985528979586374,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "client-1000",
+      "baseline": "server-50",
+      "difference": {
+        "estimate": 72.40504999999999,
+        "low": 67.27345000000001,
+        "high": 78.57900000000001,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 1.0766286031643832,
+        "low": 1.000324155615513,
+        "high": 1.1684322986870956,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

@@ -1,0 +1,321 @@
+{
+  "id": "EXP-0004",
+  "title": "Time to run the CLI in a new minimal project",
+  "hypothesis": "bunny --version takes under 50 ms more than an empty Bun script.",
+  "unit": "ms",
+  "design": "randomized-complete-block",
+  "blocks": 20,
+  "warmupTrials": 2,
+  "seed": 20261227,
+  "parameters": {
+    "template": "minimal"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "a1cf47e63078fbb2cbbb9afb5f35e80f358a0699"
+  },
+  "startedAt": "2026-12-27T05:28:31.608Z",
+  "durationMs": 7376,
+  "order": [
+    [
+      "doctor",
+      "check",
+      "empty",
+      "version"
+    ],
+    [
+      "version",
+      "empty",
+      "doctor",
+      "check"
+    ],
+    [
+      "version",
+      "doctor",
+      "empty",
+      "check"
+    ],
+    [
+      "empty",
+      "check",
+      "doctor",
+      "version"
+    ],
+    [
+      "check",
+      "empty",
+      "doctor",
+      "version"
+    ],
+    [
+      "empty",
+      "check",
+      "doctor",
+      "version"
+    ],
+    [
+      "version",
+      "doctor",
+      "empty",
+      "check"
+    ],
+    [
+      "version",
+      "doctor",
+      "check",
+      "empty"
+    ],
+    [
+      "check",
+      "version",
+      "empty",
+      "doctor"
+    ],
+    [
+      "version",
+      "empty",
+      "check",
+      "doctor"
+    ],
+    [
+      "empty",
+      "check",
+      "version",
+      "doctor"
+    ],
+    [
+      "doctor",
+      "empty",
+      "check",
+      "version"
+    ],
+    [
+      "doctor",
+      "check",
+      "empty",
+      "version"
+    ],
+    [
+      "check",
+      "empty",
+      "version",
+      "doctor"
+    ],
+    [
+      "doctor",
+      "empty",
+      "check",
+      "version"
+    ],
+    [
+      "doctor",
+      "empty",
+      "version",
+      "check"
+    ],
+    [
+      "check",
+      "empty",
+      "doctor",
+      "version"
+    ],
+    [
+      "version",
+      "doctor",
+      "check",
+      "empty"
+    ],
+    [
+      "check",
+      "doctor",
+      "version",
+      "empty"
+    ],
+    [
+      "empty",
+      "check",
+      "version",
+      "doctor"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "empty",
+      "description": "bun on an empty file",
+      "median": 17.905549999999998,
+      "medianAbsoluteDeviation": 1.2377000000000002,
+      "p05": 14.69768,
+      "p95": 20.913025000000008,
+      "samples": [
+        18.5651,
+        16.5486,
+        17.8503,
+        14.7284,
+        17.5715,
+        14.114,
+        15.5799,
+        19.7336,
+        35.2984,
+        18.8956,
+        16.0488,
+        17.9024,
+        20.1559,
+        19.4606,
+        19.2558,
+        18.2569,
+        18.654,
+        17.9087,
+        17.7821,
+        16.7804
+      ]
+    },
+    {
+      "id": "version",
+      "description": "bunny --version",
+      "median": 46.382549999999995,
+      "medianAbsoluteDeviation": 3.330300000000001,
+      "p05": 41.177545,
+      "p95": 53.669335000000004,
+      "samples": [
+        53.4552,
+        53.253,
+        41.9265,
+        40.9637,
+        43.2863,
+        43.9944,
+        46.4128,
+        52.0907,
+        57.7379,
+        50.3749,
+        44.462,
+        49.9469,
+        46.7376,
+        44.9442,
+        45.8192,
+        47.2355,
+        41.1888,
+        42.2839,
+        46.3523,
+        46.4535
+      ]
+    },
+    {
+      "id": "doctor",
+      "description": "bunny doctor --offline",
+      "median": 82.44845000000001,
+      "medianAbsoluteDeviation": 5.361450000000012,
+      "p05": 75.58484,
+      "p95": 102.92334000000001,
+      "samples": [
+        82.2278,
+        75.851,
+        80.6886,
+        76.1076,
+        76.9339,
+        77.2401,
+        82.6691,
+        94.0874,
+        102.2544,
+        115.6332,
+        75.8124,
+        82.9215,
+        86.261,
+        83.5459,
+        89.9266,
+        85.0568,
+        71.2612,
+        79.3869,
+        89.4541,
+        77.5977
+      ]
+    },
+    {
+      "id": "check",
+      "description": "bunny check",
+      "median": 177.8951,
+      "medianAbsoluteDeviation": 7.087350000000015,
+      "p05": 167.26944,
+      "p95": 205.3359,
+      "samples": [
+        193.8554,
+        169.4605,
+        170.6261,
+        170.9894,
+        165.9554,
+        167.3386,
+        183.0758,
+        196.0901,
+        204.7979,
+        215.5579,
+        184.7848,
+        172.6351,
+        177.0638,
+        180.5564,
+        189.6366,
+        173.1146,
+        178.0762,
+        169.3759,
+        177.714,
+        180.6198
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "version",
+      "baseline": "empty",
+      "difference": {
+        "estimate": 28.4917,
+        "low": 25.97505,
+        "high": 30.356649999999995,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 1.5912217161718016,
+        "low": 1.4506703228887134,
+        "high": 1.695376573185409,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "doctor",
+      "baseline": "empty",
+      "difference": {
+        "estimate": 63.874,
+        "low": 61.428700000000006,
+        "high": 66.87795,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 3.567273834090548,
+        "low": 3.4307072388170154,
+        "high": 3.7350402528824866,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "check",
+      "baseline": "empty",
+      "difference": {
+        "estimate": 159.67705,
+        "low": 154.7952,
+        "high": 168.11595,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 8.917740588811851,
+        "low": 8.645096073563783,
+        "high": 9.38904138660918,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

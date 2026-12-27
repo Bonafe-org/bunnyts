@@ -139,13 +139,12 @@ Pattern B, the one with real engineering in it:
 - **Runtime distribution**: the sidecar is one executable per target triple,
   listed under `bundle.externalBin`. Users do not install Bun.
 - **Process lifecycle**: started in Tauri's setup hook, stopped on exit, and
-  stopped if the parent dies. Graceful shutdown on Windows is an open question
-  (signal tests fail there today) and is validated before B is called
-  supported on Windows.
+  stopped if the parent dies. The signal is the end of the sidecar's stdin,
+  because Windows has no `SIGTERM`.
 - **Local networking**: bind `127.0.0.1` on a port chosen by the OS and report
   it to the shell over stdout. Never a fixed port, never `0.0.0.0`.
 - **Authentication**: the shell generates a random token per launch, passes it
-  to the sidecar by environment, and injects it into the webview. Every
+  to the sidecar by stdin, and gives it to the webview through a command. Every
   request carries it; the sidecar rejects anything else. This is what stops
   another local process or a web page from using the API.
 - **Secure communication**: loopback HTTP plus the token and a strict `Origin`
@@ -204,14 +203,14 @@ depends on `apps/api` except through types.
 
 Status on 2026-12-27. "Planned" means designed here and untested.
 
-| Target            | A: remote API | B: local sidecar            | C: native + API |
-| ----------------- | ------------- | --------------------------- | --------------- |
-| Browser (Next.js) | Tested in CI  | Not applicable              | Not applicable  |
-| Tauri Windows     | Planned       | Planned; shutdown open      | Planned         |
-| Tauri macOS       | Planned       | Planned; needs notarization | Planned         |
-| Tauri Linux       | Planned       | Planned                     | Planned         |
-| Tauri Android     | Planned       | Not offered                 | Planned         |
-| Tauri iOS         | Planned       | Not offered                 | Planned         |
+| Target            | A: remote API | B: local sidecar                    | C: native + API |
+| ----------------- | ------------- | ----------------------------------- | --------------- |
+| Browser (Next.js) | Tested in CI  | Not applicable                      | Not applicable  |
+| Tauri Windows     | Tested in CI  | Tested in CI                        | Planned         |
+| Tauri macOS       | Tested in CI  | Tested in CI; notarization untested | Planned         |
+| Tauri Linux       | Tested in CI  | Tested in CI                        | Planned         |
+| Tauri Android     | Planned       | Not offered                         | Planned         |
+| Tauri iOS         | Planned       | Not offered                         | Planned         |
 
 | BunnyTS itself | Linux         | macOS         | Windows       |
 | -------------- | ------------- | ------------- | ------------- |
