@@ -25,10 +25,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 B runtime",
-        "AGENTS.md"
-      ]
+      "tags": ["0 B runtime", "AGENTS.md"]
     },
     "api-key": {
       "tier": "sub-us",
@@ -42,11 +39,7 @@
         "overheadUs": 0.38,
         "rpsDeltaPct": -41.4
       },
-      "tags": [
-        "0 deps",
-        "timingSafeEqual",
-        "SHA-256"
-      ]
+      "tags": ["0 deps", "timingSafeEqual", "SHA-256"]
     },
     "arcjet": {
       "tier": "io",
@@ -55,19 +48,13 @@
         "minKb": 1.3,
         "gzipKb": 0.7,
         "externalDeps": 1,
-        "peerSdks": [
-          "@arcjet/bun"
-        ]
+        "peerSdks": ["@arcjet/bun"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: @arcjet/bun",
-        "network I/O",
-        "clientIp()"
-      ]
+      "tags": ["peer: @arcjet/bun", "network I/O", "clientIp()"]
     },
     "auth": {
       "tier": "route",
@@ -81,11 +68,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "0 deps",
-        "route-scoped",
-        "ctx.auth"
-      ]
+      "tags": ["0 deps", "route-scoped", "ctx.auth"]
     },
     "auth-jwt": {
       "tier": "us",
@@ -99,11 +82,7 @@
         "overheadUs": 1.09,
         "rpsDeltaPct": -66.9
       },
-      "tags": [
-        "0 deps",
-        "HMAC/JWKS",
-        "AOT"
-      ]
+      "tags": ["0 deps", "HMAC/JWKS", "AOT"]
     },
     "basic-auth": {
       "tier": "sub-us",
@@ -117,11 +96,7 @@
         "overheadUs": 0.5,
         "rpsDeltaPct": -48.3
       },
-      "tags": [
-        "0 deps",
-        "timingSafeEqual",
-        "SHA-256"
-      ]
+      "tags": ["0 deps", "timingSafeEqual", "SHA-256"]
     },
     "better-auth": {
       "tier": "io",
@@ -130,19 +105,13 @@
         "minKb": 1.9,
         "gzipKb": 1.1,
         "externalDeps": 1,
-        "peerSdks": [
-          "better-auth"
-        ]
+        "peerSdks": ["better-auth"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: better-auth",
-        "auth routes",
-        "I/O"
-      ]
+      "tags": ["peer: better-auth", "auth routes", "I/O"]
     },
     "billing": {
       "tier": "route",
@@ -156,11 +125,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "0 deps",
-        "checkout/portal",
-        "route-scoped"
-      ]
+      "tags": ["0 deps", "checkout/portal", "route-scoped"]
     },
     "cache": {
       "tier": "sub-us",
@@ -174,11 +139,7 @@
         "overheadUs": 0.61,
         "rpsDeltaPct": -49
       },
-      "tags": [
-        "0 deps",
-        "LRU + SWR",
-        "xxHash3"
-      ]
+      "tags": ["0 deps", "LRU + SWR", "xxHash3"]
     },
     "circuit-breaker": {
       "tier": "sub-us",
@@ -192,11 +153,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "O(1) state",
-        "AOT"
-      ]
+      "tags": ["0 deps", "O(1) state", "AOT"]
     },
     "clerk": {
       "tier": "io",
@@ -205,19 +162,13 @@
         "minKb": 1.5,
         "gzipKb": 0.8,
         "externalDeps": 1,
-        "peerSdks": [
-          "@clerk/backend"
-        ]
+        "peerSdks": ["@clerk/backend"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: @clerk/backend",
-        "JWKS verify",
-        "I/O"
-      ]
+      "tags": ["peer: @clerk/backend", "JWKS verify", "I/O"]
     },
     "cli": {
       "tier": "zero",
@@ -232,10 +183,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "dev/build CLI",
-        "0 server cost"
-      ]
+      "tags": ["dev/build CLI", "0 server cost"]
     },
     "client": {
       "tier": "zero",
@@ -250,11 +198,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "client SDK",
-        "typed RPC"
-      ]
+      "tags": ["0 deps", "client SDK", "typed RPC"]
     },
     "client-effect": {
       "tier": "zero",
@@ -264,19 +208,13 @@
         "minKb": 2.3,
         "gzipKb": 1.1,
         "externalDeps": 1,
-        "peerSdks": [
-          "effect"
-        ]
+        "peerSdks": ["effect"]
       },
       "runtime": {
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "peer: effect",
-        "client SDK",
-        "typed failures"
-      ]
+      "tags": ["peer: effect", "client SDK", "typed failures"]
     },
     "compress": {
       "tier": "us",
@@ -290,11 +228,7 @@
         "overheadUs": 5.21,
         "rpsDeltaPct": -82
       },
-      "tags": [
-        "0 deps",
-        "Bun.zstd/gzip",
-        "streaming"
-      ]
+      "tags": ["0 deps", "Bun.zstd/gzip", "streaming"]
     },
     "context-storage": {
       "tier": "sub-us",
@@ -308,11 +242,7 @@
         "overheadUs": 0.23,
         "rpsDeltaPct": -28.3
       },
-      "tags": [
-        "0 deps",
-        "AsyncLocalStorage",
-        "UUIDv7"
-      ]
+      "tags": ["0 deps", "AsyncLocalStorage", "UUIDv7"]
     },
     "core": {
       "tier": "sub-us",
@@ -327,11 +257,7 @@
         "overheadUs": 0.37,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "Bun.serve",
-        "AOT"
-      ]
+      "tags": ["0 deps", "Bun.serve", "AOT"]
     },
     "cors": {
       "tier": "sub-us",
@@ -345,11 +271,7 @@
         "overheadUs": 0.35,
         "rpsDeltaPct": -34.9
       },
-      "tags": [
-        "0 deps",
-        "pre-compiled",
-        "AOT"
-      ]
+      "tags": ["0 deps", "pre-compiled", "AOT"]
     },
     "create-bunny": {
       "tier": "zero",
@@ -364,10 +286,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "scaffolder",
-        "0 server cost"
-      ]
+      "tags": ["scaffolder", "0 server cost"]
     },
     "cron": {
       "tier": "zero",
@@ -381,11 +300,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "bitmask match",
-        "background"
-      ]
+      "tags": ["0 deps", "bitmask match", "background"]
     },
     "csp": {
       "tier": "sub-us",
@@ -399,11 +314,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": -0.7
       },
-      "tags": [
-        "0 deps",
-        "pre-baked headers",
-        "AOT"
-      ]
+      "tags": ["0 deps", "pre-baked headers", "AOT"]
     },
     "dev-mcp": {
       "tier": "zero",
@@ -417,10 +328,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "dev only",
-        "local MCP"
-      ]
+      "tags": ["dev only", "local MCP"]
     },
     "effect": {
       "tier": "route",
@@ -429,19 +337,13 @@
         "minKb": 32.5,
         "gzipKb": 10.5,
         "externalDeps": 1,
-        "peerSdks": [
-          "effect"
-        ]
+        "peerSdks": ["effect"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: effect",
-        "route-scoped",
-        "Layers"
-      ]
+      "tags": ["peer: effect", "route-scoped", "Layers"]
     },
     "effect-otel": {
       "tier": "route",
@@ -450,19 +352,13 @@
         "minKb": 12.1,
         "gzipKb": 4.6,
         "externalDeps": 1,
-        "peerSdks": [
-          "effect"
-        ]
+        "peerSdks": ["effect"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: effect",
-        "Effect spans",
-        "OpenTelemetry"
-      ]
+      "tags": ["peer: effect", "Effect spans", "OpenTelemetry"]
     },
     "env": {
       "tier": "zero",
@@ -476,11 +372,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "boot-time only",
-        "secret redact"
-      ]
+      "tags": ["0 deps", "boot-time only", "secret redact"]
     },
     "etag": {
       "tier": "us",
@@ -494,11 +386,7 @@
         "overheadUs": 2.57,
         "rpsDeltaPct": -77.4
       },
-      "tags": [
-        "0 deps",
-        "Bun.hash.xxHash3",
-        "304"
-      ]
+      "tags": ["0 deps", "Bun.hash.xxHash3", "304"]
     },
     "evlog": {
       "tier": "io",
@@ -507,19 +395,13 @@
         "minKb": 5.1,
         "gzipKb": 2.2,
         "externalDeps": 1,
-        "peerSdks": [
-          "evlog"
-        ]
+        "peerSdks": ["evlog"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: evlog",
-        "wide-event",
-        "ALS"
-      ]
+      "tags": ["peer: evlog", "wide-event", "ALS"]
     },
     "flags": {
       "tier": "io",
@@ -528,19 +410,13 @@
         "minKb": 0.6,
         "gzipKb": 0.3,
         "externalDeps": 2,
-        "peerSdks": [
-          "@openfeature/core",
-          "@openfeature/server-sdk"
-        ]
+        "peerSdks": ["@openfeature/core", "@openfeature/server-sdk"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "OpenFeature",
-        "provider I/O"
-      ]
+      "tags": ["OpenFeature", "provider I/O"]
     },
     "health": {
       "tier": "route",
@@ -554,11 +430,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "0 deps",
-        "probe routes",
-        "drain mode"
-      ]
+      "tags": ["0 deps", "probe routes", "drain mode"]
     },
     "idempotency": {
       "tier": "us",
@@ -572,11 +444,7 @@
         "overheadUs": 1.99,
         "rpsDeltaPct": -65.9
       },
-      "tags": [
-        "0 deps",
-        "caller-scoped",
-        "AOT"
-      ]
+      "tags": ["0 deps", "caller-scoped", "AOT"]
     },
     "inngest": {
       "tier": "io",
@@ -585,19 +453,13 @@
         "minKb": 0.6,
         "gzipKb": 0.4,
         "externalDeps": 1,
-        "peerSdks": [
-          "inngest"
-        ]
+        "peerSdks": ["inngest"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: inngest",
-        "webhook route",
-        "I/O"
-      ]
+      "tags": ["peer: inngest", "webhook route", "I/O"]
     },
     "ip-filter": {
       "tier": "sub-us",
@@ -611,11 +473,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "pre-compiled CIDR",
-        "AOT"
-      ]
+      "tags": ["0 deps", "pre-compiled CIDR", "AOT"]
     },
     "lint": {
       "tier": "zero",
@@ -630,10 +488,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "bun lint rules"
-      ]
+      "tags": ["0 deps", "bun lint rules"]
     },
     "llms-txt": {
       "tier": "zero",
@@ -647,11 +502,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "pre-rendered",
-        "0 µs/req"
-      ]
+      "tags": ["0 deps", "pre-rendered", "0 µs/req"]
     },
     "log": {
       "tier": "sub-us",
@@ -665,11 +516,7 @@
         "overheadUs": 0.72,
         "rpsDeltaPct": -52.4
       },
-      "tags": [
-        "0 deps",
-        "wide-event",
-        "auto-redact"
-      ]
+      "tags": ["0 deps", "wide-event", "auto-redact"]
     },
     "mcp": {
       "tier": "route",
@@ -683,11 +530,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "route-scoped",
-        "JSON-RPC 2.0",
-        "AOT"
-      ]
+      "tags": ["route-scoped", "JSON-RPC 2.0", "AOT"]
     },
     "msgpack": {
       "tier": "us",
@@ -701,11 +544,7 @@
         "overheadUs": 1.3,
         "rpsDeltaPct": -66
       },
-      "tags": [
-        "0 deps",
-        "binary codec",
-        "AOT"
-      ]
+      "tags": ["0 deps", "binary codec", "AOT"]
     },
     "oauth": {
       "tier": "route",
@@ -719,11 +558,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "0 deps",
-        "PKCE S256",
-        "JWKS"
-      ]
+      "tags": ["0 deps", "PKCE S256", "JWKS"]
     },
     "openapi": {
       "tier": "zero",
@@ -737,11 +572,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "boot-compiled",
-        "OpenAPI 3.1"
-      ]
+      "tags": ["0 deps", "boot-compiled", "OpenAPI 3.1"]
     },
     "openapi-arktype": {
       "tier": "zero",
@@ -755,10 +586,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "boot-time",
-        "ArkType"
-      ]
+      "tags": ["boot-time", "ArkType"]
     },
     "openapi-valibot": {
       "tier": "zero",
@@ -772,10 +600,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "boot-time",
-        "Valibot"
-      ]
+      "tags": ["boot-time", "Valibot"]
     },
     "openapi-zod": {
       "tier": "zero",
@@ -789,10 +614,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "boot-time",
-        "Zod"
-      ]
+      "tags": ["boot-time", "Zod"]
     },
     "otel": {
       "tier": "sub-us",
@@ -806,11 +628,7 @@
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "W3C traceparent",
-        "OTLP"
-      ]
+      "tags": ["0 deps", "W3C traceparent", "OTLP"]
     },
     "polar": {
       "tier": "io",
@@ -819,19 +637,13 @@
         "minKb": 6.8,
         "gzipKb": 2.7,
         "externalDeps": 1,
-        "peerSdks": [
-          "@polar-sh/sdk"
-        ]
+        "peerSdks": ["@polar-sh/sdk"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: @polar-sh/sdk",
-        "billing routes",
-        "I/O"
-      ]
+      "tags": ["peer: @polar-sh/sdk", "billing routes", "I/O"]
     },
     "posthog": {
       "tier": "io",
@@ -840,19 +652,13 @@
         "minKb": 0.7,
         "gzipKb": 0.4,
         "externalDeps": 1,
-        "peerSdks": [
-          "posthog-node"
-        ]
+        "peerSdks": ["posthog-node"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: posthog-node",
-        "async flush",
-        "I/O"
-      ]
+      "tags": ["peer: posthog-node", "async flush", "I/O"]
     },
     "proxy": {
       "tier": "io",
@@ -866,11 +672,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "0 deps",
-        "zero-copy stream",
-        "upstream I/O"
-      ]
+      "tags": ["0 deps", "zero-copy stream", "upstream I/O"]
     },
     "rate-limit": {
       "tier": "sub-us",
@@ -884,11 +686,7 @@
         "overheadUs": 0.09,
         "rpsDeltaPct": -12.3
       },
-      "tags": [
-        "0 deps",
-        "bounded LRU",
-        "IPv6 /64"
-      ]
+      "tags": ["0 deps", "bounded LRU", "IPv6 /64"]
     },
     "sentry": {
       "tier": "io",
@@ -897,19 +695,13 @@
         "minKb": 0.8,
         "gzipKb": 0.5,
         "externalDeps": 1,
-        "peerSdks": [
-          "@sentry/bun"
-        ]
+        "peerSdks": ["@sentry/bun"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: @sentry/bun",
-        "error hook",
-        "I/O"
-      ]
+      "tags": ["peer: @sentry/bun", "error hook", "I/O"]
     },
     "session": {
       "tier": "us",
@@ -923,11 +715,7 @@
         "overheadUs": 1.03,
         "rpsDeltaPct": -59.2
       },
-      "tags": [
-        "0 deps",
-        "HMAC cookie",
-        "CSRF-bound"
-      ]
+      "tags": ["0 deps", "HMAC cookie", "CSRF-bound"]
     },
     "static": {
       "tier": "route",
@@ -941,11 +729,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "0 deps",
-        "Bun.file()",
-        "Range + 304"
-      ]
+      "tags": ["0 deps", "Bun.file()", "Range + 304"]
     },
     "stripe": {
       "tier": "io",
@@ -954,19 +738,13 @@
         "minKb": 7.3,
         "gzipKb": 2.9,
         "externalDeps": 1,
-        "peerSdks": [
-          "stripe"
-        ]
+        "peerSdks": ["stripe"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: stripe",
-        "billing routes",
-        "I/O"
-      ]
+      "tags": ["peer: stripe", "billing routes", "I/O"]
     },
     "subscribe": {
       "tier": "route",
@@ -980,11 +758,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "0 deps",
-        "SSE stream",
-        "route-scoped"
-      ]
+      "tags": ["0 deps", "SSE stream", "route-scoped"]
     },
     "supabase": {
       "tier": "io",
@@ -993,19 +767,13 @@
         "minKb": 6.6,
         "gzipKb": 2.6,
         "externalDeps": 1,
-        "peerSdks": [
-          "@supabase/supabase-js"
-        ]
+        "peerSdks": ["@supabase/supabase-js"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "0 deps",
-        "JWKS/HMAC",
-        "webhook"
-      ]
+      "tags": ["0 deps", "JWKS/HMAC", "webhook"]
     },
     "testing": {
       "tier": "zero",
@@ -1014,19 +782,13 @@
         "minKb": 6.3,
         "gzipKb": 2.6,
         "externalDeps": 1,
-        "peerSdks": [
-          "expect-type"
-        ]
+        "peerSdks": ["expect-type"]
       },
       "runtime": {
         "overheadUs": 0,
         "rpsDeltaPct": 0
       },
-      "tags": [
-        "0 deps",
-        "in-process",
-        "test only"
-      ]
+      "tags": ["0 deps", "in-process", "test only"]
     },
     "timing": {
       "tier": "sub-us",
@@ -1040,11 +802,7 @@
         "overheadUs": 0.19,
         "rpsDeltaPct": -21.4
       },
-      "tags": [
-        "0 deps",
-        "Bun.nanoseconds",
-        "Server-Timing"
-      ]
+      "tags": ["0 deps", "Bun.nanoseconds", "Server-Timing"]
     },
     "trpc": {
       "tier": "route",
@@ -1058,10 +816,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "route-scoped",
-        "tRPC adapter"
-      ]
+      "tags": ["route-scoped", "tRPC adapter"]
     },
     "upstash": {
       "tier": "io",
@@ -1075,10 +830,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "QStash/Redis",
-        "network I/O"
-      ]
+      "tags": ["QStash/Redis", "network I/O"]
     },
     "webhook": {
       "tier": "route",
@@ -1092,11 +844,7 @@
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "0 deps",
-        "HMAC-SHA256",
-        "route-scoped"
-      ]
+      "tags": ["0 deps", "HMAC-SHA256", "route-scoped"]
     },
     "workos": {
       "tier": "io",
@@ -1105,19 +853,13 @@
         "minKb": 9.2,
         "gzipKb": 3.7,
         "externalDeps": 1,
-        "peerSdks": [
-          "@workos-inc/node"
-        ]
+        "peerSdks": ["@workos-inc/node"]
       },
       "runtime": {
         "overheadUs": null,
         "rpsDeltaPct": null
       },
-      "tags": [
-        "peer: @workos-inc/node",
-        "JWKS verify",
-        "I/O"
-      ]
+      "tags": ["peer: @workos-inc/node", "JWKS verify", "I/O"]
     }
   }
 }
