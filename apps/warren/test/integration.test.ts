@@ -7,13 +7,13 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { SQL } from "bun"
 import { generateToken, hashToken } from "../src/auth.ts"
 import { ensureBootstrapAdmin } from "../src/bootstrap.ts"
-import { migrate } from "../src/db/migrate.ts"
 import { buildEnvelope, type Envelope } from "../src/domain/envelope.ts"
 import { type Broker, openBroker, publishEnvelope } from "../src/events/broker.ts"
 import { startConsumer } from "../src/events/consume.ts"
 import { appendEvent } from "../src/events/publish.ts"
 import { relayOnce } from "../src/events/relay.ts"
 import { createApp } from "../src/http/app.ts"
+import { resetDatabase } from "./helpers.ts"
 
 const DB_URL = process.env["WARREN_TEST_DATABASE_URL"]
 const NATS_URL = process.env["WARREN_TEST_NATS_URL"]
@@ -84,11 +84,8 @@ describe.skipIf(!enabled)("integration", () => {
   }
 
   beforeAll(async () => {
-    const dbName = new URL(DB_URL!).pathname.slice(1)
-    if (!dbName.endsWith("_test")) throw new Error("refusing to truncate a non-test database")
     sql = new SQL(DB_URL!)
-    await migrate(sql)
-    await sql`TRUNCATE processed_event, outbox, event_log, membership, project, actor_token, actor`
+    await resetDatabase(sql)
     await ensureBootstrapAdmin(sql, hashToken(adminToken))
     broker = await openBroker({
       url: NATS_URL!,
@@ -107,9 +104,11 @@ describe.skipIf(!enabled)("integration", () => {
   })
 
   test("migrating twice applies nothing the second time", async () => {
+    const { migrate } = await import("../src/db/migrate.ts")
     const again = await migrate(sql)
     expect(again.applied).toEqual([])
     expect(again.skipped).toContain("0001_foundation.sql")
+    expect(again.skipped).toContain("0002_workers_tasks.sql")
   })
 
   test("bootstrap admin is repeatable", async () => {

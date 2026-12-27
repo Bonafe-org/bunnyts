@@ -9,17 +9,19 @@ Warren lives in this monorepo for now but does not use it: nothing here imports
 
 ## Status
 
-Foundation only. Implemented:
+Foundation and worker lifecycle. Implemented:
 
 - Actors (human, agent, worker, service) with hashed bearer tokens.
 - Projects and per-project roles (owner, member, reader).
 - A versioned event envelope, an append-only event log in PostgreSQL, and a
   transactional outbox relayed to NATS JetStream.
 - Durable consumers that handle each event once per consumer.
+- Tasks, workers and leases: workers connect outward over WebSocket, receive tasks,
+  report progress and results, honour cancellation, and recover after disconnects.
 - HTTP API, JSON logs with correlation ids, OpenTelemetry spans (no-op until an SDK is
   registered).
 
-Not implemented yet: workers, tasks and leases, artifacts, knowledge records, GitHub
+Not implemented yet: execution isolation, artifacts, knowledge records, GitHub
 integration, a dashboard, token rotation endpoints. See [docs/architecture.md](docs/architecture.md).
 
 ## Run it
@@ -68,5 +70,6 @@ end in `_test`.
 
 - [Architecture and limits](docs/architecture.md)
 - [Event contract](docs/events.md)
+- [Workers, tasks and leases](docs/workers.md)
 - [Decision records](docs/adr/)
 - [Experiments](docs/experiments/README.md)

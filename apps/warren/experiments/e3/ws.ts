@@ -1,5 +1,5 @@
 import { pack, unpack } from "msgpackr"
-import type { Frame, Link, OnFrame, Transport } from "./transport.ts"
+import type { Frame, Link, Transport } from "./transport.ts"
 
 const HIGH_WATER = 1024 * 1024
 

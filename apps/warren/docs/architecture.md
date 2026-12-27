@@ -8,10 +8,13 @@ One Bun process and two infrastructure services.
 
 ```
 HTTP client ──► API ──► PostgreSQL   state + event_log + outbox, one transaction
-                            │
+worker ◄─WebSocket─► hub ──┘ │
                        outbox relay ──► NATS JetStream ──► durable consumers
                                                            (dedupe on event id)
 ```
+
+Workers connect outward over WebSocket; tasks are assigned through leases held in
+PostgreSQL. See [workers.md](workers.md).
 
 - **PostgreSQL is the source of truth.** An event and the state change it describes
   commit together. NATS distributes events; it never decides anything.
@@ -57,6 +60,10 @@ carry an expiry and can be revoked in the database; there is no endpoint for eit
 
 ## Known limits
 
+- Worker connections are held in one process's memory; a second control-plane process
+  is not supported.
+- Task scheduling is oldest-first, with no priorities or fairness between projects.
+- Workers are not isolated. Handlers run with the worker process's own rights.
 - Bearer tokens are static. Rotation, expiry and revocation have no API.
 - Actor creation is logged but is not in the event log, because events belong to a
   project and actors do not.
@@ -73,8 +80,8 @@ carry an expiry and can be revoked in the database; there is no endpoint for eit
 
 Roughly in order:
 
-1. Worker registration, tasks and leases.
-2. Replay and consumer failure policy.
+1. Replay and consumer failure policy.
+2. Execution isolation for workers that run code.
 3. Resource Governor, stage A: provider and model registry, usage ledger, estimated cost.
 4. Evaluation of agent runtimes (experiment E4), then a decision record.
 5. Resource Governor, stage B: budgets with transactional reservations and hard limits.

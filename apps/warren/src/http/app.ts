@@ -4,8 +4,10 @@ import { authenticate, generateToken, hashToken, requireRole } from "../auth.ts"
 import { type Actor, NewActor } from "../domain/actor.ts"
 import { buildEnvelope, EventInput } from "../domain/envelope.ts"
 import { canWrite, NewProject, type Project, SetMember } from "../domain/project.ts"
+import { NewTask } from "../domain/task.ts"
 import { WarrenError } from "../errors.ts"
 import { appendEvent, listEvents } from "../events/publish.ts"
+import { createTask, getTask, listWorkers, requestCancel } from "../tasks/store.ts"
 import { log, withSpan } from "../telemetry.ts"
 
 /** Largest request body accepted, in bytes. Events carry references, not artifacts. */
@@ -18,6 +20,11 @@ export interface AppDeps {
   readonly onEventAppended?: () => void
   /** Extra readiness probe (the broker). Database readiness is always checked. */
   readonly brokerReady?: () => boolean
+  /** Worker connections. Without it tasks are stored but nobody is told about them. */
+  readonly hub?: {
+    dispatch(): Promise<void>
+    cancel(workerId: string, leaseId: string): void
+  }
 }
 
 const Uuid = z.uuid()
@@ -219,8 +226,39 @@ async function getEvents(c: Ctx, projectId: string): Promise<Response> {
   return json(200, { events, next: events.at(-1)?.seq ?? after }, c.correlationId)
 }
 
+async function postTask(c: Ctx, projectId: string): Promise<Response> {
+  const role = await requireRole(c.deps.sql, c.actor, projectId)
+  if (!canWrite(role)) throw new WarrenError(403, "forbidden", "read-only membership")
+  const input = await body(c.req, NewTask)
+  const r = await createTask(c.deps.sql, projectId, c.actor, input, c.correlationId)
+  if (r.created) {
+    c.deps.onEventAppended?.()
+    void c.deps.hub?.dispatch()
+  }
+  return json(r.created ? 201 : 200, { task: r.task }, c.correlationId)
+}
+
+async function readTask(c: Ctx, projectId: string, taskId: string): Promise<Response> {
+  await requireRole(c.deps.sql, c.actor, projectId)
+  return json(200, { task: await getTask(c.deps.sql, projectId, taskId) }, c.correlationId)
+}
+
+async function cancelTask(c: Ctx, projectId: string, taskId: string): Promise<Response> {
+  const role = await requireRole(c.deps.sql, c.actor, projectId)
+  if (!canWrite(role)) throw new WarrenError(403, "forbidden", "read-only membership")
+  const r = await requestCancel(c.deps.sql, projectId, taskId, c.actor)
+  c.deps.onEventAppended?.()
+  if (r.notify !== null) c.deps.hub?.cancel(r.notify.workerId, r.notify.leaseId)
+  return json(200, { task: r.task }, c.correlationId)
+}
+
+async function getWorkers(c: Ctx, projectId: string): Promise<Response> {
+  await requireRole(c.deps.sql, c.actor, projectId)
+  return json(200, { workers: await listWorkers(c.deps.sql, projectId) }, c.correlationId)
+}
+
 async function route(c: Ctx): Promise<Response> {
-  const [, v, a, b, d, e, extra] = c.url.pathname.split("/")
+  const [, v, a, b, d, e, f, extra] = c.url.pathname.split("/")
   const m = c.req.method
   if (v !== "v1" || extra !== undefined) throw new WarrenError(404, "not_found", "not found")
 
@@ -229,12 +267,21 @@ async function route(c: Ctx): Promise<Response> {
     if (b === undefined && m === "POST") return createProject(c)
     if (b !== undefined) {
       const projectId = uuidParam(b, "project")
+      if (d === "tasks" && e !== undefined && f === "cancel" && m === "POST") {
+        return cancelTask(c, projectId, uuidParam(e, "task"))
+      }
+      if (f !== undefined) throw new WarrenError(404, "not_found", "not found")
       if (d === undefined && m === "GET") return getProject(c, projectId)
       if (d === "events" && e === undefined && m === "POST") return postEvent(c, projectId)
       if (d === "events" && e === undefined && m === "GET") return getEvents(c, projectId)
       if (d === "members" && e !== undefined && m === "PUT") {
         return setMember(c, projectId, uuidParam(e, "actor"))
       }
+      if (d === "tasks" && e === undefined && m === "POST") return postTask(c, projectId)
+      if (d === "tasks" && e !== undefined && m === "GET") {
+        return readTask(c, projectId, uuidParam(e, "task"))
+      }
+      if (d === "workers" && e === undefined && m === "GET") return getWorkers(c, projectId)
     }
   }
   throw new WarrenError(404, "not_found", "not found")

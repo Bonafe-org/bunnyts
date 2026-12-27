@@ -3,7 +3,7 @@ import { ensureBootstrapAdmin } from "./bootstrap.ts"
 import { loadConfig } from "./config.ts"
 import { type Broker, openBroker } from "./events/broker.ts"
 import { type Relay, startRelay } from "./events/relay.ts"
-import { createApp, MAX_BODY_BYTES } from "./http/app.ts"
+import { startServer } from "./http/server.ts"
 import { log } from "./telemetry.ts"
 
 const config = loadConfig()
@@ -16,15 +16,12 @@ if (config.bootstrapTokenSha256 !== undefined) {
 let broker: Broker | undefined
 let relay: Relay | undefined
 
-const server = Bun.serve({
-  hostname: config.http.host,
+const server = startServer({
+  sql,
+  host: config.http.host,
   port: config.http.port,
-  maxRequestBodySize: MAX_BODY_BYTES,
-  fetch: createApp({
-    sql,
-    onEventAppended: () => relay?.wake(),
-    brokerReady: () => broker !== undefined && !broker.nc.isClosed(),
-  }),
+  onEventAppended: () => relay?.wake(),
+  brokerReady: () => broker !== undefined && !broker.nc.isClosed(),
 })
 log("info", "listening", { host: config.http.host, port: server.port })
 
@@ -44,7 +41,7 @@ let stopping = false
 async function shutdown(): Promise<void> {
   if (stopping) return
   stopping = true
-  await server.stop()
+  await server[Symbol.asyncDispose]()
   await relay?.[Symbol.asyncDispose]()
   await broker?.[Symbol.asyncDispose]()
   await sql.close()
