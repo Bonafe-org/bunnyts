@@ -1,15 +1,15 @@
-import { SQL } from "bun"
+import { pruneExecutionTokens } from "./auth.ts"
 import { ensureBootstrapAdmin } from "./bootstrap.ts"
+import { openDatabase } from "./db/connect.ts"
 import { loadConfig } from "./config.ts"
 import { type Broker, openBroker } from "./events/broker.ts"
 import { type Relay, startRelay } from "./events/relay.ts"
 import { pruneAdmissions } from "./governor/scheduler.ts"
 import { startServer } from "./http/server.ts"
-import { reveal } from "./redacted.ts"
 import { log } from "./telemetry.ts"
 
 const config = loadConfig()
-const sql = new SQL(reveal(config.databaseUrl))
+const sql = openDatabase(config)
 
 if (config.bootstrapTokenSha256 !== undefined) {
   await ensureBootstrapAdmin(sql, config.bootstrapTokenSha256)
@@ -24,6 +24,7 @@ const server = startServer({
   port: config.http.port,
   ...(config.http.tls !== undefined && { tls: config.http.tls }),
   trustedProxy: config.http.trustedProxy,
+  rate: { perMinute: config.http.ratePerMinute },
   onEventAppended: () => relay?.wake(),
   brokerReady: () => broker !== undefined && !broker.nc.isClosed(),
 })
@@ -50,6 +51,9 @@ brokerUp.catch((err: unknown) => {
 const pruning = setInterval(() => {
   pruneAdmissions(sql).catch((err: unknown) =>
     log("warn", "admission pruning failed", { error: (err as Error).name }),
+  )
+  pruneExecutionTokens(sql).catch((err: unknown) =>
+    log("warn", "execution token pruning failed", { error: (err as Error).name }),
   )
 }, 300_000)
 

@@ -2,6 +2,7 @@ import type { SQL } from "bun"
 import { z } from "zod"
 import type { Actor } from "../domain/actor.ts"
 import { WarrenError } from "../errors.ts"
+import { findSecret } from "../secrets.ts"
 import type { FailedAuthLimiter } from "./throttle.ts"
 
 /** Largest request body accepted, in bytes. Events carry references, not artifacts. */
@@ -73,6 +74,15 @@ export async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T> {
   } catch (err) {
     if (err instanceof WarrenError) throw err
     throw new WarrenError(400, "invalid_json", "request body must be JSON")
+  }
+  // What a request stores can be read later by every member, by consumers and in backups.
+  const secret = findSecret(raw)
+  if (secret !== null) {
+    throw new WarrenError(
+      422,
+      "secret_detected",
+      `a credential was found in: ${secret}. Store a reference to it, not the value`,
+    )
   }
   const parsed = schema.safeParse(raw)
   if (!parsed.success) {

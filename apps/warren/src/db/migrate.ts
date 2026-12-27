@@ -2,7 +2,7 @@ import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { SQL } from "bun"
 import { loadConfig } from "../config.ts"
-import { reveal } from "../redacted.ts"
+import { openDatabase } from "./connect.ts"
 
 const MIGRATIONS_DIR = join(import.meta.dir, "migrations")
 /** Arbitrary constant: serialises concurrent migrators. */
@@ -64,7 +64,7 @@ export async function migrate(sql: SQL, dir: string = MIGRATIONS_DIR): Promise<M
 }
 
 if (import.meta.main) {
-  const sql = new SQL(reveal(loadConfig().databaseUrl))
+  const sql = openDatabase(loadConfig())
   try {
     const r = await migrate(sql)
     console.log(JSON.stringify({ msg: "migrations", applied: r.applied, skipped: r.skipped }))

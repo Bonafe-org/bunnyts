@@ -7,7 +7,12 @@ import type { Connection, HubOptions } from "../workers/hub.ts"
 import { WorkerHub } from "../workers/hub.ts"
 import { type AppDeps, createApp, MAX_BODY_BYTES } from "./app.ts"
 import { errorResponse, UNKNOWN_ADDRESS } from "./shared.ts"
-import { FailedAuthLimiter, type ThrottleOptions } from "./throttle.ts"
+import {
+  FailedAuthLimiter,
+  RateLimiter,
+  type RateOptions,
+  type ThrottleOptions,
+} from "./throttle.ts"
 
 export interface ServerOptions extends Omit<AppDeps, "hub" | "authLimiter"> {
   readonly host: string
@@ -17,6 +22,8 @@ export interface ServerOptions extends Omit<AppDeps, "hub" | "authLimiter"> {
   /** Take the client address from the last `X-Forwarded-For` entry. See config.ts. */
   readonly trustedProxy?: boolean
   readonly throttle?: ThrottleOptions
+  /** Cap on all requests from one address. */
+  readonly rate?: RateOptions
   readonly hub?: Omit<HubOptions, "onEventAppended">
 }
 
@@ -35,6 +42,7 @@ export function startServer(o: ServerOptions): WarrenServer {
     ...(o.onEventAppended !== undefined && { onEventAppended: o.onEventAppended }),
   })
   const authLimiter = new FailedAuthLimiter(o.throttle)
+  const rate = new RateLimiter(o.rate)
   const app = createApp({ ...o, hub, authLimiter })
 
   function clientAddress(req: Request, srv: Server<unknown>): string {
@@ -46,61 +54,80 @@ export function startServer(o: ServerOptions): WarrenServer {
     return srv.requestIP(req)?.address ?? UNKNOWN_ADDRESS
   }
 
-  const server: Server<{ workerId: string; conn?: Connection }> = Bun.serve({
-    hostname: o.host,
-    port: o.port,
-    maxRequestBodySize: MAX_BODY_BYTES,
-    ...(o.tls !== undefined && {
-      tls: { cert: Bun.file(o.tls.certFile), key: Bun.file(o.tls.keyFile) },
-    }),
-    async fetch(req, srv) {
-      const address = clientAddress(req, srv)
-      if (new URL(req.url).pathname !== WORKER_PATH) return app(req, address)
-      // Authenticate before upgrading: an unauthenticated peer never gets a socket.
-      try {
-        const actor = await authenticate(sql, req, { limiter: authLimiter, address })
-        if (actor.kind !== "worker") throw new WarrenError(403, "forbidden", "worker actors only")
-        const offered = (req.headers.get("sec-websocket-protocol") ?? "").split(",")
-        if (!offered.some((p) => p.trim() === WORKER_SUBPROTOCOL)) {
-          throw new WarrenError(400, "unsupported_protocol", `expected ${WORKER_SUBPROTOCOL}`)
+  const server: Server<{ workerId: string; expiresAt: Date | null; conn?: Connection }> = Bun.serve(
+    {
+      hostname: o.host,
+      port: o.port,
+      maxRequestBodySize: MAX_BODY_BYTES,
+      ...(o.tls !== undefined && {
+        tls: { cert: Bun.file(o.tls.certFile), key: Bun.file(o.tls.keyFile) },
+      }),
+      async fetch(req, srv) {
+        const address = clientAddress(req, srv)
+        const pathname = new URL(req.url).pathname
+        // Probes are exempt, so a flood from the probing address cannot hide the service.
+        if (pathname !== "/healthz" && pathname !== "/readyz") {
+          const verdict = rate.take(address)
+          if (!verdict.allowed) {
+            if (verdict.firstRefusal) log("warn", "rate limit reached", { address })
+            return errorResponse(
+              new WarrenError(429, "rate_limited", "too many requests", verdict.retryAfterSeconds),
+            )
+          }
         }
-        const upgraded = srv.upgrade(req, {
-          data: { workerId: actor.id },
-          headers: { "sec-websocket-protocol": WORKER_SUBPROTOCOL },
-        })
-        return upgraded ? undefined : new Response("upgrade required", { status: 426 })
-      } catch (err) {
-        if (err instanceof WarrenError) {
-          return errorResponse(err)
+        if (pathname !== WORKER_PATH) return app(req, address)
+        // Authenticate before upgrading: an unauthenticated peer never gets a socket.
+        try {
+          const actor = await authenticate(sql, req, { limiter: authLimiter, address })
+          if (actor.kind !== "worker" || actor.execution !== undefined) {
+            throw new WarrenError(403, "forbidden", "worker actors only")
+          }
+          const offered = (req.headers.get("sec-websocket-protocol") ?? "").split(",")
+          if (!offered.some((p) => p.trim() === WORKER_SUBPROTOCOL)) {
+            throw new WarrenError(400, "unsupported_protocol", `expected ${WORKER_SUBPROTOCOL}`)
+          }
+          const upgraded = srv.upgrade(req, {
+            data: { workerId: actor.id, expiresAt: actor.tokenExpiresAt ?? null },
+            headers: { "sec-websocket-protocol": WORKER_SUBPROTOCOL },
+          })
+          return upgraded ? undefined : new Response("upgrade required", { status: 426 })
+        } catch (err) {
+          if (err instanceof WarrenError) {
+            return errorResponse(err)
+          }
+          log("error", "worker upgrade failed", { error: (err as Error).name })
+          return Response.json(
+            { error: { code: "internal", message: "internal error" } },
+            { status: 500 },
+          )
         }
-        log("error", "worker upgrade failed", { error: (err as Error).name })
-        return Response.json(
-          { error: { code: "internal", message: "internal error" } },
-          { status: 500 },
-        )
-      }
+      },
+      websocket: {
+        maxPayloadLength: MAX_FRAME_BYTES,
+        idleTimeout: 120,
+        open(ws) {
+          ws.data.conn = hub.open(
+            ws.data.workerId,
+            {
+              send: (d) => ws.sendBinary(d),
+              close: (code, reason) => ws.close(code, reason),
+            },
+            ws.data.expiresAt,
+          )
+        },
+        message(ws, data) {
+          if (typeof data === "string" || ws.data.conn === undefined) {
+            ws.close(4400, "binary frames only")
+            return
+          }
+          hub.message(ws.data.conn, data)
+        },
+        close(ws) {
+          if (ws.data.conn !== undefined) void hub.close(ws.data.conn)
+        },
+      },
     },
-    websocket: {
-      maxPayloadLength: MAX_FRAME_BYTES,
-      idleTimeout: 120,
-      open(ws) {
-        ws.data.conn = hub.open(ws.data.workerId, {
-          send: (d) => ws.sendBinary(d),
-          close: (code, reason) => ws.close(code, reason),
-        })
-      },
-      message(ws, data) {
-        if (typeof data === "string" || ws.data.conn === undefined) {
-          ws.close(4400, "binary frames only")
-          return
-        }
-        hub.message(ws.data.conn, data)
-      },
-      close(ws) {
-        if (ws.data.conn !== undefined) void hub.close(ws.data.conn)
-      },
-    },
-  })
+  )
 
   return {
     port: server.port!,

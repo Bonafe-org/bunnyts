@@ -11,8 +11,9 @@ import { generateToken, hashToken } from "../src/auth.ts"
 import { ensureBootstrapAdmin } from "../src/bootstrap.ts"
 import { CLOSE, WORKER_SUBPROTOCOL } from "../src/domain/worker-protocol.ts"
 import { type ServerOptions, startServer } from "../src/http/server.ts"
-import { Worker } from "../src/workers/client.ts"
-import { resetDatabase, until } from "./helpers.ts"
+import { reveal } from "../src/redacted.ts"
+import { type TaskContext, Worker } from "../src/workers/client.ts"
+import { resetDatabase, SAMPLE_SECRETS, until } from "./helpers.ts"
 
 const DB_URL = process.env["WARREN_TEST_DATABASE_URL"]
 if (DB_URL === undefined) {
@@ -515,6 +516,381 @@ describe.skipIf(DB_URL === undefined)("security", () => {
     })
   })
 
+  /** A project with a worker that holds one running task, and that task's credential. */
+  async function execution(s: ReturnType<typeof listen>) {
+    const owner = (
+      await s.call("POST", "/v1/actors", s.as(adminToken), { kind: "human", name: name("human") })
+    ).json
+    const w = (
+      await s.call("POST", "/v1/actors", s.as(adminToken), {
+        kind: "worker",
+        name: name("worker"),
+      })
+    ).json
+    const project = async () => {
+      const p = await s.call("POST", "/v1/projects", s.as(owner.token), {
+        slug: `sec-${Bun.randomUUIDv7().slice(-12)}`,
+        name: "Sec",
+      })
+      await s.call(
+        "PUT",
+        `/v1/projects/${p.json.project.id}/members/${w.actor.id}`,
+        s.as(owner.token),
+        {
+          role: "member",
+        },
+      )
+      return p.json.project.id as string
+    }
+    const projectId = await project()
+    const otherProjectId = await project()
+    let ctx: TaskContext | undefined
+    let finish: (result: Record<string, unknown>) => void = () => {}
+    const worker = new Worker({
+      url: `${s.base.replace("http", "ws")}/v1/worker/connect`,
+      token: w.token,
+      handlers: {
+        hold: (c) => {
+          ctx = c
+          return new Promise((resolve) => (finish = resolve))
+        },
+      },
+      reconnectMs: 50,
+    })
+    await worker.start()
+    const task = await s.call("POST", `/v1/projects/${projectId}/tasks`, s.as(owner.token), {
+      kind: "hold",
+    })
+    expect(task.status).toBe(201)
+    await until(() => ctx !== undefined)
+    return {
+      owner,
+      worker,
+      workerActor: w,
+      projectId,
+      otherProjectId,
+      taskId: task.json.task.id as string,
+      credential: reveal(ctx!.credential),
+      ctx: ctx!,
+      finish: (r: Record<string, unknown>) => finish(r),
+    }
+  }
+
+  describe("execution credentials", () => {
+    test("reach only their task's project, and only what an execution needs", async () => {
+      const s = listen()
+      try {
+        const e = await execution(s)
+        const as = s.as(e.credential)
+        expect(e.credential).not.toBe(e.workerActor.token)
+
+        const reservation = { id: Bun.randomUUIDv7(), taskId: e.taskId, maxTokens: 1000 }
+        const ok = await s.call("POST", `/v1/projects/${e.projectId}/reservations`, as, reservation)
+        expect(ok.status).toBe(201)
+        const settle = await s.call(
+          "POST",
+          `/v1/projects/${e.projectId}/reservations/${reservation.id}/settle`,
+          as,
+        )
+        expect(settle.status).toBe(200)
+
+        const refused: [string, string, unknown?][] = [
+          // Another project the same worker belongs to.
+          [
+            "POST",
+            `/v1/projects/${e.otherProjectId}/reservations`,
+            { ...reservation, id: Bun.randomUUIDv7() },
+          ],
+          // Reading, creating work, and identity.
+          ["GET", `/v1/projects/${e.projectId}`],
+          ["GET", `/v1/projects/${e.projectId}/events`],
+          ["GET", `/v1/projects/${e.projectId}/tasks/${e.taskId}`],
+          ["POST", `/v1/projects/${e.projectId}/tasks`, { kind: "hold" }],
+          ["POST", `/v1/projects/${e.projectId}/events`, { type: "x.y", payload: {} }],
+          ["POST", "/v1/projects", { slug: "nope-nope", name: "x" }],
+          ["POST", `/v1/actors/${e.workerActor.actor.id}/tokens`, {}],
+          ["POST", "/v1/actors", { kind: "agent", name: name("agent") }],
+        ]
+        for (const [method, path, body] of refused) {
+          const r = await s.call(method, path, as, body)
+          expect([path, r.status]).toEqual([path, 403])
+        }
+
+        // Pacing names its project in the body: another project is refused there too.
+        const admission = (projectId: string) => ({
+          id: Bun.randomUUIDv7(),
+          projectId,
+          model: "m",
+          estimatedInputTokens: 1,
+          estimatedOutputTokens: 1,
+        })
+        const elsewhere = await s.call(
+          "POST",
+          "/v1/governor/providers/acme/admissions",
+          as,
+          admission(e.otherProjectId),
+        )
+        expect(elsewhere.status).toBe(403)
+        const here = await s.call(
+          "POST",
+          "/v1/governor/providers/acme/admissions",
+          as,
+          admission(e.projectId),
+        )
+        expect(here.status).not.toBe(403)
+        expect(here.status).not.toBe(401)
+
+        // It cannot open a worker connection either.
+        const socket = await s.call("GET", "/v1/worker/connect", {
+          ...as,
+          upgrade: "websocket",
+          connection: "Upgrade",
+          "sec-websocket-version": "13",
+          "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
+          "sec-websocket-protocol": WORKER_SUBPROTOCOL,
+        })
+        expect(socket.status).toBe(403)
+        e.finish({})
+        await e.worker[Symbol.asyncDispose]()
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+
+    test("stop working the moment the task ends", async () => {
+      const s = listen()
+      try {
+        const e = await execution(s)
+        const as = s.as(e.credential)
+        const body = () => ({ id: Bun.randomUUIDv7(), maxTokens: 10 })
+        const path = `/v1/projects/${e.projectId}/reservations`
+        expect((await s.call("POST", path, as, body())).status).toBe(201)
+        e.finish({ done: true })
+        await until(async () => {
+          const t = await s.call(
+            "GET",
+            `/v1/projects/${e.projectId}/tasks/${e.taskId}`,
+            s.as(e.owner.token),
+          )
+          return t.json.task.state === "succeeded"
+        })
+        expect((await s.call("POST", path, as, body())).status).toBe(401)
+        // The worker's own token is unaffected.
+        const own = await s.call("POST", path, s.as(e.workerActor.token), body())
+        expect(own.status).toBe(201)
+        await e.worker[Symbol.asyncDispose]()
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+
+    test("stop working when the lease is lost", async () => {
+      const s = listen({ hub: { heartbeatMs: 100, leaseTtlMs: 500, sweepMs: 100 } })
+      try {
+        const e = await execution(s)
+        const path = `/v1/projects/${e.projectId}/reservations`
+        const body = () => ({ id: Bun.randomUUIDv7(), maxTokens: 10 })
+        expect((await s.call("POST", path, s.as(e.credential), body())).status).toBe(201)
+        // The worker dies without reporting; the lease expires.
+        await e.worker[Symbol.asyncDispose]()
+        await until(
+          async () => (await s.call("POST", path, s.as(e.credential), body())).status === 401,
+          5000,
+        )
+        const stored = (await sql`
+          SELECT count(*)::int AS n FROM actor_token WHERE lease_id IS NOT NULL
+            AND actor_id = ${e.workerActor.actor.id}`) as { n: number }[]
+        expect(stored[0]!.n).toBe(1)
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+
+    test("are not printable from the task context, and are stored hashed", async () => {
+      const s = listen()
+      try {
+        const e = await execution(s)
+        expect(Bun.inspect(e.ctx, { depth: 10 })).not.toContain(e.credential)
+        expect(JSON.stringify(e.ctx)).not.toContain(e.credential)
+        expect(`${e.ctx.credential}`).toBe("<redacted>")
+        const dump = (await sql`
+          SELECT coalesce(string_agg(row_to_json(t)::text, ' '), '') AS j FROM actor_token t`) as {
+          j: string
+        }[]
+        expect(dump[0]!.j).not.toContain(e.credential)
+        expect(dump[0]!.j).toContain(hashToken(e.credential))
+        const events = (await sql`
+          SELECT coalesce(string_agg(row_to_json(x)::text, ' '), '') AS j FROM event_log x`) as {
+          j: string
+        }[]
+        expect(events[0]!.j).not.toContain(e.credential)
+        e.finish({})
+        await e.worker[Symbol.asyncDispose]()
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+  })
+
+  describe("secrets in stored data", () => {
+    test("a request that would store a credential is refused, naming the field only", async () => {
+      const s = listen()
+      try {
+        const e = await execution(s)
+        const as = s.as(e.owner.token)
+        for (const [label, secret] of Object.entries(SAMPLE_SECRETS)) {
+          const attempts: [string, unknown, string][] = [
+            [
+              `/v1/projects/${e.projectId}/tasks`,
+              { kind: "hold", input: { env: { KEY: secret } } },
+              "input.env.KEY",
+            ],
+            [
+              `/v1/projects/${e.projectId}/events`,
+              { type: "build.finished", payload: { log: [`ok`, `token ${secret} used`] } },
+              "payload.log[1]",
+            ],
+          ]
+          for (const [path, body, where] of attempts) {
+            const r = await s.call("POST", path, as, body)
+            expect([label, r.status]).toEqual([label, 422])
+            expect(r.json.error.code).toBe("secret_detected")
+            expect(r.json.error.message).toContain(where)
+            expect(r.text).not.toContain(secret)
+          }
+        }
+        const stored = (await sql`
+          SELECT (SELECT coalesce(string_agg(input::text, ' '), '') FROM task) ||
+                 (SELECT coalesce(string_agg(row_to_json(x)::text, ' '), '') FROM event_log x) AS j`) as {
+          j: string
+        }[]
+        for (const secret of Object.values(SAMPLE_SECRETS))
+          expect(stored[0]!.j).not.toContain(secret)
+        e.finish({})
+        await e.worker[Symbol.asyncDispose]()
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+
+    test("a credential in what a worker reports is masked before it is stored or published", async () => {
+      const s = listen()
+      try {
+        const e = await execution(s)
+        const secret = SAMPLE_SECRETS.anthropic
+        e.ctx.progress({ message: `calling the model with ${secret}` })
+        e.finish({ output: `done using ${secret}`, nested: { [secret]: [secret] }, n: 3 })
+        const done = async () =>
+          (
+            await s.call(
+              "GET",
+              `/v1/projects/${e.projectId}/tasks/${e.taskId}`,
+              s.as(e.owner.token),
+            )
+          ).json.task
+        await until(async () => (await done()).state === "succeeded")
+        const task = await done()
+        expect(JSON.stringify(task)).not.toContain(secret)
+        expect(task.result.n).toBe(3)
+        expect(task.result.output).toBe("done using <redacted>")
+        const events = (await sql`
+          SELECT coalesce(string_agg(row_to_json(x)::text, ' '), '') AS j FROM event_log x
+          WHERE x.project_id = ${e.projectId}`) as { j: string }[]
+        expect(events[0]!.j).toContain("calling the model with <redacted>")
+        expect(events[0]!.j).not.toContain(secret)
+        await e.worker[Symbol.asyncDispose]()
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+
+    test("a failure message carrying a credential is masked too", async () => {
+      const s = listen()
+      try {
+        const e = await execution(s)
+        const secret = SAMPLE_SECRETS.urlPassword
+        // The held handler resolves; a second task fails with the secret in its message.
+        e.finish({})
+        await e.worker[Symbol.asyncDispose]()
+        const failing = new Worker({
+          url: `${s.base.replace("http", "ws")}/v1/worker/connect`,
+          token: e.workerActor.token,
+          handlers: {
+            boom: () => Promise.reject(new Error(`cannot connect to ${secret}/x`)),
+          },
+          reconnectMs: 50,
+        })
+        await failing.start()
+        const t = await s.call("POST", `/v1/projects/${e.projectId}/tasks`, s.as(e.owner.token), {
+          kind: "boom",
+          maxAttempts: 1,
+        })
+        const read = async () =>
+          (
+            await s.call(
+              "GET",
+              `/v1/projects/${e.projectId}/tasks/${t.json.task.id}`,
+              s.as(e.owner.token),
+            )
+          ).json.task
+        await until(async () => (await read()).state === "failed")
+        const task = await read()
+        expect(task.error).toContain("<redacted>")
+        expect(JSON.stringify(task)).not.toContain(secret)
+        await failing[Symbol.asyncDispose]()
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+  })
+
+  describe("request flood", () => {
+    test("an address over the limit is refused before authentication, probes excepted", async () => {
+      const s = listen({ rate: { perMinute: 30 } })
+      try {
+        const statuses: number[] = []
+        for (let i = 0; i < 40; i++) {
+          statuses.push((await s.call("GET", "/v1/projects/x", s.as(adminToken))).status)
+        }
+        expect(statuses.slice(0, 30).every((x) => x === 404)).toBe(true)
+        expect(statuses.slice(30).every((x) => x === 429)).toBe(true)
+        const refused = await s.call("GET", "/v1/projects/x", s.as(adminToken))
+        expect(refused.json.error.code).toBe("rate_limited")
+        expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0)
+        // The worker endpoint is covered by the same limit.
+        expect((await s.call("GET", "/v1/worker/connect", s.as(adminToken))).status).toBe(429)
+        expect((await s.call("GET", "/healthz", {})).status).toBe(200)
+        expect((await s.call("GET", "/readyz", {})).status).toBe(200)
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+
+    test("refusals are logged with the address, ordinary requests are not", async () => {
+      const lines: string[] = []
+      const spy = spyOn(console, "log").mockImplementation(
+        (...a: unknown[]) => void lines.push(a.map(String).join(" ")),
+      )
+      const s = listen({ rate: { perMinute: 5 } })
+      try {
+        await s.call("GET", "/v1/projects/x", s.as(adminToken))
+        await s.call("GET", "/v1/projects/x", s.as(generateToken()))
+        for (let i = 0; i < 8; i++) await s.call("GET", "/v1/projects/x", s.as(adminToken))
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+        spy.mockRestore()
+      }
+      const logs = lines.map((l) => JSON.parse(l) as Record<string, unknown>)
+      const ok = logs.find((l) => l["status"] === 404)!
+      expect(ok["address"]).toBeUndefined()
+      const denied = logs.find((l) => l["status"] === 401)!
+      expect(String(denied["address"])).toMatch(/127\.0\.0\.1|::1/)
+      const flood = logs.filter((l) => l["msg"] === "rate limit reached")
+      expect(flood).toHaveLength(1)
+      expect(String(flood[0]!["address"])).toMatch(/127\.0\.0\.1|::1/)
+    })
+  })
+
   describe("revocation reaches open connections", () => {
     function socket(
       base: string,
@@ -575,6 +951,29 @@ describe.skipIf(DB_URL === undefined)("security", () => {
         const again = await socket(s.base, fresh.json.token)
         again.ws.close()
         bystander.ws.close()
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+
+    test("a socket is closed when the token that opened it expires", async () => {
+      const s = listen({ hub: { sweepMs: 100 } })
+      try {
+        const w = await s.call("POST", "/v1/actors", s.as(adminToken), {
+          kind: "worker",
+          name: name("worker"),
+        })
+        // The API's shortest expiry is a minute, so the row is written directly.
+        const token = generateToken()
+        await sql`
+          INSERT INTO actor_token (token_sha256, actor_id, expires_at)
+          VALUES (${hashToken(token)}, ${w.json.actor.id}, now() + interval '1500 milliseconds')`
+        const lasting = await socket(s.base, w.json.token)
+        const expiring = await socket(s.base, token)
+        expect(await within(expiring.closed, 4000)).toBe(CLOSE.unauthorized)
+        // The same worker's socket on a token that does not expire stays.
+        expect(await within(lasting.closed, 300)).toBe("timeout")
+        lasting.ws.close()
       } finally {
         await s.server[Symbol.asyncDispose]()
       }

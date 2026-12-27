@@ -52,7 +52,32 @@ is refused on a non-loopback listener, where clients could set the header themse
 **Stolen tokens.** A token used to issue another for the same actor cannot get a later
 expiry than its own, so a short-lived token cannot be traded for a permanent one.
 Revoking tokens (`revokeOthers`) or disabling an actor closes that worker's open sockets
-with code 4401, and the worker client stops instead of retrying.
+with code 4401, and so does the expiry of the token that opened the socket. The worker
+client stops instead of retrying.
+
+**Execution credentials.** Each lease gets its own token, sent to the worker with the
+assignment. It works only while the lease is live, only for the task's project, and only
+for reporting usage, holding and settling budget, and pacing model calls. It cannot read
+the project, create work, issue tokens or open a worker connection. The worker client
+hands it to handlers as a `Redacted`; the LangGraph adapter uses it and no longer holds
+the worker's own token. This is item 1 of ADR 0012.
+
+**Connections Warren opens.** A PostgreSQL or NATS server that is not on this machine
+must be reached over TLS with its certificate verified: `WARREN_DATABASE_CA_FILE` or
+`sslmode=verify-full` for PostgreSQL (`sslmode=require` is refused, because it encrypts
+without checking who answers), and `WARREN_NATS_TLS` with an optional
+`WARREN_NATS_CA_FILE` for NATS. Otherwise Warren does not start.
+
+**Secrets in stored data.** Credentials are recognised by shape (`src/secrets.ts`:
+Warren, Anthropic, OpenAI, GitHub, AWS, Google and Slack keys, private key blocks, and
+URLs that carry a password). A request whose body contains one is refused with
+`422 secret_detected`, naming the field and never the value. What a worker reports
+(progress, result, error) is masked instead of refused, so the work is not lost. The
+log sink masks the same shapes.
+
+**Flooding.** All requests from one address are capped per minute
+(`WARREN_RATE_LIMIT_PER_MINUTE`, default 1200), before authentication. Health probes
+are exempt. Refusals for bad credentials and for rate are logged with the address.
 
 ## Trade-offs
 
@@ -64,29 +89,42 @@ with code 4401, and the worker client stops instead of retrying.
   limit once per address; the token's size, not the limiter, is what stops that.
 - Blocking valid tokens from a blocked address is deliberate: answering them would tell
   an attacker which guess was right.
+- Refusing bodies by shape can reject a legitimate value that looks like a key. The
+  error names the field, and the answer is to store a reference instead.
 - `Redacted` stops accidental printing. It does not protect against code that calls
   `reveal`, a heap dump, or the environment the process was started with.
 
 ## Security
 
-Not covered here, and still open:
+Still open:
 
-- Connections to PostgreSQL and NATS are not encrypted by Warren. Keep both on the same
-  host or a private network.
-- A token that expires while its worker is connected keeps that socket until it closes.
+- Recognition by shape finds only the formats listed. A password in free text, or a key
+  in a format not listed, is stored as given.
 - The bootstrap token is supplied as a hash; Warren cannot check that it was random.
-- Task inputs, events and knowledge records are stored as given. Secrets put there are
-  not detected.
-- Per-execution credentials for agents (ADR 0012).
+  `bun run token:new` generates one.
+- The limits are per process and in memory, as above.
+- A handler runs in the worker process and can read that process's memory, including
+  the worker's own token. The execution credential limits what code that is only
+  handed the task context can do; it is not isolation (ADR 0012, items 2 and 3).
+- An execution credential is limited to its project, not to its one task: it can report
+  usage or hold budget in the name of another task of the same project.
+- TLS to PostgreSQL and NATS was tested against local containers with a private
+  authority, not across a real network.
 
 ## Operations
 
-New settings: `WARREN_TLS_CERT_FILE`, `WARREN_TLS_KEY_FILE`, `WARREN_TRUSTED_PROXY`.
-A `429` with code `too_many_attempts` in the request log means an address is presenting
-bad credentials; the log has no address field yet.
+Settings: `WARREN_TLS_CERT_FILE`, `WARREN_TLS_KEY_FILE`, `WARREN_TRUSTED_PROXY`,
+`WARREN_RATE_LIMIT_PER_MINUTE`, `WARREN_DATABASE_CA_FILE`, `WARREN_NATS_TLS`,
+`WARREN_NATS_CA_FILE`. In the request log, `429` with code `too_many_attempts` means an
+address is presenting bad credentials and `rate_limited` means it is flooding; both
+carry the address.
 
 ## Migration
 
-No schema change. A deployment that bound a non-loopback address without TLS now fails
-at startup and must add a certificate or move behind a proxy on loopback. A worker or
-adapter configured with `http://` or `ws://` to a remote host now fails at construction.
+Migration 0008 adds a nullable column to `actor_token`. Behaviour that changes:
+
+- A deployment that bound a non-loopback address without TLS, or reached a remote
+  PostgreSQL or NATS without verified TLS, now fails at startup.
+- A worker or adapter configured with `http://` or `ws://` to a remote host now fails
+  at construction. The adapter no longer takes a token.
+- A request that carries a recognised credential in its body is refused.

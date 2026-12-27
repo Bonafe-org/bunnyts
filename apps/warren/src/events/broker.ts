@@ -21,6 +21,8 @@ export interface BrokerOptions {
   readonly url: string
   readonly user: string
   readonly password: string | Redacted<string>
+  /** Require TLS, verifying the server against `caFile` or the system's authorities. */
+  readonly tls?: { readonly caFile?: string | undefined } | undefined
   readonly stream: string
   readonly subjectPrefix: string
 }
@@ -45,6 +47,9 @@ export async function openBroker(o: BrokerOptions): Promise<Broker> {
     servers: o.url,
     user: o.user,
     pass: reveal(o.password),
+    ...(o.tls !== undefined && {
+      tls: o.tls.caFile === undefined ? {} : { caFile: o.tls.caFile },
+    }),
     name: "bunny-warren",
     waitOnFirstConnect: true,
     maxReconnectAttempts: -1,

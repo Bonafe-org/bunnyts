@@ -46,21 +46,31 @@ Create the first admin with the bootstrap hash, then use that token to create ac
 - **Failed logins are limited** per client address: 10 bad credentials in 60 s block
   the address for 5 minutes (`429`, `Retry-After`). Behind a proxy on the same host set
   `WARREN_TRUSTED_PROXY=true`, or every client shares the proxy's address; never set it
-  without such a proxy. The limit is per process and in memory (ADR 0015). A proxy
-  limit on all requests is still worth having: this one covers authentication only.
+  without such a proxy. All requests are capped as well, at
+  `WARREN_RATE_LIMIT_PER_MINUTE` per address (default 1200). Both limits are per process
+  and in memory (ADR 0015).
 - **Never expose NATS or PostgreSQL** beyond the control plane and trusted consumers.
-  NATS must keep authentication on, even on loopback.
+  NATS must keep authentication on, even on loopback. If either is on another machine,
+  Warren requires verified TLS to it: `WARREN_DATABASE_CA_FILE` (or
+  `sslmode=verify-full`), and `WARREN_NATS_TLS=true` with `WARREN_NATS_CA_FILE` for a
+  private authority.
 - **Tokens.** Give each machine and agent its own actor. Issue tokens with an expiry
   where you can (`POST /v1/actors/:id/tokens` with `expiresInSeconds`). After a leak,
   issue a new one with `revokeOthers: true`, or disable the actor
   (`POST /v1/actors/:id/disable`). Both close that worker's open connections at once.
-  A token used to issue another for the same actor cannot extend its own expiry.
+  A token used to issue another for the same actor cannot extend its own expiry. A
+  socket is also closed when the token that opened it expires. Generate the bootstrap
+  token with `bun run token:new`.
+- **Agent code gets the execution credential**, not the worker's token (workers.md).
 - **Admins** manage actors, the provider registry, prices and limits. They get no
   project access from being admin.
 - **Workers run with their own process's rights.** Do not give a worker handlers that
   execute commands or untrusted code (ADR 0012).
-- **Logs** carry ids, never tokens or request bodies; token-shaped text is masked. Usage records never contain
-  prompts. Knowledge records and task inputs are stored as given: keep secrets out.
+- **Logs** carry ids, never tokens or request bodies; text shaped like a credential is
+  masked. Usage records never contain prompts.
+- **Secrets in data.** A request body that contains a recognised credential is refused
+  (`422 secret_detected`), and one in a worker's report is masked. Only known formats
+  are recognised: keep secrets out of task inputs, events and knowledge records anyway.
 - **Budgets are not a spending guarantee.** Keep the provider's own spending limits on.
 
 ## Backup and restore

@@ -70,12 +70,12 @@ carry an expiry and can be revoked in the database; there is no endpoint for eit
 - Budgets and pacing are cooperative: they bind callers that reserve and ask first.
   Costs are estimates from entered list prices, never a bill (see governor.md).
 - Tokens can be issued with an expiry, rotated and revoked through the API, but those
-  changes are logged, not recorded as events. Revoking or disabling closes a worker's
-  open connections; a token that merely expires does not.
+  changes are logged, not recorded as events. Revoking, disabling or expiry closes a
+  worker's open connections.
 - Actor creation is logged but is not in the event log, because events belong to a
   project and actors do not.
-- Only failed authentication is rate limited, per address and in memory (ADR 0015).
-  Connections to PostgreSQL and NATS are not encrypted by Warren.
+- Rate limits (failed authentication, and all requests) are per address, per process
+  and in memory (ADR 0015).
 - The relay polls (500 ms) and is woken by local appends. A second API process would
   rely on the poll.
 - Broker retention is the JetStream default (keep everything). Full history is always

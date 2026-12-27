@@ -16,6 +16,7 @@ describe("config", () => {
       port: 7500,
       tls: undefined,
       trustedProxy: false,
+      ratePerMinute: 1200,
     })
     expect(c.nats.stream).toBe("WARREN_EVENTS")
     expect(c.bootstrapTokenSha256).toBeUndefined()

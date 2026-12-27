@@ -2,6 +2,7 @@
  * Worker side of the protocol: connects outward, registers, keeps leases alive, runs
  * handlers, reports results, and reconciles after a reconnect. No inbound port needed.
  */
+import { Redacted, reveal } from "../redacted.ts"
 import { pack, unpack } from "msgpackr"
 import {
   type Assignment,
@@ -20,6 +21,12 @@ export interface TaskContext {
   readonly attempt: number
   /** Aborted when the task is cancelled or the lease is lost. Stop promptly. */
   readonly signal: AbortSignal
+  /**
+   * Token for calling Warren on behalf of this execution. It reaches only the task's
+   * project (usage, reservations, pacing) and stops working when the lease ends. It
+   * cannot be printed; pass it to `reveal` where the request is made.
+   */
+  readonly credential: Redacted<string>
   progress(update: { message?: string; percent?: number }): void
 }
 
@@ -38,6 +45,8 @@ export function assertTokenSafeUrl(url: string): void {
   if ((u.protocol === "http:" || u.protocol === "ws:") && loopback) return
   throw new Error(`refusing to send a token to ${u.protocol}//${u.host}: use TLS`)
 }
+
+export { Redacted, reveal }
 
 export type TaskHandler = (ctx: TaskContext) => Promise<Record<string, unknown>>
 
@@ -269,6 +278,7 @@ export class Worker implements AsyncDisposable {
               task: a.task,
               attempt: a.fencing,
               signal: running.abort.signal,
+              credential: Redacted.make(a.credential),
               progress: (u) => {
                 if (running.stop === null) this.#report({ t: "progress", ...ref, ...u }, false)
               },

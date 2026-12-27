@@ -7,7 +7,7 @@ describe("adapter credentials", () => {
   const make = (baseUrl: string) =>
     langGraphHandler({
       graph: {} as never,
-      warren: { baseUrl, token: "wrn_test-token-never-sent-anywhere" },
+      warren: { baseUrl },
       limits: limits as never,
     })
 

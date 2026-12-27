@@ -55,6 +55,12 @@ export interface Assignment {
   readonly leaseId: string
   readonly fencing: number
   readonly expiresAt: string
+  /**
+   * A token for this lease only: it reaches the task's project, for reporting usage and
+   * holding budget, and dies with the lease. Hand this to the code that does the work,
+   * never the worker's own token.
+   */
+  readonly credential: string
   readonly task: {
     readonly id: string
     readonly projectId: string

@@ -304,7 +304,7 @@ export async function claimNext(
   sql: SQL,
   s: WorkerSession,
   leaseTtlMs: number,
-): Promise<Assignment | null> {
+): Promise<Omit<Assignment, "credential"> | null> {
   return sql.begin(async (tx) => {
     // The session check keeps a replaced connection from taking new work.
     const rows = (await tx`

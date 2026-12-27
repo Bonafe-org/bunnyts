@@ -48,17 +48,23 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
     token === undefined
       ? []
       : ((await sql`
-    SELECT a.id, a.kind, a.name, a.is_admin, t.expires_at
-    FROM actor_token t JOIN actor a ON a.id = t.actor_id
+    SELECT a.id, a.kind, a.name, a.is_admin, t.expires_at, t.lease_id, k.project_id
+    FROM actor_token t
+    JOIN actor a ON a.id = t.actor_id
+    LEFT JOIN lease l ON l.id = t.lease_id
+    LEFT JOIN task k ON k.id = l.task_id
     WHERE t.token_sha256 = ${hashToken(token)}
       AND t.revoked_at IS NULL
       AND (t.expires_at IS NULL OR t.expires_at > now())
-      AND a.disabled_at IS NULL`) as {
+      AND a.disabled_at IS NULL
+      AND (t.lease_id IS NULL OR (l.ended_at IS NULL AND l.expires_at > now()))`) as {
           id: string
           kind: ActorKind
           name: string
           is_admin: boolean
           expires_at: string | Date | null
+          lease_id: string | null
+          project_id: string | null
         }[])
   const row = rows[0]
   if (row === undefined) {
@@ -71,7 +77,58 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
     name: row.name,
     isAdmin: row.is_admin,
     tokenExpiresAt: row.expires_at === null ? null : new Date(row.expires_at),
+    ...(row.lease_id !== null &&
+      row.project_id !== null && {
+        // Never an admin, whatever the worker actor is.
+        isAdmin: false,
+        execution: { leaseId: row.lease_id, projectId: row.project_id },
+      }),
   }
+}
+
+/**
+ * What an execution credential may call: reporting usage, holding and settling budget,
+ * and pacing model calls. Nothing that reads the project, creates work or manages
+ * identity. The project in the path must be the lease's own.
+ */
+export function executionAllows(
+  method: string,
+  pathname: string,
+  execution: NonNullable<Actor["execution"]>,
+): boolean {
+  if (method !== "POST") return false
+  const [, v, a, b, c, d, e, extra] = pathname.split("/")
+  if (v !== "v1" || extra !== undefined) return false
+  if (a === "projects" && b === execution.projectId) {
+    if (c === "usage") return d === undefined
+    if (c === "reservations") {
+      return d === undefined || (e !== undefined && (e === "settle" || e === "release"))
+    }
+    return false
+  }
+  // The project of an admission is in its body and is checked by requireRole.
+  return a === "governor" && b === "providers" && d === "admissions"
+}
+
+/** A fresh token for one lease. It stops working when the lease ends or expires. */
+export async function issueExecutionToken(
+  sql: SQL,
+  workerId: string,
+  leaseId: string,
+): Promise<string> {
+  const token = generateToken()
+  await sql`
+    INSERT INTO actor_token (token_sha256, actor_id, lease_id)
+    VALUES (${hashToken(token)}, ${workerId}, ${leaseId})`
+  return token
+}
+
+/** Removes the tokens of leases that are over. They already stopped working. */
+export async function pruneExecutionTokens(sql: SQL): Promise<number> {
+  const rows = await sql`
+    DELETE FROM actor_token t USING lease l
+    WHERE t.lease_id = l.id AND l.ended_at IS NOT NULL RETURNING 1`
+  return rows.length
 }
 
 /**
@@ -79,6 +136,9 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
  * project access is membership only.
  */
 export async function requireRole(sql: SQL, actor: Actor, projectId: string): Promise<Role> {
+  if (actor.execution !== undefined && actor.execution.projectId !== projectId) {
+    throw new WarrenError(403, "forbidden", "this credential is limited to its task's project")
+  }
   const rows = (await sql`
     SELECT role FROM membership
     WHERE project_id = ${projectId} AND actor_id = ${actor.id}`) as { role: Role }[]

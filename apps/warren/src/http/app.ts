@@ -1,4 +1,4 @@
-import { authenticate, generateToken, hashToken, requireRole } from "../auth.ts"
+import { authenticate, executionAllows, generateToken, hashToken, requireRole } from "../auth.ts"
 import { NewActor, NewToken } from "../domain/actor.ts"
 import { buildEnvelope, EventInput } from "../domain/envelope.ts"
 import { canWrite, NewProject, type Project, SetMember } from "../domain/project.ts"
@@ -350,6 +350,12 @@ export function createApp(deps: AppDeps): (req: Request, address?: string) => Pr
         const guard =
           deps.authLimiter === undefined ? undefined : { limiter: deps.authLimiter, address }
         const actor = await authenticate(deps.sql, req, guard)
+        if (
+          actor.execution !== undefined &&
+          !executionAllows(req.method, url.pathname, actor.execution)
+        ) {
+          throw new WarrenError(403, "forbidden", "not available to an execution credential")
+        }
         res = await withSpan(
           "warren.http",
           { "http.request.method": req.method, "url.path": scrub(url.pathname) },
@@ -375,6 +381,8 @@ export function createApp(deps: AppDeps): (req: Request, address?: string) => Pr
       status: res.status,
       ms: Math.round(performance.now() - started),
       correlationId,
+      // Who is being refused: needed to act on guessing, not kept for ordinary requests.
+      ...((res.status === 401 || res.status === 429) && { address }),
     })
     return res
   }

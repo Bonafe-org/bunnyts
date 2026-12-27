@@ -33,9 +33,9 @@ Constraints that hold now:
 
 Planned, in this order:
 
-1. _Planned_: a credential issued per execution, limited to that task's project and to
-   reporting usage, progress and results, expiring with the lease. Today the adapter
-   uses the worker's own token, which can do anything a project member can.
+1. Implemented (ADR 0015): a credential issued per lease, limited to that task's project
+   and to reporting usage, holding budget and pacing, and dead when the lease ends. The
+   adapter uses it and no longer holds the worker's own token.
 2. _Planned_: a tool permission list per task kind, enforced by the adapter and
    recorded in the task's events.
 3. _Planned_: option 2 (a container per execution, no network by default, read-only
@@ -45,7 +45,9 @@ Planned, in this order:
 
 ## Trade-offs
 
-- Until item 1 exists, a compromised adapter process holds a member-level token.
+- A handler still runs inside the worker process, which holds the worker's own token.
+  The execution credential limits code that is handed only the task context; it does
+  not protect against code that can read the process's memory.
 - Until item 3 exists, useful agents (ones that edit code or run tests) cannot be run
   safely, and are not run.
 

@@ -8,7 +8,7 @@ import { BaseChatModel } from "@langchain/core/language_models/chat_models"
 import { AIMessage, type BaseMessage, ToolMessage } from "@langchain/core/messages"
 import { END, MessagesAnnotation, START, StateGraph } from "@langchain/langgraph"
 import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres"
-import { Worker } from "bunny-warren/worker"
+import { Redacted, Worker } from "bunny-warren/worker"
 import { generateToken, hashToken } from "../../warren/src/auth.ts"
 import { ensureBootstrapAdmin } from "../../warren/src/bootstrap.ts"
 import { startServer, type WarrenServer } from "../../warren/src/http/server.ts"
@@ -118,7 +118,7 @@ describe.skipIf(DB_URL === undefined)("LangGraph adapter", () => {
     const model = new ScriptedModel(script)
     const handler = langGraphHandler({
       graph: agentGraph(model, tool),
-      warren: { baseUrl: base, token: w.token },
+      warren: { baseUrl: base },
       limits: CEILING,
       ...(pacing && { pacing }),
     })
@@ -250,6 +250,8 @@ describe.skipIf(DB_URL === undefined)("LangGraph adapter", () => {
       task: { id: task.id, projectId: s.id, kind: "agent", input: task.input, correlationId: "x" },
       attempt: 2,
       signal: new AbortController().signal,
+      // Never used: a finished workflow makes no call to Warren.
+      credential: Redacted.make("wrn_unused"),
       progress: () => {},
     })
     expect(again).toMatchObject({ alreadyFinished: true, modelCalls: 0 })

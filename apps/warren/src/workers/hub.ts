@@ -2,6 +2,8 @@
  * Live worker connections and the dispatcher. One instance per control-plane process;
  * connections are in memory, state is in PostgreSQL.
  */
+import { issueExecutionToken } from "../auth.ts"
+import { scrub, scrubDeep } from "../secrets.ts"
 import type { SQL } from "bun"
 import { pack, unpack } from "msgpackr"
 import {
@@ -49,6 +51,8 @@ interface Connection {
   pending: number
   tail: Promise<void>
   closed: boolean
+  /** When the token that opened the socket stops working, in epoch ms; null for never. */
+  readonly expiresAt: number | null
 }
 
 export class WorkerHub implements AsyncDisposable {
@@ -74,7 +78,7 @@ export class WorkerHub implements AsyncDisposable {
   }
 
   /** Call when an authenticated worker's socket opens. */
-  open(workerId: string, socket: Socket): Connection {
+  open(workerId: string, socket: Socket, tokenExpiresAt: Date | null = null): Connection {
     const conn: Connection = {
       workerId,
       sessionId: Bun.randomUUIDv7(),
@@ -85,6 +89,7 @@ export class WorkerHub implements AsyncDisposable {
       pending: 0,
       tail: Promise.resolve(),
       closed: false,
+      expiresAt: tokenExpiresAt === null ? null : tokenExpiresAt.getTime(),
     }
     this.#open.add(conn)
     return conn
@@ -173,6 +178,12 @@ export class WorkerHub implements AsyncDisposable {
 
   /** Collects expired leases, then dispatches. Runs on a timer; safe to call directly. */
   async sweep(): Promise<void> {
+    const now = Date.now()
+    for (const conn of [...this.#open]) {
+      if (conn.expiresAt !== null && conn.expiresAt <= now) {
+        this.#drop(conn, CLOSE.unauthorized, "credential expired")
+      }
+    }
     try {
       const expired = await expireLeases(this.#sql)
       if (expired > 0) this.#onEvent()
@@ -202,7 +213,8 @@ export class WorkerHub implements AsyncDisposable {
         const a = await claimNext(this.#sql, conn, this.#leaseTtlMs)
         if (a === null) continue
         conn.active.add(a.leaseId)
-        this.#send(conn, { t: "assign", ...a })
+        const credential = await issueExecutionToken(this.#sql, conn.workerId, a.leaseId)
+        this.#send(conn, { t: "assign", ...a, credential })
         this.#onEvent()
         assigned = true
       }
@@ -253,12 +265,18 @@ export class WorkerHub implements AsyncDisposable {
       this.#sql,
       conn.workerId,
       ref,
+      // What a handler reports is stored and published. A credential in it is masked
+      // rather than refused, so the work is not lost.
       frame.t === "progress"
-        ? { t: "progress", message: frame.message, percent: frame.percent }
+        ? {
+            t: "progress",
+            message: frame.message === undefined ? undefined : scrub(frame.message),
+            percent: frame.percent,
+          }
         : frame.t === "complete"
-          ? { t: "complete", result: frame.result }
+          ? { t: "complete", result: scrubDeep(frame.result) }
           : frame.t === "fail"
-            ? { t: "fail", error: frame.error, retryable: frame.retryable }
+            ? { t: "fail", error: scrub(frame.error), retryable: frame.retryable }
             : { t: frame.t },
     )
     if (outcome.ok) {

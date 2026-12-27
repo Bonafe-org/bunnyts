@@ -9,17 +9,17 @@ suite fails if an agent framework is imported into the core.
 Implemented and tested against a real Warren control plane and PostgreSQL, with a
 scripted model. **It has not been run against a real model provider.**
 
-|                                                                           |                                                     |
-| ------------------------------------------------------------------------- | --------------------------------------------------- |
-| One task = one LangGraph thread, continued from its checkpoint on a retry | Implemented                                         |
-| Budget reserved before the first model call; returned when the run ends   | Implemented                                         |
-| Every model call reported to the usage ledger before the next one starts  | Implemented                                         |
-| Limits per attempt: tokens, estimated cost, model calls, steps, time      | Implemented                                         |
-| Stops when Warren cancels the task or takes the lease away                | Implemented                                         |
-| Human approval (`interrupt`)                                              | Not supported: the task fails                       |
-| Streaming model output to Warren                                          | Not implemented; one progress update per graph step |
-| A credential scoped to one execution                                      | Not implemented; the worker's token is used         |
-| Isolation of tools                                                        | None. See below                                     |
+|                                                                           |                                                      |
+| ------------------------------------------------------------------------- | ---------------------------------------------------- |
+| One task = one LangGraph thread, continued from its checkpoint on a retry | Implemented                                          |
+| Budget reserved before the first model call; returned when the run ends   | Implemented                                          |
+| Every model call reported to the usage ledger before the next one starts  | Implemented                                          |
+| Limits per attempt: tokens, estimated cost, model calls, steps, time      | Implemented                                          |
+| Stops when Warren cancels the task or takes the lease away                | Implemented                                          |
+| Human approval (`interrupt`)                                              | Not supported: the task fails                        |
+| Streaming model output to Warren                                          | Not implemented; one progress update per graph step  |
+| A credential scoped to one execution                                      | Implemented: the adapter uses the lease's credential |
+| Isolation of tools                                                        | None. See below                                      |
 
 ## Use
 
@@ -41,7 +41,7 @@ const worker = new Worker({
   handlers: {
     agent: langGraphHandler({
       graph,
-      warren: { baseUrl: "https://warren.example", token: process.env.WARREN_WORKER_TOKEN! },
+      warren: { baseUrl: "https://warren.example" },
       limits: { maxTokens: 200_000, maxModelCalls: 25, maxSteps: 50, timeoutMs: 600_000 },
     }),
   },

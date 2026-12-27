@@ -11,6 +11,7 @@ import type { LLMResult } from "@langchain/core/outputs"
 import {
   assertTokenSafeUrl,
   PermanentFailure,
+  reveal,
   type TaskContext,
   type TaskHandler,
 } from "bunny-warren/worker"
@@ -48,8 +49,11 @@ export interface Limits {
 
 export interface AdapterOptions {
   readonly graph: Graph
-  /** Base URL of the Warren API and the worker's own token. */
-  readonly warren: { readonly baseUrl: string; readonly token: string }
+  /**
+   * Base URL of the Warren API. The adapter authenticates with the credential of each
+   * execution, so it never holds the worker's own token.
+   */
+  readonly warren: { readonly baseUrl: string }
   /** Ceilings. A task may ask for less in `input.limits`, never for more. */
   readonly limits: Limits
   /**
@@ -111,14 +115,15 @@ export function langGraphHandler(o: AdapterOptions): TaskHandler {
   const log = o.onLog ?? (() => {})
   assertTokenSafeUrl(o.warren.baseUrl)
 
-  async function api(
+  async function apiAs(
+    credential: TaskContext["credential"],
     method: string,
     path: string,
     body?: unknown,
   ): Promise<{ status: number; json: any }> {
     const res = await fetch(`${o.warren.baseUrl}${path}`, {
       method,
-      headers: { authorization: `Bearer ${o.warren.token}` },
+      headers: { authorization: `Bearer ${reveal(credential)}` },
       // A redirect could carry the token to another host.
       redirect: "error",
       ...(body !== undefined && { body: JSON.stringify(body) }),
@@ -128,6 +133,8 @@ export function langGraphHandler(o: AdapterOptions): TaskHandler {
 
   return async (ctx: TaskContext): Promise<Record<string, unknown>> => {
     const { task, attempt } = ctx
+    const api = (method: string, path: string, body?: unknown) =>
+      apiAs(ctx.credential, method, path, body)
     const project = `/v1/projects/${task.projectId}`
     const config = { configurable: { thread_id: task.id } }
     const finish = (values: unknown, extra: Record<string, unknown>): Record<string, unknown> => ({

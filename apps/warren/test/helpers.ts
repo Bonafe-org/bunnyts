@@ -19,3 +19,21 @@ export async function until(check: () => boolean | Promise<boolean>, ms = 10_000
     await Bun.sleep(20)
   }
 }
+
+/**
+ * Made-up credentials in the formats secrets.ts recognises. Assembled from pieces so that
+ * no scanner mistakes this file for a leak; none of them is real.
+ */
+const fill = (n: number, c = "a1B2") => c.repeat(Math.ceil(n / c.length)).slice(0, n)
+export const SAMPLE_SECRETS = {
+  warren: `wrn${"_"}${fill(43)}`,
+  anthropic: `sk-ant${"-"}api03-${fill(40)}`,
+  openai: `sk-pro${"j-"}${fill(48)}`,
+  github: `gh${"p_"}${fill(36)}`,
+  githubFine: `github${"_pat_"}${fill(60)}`,
+  aws: `AKI${"A"}${fill(16, "Q7ZK")}`,
+  google: `AIz${"a"}${fill(35)}`,
+  slack: `xox${"b-"}${fill(24, "1234")}-${fill(12)}`,
+  privateKey: `-----BEGIN ${"RSA PRIVATE"} KEY-----`,
+  urlPassword: `postgres://app:${fill(12)}@db.internal:5432/app`,
+} as const

@@ -81,17 +81,27 @@ MessagePack, one frame per binary WebSocket message, at most 256 KiB. Schemas:
 | `fail`      | lease, `error`, `retryable`                                        |
 | `cancelled` | lease                                                              |
 
-| From control plane | Fields                                                                                   |
-| ------------------ | ---------------------------------------------------------------------------------------- |
-| `welcome`          | `workerId`, `heartbeatMs`, `leaseTtlMs`, `keep`, `abort`                                 |
-| `assign`           | `leaseId`, `fencing`, `expiresAt`, `task: { id, projectId, kind, input, correlationId }` |
-| `cancel`           | `leaseId`                                                                                |
-| `heartbeat_ack`    | `abort: [leaseId]`                                                                       |
-| `ack`              | `seq`, `ok`, and `reason` when refused: `stale_lease`, `unknown_lease`, `invalid`        |
+| From control plane | Fields                                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `welcome`          | `workerId`, `heartbeatMs`, `leaseTtlMs`, `keep`, `abort`                                               |
+| `assign`           | `leaseId`, `fencing`, `expiresAt`, `credential`, `task: { id, projectId, kind, input, correlationId }` |
+| `cancel`           | `leaseId`                                                                                              |
+| `heartbeat_ack`    | `abort: [leaseId]`                                                                                     |
+| `ack`              | `seq`, `ok`, and `reason` when refused: `stale_lease`, `unknown_lease`, `invalid`                      |
 
-Close codes: `4400` invalid frame or order, `4401` credential revoked or actor disabled
-(the client stops), `4409` replaced by a newer connection,
+Close codes: `4400` invalid frame or order, `4401` credential revoked or expired, or actor
+disabled (the client stops), `4409` replaced by a newer connection,
 `4429` too many frames waiting.
+
+## The execution credential
+
+`assign` carries `credential`: a token for that lease only. It works while the lease is
+live, for the task's project, and only for `POST` on `usage`, `reservations` (and their
+`settle` and `release`) and provider `admissions`. Give it to the code that does the
+work instead of the worker's own token. The client exposes it as `ctx.credential`, a
+`Redacted` that prints as `<redacted>`; call `reveal(ctx.credential)` where the request
+is made. Text shaped like a credential in progress, results or errors is masked before
+it is stored.
 
 ## Writing a worker
 

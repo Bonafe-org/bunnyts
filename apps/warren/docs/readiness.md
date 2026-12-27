@@ -13,7 +13,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Area                                                                       | State                                              |
 | -------------------------------------------------------------------------- | -------------------------------------------------- |
 | Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                |
-| Credential handling: masked secrets, failed-login limit, TLS listener      | Implemented, tested on loopback only               |
+| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                 |
 | Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                |
 | Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                |
 | Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                |
@@ -51,10 +51,9 @@ machines, or sustained load.
 
 ## Missing before production use
 
-1. An independent security review. Warren's own tests cover credential leaks and
-   guessing (ADR 0015); encrypted connections to PostgreSQL and NATS, and a limit on
-   all requests rather than failed logins only, are still missing.
-2. Execution isolation and per-execution credentials for agents (ADR 0012). Until then
+1. An independent security review. Warren's own tests cover credential leaks,
+   guessing, flooding and encrypted connections (ADR 0015), on one machine.
+2. Execution isolation for agents (ADR 0012); per-execution credentials exist. Until then
    agents may only have harmless tools.
 3. One real provider integrated and reconciled against its billing, to learn how far
    the estimates are off.

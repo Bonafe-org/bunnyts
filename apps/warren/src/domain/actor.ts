@@ -10,6 +10,11 @@ export interface Actor {
   readonly isAdmin: boolean
   /** When the token used for this request stops working; null for one that does not expire. */
   readonly tokenExpiresAt?: Date | null
+  /**
+   * Set when the caller used an execution credential: the token of one lease. It reaches
+   * only this project, and only what an execution needs (see `executionAllows`).
+   */
+  readonly execution?: { readonly leaseId: string; readonly projectId: string }
 }
 
 export const NewActor = z.strictObject({

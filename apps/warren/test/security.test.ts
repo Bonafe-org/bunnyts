@@ -1,9 +1,11 @@
 /** Credential handling that needs no database: masking, throttling, transport rules. */
 import { describe, expect, test } from "bun:test"
-import { generateToken, hashToken } from "../src/auth.ts"
+import { executionAllows, generateToken, hashToken } from "../src/auth.ts"
 import { isLoopback, loadConfig } from "../src/config.ts"
-import { FailedAuthLimiter } from "../src/http/throttle.ts"
+import { FailedAuthLimiter, RateLimiter } from "../src/http/throttle.ts"
 import { Redacted, reveal } from "../src/redacted.ts"
+import { containsSecret, findSecret, scrub, scrubDeep } from "../src/secrets.ts"
+import { SAMPLE_SECRETS } from "./helpers.ts"
 import { assertTokenSafeUrl, Worker } from "../src/workers/client.ts"
 
 const SECRET = "s3cret-Value-9f2c"
@@ -108,6 +110,40 @@ describe("transport rules", () => {
     ).toThrow(/WARREN_TRUSTED_PROXY/)
     expect(loadConfig({ ...env, WARREN_TRUSTED_PROXY: "true" }).http.trustedProxy).toBe(true)
     expect(() => loadConfig({ ...env, WARREN_TRUSTED_PROXY: "1" })).toThrow()
+  })
+
+  test("a remote database must be verified, not merely encrypted", () => {
+    const remote = (query: string) => ({
+      ...env,
+      WARREN_DATABASE_URL: `postgres://warren:${SECRET}@db.internal:5432/warren${query}`,
+    })
+    for (const q of ["", "?sslmode=disable", "?sslmode=prefer", "?sslmode=require"]) {
+      expect(() => loadConfig(remote(q))).toThrow(/WARREN_DATABASE_URL/)
+    }
+    expect(() => loadConfig(remote("?sslmode=verify-full"))).not.toThrow()
+    expect(() => loadConfig(remote("?sslmode=verify-ca"))).not.toThrow()
+    const c = loadConfig({ ...remote(""), WARREN_DATABASE_CA_FILE: "/ca.pem" })
+    expect(c.databaseCaFile).toBe("/ca.pem")
+    // Loopback needs nothing.
+    expect(loadConfig(env).databaseCaFile).toBeUndefined()
+  })
+
+  test("a remote NATS must use TLS", () => {
+    for (const url of ["nats://nats.internal:4222", "nats.internal:4222", "nats://10.0.0.7"]) {
+      expect(() => loadConfig({ ...env, WARREN_NATS_URL: url })).toThrow(/WARREN_NATS_URL/)
+      expect(
+        loadConfig({ ...env, WARREN_NATS_URL: url, WARREN_NATS_TLS: "true" }).nats.tls,
+      ).toEqual({
+        caFile: undefined,
+      })
+    }
+    const withCa = loadConfig({
+      ...env,
+      WARREN_NATS_URL: "nats://nats.internal:4222",
+      WARREN_NATS_CA_FILE: "/ca.pem",
+    })
+    expect(withCa.nats.tls).toEqual({ caFile: "/ca.pem" })
+    expect(loadConfig(env).nats.tls).toBeUndefined()
   })
 
   test("clients refuse to send a token unencrypted across a network", () => {
@@ -245,5 +281,127 @@ describe("failed-authentication limiter", () => {
     const { limiter } = make({ maxEntries: 100 })
     for (let i = 0; i < 10_000; i++) limiter.fail(`addr-${i}`)
     expect(limiter.size).toBeLessThanOrEqual(100)
+  })
+})
+
+describe("request rate limiter", () => {
+  function make(o = {}) {
+    let now = 5_000_000
+    const limiter = new RateLimiter({ perMinute: 5, now: () => now, ...o })
+    return { limiter, tick: (ms: number) => (now += ms) }
+  }
+
+  test("allows the limit, refuses the rest of the minute, then starts again", () => {
+    const { limiter, tick } = make()
+    for (let i = 0; i < 5; i++) expect(limiter.take("a").allowed).toBe(true)
+    const first = limiter.take("a")
+    expect(first).toEqual({ allowed: false, retryAfterSeconds: 60, firstRefusal: true })
+    tick(30_000)
+    expect(limiter.take("a")).toEqual({
+      allowed: false,
+      retryAfterSeconds: 30,
+      firstRefusal: false,
+    })
+    expect(limiter.take("b").allowed).toBe(true)
+    tick(30_001)
+    expect(limiter.take("a").allowed).toBe(true)
+  })
+
+  test("memory stays bounded", () => {
+    const { limiter } = make({ maxEntries: 50 })
+    for (let i = 0; i < 5000; i++) limiter.take(`addr-${i}`)
+    expect(limiter.size).toBeLessThanOrEqual(50)
+  })
+})
+
+describe("credential shapes", () => {
+  test("every known shape is found and masked", () => {
+    for (const [label, secret] of Object.entries(SAMPLE_SECRETS)) {
+      expect(containsSecret(`before ${secret} after`)).toBe(true)
+      const masked = scrub(`${label}: ${secret}.`)
+      expect(masked).not.toContain(secret)
+      expect(masked).toContain("<redacted>")
+    }
+  })
+
+  test("ordinary text is left alone", () => {
+    const plain = [
+      "build 4f2a9c1 passed in 31 s",
+      "https://example.com/path?x=1",
+      "postgres://db.internal:5432/warren",
+      "see sk-learn and the gh_pages branch",
+      "0198f3a2-7b1c-7d4e-9a10-3c5e7f9b1d2f",
+      "-----BEGIN CERTIFICATE-----",
+      "user@example.com: done",
+    ]
+    for (const text of plain) {
+      expect(containsSecret(text)).toBe(false)
+      expect(scrub(text)).toBe(text)
+    }
+  })
+
+  test("the location is reported, never the value", () => {
+    const secret = SAMPLE_SECRETS.github
+    expect(findSecret({ a: [{ ok: 1 }, { deep: `x ${secret}` }] })).toBe("a[1].deep")
+    expect(findSecret({ [secret]: 1 })).toBe("(key 1)")
+    expect(findSecret({ env: { [secret]: "x" } })).toBe("env.(key 1)")
+    expect(findSecret({ a: 1, b: [true, null, "fine"] })).toBeNull()
+  })
+
+  test("deep masking covers keys, values and arrays, and leaves the input alone", () => {
+    const secret = SAMPLE_SECRETS.aws
+    const input = { out: [`key=${secret}`, 7], [secret]: { n: 1 }, fine: "text" }
+    const masked = scrubDeep(input)
+    expect(JSON.stringify(masked)).not.toContain(secret)
+    expect(masked.fine).toBe("text")
+    expect(JSON.stringify(input)).toContain(secret)
+  })
+})
+
+describe("execution credential scope", () => {
+  const scope = { leaseId: "l", projectId: "p1" }
+  const allows = (method: string, path: string) => executionAllows(method, path, scope)
+
+  test("only what an execution needs, in its own project", () => {
+    for (const path of [
+      "/v1/projects/p1/usage",
+      "/v1/projects/p1/reservations",
+      "/v1/projects/p1/reservations/r1/settle",
+      "/v1/projects/p1/reservations/r1/release",
+      "/v1/governor/providers/acme/admissions",
+      "/v1/governor/providers/acme/admissions/a1",
+    ]) {
+      expect(allows("POST", path)).toBe(true)
+    }
+  })
+
+  test("everything else is refused", () => {
+    const refused: [string, string][] = [
+      ["POST", "/v1/projects/p2/usage"],
+      ["POST", "/v1/projects/p2/reservations"],
+      ["GET", "/v1/projects/p1/usage"],
+      ["GET", "/v1/projects/p1"],
+      ["GET", "/v1/projects/p1/events"],
+      ["POST", "/v1/projects/p1/events"],
+      ["POST", "/v1/projects/p1/tasks"],
+      ["POST", "/v1/projects/p1/tasks/t1/cancel"],
+      ["PUT", "/v1/projects/p1/members/a1"],
+      ["PUT", "/v1/projects/p1/budgets/b1"],
+      ["POST", "/v1/projects/p1/knowledge"],
+      ["POST", "/v1/projects/p1/reservations/r1/other"],
+      ["POST", "/v1/projects/p1/reservations/r1"],
+      ["POST", "/v1/projects/p1/usage/extra"],
+      ["POST", "/v1/projects"],
+      ["POST", "/v1/actors"],
+      ["POST", "/v1/actors/a1/tokens"],
+      ["POST", "/v1/actors/a1/disable"],
+      ["PUT", "/v1/governor/providers/acme"],
+      ["PUT", "/v1/governor/providers/acme/limits/m"],
+      ["GET", "/v1/governor/providers"],
+      ["PUT", "/v1/governor/catalogs/1"],
+      ["POST", "/v2/projects/p1/usage"],
+      ["POST", "/v1/projects/p1/usage/../../actors"],
+    ]
+    for (const [method, path] of refused) expect(allows(method, path)).toBe(false)
   })
 })

@@ -77,3 +77,68 @@ export class FailedAuthLimiter {
     }
   }
 }
+
+export interface RateOptions {
+  /** Requests allowed from one address in each minute. */
+  readonly perMinute?: number
+  readonly maxEntries?: number
+  readonly now?: () => number
+}
+
+export interface RateVerdict {
+  readonly allowed: boolean
+  /** Seconds until the next window, when refused. */
+  readonly retryAfterSeconds: number
+  /** True for the first refusal of a window, so the caller can log once. */
+  readonly firstRefusal: boolean
+}
+
+const WINDOW_MS = 60_000
+
+/**
+ * Caps all requests from one address, authenticated or not, in fixed one-minute windows.
+ * It protects the process and the database from a flood; it is not what stops credential
+ * guessing (see FailedAuthLimiter). In memory and per process.
+ */
+export class RateLimiter {
+  readonly #entries = new Map<string, { count: number; windowEnds: number }>()
+  readonly #limit: number
+  readonly #capacity: number
+  readonly #now: () => number
+
+  constructor(o: RateOptions = {}) {
+    this.#limit = o.perMinute ?? 1200
+    this.#capacity = o.maxEntries ?? 50_000
+    this.#now = o.now ?? Date.now
+  }
+
+  take(address: string): RateVerdict {
+    const now = this.#now()
+    let e = this.#entries.get(address)
+    if (e === undefined || e.windowEnds <= now) {
+      this.#entries.delete(address)
+      if (this.#entries.size >= this.#capacity) this.#evict(now)
+      e = { count: 0, windowEnds: now + WINDOW_MS }
+      this.#entries.set(address, e)
+    }
+    e.count++
+    if (e.count <= this.#limit) return { allowed: true, retryAfterSeconds: 0, firstRefusal: false }
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(1, Math.ceil((e.windowEnds - now) / 1000)),
+      firstRefusal: e.count === this.#limit + 1,
+    }
+  }
+
+  get size(): number {
+    return this.#entries.size
+  }
+
+  #evict(now: number): void {
+    for (const [k, e] of this.#entries) if (e.windowEnds <= now) this.#entries.delete(k)
+    for (const k of this.#entries.keys()) {
+      if (this.#entries.size < this.#capacity) break
+      this.#entries.delete(k)
+    }
+  }
+}

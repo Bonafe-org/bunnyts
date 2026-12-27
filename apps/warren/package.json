@@ -11,6 +11,7 @@
     "dev": "bun --hot src/main.ts",
     "start": "bun src/main.ts",
     "migrate": "bun src/db/migrate.ts",
+    "token:new": "bun src/cli/new-token.ts",
     "typecheck": "bun check",
     "test": "bun test"
   },
