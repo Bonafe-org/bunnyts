@@ -98,6 +98,7 @@ describe.skipIf(DB_URL === undefined)("LangGraph adapter", () => {
   async function setup(
     script: Script,
     tool: (args: any) => Promise<string> = async ({ a, b }) => String(a + b),
+    pacing?: { priority: "normal" },
   ) {
     const mk = async (kind: string) => {
       const r = await call("POST", "/v1/actors", admin, {
@@ -119,6 +120,7 @@ describe.skipIf(DB_URL === undefined)("LangGraph adapter", () => {
       graph: agentGraph(model, tool),
       warren: { baseUrl: base, token: w.token },
       limits: CEILING,
+      ...(pacing && { pacing }),
     })
     const worker = new Worker({
       url: `${base.replace("http", "ws")}/v1/worker/connect`,
@@ -352,6 +354,74 @@ describe.skipIf(DB_URL === undefined)("LangGraph adapter", () => {
       (e: any) => e.envelope.type === "warren.task.cancel_requested",
     )
     expect(request.envelope.payload).toMatchObject({ reason: "task_budget_exhausted" })
+  })
+
+  describe("pacing", () => {
+    const limit = (body: Record<string, unknown>) =>
+      call("PUT", "/v1/governor/providers/acme/limits/*", admin, {
+        confidence: "manual_estimate",
+        sourceNote: "test",
+        ...body,
+      })
+    const capacity = async () =>
+      (await call("GET", "/v1/governor/providers/acme/limits", admin)).json.limits[0]
+
+    test("asks before each model call and reports the real size afterwards", async () => {
+      await call("PUT", "/v1/governor/providers/acme", admin, { name: "Acme" })
+      await limit({ requestsPerMinute: 1000, inputTokensPerMinute: 1_000_000 })
+      const s = await setup(twoStep, undefined, { priority: "normal" })
+      await using _ = s.worker
+      const task = await s.done(await s.run())
+      expect(task.state).toBe("succeeded")
+      expect(task.result.pacedMs).toBe(0)
+      const c = await capacity()
+      // 120 + 200 input tokens as the model reported them, not the adapter's guess.
+      expect(c).toMatchObject({ requests: 2, inFlight: 0, inputTokens: 320, outputTokens: 40 })
+    })
+
+    test("waits when Warren says the provider is cooling down, then goes on", async () => {
+      await sql`DELETE FROM admission`
+      await limit({ requestsPerMinute: 1000 })
+      await sql`UPDATE provider_limit SET cooldown_until = now() + interval '1200 milliseconds' WHERE provider_id = 'acme'`
+      const s = await setup(twoStep, undefined, { priority: "normal" })
+      await using _ = s.worker
+      const t0 = Date.now()
+      const task = await s.done(await s.run())
+      expect(task.state).toBe("succeeded")
+      expect(Date.now() - t0).toBeGreaterThanOrEqual(1100)
+      expect(task.result.pacedMs).toBeGreaterThan(0)
+      const events = await call("GET", `/v1/projects/${s.id}/events?limit=500`, s.owner.token)
+      const waiting = events.json.events.filter((e: any) =>
+        String(e.envelope.payload?.message ?? "").startsWith("waiting"),
+      )
+      expect(waiting.length).toBeGreaterThan(0)
+    })
+
+    test("a 429 from the model closes the gate for other callers", async () => {
+      await sql`DELETE FROM admission`
+      await limit({ requestsPerMinute: 1000 })
+      await sql`UPDATE provider_limit SET cooldown_until = NULL WHERE provider_id = 'acme'`
+      const s = await setup(
+        () => {
+          throw Object.assign(new Error("rate limited"), {
+            status: 429,
+            headers: { "retry-after": "30" },
+          })
+        },
+        undefined,
+        { priority: "normal" },
+      )
+      await using _ = s.worker
+      const taskId = await s.run()
+      await until(async () => (await capacity()).cooldownUntil !== null)
+      const left = new Date((await capacity()).cooldownUntil).getTime() - Date.now()
+      expect(left).toBeGreaterThan(25_000)
+      expect(left).toBeLessThanOrEqual(30_000)
+      expect(s.model.calls).toBe(1)
+      await call("POST", `/v1/projects/${s.id}/tasks/${taskId}/cancel`, s.owner.token)
+      expect((await s.done(taskId)).state).toBe("cancelled")
+      await sql`UPDATE provider_limit SET cooldown_until = NULL WHERE provider_id = 'acme'`
+    })
   })
 
   test("a model that reports no usage is counted as a gap, not guessed", async () => {

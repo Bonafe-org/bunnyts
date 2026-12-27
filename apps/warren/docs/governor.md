@@ -5,15 +5,16 @@ boundary and does not depend on any agent framework.
 
 ## Status
 
-**Stages A and B are implemented.** Warren records usage that is reported to it,
-estimates its cost, and enforces budgets on executions that reserve before they spend.
-It does not yet schedule, route or forecast anything.
+**Stages A, B and C are implemented.** Warren records usage that is reported to it,
+estimates its cost, enforces budgets on executions that reserve before they spend, and
+paces model calls against provider limits for callers that ask first. It does not yet
+route or forecast anything.
 
 | Stage            | Scope                                                                                    | State       |
 | ---------------- | ---------------------------------------------------------------------------------------- | ----------- |
 | A — Visibility   | Provider and model registry, price catalogs, usage ledger, estimated cost, usage summary | Implemented |
-| B — Protection   | Budgets, reservations, hard and soft limits, safe cancellation                           | Planned     |
-| C — Scheduling   | Provider rate limits, priorities, backoff, quota-aware queues                            | Planned     |
+| B — Protection   | Budgets, reservations, hard and soft limits, stopping a task that spent its budget       | Implemented |
+| C — Scheduling   | Provider rate limits, priority classes, cooldown after a provider rate limit             | Implemented |
 | D — Optimization | Model routing, prompt caching, context management, loop detection                        | Planned     |
 | E — Intelligence | Forecasting, anomaly detection, reconciliation with provider billing                     | Planned     |
 
@@ -193,13 +194,64 @@ It refuses new reservations that would not fit, under any concurrency. It does *
 
 Keep the provider's own spending limits configured as well.
 
+## Pacing model calls
+
+An admin enters what a provider allows, for the whole provider (`*`) or one model:
+
+```
+PUT /v1/governor/providers/:provider/limits/:model
+{ "requestsPerMinute": 50, "inputTokensPerMinute": 40000, "outputTokensPerMinute": 8000,
+  "maxConcurrent": 8, "confidence": "provider_documented",
+  "sourceNote": "account limits page, read 2026-12-27" }
+```
+
+`confidence` is `provider_documented`, `observed` or `manual_estimate`. State at least
+one limit. A provider with no entry is not limited.
+
+Before each model call, the caller asks:
+
+```
+POST /v1/governor/providers/:provider/admissions
+{ "id": "<uuid>", "projectId": "<uuid>", "model": "acme-large", "priority": "normal",
+  "estimatedInputTokens": 3000, "estimatedOutputTokens": 500 }
+```
+
+- `200 { "admitted": true, "limited": true }`: go. `limited: false` means Warren knows
+  no limits for this provider and is not pacing it.
+- `429 { "admitted": false, "retryAfterMs": 4200, "reason": "requests_per_minute" }`,
+  also as a `Retry-After` header: wait that long and ask again with the same `id`.
+
+When the call ends:
+
+```
+POST /v1/governor/providers/:provider/admissions/:id
+{ "outcome": "ok", "inputTokens": 2875, "outputTokens": 412 }
+{ "outcome": "rate_limited", "retryAfterMs": 20000 }
+```
+
+Real token counts replace the estimates. `rate_limited` closes the gate for everyone for
+`retryAfterMs` (the provider's `Retry-After`), or for a backoff that doubles from 1 s to
+60 s when the provider gave none.
+
+Priorities are `critical`, `high`, `normal`, `low`, `background`. Each may fill a share
+of every limit: 100 %, 95 %, 85 %, 70 % and 50 %. There is no queue.
+
+`GET /v1/governor/providers/:provider/limits` shows the limits, the last minute's
+requests and tokens, calls in flight, and any cooldown.
+
+Pacing covers only callers that ask, and is only as accurate as the limits entered.
+Experiment E6 measures both cases, and shows that clients which already honour the
+provider's `Retry-After` gain little from pacing when few of them share an account.
+
 ## Not implemented
 
 - Budgets above the project: organization, workspace, provider account.
 - Alerts. Soft-limit crossings and refusals are events; nothing notifies anyone.
 - Provider accounts as entities, organizations and workspaces. `account` is a free-text
   label on a record.
-- Rate-limit and quota tracking, subscription quotas.
+- Fair shares between projects, and a waiting queue with ordering.
+- Subscription quotas (daily or weekly allowances), and reading limits from provider
+  response headers automatically.
 - Reconciliation with provider billing.
 - Batch pricing, tool-use charges, per-request fees.
 - Per-provider notes on what is observable. They will be written with the first real

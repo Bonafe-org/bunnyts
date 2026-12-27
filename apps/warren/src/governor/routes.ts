@@ -11,7 +11,16 @@ import {
   putBudget,
   reserve,
 } from "./budget.ts"
-import { BudgetInput, CatalogInput, ProviderId, ReservationInput, UsageInput } from "./domain.ts"
+import {
+  AdmissionFinish,
+  AdmissionInput,
+  BudgetInput,
+  CatalogInput,
+  ProviderId,
+  ProviderLimitInput,
+  ReservationInput,
+  UsageInput,
+} from "./domain.ts"
 import {
   type GroupBy,
   GROUPS,
@@ -22,6 +31,8 @@ import {
   recordUsage,
   summarize,
 } from "./ledger.ts"
+
+import { admit, finishAdmission, listCapacity, putProviderLimit } from "./scheduler.ts"
 
 const notFound = (): never => {
   throw new WarrenError(404, "not_found", "not found")
@@ -55,6 +66,42 @@ export async function governorRoute(
       if (model.length < 1 || model.length > 200) return notFound()
       await putModel(c.deps.sql, provider.data, model)
       return json(200, { provider: provider.data, model }, c.correlationId)
+    }
+    if (d === "limits") {
+      if (e === undefined && m === "GET") {
+        return json(200, { limits: await listCapacity(c.deps.sql, provider.data) }, c.correlationId)
+      }
+      if (e !== undefined && m === "PUT") {
+        admin()
+        const model = decodeURIComponent(e)
+        if (model.length < 1 || model.length > 200) return notFound()
+        const input = await body(c.req, ProviderLimitInput)
+        const limit = await putProviderLimit(c.deps.sql, provider.data, model, input, c.actor)
+        return json(200, { limit }, c.correlationId)
+      }
+    }
+    if (d === "admissions") {
+      if (e === undefined && m === "POST") {
+        const input = await body(c.req, AdmissionInput)
+        const role = await requireRole(c.deps.sql, c.actor, input.projectId)
+        if (!canWrite(role)) throw new WarrenError(403, "forbidden", "read-only membership")
+        const outcome = await admit(c.deps.sql, provider.data, c.actor, input)
+        // 429 with Retry-After, so plain HTTP clients back off correctly too.
+        if (!outcome.admitted) {
+          const res = json(429, outcome, c.correlationId)
+          res.headers.set("retry-after", String(Math.ceil(outcome.retryAfterMs / 1000)))
+          return res
+        }
+        return json(200, outcome, c.correlationId)
+      }
+      if (e !== undefined && m === "POST") {
+        const finish = await body(c.req, AdmissionFinish)
+        return json(
+          200,
+          await finishAdmission(c.deps.sql, uuidParam(e, "admission"), c.actor, finish),
+          c.correlationId,
+        )
+      }
     }
   }
   if (a === "catalogs" && b !== undefined && d === undefined && m === "PUT") {

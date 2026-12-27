@@ -101,6 +101,19 @@ continues from the last checkpoint.
 - **Checkpoints** are stored by LangGraph in a schema you choose, not in Warren's
   tables. They contain the conversation, so treat that database accordingly.
 
+## Pacing
+
+With `pacing: { priority: "normal" }` the adapter asks Warren's admission endpoint before
+every model call, waits when told to, and reports how the call ended, including a
+provider's rate-limit response and its `Retry-After`. It only has an effect for
+providers whose limits are entered in Warren.
+
+Set `maxRetries: 0` on the model objects. Otherwise the model client retries a rate
+limit by itself while Warren is also holding callers back.
+
+The size the adapter states before a call is a guess (about four characters per token)
+used for pacing only; the provider's real numbers replace it afterwards.
+
 ## Isolation
 
 Tools run inside the worker process with the worker's privileges. Do not give a graph

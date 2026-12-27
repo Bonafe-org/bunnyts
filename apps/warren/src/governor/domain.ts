@@ -161,3 +161,51 @@ export const ReservationInput = z
     path: ["maxCostMicros"],
   })
 export type ReservationInput = z.infer<typeof ReservationInput>
+
+const perMinute = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER)
+
+export const ProviderLimitInput = z
+  .strictObject({
+    requestsPerMinute: perMinute.optional(),
+    inputTokensPerMinute: perMinute.optional(),
+    outputTokensPerMinute: perMinute.optional(),
+    maxConcurrent: z.number().int().min(1).max(100_000).optional(),
+    /** `provider_documented`, `observed` from responses, or a `manual_estimate`. */
+    confidence: z.enum(["provider_documented", "observed", "manual_estimate"]),
+    sourceNote: z.string().min(1).max(500),
+  })
+  .refine(
+    (l) =>
+      l.requestsPerMinute !== undefined ||
+      l.inputTokensPerMinute !== undefined ||
+      l.outputTokensPerMinute !== undefined ||
+      l.maxConcurrent !== undefined,
+    { message: "state at least one limit", path: ["requestsPerMinute"] },
+  )
+export type ProviderLimitInput = z.infer<typeof ProviderLimitInput>
+
+export const PRIORITIES = ["critical", "high", "normal", "low", "background"] as const
+export type Priority = (typeof PRIORITIES)[number]
+
+export const AdmissionInput = z.strictObject({
+  /** Idempotency key for one model call. */
+  id: z.uuid(),
+  projectId: z.uuid(),
+  model: name,
+  priority: z.enum(PRIORITIES).default("normal"),
+  /** Best guess of the call's size. Corrected by the real numbers when it finishes. */
+  estimatedInputTokens: tokens.default(0),
+  estimatedOutputTokens: tokens.default(0),
+  /** After this long an unfinished call stops counting as in flight. */
+  ttlSeconds: z.number().int().min(5).max(3600).default(300),
+})
+export type AdmissionInput = z.infer<typeof AdmissionInput>
+
+export const AdmissionFinish = z.strictObject({
+  outcome: z.enum(["ok", "rate_limited", "error"]),
+  inputTokens: tokens.optional(),
+  outputTokens: tokens.optional(),
+  /** What the provider asked for (its Retry-After), when it said. */
+  retryAfterMs: z.number().int().min(0).max(3_600_000).optional(),
+})
+export type AdmissionFinish = z.infer<typeof AdmissionFinish>

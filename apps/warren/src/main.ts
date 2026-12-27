@@ -3,6 +3,7 @@ import { ensureBootstrapAdmin } from "./bootstrap.ts"
 import { loadConfig } from "./config.ts"
 import { type Broker, openBroker } from "./events/broker.ts"
 import { type Relay, startRelay } from "./events/relay.ts"
+import { pruneAdmissions } from "./governor/scheduler.ts"
 import { startServer } from "./http/server.ts"
 import { log } from "./telemetry.ts"
 
@@ -37,10 +38,18 @@ brokerUp.catch((err: unknown) => {
   void shutdown()
 })
 
+// Admissions only matter for a minute; keep the table small.
+const pruning = setInterval(() => {
+  pruneAdmissions(sql).catch((err: unknown) =>
+    log("warn", "admission pruning failed", { error: (err as Error).name }),
+  )
+}, 300_000)
+
 let stopping = false
 async function shutdown(): Promise<void> {
   if (stopping) return
   stopping = true
+  clearInterval(pruning)
   await server[Symbol.asyncDispose]()
   await relay?.[Symbol.asyncDispose]()
   await broker?.[Symbol.asyncDispose]()

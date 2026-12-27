@@ -47,6 +47,12 @@ export interface AdapterOptions {
   readonly warren: { readonly baseUrl: string; readonly token: string }
   /** Ceilings. A task may ask for less in `input.limits`, never for more. */
   readonly limits: Limits
+  /**
+   * Ask Warren before every model call and wait when it says to. Use it when provider
+   * limits are entered in Warren. Set the models' own retries to zero, or two layers
+   * will retry the same rate limit.
+   */
+  readonly pacing?: { readonly priority: "critical" | "high" | "normal" | "low" | "background" }
   /** Turns the final graph state into the task result. Must be JSON. */
   readonly output?: (values: unknown) => Record<string, unknown>
   readonly onLog?: (message: string) => void
@@ -163,7 +169,45 @@ export function langGraphHandler(o: AdapterOptions): TaskHandler {
 
     const stop = new AbortController()
     const signal = AbortSignal.any([ctx.signal, stop.signal, AbortSignal.timeout(limits.timeoutMs)])
-    const models = new Map<string, { provider: string; model: string }>()
+    const models = new Map<string, { provider: string; model: string; admission: string | null }>()
+    let pacedMs = 0
+    /** Waits until Warren admits the call. Returns the admission id. */
+    const admitCall = async (
+      provider: string,
+      model: string,
+      estimatedInputTokens: number,
+    ): Promise<string> => {
+      const id = Bun.randomUUIDv7()
+      for (;;) {
+        signal.throwIfAborted()
+        const r = await api("POST", `/v1/governor/providers/${provider}/admissions`, {
+          id,
+          projectId: task.projectId,
+          model,
+          priority: o.pacing!.priority,
+          estimatedInputTokens,
+        })
+        if (r.status === 200) return id
+        if (r.status !== 429) throw new Error(`admission failed with status ${r.status}`)
+        const wait = Number(r.json?.retryAfterMs ?? 1000)
+        pacedMs += wait
+        ctx.progress({
+          message: `waiting ${Math.ceil(wait / 1000)} s for ${provider}: ${r.json?.reason}`,
+        })
+        await new Promise<void>((resolve) => {
+          const t = setTimeout(resolve, wait)
+          signal.addEventListener("abort", () => (clearTimeout(t), resolve()), { once: true })
+        })
+      }
+    }
+    const finishCall = async (runId: string, body: Record<string, unknown>): Promise<void> => {
+      const admission = models.get(runId)?.admission
+      if (admission === null || admission === undefined) return
+      const provider = models.get(runId)!.provider
+      await api("POST", `/v1/governor/providers/${provider}/admissions/${admission}`, body).catch(
+        () => null,
+      )
+    }
     let modelCalls = 0
     let unreportedCalls = 0
     let tokens = 0
@@ -178,22 +222,49 @@ export function langGraphHandler(o: AdapterOptions): TaskHandler {
       // Errors here must stop the run, and the next model call must wait for the report.
       raiseError: true,
       awaitHandlers: true,
-      handleChatModelStart(_llm, _messages, runId, _parent, extra, _tags, metadata) {
-        if (modelCalls >= limits.maxModelCalls)
+      async handleChatModelStart(_llm, messages, runId, _parent, extra, _tags, metadata) {
+        if (modelCalls >= limits.maxModelCalls) {
           over(`model call limit reached (${limits.maxModelCalls})`)
+        }
         modelCalls++
-        models.set(runId, {
-          provider: slug(metadata?.["ls_provider"], "unknown"),
-          model: slug(metadata?.["ls_model_name"] ?? extra?.["invocation_params"], "unknown"),
-        })
+        const provider = slug(metadata?.["ls_provider"], "unknown")
+        const model = slug(metadata?.["ls_model_name"] ?? extra?.["invocation_params"], "unknown")
+        // A rough size for pacing only: about four characters per token. Never billed.
+        const guess = Math.ceil(JSON.stringify(messages).length / 4)
+        const admission = o.pacing === undefined ? null : await admitCall(provider, model, guess)
+        models.set(runId, { provider, model, admission })
+      },
+      async handleLLMError(err: unknown, runId: string) {
+        const e = err as { status?: number; headers?: Record<string, string> | Headers }
+        const header =
+          e.headers instanceof Headers ? e.headers.get("retry-after") : e.headers?.["retry-after"]
+        const seconds = Number(header)
+        const known = header != null && Number.isFinite(seconds) && seconds >= 0
+        await finishCall(
+          runId,
+          e.status === 429
+            ? {
+                outcome: "rate_limited",
+                ...(known && { retryAfterMs: Math.round(seconds * 1000) }),
+              }
+            : { outcome: "error" },
+        )
+        models.delete(runId)
       },
       async handleLLMEnd(output: LLMResult, runId: string) {
-        const meta = models.get(runId) ?? { provider: "unknown", model: "unknown" }
-        models.delete(runId)
+        const meta = models.get(runId) ?? { provider: "unknown", model: "unknown", admission: null }
         const message = (
           output.generations[0]?.[0] as { message?: { usage_metadata?: Usage } } | undefined
         )?.message
         const usage = message?.usage_metadata
+        await finishCall(runId, {
+          outcome: "ok",
+          ...(usage !== undefined && {
+            inputTokens: usage.input_tokens ?? 0,
+            outputTokens: usage.output_tokens ?? 0,
+          }),
+        })
+        models.delete(runId)
         if (usage === undefined) {
           // The model gave no numbers. Nothing is invented; the gap is reported.
           unreportedCalls++
@@ -257,6 +328,7 @@ export function langGraphHandler(o: AdapterOptions): TaskHandler {
         modelCalls,
         tokens,
         estimatedCostMicros: costMicros,
+        ...(o.pacing !== undefined && { pacedMs }),
         ...(unreportedCalls > 0 && { modelCallsWithoutUsage: unreportedCalls }),
       })
     } catch (err) {
