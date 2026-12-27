@@ -66,7 +66,9 @@ const MINIMAL_PKG = `{
     "build": "bunny build src/app.ts",
     "test": "bun test",
     "typecheck": "bun check",
-    "lint": "bun lint --no-script"
+    "lint": "bun lint --no-script",
+    "format": "bun fmt --no-script",
+    "check": "bunny check"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",
@@ -80,11 +82,10 @@ import { log } from "@bunnyts/log"
 
 const status = route.get("/health").handle(() => ok({ ok: true }))
 const listUsers = route.get("/users").handle(() => ok([{ id: "u1", name: "Ada" }]))
-const getUser = route
-  .get("/users/:id")
-  .handle(({ params }) => ok({ id: params.id, name: "Ada" }))
+const getUser = route.get("/users/:id").handle(({ params }) => ok({ id: params.id, name: "Ada" }))
 
 export default new Bunny()
+  // One structured log line per request.
   .use(log({ service: "my-bunny-app" }))
   .use([status, listUsers, getUser])
 `
@@ -115,7 +116,10 @@ const getNote = route
 
 const api = new Bunny().use([status, listNotes, getNote])
 
-const oa = openapiHandlers(api.build(), { title: "my-bunny-app", version: "0.1.0" })
+const oa = openapiHandlers(api.build(), {
+  title: "my-bunny-app",
+  version: "0.1.0",
+})
 
 // Plugins go on the app you export: hooks on a mounted sub-app don't run.
 export default new Bunny()
@@ -148,7 +152,10 @@ const api = new Bunny()
   .use(rateLimit({ window: "1m", limit: 120 }))
   .use([status, listItems, getItem])
 
-const oa = openapiHandlers(api.build(), { title: "my-bunny-app", version: "0.1.0" })
+const oa = openapiHandlers(api.build(), {
+  title: "my-bunny-app",
+  version: "0.1.0",
+})
 
 // Plugins go on the app you export: hooks on a mounted sub-app don't run.
 export default new Bunny()
@@ -204,6 +211,7 @@ bunx bunny add cors        # add a component directly
 bunx bunny diff            # inspect drift on installed components
 bunx bunny update          # pull the latest registry versions
 bunx bunny doctor          # verify project health
+bunx bunny check           # lint, format, types, security, and doctor
 \`\`\`
 `
 
@@ -220,7 +228,7 @@ export const TEMPLATES: Record<string, Template> = {
       ".gitignore": GITIGNORE,
       "README.md": README,
     },
-    components: ["core"],
+    components: ["core", "lint"],
   },
   api: {
     name: "api",
@@ -234,7 +242,7 @@ export const TEMPLATES: Record<string, Template> = {
       ".gitignore": GITIGNORE,
       "README.md": README,
     },
-    components: ["core", "log"],
+    components: ["core", "log", "lint"],
   },
   ai: {
     name: "ai",
@@ -248,7 +256,7 @@ export const TEMPLATES: Record<string, Template> = {
       ".gitignore": GITIGNORE,
       "README.md": README,
     },
-    components: ["core", "log", "openapi", "mcp"],
+    components: ["core", "log", "openapi", "mcp", "lint"],
   },
   production: {
     name: "production",
@@ -262,6 +270,6 @@ export const TEMPLATES: Record<string, Template> = {
       ".gitignore": GITIGNORE,
       "README.md": README,
     },
-    components: ["core", "log", "cors", "rate-limit", "health", "openapi"],
+    components: ["core", "log", "cors", "rate-limit", "health", "openapi", "lint"],
   },
 }

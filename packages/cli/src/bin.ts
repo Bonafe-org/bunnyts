@@ -5,6 +5,7 @@ import { boolFlag, parseArgs, stringFlag } from "./args.ts"
 import { runAdd } from "./commands/add.ts"
 import { runBench } from "./commands/bench.ts"
 import { runBuild } from "./commands/build.ts"
+import { runCheck } from "./commands/check.ts"
 import { runClient } from "./commands/client.ts"
 import { runCompress } from "./commands/compress.ts"
 import { runDev } from "./commands/dev.ts"
@@ -66,6 +67,8 @@ async function main(): Promise<number> {
       return runBuild(args)
     case "test":
       return runTest(args)
+    case "check":
+      return runCheck(args)
     case "typecheck":
       return runTypecheck(args)
     case "env":

@@ -11,6 +11,7 @@ export type { ParsedArgs } from "./args.ts"
 
 export { runAdd } from "./commands/add.ts"
 export { runBuild } from "./commands/build.ts"
+export { runCheck } from "./commands/check.ts"
 export { runDev } from "./commands/dev.ts"
 export { runDiff } from "./commands/diff.ts"
 export { runDoctor } from "./commands/doctor.ts"

@@ -10,6 +10,7 @@ export {
   LOCK_FILENAME,
   SCHEMA_URL,
 } from "./types.ts"
+export { BUNFIG_FILENAME, LINT_RULES, lintBunfig, writeLintBunfig } from "./bunfig.ts"
 export {
   configExists,
   configPath,

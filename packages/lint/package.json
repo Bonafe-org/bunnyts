@@ -1,0 +1,38 @@
+{
+  "name": "@bunnyts/lint",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Lint rules for BunnyTS apps, loaded by `bun lint` — client addresses, error leaks, secrets, and cookies.",
+  "bunny": {
+    "title": "Lint",
+    "docs": "Load the plugin from bunfig.toml:\n\n[lint]\nplugins = [\"./src/bunny/lint/index.ts\"]\nignorePatterns = [\"src/bunny\"]\n\n[lint.rules]\n\"bunny/client-ip\" = \"error\"\n\"bunny/no-error-leak\" = \"error\"\n\"bunny/no-secret-fallback\" = \"error\"\n\"bunny/preserve-set-cookie\" = \"error\"\n\"bunny/timing-safe-secret\" = \"error\"\n\nThen run `bun lint` or `bunny check`."
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  },
+  "private": true
+}

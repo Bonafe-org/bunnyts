@@ -57,6 +57,7 @@ const PACKAGES = [
   "idempotency",
   "inngest",
   "ip-filter",
+  "lint",
   "llms-txt",
   "log",
   "mcp",

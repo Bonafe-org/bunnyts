@@ -86,6 +86,7 @@ const COMPONENT_CATEGORIES: Readonly<Record<string, ComponentCategory>> = {
   proxy: "Resilience & Traffic",
   cron: "Resilience & Traffic",
 
+  lint: "DX & Tooling",
   testing: "DX & Tooling",
   "agent-rules": "DX & Tooling",
 }

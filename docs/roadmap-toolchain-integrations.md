@@ -213,9 +213,9 @@ Status on 2026-12-27. "Planned" means designed here and untested.
 | Tauri Android           | Planned       | Not offered                 | Planned         |
 | Tauri iOS               | Planned       | Not offered                 | Planned         |
 
-| BunnyTS itself | Linux         | macOS         | Windows                            |
-| -------------- | ------------- | ------------- | ---------------------------------- |
-| Test suite     | Passing in CI | Not run by CI | 21 failures being fixed separately |
+| BunnyTS itself | Linux         | macOS         | Windows       |
+| -------------- | ------------- | ------------- | ------------- |
+| Test suite     | Passing in CI | Not run by CI | Passing in CI |
 
 macOS and iOS builds need Apple hardware, which the lab does not have. Until
 it does, those cells can reach "builds in hosted CI" and no further.
@@ -259,6 +259,5 @@ Ordered by what each unlocks. A milestone is done when its gate is in CI.
 
 T1 to T3 depend on nothing outside this repository. T5 onward need Rust and
 platform toolchains on the build machines, and T6 needs the Windows shutdown
-question answered. None of this starts before the first release in
-[the assessment's roadmap](assessment-2026-12.md): templates nobody can
-install are not a deliverable.
+question answered. The owner decided on 2026-12-27 to build these before the
+first release; T8 is deferred until an Android toolchain is available.
