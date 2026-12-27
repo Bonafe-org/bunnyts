@@ -6,7 +6,7 @@ export async function resetDatabase(sql: SQL): Promise<void> {
   const rows = (await sql`SELECT current_database() AS name`) as { name: string }[]
   if (!rows[0]!.name.endsWith("_test")) throw new Error("refusing to truncate a non-test database")
   await migrate(sql)
-  await sql`TRUNCATE lease, task, worker, processed_event, outbox, event_log, membership,
+  await sql`TRUNCATE dead_event, lease, task, worker, processed_event, outbox, event_log, membership,
             project, actor_token`
   // The system actor comes from a migration and must survive.
   await sql`DELETE FROM actor WHERE name <> 'warren-system'`

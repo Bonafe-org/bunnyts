@@ -1,4 +1,4 @@
-import { type Span, SpanStatusCode, trace } from "@opentelemetry/api"
+import { metrics, type Span, SpanStatusCode, trace } from "@opentelemetry/api"
 
 type Level = "debug" | "info" | "warn" | "error"
 export type LogFields = Record<string, string | number | boolean | null | undefined>
@@ -26,4 +26,17 @@ export async function withSpan<T>(
       span.end()
     }
   })
+}
+
+/** No-ops until the process registers an OpenTelemetry metrics SDK. */
+const meter = metrics.getMeter("bunny-warren")
+
+export const instruments = {
+  /** Commit of an event to its publication on the broker. */
+  relayLatencyMs: meter.createHistogram("warren.relay.latency", { unit: "ms" }),
+  /** Commit of an event to the end of a consumer's handler. */
+  consumeLatencyMs: meter.createHistogram("warren.consume.latency", { unit: "ms" }),
+  handlerFailures: meter.createCounter("warren.consume.failures"),
+  deadEvents: meter.createCounter("warren.consume.dead"),
+  duplicatesSkipped: meter.createCounter("warren.consume.duplicates"),
 }

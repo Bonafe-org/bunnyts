@@ -299,9 +299,20 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
       if (req.method === "GET" && url.pathname === "/healthz") {
         res = json(200, { status: "ok" })
       } else if (req.method === "GET" && url.pathname === "/readyz") {
-        await deps.sql`SELECT 1`
+        const backlog = (await deps.sql`
+          SELECT count(*)::int AS pending,
+                 coalesce(extract(epoch FROM now() - min(e.recorded_at)), 0)::float AS oldest
+          FROM outbox o JOIN event_log e ON e.seq = o.seq
+          WHERE o.published_at IS NULL`) as { pending: number; oldest: number }[]
         const broker = deps.brokerReady?.() ?? true
-        res = json(broker ? 200 : 503, { database: true, broker })
+        res = json(broker ? 200 : 503, {
+          database: true,
+          broker,
+          outbox: {
+            pending: backlog[0]?.pending ?? 0,
+            oldestSeconds: Math.round(backlog[0]?.oldest ?? 0),
+          },
+        })
       } else {
         const actor = await authenticate(deps.sql, req)
         res = await withSpan(

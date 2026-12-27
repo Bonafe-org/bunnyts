@@ -9,9 +9,9 @@ import { generateToken, hashToken } from "../src/auth.ts"
 import { ensureBootstrapAdmin } from "../src/bootstrap.ts"
 import { buildEnvelope, type Envelope } from "../src/domain/envelope.ts"
 import { type Broker, openBroker, publishEnvelope } from "../src/events/broker.ts"
-import { startConsumer } from "../src/events/consume.ts"
+import { retryDeadEvents, startConsumer } from "../src/events/consume.ts"
 import { appendEvent } from "../src/events/publish.ts"
-import { relayOnce } from "../src/events/relay.ts"
+import { relayOnce, replay } from "../src/events/relay.ts"
 import { createApp } from "../src/http/app.ts"
 import { resetDatabase } from "./helpers.ts"
 
@@ -120,6 +120,11 @@ describe.skipIf(!enabled)("integration", () => {
   describe("authentication and authorization", () => {
     test("no token and unknown token are both 401", async () => {
       expect((await call("POST", "/v1/projects", null, {})).status).toBe(401)
+      const ready = await call("GET", "/readyz", null)
+      expect(ready.json.outbox).toEqual({
+        pending: expect.any(Number),
+        oldestSeconds: expect.any(Number),
+      })
       expect((await call("POST", "/v1/projects", generateToken(), {})).status).toBe(401)
     })
 
@@ -404,6 +409,108 @@ describe.skipIf(!enabled)("integration", () => {
         return rows.length === 1
       })
       expect(attempts).toBe(2)
+    })
+
+    test("a consumer created later receives the project's history", async () => {
+      const { projectId, envelope } = await seed()
+      await drain()
+      const seen: string[] = []
+      await using _c = await startConsumer(sql, broker, {
+        name: `late-${run}`,
+        filter: `${projectId}.>`,
+        handler: async (e) => void seen.push(e.type),
+      })
+      await until(() => seen.length === 2)
+      expect(seen).toEqual(["warren.project.created", envelope.type])
+    })
+
+    test("replay republishes stored events; consumers that handled them skip them", async () => {
+      const { projectId, envelope } = await seed()
+      const old: string[] = []
+      await using _old = await startConsumer(sql, broker, {
+        name: `replay-old-${run}`,
+        filter: `${projectId}.test.>`,
+        handler: async (e) => void old.push(e.id),
+      })
+      await drain()
+      await until(() => old.length === 1)
+      // The stream loses the project's messages, as if it had been recreated.
+      await broker.jsm.streams.purge(broker.stream, {
+        filter: `${broker.subjectPrefix}.v1.${projectId}.>`,
+      })
+      // Outside the broker's duplicate window in real life; here the purge alone is not
+      // enough to make it forget message ids, so bypass them the way a late replay would.
+      expect(await replay(sql, { projectId })).toBe(2)
+      expect(await pending()).toBe(2)
+      await sql`UPDATE outbox SET published_at = now() WHERE published_at IS NULL`
+      const { pack } = await import("msgpackr")
+      await broker.js.publish(
+        `${broker.subjectPrefix}.v1.${projectId}.test.run.finished`,
+        pack(envelope),
+      )
+      const fresh: string[] = []
+      await using _fresh = await startConsumer(sql, broker, {
+        name: `replay-new-${run}`,
+        filter: `${projectId}.test.>`,
+        handler: async (e) => void fresh.push(e.id),
+      })
+      await until(() => fresh.length === 1)
+      await Bun.sleep(200)
+      expect(fresh).toEqual([envelope.id])
+      expect(old).toEqual([envelope.id])
+    })
+
+    test("an event that keeps failing is set aside and does not block later events", async () => {
+      const { projectId, envelope } = await seed()
+      const name = `dead-${run}`
+      const handled: string[] = []
+      let poisonAttempts = 0
+      let healed = false
+      await using _c = await startConsumer(sql, broker, {
+        name,
+        filter: `${projectId}.test.>`,
+        maxDeliveries: 3,
+        retryDelayMs: 50,
+        handler: async (e) => {
+          if (e.id === envelope.id && !healed) {
+            poisonAttempts++
+            throw new Error("cannot handle this one")
+          }
+          handled.push(e.id)
+        },
+      })
+      const next = buildEnvelope(
+        { type: "test.run.finished", schemaVersion: 1, payload: {} },
+        { projectId, actor: envelope.actor },
+      )
+      await sql.begin((tx) => appendEvent(tx, next))
+      await drain()
+      await until(() => handled.length === 1)
+      await until(async () => {
+        const rows = await sql`SELECT deliveries, error FROM dead_event WHERE consumer = ${name}`
+        return rows.length === 1
+      })
+      const dead =
+        await sql`SELECT event_id, deliveries, error FROM dead_event WHERE consumer = ${name}`
+      expect(dead[0]).toMatchObject({
+        event_id: envelope.id,
+        deliveries: 3,
+        error: "cannot handle this one",
+      })
+      expect(poisonAttempts).toBe(3)
+      expect(handled).toEqual([next.id])
+
+      // Once the cause is fixed, the set-aside event can be retried.
+      healed = true
+      expect(await retryDeadEvents(sql, name)).toBe(1)
+      await sql`UPDATE outbox SET published_at = now() WHERE published_at IS NULL`
+      const { pack } = await import("msgpackr")
+      await broker.js.publish(
+        `${broker.subjectPrefix}.v1.${projectId}.test.run.finished`,
+        pack(envelope),
+      )
+      await until(() => handled.length === 2)
+      expect(handled).toEqual([next.id, envelope.id])
     })
 
     test("a consumer that restarts resumes without reprocessing", async () => {

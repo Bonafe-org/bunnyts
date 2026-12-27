@@ -49,4 +49,27 @@ artifacts, they do not contain them.
 
 Use `startConsumer` from `src/events/consume.ts`. Give each consumer its own durable
 name; the name is also its dedupe key. Do database writes through the transaction the
-handler receives. Messages that fail to decode are terminated, not retried.
+handler receives.
+
+- **History.** A consumer created later starts from the beginning of the stream.
+- **Failures.** A handler error rolls back and the event is redelivered after a delay.
+  After `maxDeliveries` (5 by default) the event is recorded in `dead_event` with the
+  error and skipped, so one bad event does not block the ones behind it.
+  `retryDeadEvents(sql, consumer)` queues those events again once the cause is fixed.
+- **Undecodable messages** are terminated at once.
+- **Replay.** `replay(sql, { projectId, afterSeq })` queues stored events for publication
+  again, for example after a stream was lost. PostgreSQL keeps the full history.
+
+## Measurements
+
+Recorded through the OpenTelemetry metrics API; no-ops until an SDK is registered.
+
+| Instrument                  | Meaning                                   |
+| --------------------------- | ----------------------------------------- |
+| `warren.relay.latency`      | Event commit to publication on the broker |
+| `warren.consume.latency`    | Event time to end of a consumer's handler |
+| `warren.consume.failures`   | Handler errors                            |
+| `warren.consume.dead`       | Events set aside                          |
+| `warren.consume.duplicates` | Redeliveries skipped                      |
+
+`GET /readyz` also reports how many events wait in the outbox and the age of the oldest.

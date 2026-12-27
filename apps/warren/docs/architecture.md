@@ -80,16 +80,15 @@ carry an expiry and can be revoked in the database; there is no endpoint for eit
 
 Roughly in order:
 
-1. Replay and consumer failure policy.
-2. Execution isolation for workers that run code.
-3. Resource Governor, stage A: provider and model registry, usage ledger, estimated cost.
-4. Evaluation of agent runtimes (experiment E4), then a decision record.
-5. Resource Governor, stage B: budgets with transactional reservations and hard limits.
+1. Execution isolation for workers that run code.
+2. Resource Governor, stage A: provider and model registry, usage ledger, estimated cost.
+3. Evaluation of agent runtimes (experiment E4), then a decision record.
+4. Resource Governor, stage B: budgets with transactional reservations and hard limits.
    Required before any agent makes paid model calls through Warren.
-6. First agent runtime adapter, outside this directory, and agent permissions.
-7. Resource Governor, stage C: provider-aware scheduling.
-8. Knowledge records and experiments; artifact storage.
-9. Resource Governor, stages D and E: routing, caching, forecasting. Each needs
+5. First agent runtime adapter, outside this directory, and agent permissions.
+6. Resource Governor, stage C: provider-aware scheduling.
+7. Knowledge records and experiments; artifact storage.
+8. Resource Governor, stages D and E: routing, caching, forecasting. Each needs
    measurements from the stage before it.
 
 Two rules hold throughout. The core never depends on an agent framework: adapters live
