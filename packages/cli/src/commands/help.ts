@@ -165,7 +165,7 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--filter <query>", "Filter by path, name, or tag substring"],
       ["--mcp", "Only show routes annotated for MCP"],
       ["-q, --quiet", "Print `METHOD /path` lines only"],
-      ["--json", "Emit JSON route list"],
+      ["--json", "Emit the route graph as JSON (schema: /schema/routes.json)"],
     ],
     examples: ["bunny routes", "bunny routes --method POST", "bunny routes --mcp --json"],
   },

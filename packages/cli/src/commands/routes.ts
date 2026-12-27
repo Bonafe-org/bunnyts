@@ -5,12 +5,14 @@
  *   --method <M>    Filter by HTTP method (e.g. --method GET)
  *   --filter <q>    Filter by path, name, or tag substring
  *   --mcp           Only show routes exposed via MCP
- *   --json          Machine-readable JSON output
+ *   --json          The route graph as JSON (see ../route-graph.ts)
  */
 
+import { relative } from "node:path"
 import { type ParsedArgs, boolFlag, isJson, stringFlag } from "../args.ts"
 import { resolveEntry } from "../entry.ts"
 import { loadApp } from "../load-app.ts"
+import { routeGraph } from "../route-graph.ts"
 import { createUI, resolveMode } from "../ui/index.ts"
 
 export async function runRoutes(args: ParsedArgs): Promise<number> {
@@ -42,31 +44,22 @@ export async function runRoutes(args: ParsedArgs): Promise<number> {
   const textFilter = stringFlag(args.flags, "filter")?.toLowerCase()
   const onlyMcp = boolFlag(args.flags, "mcp")
 
-  const list = app.routeList
-    .map((r) => ({
-      method: r.method,
-      path: r.path,
-      name: r.meta.name,
-      summary: r.meta.summary,
-      tags: r.meta.tags ?? [],
-      mcp: Boolean(r.meta.mcp),
-      auth: Boolean(r.meta.authEndpoint),
-    }))
-    .filter((r) => {
-      if (methodFilter && r.method.toUpperCase() !== methodFilter) return false
-      if (onlyMcp && !r.mcp) return false
-      if (textFilter) {
-        return (
-          r.path.toLowerCase().includes(textFilter) ||
-          (r.name?.toLowerCase().includes(textFilter) ?? false) ||
-          r.tags.some((t) => t.toLowerCase().includes(textFilter))
-        )
-      }
-      return true
-    })
+  const graph = routeGraph(app, relative(process.cwd(), entry))
+  const list = graph.routes.filter((r) => {
+    if (methodFilter && r.method.toUpperCase() !== methodFilter) return false
+    if (onlyMcp && !r.mcp) return false
+    if (textFilter) {
+      return (
+        r.path.toLowerCase().includes(textFilter) ||
+        (r.name?.toLowerCase().includes(textFilter) ?? false) ||
+        r.tags.some((t) => t.toLowerCase().includes(textFilter))
+      )
+    }
+    return true
+  })
 
   if (isJson(args.flags)) {
-    console.log(JSON.stringify(list, null, 2))
+    console.log(JSON.stringify({ ...graph, routes: list }, null, 2))
     return 0
   }
 

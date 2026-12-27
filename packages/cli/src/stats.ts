@@ -1,4 +1,4 @@
-/** Statistics for lab experiments: robust summaries, a seeded PRNG, and bootstrap intervals. */
+/** Statistics for `bunny bench` and the experiments in tools/lab: robust summaries, a seeded PRNG, and bootstrap intervals. */
 
 /** A deterministic PRNG (mulberry32), so shuffles and resamples can be replayed from a seed. */
 export function seededRandom(seed: number): () => number {
@@ -83,4 +83,48 @@ export function bootstrapMedian(
     high: quantile(medians, 1 - tail),
     confidence,
   }
+}
+
+/**
+ * 95% intervals for quantiles of a series of measurements, by block bootstrap.
+ *
+ * Neighboring measurements are alike, so whole blocks of the series are resampled, not single
+ * values. The values are sorted once, and each resample only counts how often its blocks were drawn.
+ */
+export function blockIntervals(
+  series: ArrayLike<number>,
+  quantiles: readonly number[],
+  blocks: number,
+  options: { readonly resamples?: number; readonly seed?: number } = {},
+): (readonly [number, number])[] {
+  if (series.length < blocks) throw new RangeError("a block needs at least one measurement")
+  const resamples = options.resamples ?? 1_000
+  const random = seededRandom(options.seed ?? 1)
+  const blockOf = (i: number): number => Math.floor((i * blocks) / series.length)
+  const order = Array.from({ length: series.length }, (_, i) => i).sort(
+    (a, b) => (series[a] as number) - (series[b] as number),
+  )
+  const values = Float64Array.from(order, (i) => series[i] as number)
+  const owner = Uint16Array.from(order, blockOf)
+  const sizes = new Uint32Array(blocks)
+  for (const block of owner) sizes[block]! += 1
+
+  const found = quantiles.map(() => new Array<number>(resamples))
+  const drawn = new Uint32Array(blocks)
+  for (let r = 0; r < resamples; r++) {
+    drawn.fill(0)
+    let total = 0
+    for (let i = 0; i < blocks; i++) {
+      const block = Math.floor(random() * blocks)
+      drawn[block]! += 1
+      total += sizes[block] as number
+    }
+    quantiles.forEach((q, k) => {
+      let left = Math.min(total - 1, Math.floor(q * total))
+      let i = 0
+      while (left >= (drawn[owner[i] as number] as number)) left -= drawn[owner[i++] as number]!
+      ;(found[k] as number[])[r] = values[i] as number
+    })
+  }
+  return found.map((sample) => [quantile(sample, 0.025), quantile(sample, 0.975)] as const)
 }

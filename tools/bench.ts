@@ -58,8 +58,9 @@ async function main(): Promise<number> {
       await writeFile(resolve(outDir, `${name}.json`), JSON.stringify(r, null, 2))
       const status = r.passed ? "PASS" : "FAIL"
       console.log(
-        `[${status}] ${name} ${r.method} ${r.path}  p50=${r.p50_us}µs p95=${r.p95_us}µs rps=${r.rps}`,
+        `[${status}] ${name} ${r.method} ${r.path}  p50=${r.p50_us}µs [${r.p50_interval_us.join(", ")}] p95=${r.p95_us}µs [${r.p95_interval_us.join(", ")}] rps=${r.rps}`,
       )
+      if (r.status >= 400) failures.push(`${name}: ${r.path} answered ${r.status}`)
       if (!r.passed)
         failures.push(
           `${name}: p50 ${r.p50_us}µs > ${r.targetP50Us}µs (5% slack) or p95 over ${r.targetP95Us}µs`,

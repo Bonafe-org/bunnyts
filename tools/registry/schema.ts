@@ -5,6 +5,7 @@
  *   GET https://bunny.bonafe.org/schema/bunny-config.json      -> bunny.config.json schema
  *   GET https://bunny.bonafe.org/schema/registry-item.json     -> single-component manifest
  *   GET https://bunny.bonafe.org/schema/registry.json          -> registry index
+ *   GET https://bunny.bonafe.org/schema/routes.json            -> output of `bunny routes --json`
  *
  * Pure constants — kept in their own module so consumers (the registry app,
  * the snapshot generator, the build tool) can import without pulling in the
@@ -185,5 +186,76 @@ export const REGISTRY_INDEX_SCHEMA = {
     },
   },
   required: ["schema", "generatedAt", "source", "components"],
+  additionalProperties: true,
+} as const
+
+const STRING_LIST = { type: "array", items: { type: "string" } } as const
+
+export const ROUTE_GRAPH_SCHEMA = {
+  $schema: "http://json-schema.org/draft-07/schema#",
+  $id: "https://bunny.bonafe.org/schema/routes.json",
+  title: "BunnyTS route graph",
+  description: "What `bunny routes --json` prints. New fields may be added at any time.",
+  type: "object",
+  properties: {
+    $schema: { type: "string" },
+    schema: { const: 1 },
+    entry: { type: "string", description: "The app's entry file, relative to the project." },
+    routes: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          method: { type: "string" },
+          path: { type: "string" },
+          name: { type: ["string", "null"] },
+          summary: { type: ["string", "null"] },
+          tags: STRING_LIST,
+          version: { type: ["string", "null"] },
+          deprecated: { type: "boolean" },
+          internal: {
+            type: "boolean",
+            description: "Left out of the OpenAPI document and generated clients.",
+          },
+          mcp: { type: "boolean", description: "Offered to agents as an MCP tool." },
+          auth: { type: "boolean", description: "A sign-in route, which gets stricter limits." },
+          validates: {
+            type: "array",
+            items: { type: "string", enum: ["params", "query", "headers", "body"] },
+            description: "Which parts of the request a schema checks.",
+          },
+          statuses: {
+            type: "array",
+            items: { type: "integer" },
+            description: "Statuses with a declared schema.",
+          },
+          errors: { ...STRING_LIST, description: "Error codes the route declares." },
+          client: {
+            type: ["array", "null"],
+            items: { type: "string" },
+            description: "Keys that lead to the route in a typed client.",
+          },
+        },
+        required: [
+          "method",
+          "path",
+          "name",
+          "summary",
+          "tags",
+          "version",
+          "deprecated",
+          "internal",
+          "mcp",
+          "auth",
+          "validates",
+          "statuses",
+          "errors",
+          "client",
+        ],
+        additionalProperties: true,
+      },
+    },
+  },
+  required: ["schema", "entry", "routes"],
   additionalProperties: true,
 } as const
