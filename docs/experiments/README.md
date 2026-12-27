@@ -1,0 +1,32 @@
+# Experiments
+
+Measurements that back an engineering decision or a published number. The
+method is [ADR 0003](../adr/0003-experiment-method.md); the code is in
+`tools/lab/`.
+
+| ID                      | Question                                                | Result                                         |
+| ----------------------- | ------------------------------------------------------- | ---------------------------------------------- |
+| [EXP-0001](EXP-0001.md) | What do the default security settings cost per request? | See the page; one machine, in-process dispatch |
+
+## Writing an experiment
+
+1. Copy the section headings of `EXP-0001.md` into `EXP-NNNN.md` and fill in
+   the hypothesis, baseline, variables, and controlled conditions **before**
+   running anything.
+2. Add `tools/lab/exp-NNNN-<slug>.ts`. Define one `Variant` per condition; a
+   trial returns one number. Call `runExperiment()` and `writeRecord()`.
+3. Run it, commit the record in `results/`, then write the results and
+   conclusions from the record.
+
+`runExperiment()` runs every variant once per block in a seeded random order
+and compares variants within blocks, so drift that affects the whole machine
+cancels out. It reports the median within-block difference with a bootstrap
+confidence interval. Treat a difference as real only when the interval excludes
+zero.
+
+## Rules
+
+- Records from different machines are not comparable and are never averaged.
+- A record is never edited by hand. To correct one, run again.
+- Inputs that are drawn at random come from the experiment's seed.
+- Close other heavy processes first, and say in the write-up if you could not.
