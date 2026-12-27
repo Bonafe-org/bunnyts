@@ -1,6 +1,6 @@
 {
   "name": "@bunnyts/effect-otel",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "OpenTelemetry bridge for Effect on BunnyTS — Effect spans export through your OTel tracer, under the request's span.",
   "bunny": {

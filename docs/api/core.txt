@@ -1,0 +1,652 @@
+# packages/core/src/index.ts
+class Bunny new <Ctx extends AppContext = AppContext>(opts?: BunnyOptions) => Bunny<Ctx>
+class Bunny.build: () => BunnyApp
+class Bunny.close: (drain?: boolean, drainLimitMs?: number) => Promise<void>
+class Bunny.decorate: <A extends object>(factory: (env?: unknown) => A | Promise<A>) => Bunny<Ctx & Readonly<A>>
+class Bunny.delete: { <Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): Bunny<Ctx>; <Path extends string, const O extends RouteOpts>(path: Path, opts: O, handler: VerbHandler<Path, O, Ctx>): Bunny<Ctx>; (path: string, body: string): Bunny<Ctx>; }
+class Bunny.derive: <A extends object>(factory: (args: { readonly ctx: Ctx; readonly env?: unknown; readonly req: Request; }) => A | Promise<A>) => Bunny<Ctx & Readonly<A>>
+class Bunny.development: boolean | undefined
+class Bunny.env: (cfg: EnvConfigLike) => Bunny<Ctx>
+class Bunny.fetch: (req: Request, server?: unknown) => Response | Promise<Response>
+class Bunny.get: { <Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): Bunny<Ctx>; <Path extends string, const O extends RouteOpts>(path: Path, opts: O, handler: VerbHandler<Path, O, Ctx>): Bunny<Ctx>; (path: string, body: string): Bunny<Ctx>; }
+class Bunny.head: { <Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): Bunny<Ctx>; <Path extends string, const O extends RouteOpts>(path: Path, opts: O, handler: VerbHandler<Path, O, Ctx>): Bunny<Ctx>; (path: string, body: string): Bunny<Ctx>; }
+class Bunny.hostname: string
+class Bunny.http2: boolean | undefined
+class Bunny.http3: boolean | undefined
+class Bunny.idleTimeout: number
+class Bunny.listen: (portOrOpts?: number | ListenOptions) => Bunny<Ctx> & { stop(drain?: boolean): Promise<void>; }
+class Bunny.maxRequestBodySize: number
+class Bunny.name: string
+class Bunny.options: { <Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): Bunny<Ctx>; <Path extends string, const O extends RouteOpts>(path: Path, opts: O, handler: VerbHandler<Path, O, Ctx>): Bunny<Ctx>; (path: string, body: string): Bunny<Ctx>; }
+class Bunny.patch: { <Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): Bunny<Ctx>; <Path extends string, const O extends RouteOpts>(path: Path, opts: O, handler: VerbHandler<Path, O, Ctx>): Bunny<Ctx>; (path: string, body: string): Bunny<Ctx>; }
+class Bunny.plugin: (p: BunnyPlugin) => Bunny<Ctx>
+class Bunny.port: number
+class Bunny.post: { <Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): Bunny<Ctx>; <Path extends string, const O extends RouteOpts>(path: Path, opts: O, handler: VerbHandler<Path, O, Ctx>): Bunny<Ctx>; (path: string, body: string): Bunny<Ctx>; }
+class Bunny.prefix: string
+class Bunny.put: { <Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): Bunny<Ctx>; <Path extends string, const O extends RouteOpts>(path: Path, opts: O, handler: VerbHandler<Path, O, Ctx>): Bunny<Ctx>; (path: string, body: string): Bunny<Ctx>; }
+class Bunny.ready: () => Promise<void>
+class Bunny.reusePort: boolean | undefined
+class Bunny.routeList: readonly Route<HttpMethod>[]
+class Bunny.router: (cfg: PlainRouterConfig) => Bunny<Ctx>
+class Bunny.routes: BunRoutes
+class Bunny.security: (overrides: Partial<SecurityDefaults>) => Bunny<Ctx>
+class Bunny.server: Bun.Server<unknown> | undefined
+class Bunny.stop?: (drain?: boolean) => Promise<void>
+class Bunny.tls: Bun.TLSOptions | undefined
+class Bunny.use: { (mw: Middleware): Bunny<Ctx>; <Out extends BunnyBuilderLike>(ext: (app: Bunny<Ctx>) => Out): Out; (prefix: string, sub: BunnyBuilderLike): Bunny<Ctx>; (arg: UseArg): Bunny<Ctx>; }
+class Bunny.websocket: Bun.WebSocketHandler<WsSocketData> | undefined
+class Bunny.ws: <Path extends string, P extends StandardSchemaV1 | undefined = undefined, Q extends StandardSchemaV1 | undefined = undefined, H extends StandardSchemaV1 | undefined = undefined, M extends StandardSchemaV1 | undefined = undefined>(path: Path, opts: WsRouteOpts<P, Q, H, M, InferSchema<P, PathParams<Path>>, InferSchema<Q, unknown>, InferSchema<H, unknown>, InferSchema<M, string | Buffer<ArrayBufferLike>>, Ctx>) => Bunny<Ctx>
+class BunnyError new (init: BunnyErrorInit) => BunnyError
+class BunnyError.code?: string
+class BunnyError.details?: Record<string, unknown>
+class BunnyError.fix?: string
+class BunnyError.links?: readonly string[]
+class BunnyError.status: number
+class BunnyError.toJSON: () => Record<string, unknown>
+class BunnyError.why?: string
+class EnvParseError new (issues: readonly EnvIssue[]) => EnvParseError
+class EnvParseError.issues: readonly EnvIssue[]
+class GroupBuilder new (prefix?: string) => GroupBuilder
+class GroupBuilder.add: (...routes: Route[]) => GroupBuilder
+class GroupBuilder.build: () => RouteGroup
+class GroupBuilder.call: <T = unknown>(method: string, path: string, input?: { readonly params?: Record<string, unknown>; readonly query?: Record<string, unknown>; readonly body?: unknown; readonly headers?: Record<string, string>; readonly req?: Request; }) => Promise<T>
+class GroupBuilder.lazy: (loader: LazyGroup) => GroupBuilder
+class GroupBuilder.merge: (other: GroupBuilder) => GroupBuilder
+class GroupBuilder.meta: (meta: RouteMeta) => GroupBuilder
+class GroupBuilder.prefix: (more: string) => GroupBuilder
+class GroupBuilder.resolve: () => Promise<void>
+class GroupBuilder.toRouteGroup: () => RouteGroup
+class GroupBuilder.use: (mw: Middleware) => GroupBuilder
+class PrototypePollutionError new (key: string, path: readonly string[]) => PrototypePollutionError
+class PrototypePollutionError.key: string
+class PrototypePollutionError.path: readonly string[]
+class RouteBuilder new <M extends HttpMethod = HttpMethod, Params = unknown, Query = unknown, Body = unknown, HeadersT = unknown, Ctx extends AppContext = AppContext>(method: M, path: string, state?: BuilderState, capabilities?: RouteCapabilities) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.actionable: () => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.body: <S extends StandardSchemaV1>(s: S) => RouteBuilder<M, Params, Query, InferIn<S>, HeadersT, Ctx>
+class RouteBuilder.bodyLimit: (bytes: number) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.deprecated: (opts?: boolean | { readonly reason?: string; readonly sunset?: Date | string; }) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.derive: <A extends Record<string, unknown>>(fn: (args: { readonly req: Request; readonly url: URL; readonly ctx: Ctx; readonly params: Params; readonly query: Query; readonly headers: HeadersT; readonly cookies: () => Bun.CookieMap; readonly responseHeaders: Headers; }) => A | Promise<A>) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx & Readonly<A>>
+class RouteBuilder.errors: (map: Record<string, StandardSchemaV1>) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.example: (ex: RouteExample) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.handle: <O extends HandlerReturn = HandlerReturn>(fn: TypedHandler<Params, Query, Body, HeadersT, Ctx, O>) => TypedRoute<M, Params, Query, Body, HeadersT, O>
+class RouteBuilder.headers: <S extends StandardSchemaV1>(s: S) => RouteBuilder<M, Params, Query, Body, InferIn<S>, Ctx>
+class RouteBuilder.meta: (meta: RouteMeta) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.params: <S extends StandardSchemaV1>(s: S) => RouteBuilder<M, InferIn<S>, Query, Body, HeadersT, Ctx>
+class RouteBuilder.query: <S extends StandardSchemaV1>(s: S) => RouteBuilder<M, Params, InferIn<S>, Body, HeadersT, Ctx>
+class RouteBuilder.rawBody: () => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.responses: (map: Record<number, StandardSchemaV1>) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.staticJson: (body: unknown, status?: number) => Route<M>
+class RouteBuilder.staticResponse: (res: Response) => Route<M>
+class RouteBuilder.throws: (map: Record<number, StandardSchemaV1>) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.timeout: (ms: number) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.use: (mw: Middleware) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class RouteBuilder.version: (v: string) => RouteBuilder<M, Params, Query, Body, HeadersT, Ctx>
+class SchemaValidationError new (issues: readonly StandardSchemaV1Issue[]) => SchemaValidationError
+class SchemaValidationError.issues: readonly StandardSchemaV1Issue[]
+const BODY_RUNTIME: BodyRuntime
+const BUNNY_BUILDER_BRAND: "__bunnyBuilder__"
+const BUNNY_PLUGIN_EXTEND: typeof BUNNY_PLUGIN_EXTEND
+const DEFAULT_BODY_LIMIT_BYTES: number
+const DEFAULT_MAX_JSON_DEPTH: number
+const DEFAULT_RESPONSE_HEADERS: Readonly<Record<string, string>>
+const DEFAULT_SECURITY: SecurityDefaults
+const ENV_PLUGIN_NAME: "@bunnyts/core:env"
+const FORBIDDEN_JSON_KEYS: readonly string[]
+const MINIMAL_SECURITY: SecurityDefaults
+const SECRET_PATHS: typeof SECRET_PATHS
+const SUPPRESSED_HEADERS: readonly string[]
+const VERSION: string
+const WS_RUNTIME: WebSocketRuntime
+function accepted: <B>(body: B, init?: ResponseInit) => TypedResponse<202, B>
+function acceptsEncoding: (header: string, encoding: string) => boolean
+function app: (config?: AppConfig) => BunnyApp
+function applyDefaultHeaders: (res: Response, opts: { readonly https: boolean; readonly overrides?: Readonly<Record<string, string>>; readonly emitHsts?: boolean; }) => Response
+function applyMiddleware: <M extends HttpMethod>(route: Route<M>, middleware: readonly Middleware[], path: string) => Route<M>
+function asBunnyError: (e: unknown) => BunnyError
+function assertJsonDepth: (value: unknown, maxDepth: number) => void
+function assertNoProtoKeys: (value: unknown, path?: string[]) => void
+function badRequest: <B extends { code?: string; } | undefined = undefined>(body?: B, init?: ResponseInit) => TypedResponse<400, B>
+function bunny: (opts?: BunnyOptions) => Bunny
+function clientIp: (req: Request, opts?: ClientIpOptions) => string | null
+function coerce: (value: HandlerReturn, withSecurityHeaders?: boolean) => Response
+function compileChain: (middleware: readonly Middleware[]) => ChainRunner
+function conflict: <B extends { code?: string; } | undefined = undefined>(body?: B, init?: ResponseInit) => TypedResponse<409, B>
+function createError: (init: BunnyErrorInit) => BunnyError
+function created: <B>(body: B, init?: ResponseInit) => TypedResponse<201, B>
+function currentEnv: () => Record<string, unknown>
+function decorate: <Env = unknown, Added extends object = object>(factory: DecorateFactory<Env, Added>) => BunnyPlugin
+function defineEnv: (config: EnvConfigLike) => BunnyPlugin
+function derive: <Env = unknown, CtxIn extends AppContext = AppContext, Added extends object = object>(factory: DeriveFactory<Env, CtxIn, Added>) => BunnyPlugin
+function errorResponse: (err: BunnyError) => Response
+function errorWireStatus: (error: unknown) => number
+function etag: (body: string | ArrayBufferView | ArrayBufferLike) => string
+function file: (path: string, opts?: FileOptions) => Bun.BunFile
+function forbidden: <B extends { code?: string; } | undefined = undefined>(body?: B, init?: ResponseInit) => TypedResponse<403, B>
+function fromPlainRouter: (router: PlainRouterConfig, prefix?: string) => GroupBuilder
+function generateRequestId: () => string
+function getRequestId: (ctx: unknown) => string | undefined
+function getSecretPaths: (env: object) => readonly string[] | undefined
+function group: (prefix?: string) => GroupBuilder
+function html: (body: string, init?: ResponseInit) => Response
+function invoke: (api: AppLike, input: InvokeInput) => Promise<InvokeResult>
+function isClientError: (error: unknown) => boolean
+function isSafeRequestId: (value: string) => boolean
+function isStandardSchema: (value: unknown) => value is StandardSchemaV1
+function isThenable: <T = unknown>(v: unknown) => v is PromiseLike<T>
+function joinPaths: (prefix: string, rest: string) => string
+function jsonResponse: <S extends number = number, B = unknown>(status: S, body: unknown, init?: ResponseInit) => TypedResponse<S, B>
+function lazy: (loader: LazyGroup) => GroupBuilder
+function limitBody: (body: ReadableStream<Uint8Array>, maxBytes: number) => ReadableStream<Uint8Array>
+function markSecrets: <T extends object>(env: T, paths: readonly string[]) => T
+function middlewareTag: (mw: Middleware) => string
+function noContent: (init?: ResponseInit) => TypedResponse<204, null>
+function notFound: <B extends { code?: string; } | undefined = undefined>(body?: B, init?: ResponseInit) => TypedResponse<404, B>
+function ok: <B>(body: B, init?: ResponseInit) => TypedResponse<200, B>
+function onError: <C = AppContext>(fn: (args: { readonly ctx: C; readonly error: unknown; readonly req: Request; }) => void | Promise<void>) => Middleware<C, unknown>
+function onFinish: <C = AppContext>(fn: (args: { readonly ctx: C; readonly output?: HandlerReturn; readonly error?: unknown; readonly req: Request; }) => void | Promise<void>) => Middleware<C, unknown>
+function onStart: <C = AppContext>(fn: (args: Pick<MiddlewareArgs<C, unknown>, "ctx" | "input" | "req" | "path" | "params">) => void | Promise<void>) => Middleware<C, unknown>
+function onSuccess: <C = AppContext>(fn: (args: { readonly ctx: C; readonly output: HandlerReturn; readonly req: Request; }) => void | Promise<void>) => Middleware<C, unknown>
+function parseBodyAuto: (req: Request, opts?: ReadBodyOptions) => Promise<unknown>
+function parseEnv: (layers: readonly StandardSchemaV1[], source?: Record<string, string | undefined>) => Promise<Record<string, unknown>>
+function parseJsonBody: (req: Request, opts?: ReadBodyOptions) => Promise<unknown>
+function parseStandard: <I, O>(schema: StandardSchemaV1<I, O>, value: unknown) => Promise<O>
+function parseStandardSync: <I, O>(schema: StandardSchemaV1<I, O>, value: unknown) => O | Promise<O>
+function payloadTooLarge: (got: number, max: number) => BunnyError
+function problem: (status: number, init?: ProblemInit) => Response
+function problemJson: (options?: ProblemJsonOptions) => ErrorFormatter
+function projectRoute: (r: Route) => ProjectedRoute
+function projectRoutes: (source: RouteSource) => readonly ProjectedRoute[]
+function readBytesBody: (req: Request, opts?: ReadBodyOptions) => Promise<Uint8Array<ArrayBuffer>>
+function readTextBody: (req: Request, opts?: ReadBodyOptions) => Promise<string>
+function redirect: (location: string, status?: 301 | 302 | 303 | 307 | 308) => TypedResponse<301 | 302 | 303 | 307 | 308, null>
+function requestPathname: (req: Request) => string
+function resolveRequestId: (req: Request, headerName?: string) => string
+function resource: <T, U = Partial<T>>(basePath: string, handlers: ResourceHandlers<T, U>, opts?: ResourceOptions) => readonly TypedRoute[]
+function route.delete: <P extends string>(path: P) => RouteBuilder<"DELETE", PathParams<P>>
+function route.get: <P extends string>(path: P) => RouteBuilder<"GET", PathParams<P>>
+function route.head: <P extends string>(path: P) => RouteBuilder<"HEAD", PathParams<P>>
+function route.lazy: <R extends Route>(loader: () => Promise<{ default: R; } | R>) => Promise<R>
+function route.options: <P extends string>(path: P) => RouteBuilder<"OPTIONS", PathParams<P>>
+function route.patch: <P extends string>(path: P) => RouteBuilder<"PATCH", PathParams<P>>
+function route.post: <P extends string>(path: P) => RouteBuilder<"POST", PathParams<P>>
+function route.put: <P extends string>(path: P) => RouteBuilder<"PUT", PathParams<P>>
+function runExamples: (api: AppLike) => Promise<readonly ExampleResult[]>
+function secret: <T>(schema: T) => T & { __bunnySecret: true; }
+function setClientIp: (req: Request, ip: string) => void
+function setRequestId: (ctx: object, id: string) => void
+function sse: (source: AsyncIterable<SseEvent>, init?: SseInit) => Response
+function stream: (source: AsyncIterable<string | Uint8Array>, init?: ResponseInit) => Response
+function tagMiddleware: <M extends (...args: never[]) => unknown>(mw: M, tag: string) => M
+function testApp: (api: AppLike, overrides?: TestOverrides) => BunnyApp
+function text: (body: string, init?: ResponseInit) => Response
+function timeoutError: (ms: number) => BunnyError
+function timingSafeEqualStr: (a: string, b: string) => boolean
+function toClientManifest: (source: RouteSource, cfg?: ManifestConfig) => ClientManifest
+function toMCPManifest: (source: RouteSource, cfg?: ManifestConfig) => MCPManifest
+function toOpenAPI: (source: RouteSource, cfg?: OpenAPIManifestConfig) => OpenAPIManifest
+function tooManyRequests: <B extends { code?: string; } | undefined = undefined>(body?: B, init?: ResponseInit) => TypedResponse<429, B>
+function trackServer: (server: unknown) => void
+function unauthorized: <B extends { code?: string; } | undefined = undefined>(body?: B, init?: ResponseInit) => TypedResponse<401, B>
+function unprocessable: <B extends { code?: string; } | undefined = undefined>(body?: B, init?: ResponseInit) => TypedResponse<422, B>
+function useEnv: <T = Record<string, unknown>>() => T
+function validateResponses: (options?: ValidateResponsesOptions) => BunnyPlugin
+function withEnv: <T>(env: Record<string, unknown>, fn: () => T) => T
+function withTimeout: <T>(promise: PromiseLike<T>, ms: number) => Promise<T>
+function xxh3: (input: string | ArrayBufferView | ArrayBufferLike) => string
+interface AppConfig
+interface AppConfig.formatError?: ErrorFormatter
+interface AppConfig.groups?: readonly (GroupConfigEntry | RouteGroup)[]
+interface AppConfig.plugins?: readonly BunnyPlugin[]
+interface AppConfig.router?: PlainRouterConfig
+interface AppConfig.routes?: readonly Route<HttpMethod>[]
+interface AppConfig.security?: Partial<SecurityDefaults>
+interface AppConfig.websocket?: WsServerOptions
+interface AppContext
+interface BuilderState
+interface BuilderState.body?: StandardSchemaV1<unknown, unknown>
+interface BuilderState.errors?: Record<string, StandardSchemaV1<unknown, unknown>>
+interface BuilderState.headers?: StandardSchemaV1<unknown, unknown>
+interface BuilderState.meta: RouteMeta
+interface BuilderState.middleware: readonly Middleware[]
+interface BuilderState.params?: StandardSchemaV1<unknown, unknown>
+interface BuilderState.query?: StandardSchemaV1<unknown, unknown>
+interface BuilderState.responses?: Record<number, StandardSchemaV1<unknown, unknown>>
+interface BuilderState.throws?: Record<number, StandardSchemaV1<unknown, unknown>>
+interface BunFileLike
+interface BunFileLike.name?: string
+interface BunFileLike.size?: number
+interface BunFileLike.stream: () => ReadableStream
+interface BunFileLike.type?: string
+interface BunnyApp
+interface BunnyApp.config: AppConfig
+interface BunnyApp.dispose: () => Promise<void>
+interface BunnyApp.fetch: (req: Request, server?: unknown) => Response | Promise<Response>
+interface BunnyApp.ready: () => Promise<void>
+interface BunnyApp.routeList: readonly Route<HttpMethod>[]
+interface BunnyApp.routes: BunRoutes
+interface BunnyApp.websocket?: Bun.WebSocketHandler<WsSocketData>
+interface BunnyBuilderLike
+interface BunnyBuilderLike.build: () => BunnyApp
+interface BunnyErrorInit
+interface BunnyErrorInit.cause?: unknown
+interface BunnyErrorInit.code?: string
+interface BunnyErrorInit.details?: Record<string, unknown>
+interface BunnyErrorInit.fix?: string
+interface BunnyErrorInit.links?: readonly string[]
+interface BunnyErrorInit.message: string
+interface BunnyErrorInit.status?: number
+interface BunnyErrorInit.why?: string
+interface BunnyOptions
+interface BunnyOptions.development?: boolean
+interface BunnyOptions.env?: EnvConfigLike
+interface BunnyOptions.formatError?: ErrorFormatter
+interface BunnyOptions.hostname?: string
+interface BunnyOptions.http2?: boolean
+interface BunnyOptions.http3?: boolean
+interface BunnyOptions.idleTimeout?: number
+interface BunnyOptions.maxRequestBodySize?: number
+interface BunnyOptions.name?: string
+interface BunnyOptions.port?: number
+interface BunnyOptions.prefix?: string
+interface BunnyOptions.reusePort?: boolean
+interface BunnyOptions.security?: Partial<SecurityDefaults>
+interface BunnyOptions.startup?: StartupMode
+interface BunnyOptions.tls?: Bun.TLSOptions
+interface BunnyOptions.websocket?: WsServerOptions
+interface BunnyPlugin
+interface BunnyPlugin.build?: (app: BunnyApp) => void | Promise<void>
+interface BunnyPlugin.context?: (env: unknown) => object | Promise<object>
+interface BunnyPlugin.derive?: PluginDeriveFn
+interface BunnyPlugin.dispose?: () => void | Promise<void>
+interface BunnyPlugin.envConfig?: EnvConfigLike
+interface BunnyPlugin.loadEnv?: () => EnvBootResult | Promise<EnvBootResult>
+interface BunnyPlugin.name: string
+interface BunnyPlugin.reportsErrors?: boolean
+interface BunnyPlugin.request?: { readonly preRoute?: (args: { readonly req: Request; }) => Response | undefined | Promise<Response | undefined>; readonly onNotFound?: (args: { readonly req: Request; }) => Response | undefined | Promise<Response | undefined>; readonly before?: (args: { readonly req: Request; readonly ctx: AppContext; readonly route?: Route; }) => void | Promise<void>; readonly after?: (args: { readonly req: Request; readonly ctx: AppContext; readonly res: Response; readonly route?: Route; }) => void | Promise<void>; readonly onError?: (args: { readonly req: Request; readonly ctx: AppContext; readonly error: unknown; readonly route?: Route; }) => void | Promise<void>; readonly onResponse?: (args: { readonly req: Request; readonly res: Response; }) => void | Promise<void>; }
+interface BunnyPlugin.scope?: "root" | "scoped"
+interface BunnyPlugin.transformRoute?: (route: Route) => Route
+interface BunnyPluginExtension
+interface ClientIpOptions
+interface ClientIpOptions.trustedHeader?: string
+interface ClientIpOptions.trustedProxies?: number
+interface ClientManifest
+interface ClientManifest.routes: readonly ProjectedRoute[]
+interface ClientManifest.version: "1.0"
+interface EnvConfig
+interface EnvConfig.schema?: StandardSchemaV1<unknown, unknown>
+interface EnvConfig.secrets?: readonly string[]
+interface EnvConfig.source?: Record<string, string | undefined>
+interface EnvConfigLike
+interface EnvConfigLike.schema?: unknown
+interface EnvConfigLike.secrets?: readonly string[]
+interface EnvConfigLike.source?: Record<string, string | undefined>
+interface ErrorRegistry
+interface ExampleResult
+interface ExampleResult.actual?: unknown
+interface ExampleResult.error?: string
+interface ExampleResult.example: string
+interface ExampleResult.expected?: number
+interface ExampleResult.method: string
+interface ExampleResult.ok: boolean
+interface ExampleResult.route: string
+interface ExampleResult.status: number
+interface FileOptions
+interface FileOptions.allowTraversal?: boolean
+interface FileOptions.type?: string
+interface GroupConfigEntry
+interface GroupConfigEntry.toRouteGroup: () => RouteGroup
+interface HandlerCtx
+interface HandlerCtx.body: Body
+interface HandlerCtx.cookies: () => Bun.CookieMap
+interface HandlerCtx.ctx: Ctx
+interface HandlerCtx.headers: HeadersT
+interface HandlerCtx.params: Params
+interface HandlerCtx.query: Query
+interface HandlerCtx.req: Request
+interface HandlerCtx.responseHeaders: Headers
+interface HandlerCtx.url: URL
+interface InternalHandlerCtx
+interface InternalHandlerCtx.body: unknown
+interface InternalHandlerCtx.cookies: () => Bun.CookieMap
+interface InternalHandlerCtx.ctx: AppContext
+interface InternalHandlerCtx.headers: unknown
+interface InternalHandlerCtx.params: Record<string, string>
+interface InternalHandlerCtx.query: unknown
+interface InternalHandlerCtx.req: Request
+interface InternalHandlerCtx.responseHeaders: Headers
+interface InternalHandlerCtx.url: URL
+interface InvokeInput
+interface InvokeInput.body?: unknown
+interface InvokeInput.clientIp?: string
+interface InvokeInput.ctx?: Partial<AppContext>
+interface InvokeInput.headers?: Record<string, string>
+interface InvokeInput.method: HttpMethod
+interface InvokeInput.params?: Record<string, string>
+interface InvokeInput.path: string
+interface InvokeInput.query?: Record<string, unknown>
+interface InvokeResult
+interface InvokeResult.data: unknown
+interface InvokeResult.headers: Headers
+interface InvokeResult.status: number
+interface JsonSchemaConverter
+interface JsonSchemaConverter.canHandle: (schema: unknown) => boolean
+interface JsonSchemaConverter.toJsonSchema: (schema: unknown, side?: "input" | "output") => Record<string, unknown>
+interface ListenOptions
+interface ListenOptions.banner?: boolean
+interface ListenOptions.development?: boolean
+interface ListenOptions.drain?: boolean
+interface ListenOptions.drainTimeoutMs?: number
+interface ListenOptions.hostname?: string
+interface ListenOptions.http2?: boolean
+interface ListenOptions.http3?: boolean
+interface ListenOptions.idleTimeout?: number
+interface ListenOptions.maxRequestBodySize?: number
+interface ListenOptions.port?: number
+interface ListenOptions.reusePort?: boolean
+interface ListenOptions.startup?: StartupMode
+interface ListenOptions.tls?: Bun.TLSOptions
+interface ListenOptions.websocket?: WsServerOptions
+interface MCPManifest
+interface MCPManifest.tools: readonly MCPTool[]
+interface MCPManifest.version: "1.0"
+interface MCPTool
+interface MCPTool.description: string
+interface MCPTool.inputSchema: { readonly type: "object"; readonly properties: Record<string, unknown>; readonly required?: readonly string[]; }
+interface MCPTool.method: string
+interface MCPTool.name: string
+interface MCPTool.path: string
+interface ManifestConfig
+interface ManifestConfig.converters?: readonly JsonSchemaConverter[]
+interface MiddlewareArgs
+interface MiddlewareArgs.ctx: C
+interface MiddlewareArgs.input: I
+interface MiddlewareArgs.next: (mapped?: I) => Promise<HandlerReturn> | HandlerReturn
+interface MiddlewareArgs.params: Record<string, string>
+interface MiddlewareArgs.path: string
+interface MiddlewareArgs.req: Request
+interface OpenAPIManifest
+interface OpenAPIManifest.info: { readonly title: string; readonly version: string; readonly description?: string; }
+interface OpenAPIManifest.jsonSchemaDialect?: string
+interface OpenAPIManifest.openapi: CoreOpenAPIVersion
+interface OpenAPIManifest.paths: Record<string, Record<string, OpenAPIOperation>>
+interface OpenAPIManifestConfig
+interface OpenAPIManifestConfig.description?: string
+interface OpenAPIManifestConfig.jsonSchemaDialect?: string
+interface OpenAPIManifestConfig.openapiVersion?: CoreOpenAPIVersion
+interface OpenAPIManifestConfig.title?: string
+interface OpenAPIManifestConfig.version?: string
+interface OpenAPIOperation
+interface OpenAPIOperation.deprecated?: boolean
+interface OpenAPIOperation.description?: string
+interface OpenAPIOperation.operationId?: string
+interface OpenAPIOperation.parameters?: readonly OpenAPIParam[]
+interface OpenAPIOperation.requestBody?: { readonly content: Record<string, unknown>; }
+interface OpenAPIOperation.responses: Record<string, { readonly description: string; }>
+interface OpenAPIOperation.summary?: string
+interface OpenAPIOperation.tags?: readonly string[]
+interface OpenAPIParam
+interface OpenAPIParam.in: "path" | "query" | "header"
+interface OpenAPIParam.name: string
+interface OpenAPIParam.required: boolean
+interface PlainRouterConfig
+interface ProblemInit
+interface ProblemInit.code?: string
+interface ProblemInit.detail?: string
+interface ProblemInit.extensions?: Readonly<Record<string, unknown>>
+interface ProblemInit.fix?: string
+interface ProblemInit.headers?: HeadersInit
+interface ProblemInit.instance?: string
+interface ProblemInit.title?: string
+interface ProblemInit.type?: string
+interface ProblemJsonOptions
+interface ProblemJsonOptions.includeInstance?: boolean
+interface ProblemJsonOptions.typeBase?: string
+interface ProjectedRoute
+interface ProjectedRoute.action?: boolean
+interface ProjectedRoute.body?: SchemaDescriptor
+interface ProjectedRoute.deprecated?: boolean
+interface ProjectedRoute.errors?: readonly string[]
+interface ProjectedRoute.internal?: boolean
+interface ProjectedRoute.mcp?: false | { readonly [k: string]: unknown; readonly description: string; } | undefined
+interface ProjectedRoute.method: string
+interface ProjectedRoute.name?: string
+interface ProjectedRoute.params?: SchemaDescriptor
+interface ProjectedRoute.path: string
+interface ProjectedRoute.query?: SchemaDescriptor
+interface ProjectedRoute.responses?: Readonly<Record<string, SchemaDescriptor>>
+interface ProjectedRoute.tags: readonly string[]
+interface ProjectedRoute.throws?: readonly number[]
+interface ProjectedRoute.version?: string
+interface RequestArgs
+interface RequestArgs.ctx: AppContext & Record<string, any>
+interface RequestArgs.req: Request
+interface ResourceHandlers
+interface ResourceHandlers.create?: ResourceHandlerFn<Record<string, string>, T>
+interface ResourceHandlers.get?: ResourceHandlerFn<{ id: string; }, never>
+interface ResourceHandlers.list?: ResourceHandlerFn<Record<string, string>, never>
+interface ResourceHandlers.remove?: ResourceHandlerFn<{ id: string; }, never>
+interface ResourceHandlers.update?: ResourceHandlerFn<{ id: string; }, U>
+interface ResourceOptions
+interface ResourceOptions.mcp?: boolean
+interface ResourceOptions.name?: string
+interface Route
+interface Route.body?: StandardSchemaV1<unknown, unknown>
+interface Route.capabilities?: RouteCapabilities
+interface Route.errors?: Record<string, StandardSchemaV1<unknown, unknown>>
+interface Route.handler: RouteHandler
+interface Route.headers?: StandardSchemaV1<unknown, unknown>
+interface Route.kind: "fn" | "static"
+interface Route.meta: RouteMeta
+interface Route.method: M
+interface Route.middlewareTags?: readonly string[]
+interface Route.params?: StandardSchemaV1<unknown, unknown>
+interface Route.path: string
+interface Route.query?: StandardSchemaV1<unknown, unknown>
+interface Route.responses?: Record<number, StandardSchemaV1<unknown, unknown>>
+interface Route.staticResponse?: Response
+interface Route.throws?: Record<number, StandardSchemaV1<unknown, unknown>>
+interface RouteCapabilities
+interface RouteCapabilities.body?: BodyRuntime
+interface RouteCapabilities.ws?: WebSocketRuntime
+interface RouteExample
+interface RouteExample.input?: { readonly params?: Record<string, unknown>; readonly query?: Record<string, unknown>; readonly body?: unknown; readonly headers?: Record<string, unknown>; }
+interface RouteExample.name: string
+interface RouteExample.output?: { readonly status?: number; readonly body?: unknown; }
+interface RouteGroup
+interface RouteGroup.prefix: string
+interface RouteGroup.routes: readonly Route<HttpMethod>[]
+interface RouteMeta
+interface RouteMeta.action?: boolean
+interface RouteMeta.authEndpoint?: boolean
+interface RouteMeta.bodyLimitBytes?: number
+interface RouteMeta.csrf?: boolean
+interface RouteMeta.deprecated?: boolean | { readonly reason?: string; readonly sunset?: string; }
+interface RouteMeta.description?: string
+interface RouteMeta.examples?: readonly RouteExample[]
+interface RouteMeta.headers?: Record<string, string>
+interface RouteMeta.internal?: boolean
+interface RouteMeta.mcp?: false | { readonly [k: string]: unknown; readonly description: string; }
+interface RouteMeta.name?: string
+interface RouteMeta.rawBody?: boolean
+interface RouteMeta.summary?: string
+interface RouteMeta.tags?: readonly string[]
+interface RouteMeta.timeoutMs?: number
+interface RouteMeta.version?: string
+interface RouteOpts
+interface RouteOpts.body?: B
+interface RouteOpts.bodyLimitBytes?: number
+interface RouteOpts.errors?: Record<string, StandardSchemaV1<unknown, unknown>>
+interface RouteOpts.headers?: H
+interface RouteOpts.meta?: RouteMeta
+interface RouteOpts.params?: P
+interface RouteOpts.query?: Q
+interface RouteOpts.rawBody?: boolean
+interface RouteOpts.responses?: Record<number, StandardSchemaV1<unknown, unknown>>
+interface RouteOpts.throws?: Record<number, StandardSchemaV1<unknown, unknown>>
+interface RouteOpts.use?: readonly Middleware[]
+interface SchemaDescriptor
+interface SchemaDescriptor.jsonSchema?: Record<string, unknown>
+interface SchemaDescriptor.kind: "string" | "number" | "boolean" | "object" | "unknown" | "array"
+interface SchemaDescriptor.properties?: Record<string, SchemaDescriptor>
+interface SecurityDefaults
+interface SecurityDefaults.bodyLimitBytes: number
+interface SecurityDefaults.headers: boolean
+interface SecurityDefaults.hstsEnv: string | false
+interface SecurityDefaults.maxJsonDepth: number
+interface SecurityDefaults.rejectMethodOverride: boolean
+interface SecurityDefaults.rejectProtoKeys: boolean
+interface SecurityDefaults.requestTimeoutMs: number
+interface SecurityDefaults.serverHeader: false
+interface SseEvent
+interface SseEvent.data: string
+interface SseEvent.event?: string
+interface SseEvent.id?: string
+interface SseEvent.retry?: number
+interface SseInit
+interface SseInit.keepAliveMs?: number
+interface StandardSchemaV1
+interface StandardSchemaV1.~standard: StandardSchemaV1Props<Input, Output>
+interface StandardSchemaV1Issue
+interface StandardSchemaV1Issue.message: string
+interface StandardSchemaV1Issue.path?: readonly (PropertyKey | StandardSchemaV1PathSegment)[] | undefined
+interface StandardSchemaV1Props
+interface StandardSchemaV1Props.types?: StandardSchemaV1Types<Input, Output> | undefined
+interface StandardSchemaV1Props.validate: (value: unknown) => StandardSchemaV1Result<Output> | Promise<StandardSchemaV1Result<Output>>
+interface StandardSchemaV1Props.vendor: string
+interface StandardSchemaV1Props.version: 1
+interface TestOverrides
+interface TestOverrides.decorate?: DecorateFactory | readonly DecorateFactory[]
+interface TestOverrides.derive?: DeriveFactory | readonly DeriveFactory[]
+interface TestOverrides.env?: Record<string, string | undefined>
+interface TestOverrides.plugins?: { readonly skip?: readonly string[]; readonly replace?: Readonly<Record<string, BunnyPlugin>>; readonly add?: readonly BunnyPlugin[]; }
+interface TypedResponse
+interface TypedRoute
+interface TypedRoute.body?: StandardSchemaV1<unknown, unknown>
+interface TypedRoute.capabilities?: RouteCapabilities
+interface TypedRoute.errors?: Record<string, StandardSchemaV1<unknown, unknown>>
+interface TypedRoute.handler: RouteHandler
+interface TypedRoute.headers?: StandardSchemaV1<unknown, unknown>
+interface TypedRoute.kind: "fn" | "static"
+interface TypedRoute.meta: RouteMeta
+interface TypedRoute.method: M
+interface TypedRoute.middlewareTags?: readonly string[]
+interface TypedRoute.params?: StandardSchemaV1<unknown, unknown>
+interface TypedRoute.path: string
+interface TypedRoute.query?: StandardSchemaV1<unknown, unknown>
+interface TypedRoute.responses?: Record<number, StandardSchemaV1<unknown, unknown>>
+interface TypedRoute.staticResponse?: Response
+interface TypedRoute.throws?: Record<number, StandardSchemaV1<unknown, unknown>>
+interface ValidateResponsesOptions
+interface ValidateResponsesOptions.mode?: "throw" | "log"
+interface WsCloseCtx
+interface WsCloseCtx.code: number
+interface WsCloseCtx.ctx: Ctx
+interface WsCloseCtx.headers: Headers
+interface WsCloseCtx.params: Params
+interface WsCloseCtx.query: Query
+interface WsCloseCtx.reason: string
+interface WsCloseCtx.req: Request
+interface WsCloseCtx.ws: WsSocket
+interface WsErrorCtx
+interface WsErrorCtx.ctx: Ctx
+interface WsErrorCtx.error: unknown
+interface WsErrorCtx.headers: Headers
+interface WsErrorCtx.params: Params
+interface WsErrorCtx.query: Query
+interface WsErrorCtx.req: Request
+interface WsErrorCtx.ws: WsSocket
+interface WsEventCtx
+interface WsEventCtx.ctx: Ctx
+interface WsEventCtx.headers: Headers
+interface WsEventCtx.params: Params
+interface WsEventCtx.query: Query
+interface WsEventCtx.req: Request
+interface WsEventCtx.ws: WsSocket
+interface WsMessageCtx
+interface WsMessageCtx.ctx: Ctx
+interface WsMessageCtx.headers: Headers
+interface WsMessageCtx.message: Msg
+interface WsMessageCtx.params: Params
+interface WsMessageCtx.query: Query
+interface WsMessageCtx.raw: string | Buffer<ArrayBufferLike>
+interface WsMessageCtx.req: Request
+interface WsMessageCtx.ws: WsSocket
+interface WsRouteOpts
+interface WsRouteOpts.allowAnyOrigin?: boolean
+interface WsRouteOpts.allowedOrigins?: readonly string[]
+interface WsRouteOpts.close?: (ctx: WsCloseCtx<Params, Query, Headers, Ctx>) => void | Promise<void>
+interface WsRouteOpts.drain?: (ctx: WsEventCtx<Params, Query, Headers, Ctx>) => void | Promise<void>
+interface WsRouteOpts.error?: (ctx: WsErrorCtx<Params, Query, Headers, Ctx>) => void | Promise<void>
+interface WsRouteOpts.headers?: H
+interface WsRouteOpts.message?: M
+interface WsRouteOpts.meta?: RouteMeta
+interface WsRouteOpts.onMessage?: (ctx: WsMessageCtx<Params, Query, Headers, Msg, Ctx>) => unknown | Promise<unknown>
+interface WsRouteOpts.open?: (ctx: WsEventCtx<Params, Query, Headers, Ctx>) => void | Promise<void>
+interface WsRouteOpts.params?: P
+interface WsRouteOpts.query?: Q
+interface WsRouteOpts.subprotocols?: readonly string[]
+interface WsRouteOpts.use?: readonly Middleware[]
+interface WsServerOptions
+interface WsServerOptions.backpressureLimit?: number
+interface WsServerOptions.closeOnBackpressureLimit?: boolean
+interface WsServerOptions.idleTimeout?: number
+interface WsServerOptions.maxPayloadLength?: number
+interface WsServerOptions.sendPings?: boolean
+interface WsSocketData
+interface WsSocketData.close?: (ctx: WsCloseCtx) => void | Promise<void>
+interface WsSocketData.ctx: AppContext
+interface WsSocketData.drain?: (ctx: WsEventCtx) => void | Promise<void>
+interface WsSocketData.error?: (ctx: WsErrorCtx) => void | Promise<void>
+interface WsSocketData.headers: unknown
+interface WsSocketData.maxJsonDepth: number
+interface WsSocketData.messageSchema: StandardSchemaV1<unknown, unknown> | null
+interface WsSocketData.onMessage?: (ctx: WsMessageCtx<Record<string, string>, unknown, unknown, unknown>) => unknown | Promise<unknown>
+interface WsSocketData.open?: (ctx: WsEventCtx) => void | Promise<void>
+interface WsSocketData.params: Record<string, string>
+interface WsSocketData.query: unknown
+interface WsSocketData.rejectProtoKeys: boolean
+interface WsSocketData.req: Request
+type AppLike = BunnyApp | { build(): BunnyApp }
+type BunRouteHandler = (req: Request, server?: unknown) => Response | Promise<Response>
+type BunRouteValue = Response | Partial<Record<HttpMethod, Response | BunRouteHandler>> | BunRouteHandler
+type BunRoutes = Record<string, BunRouteValue>
+type ChainRunner = ( args: Omit<MiddlewareArgs, "next">, base: () => Promise<HandlerReturn> | HandlerReturn, ) => Promise<HandlerReturn> | HandlerReturn
+type CoreOpenAPIVersion = "3.1.0" | "3.1.1" | "3.2.0"
+type DecorateFactory<Env = unknown, Added = unknown> = (env: Env) => Added | Promise<Added>
+type DeriveFactory<Env = unknown, CtxIn extends AppContext = AppContext, Added = unknown> = (args: { readonly ctx: CtxIn readonly env: Env readonly req: Request }) => Added | Promise<Added>
+type ErrorFormatter = (error: BunnyError, req?: Request) => Response
+type HandlerReturn = Response | BunFileLike | object | string | number | boolean | null | ReadableStream | undefined
+type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS"
+type Infer<S> = S extends StandardSchemaV1<unknown, infer O> ? O : unknown
+type InferIn<S> = S extends StandardSchemaV1<infer _I, infer O> ? O : unknown
+type InferRouterCtx<_R> = AppContext
+type InferRouterInputs<R> = { [K in keyof R]: R[K] extends TypedRoute<infer _M, infer P, infer Q, infer B, infer H, infer _O> ? { params: P; query: Q; body: B; headers: H } : R[K] extends Route ? unknown : R[K] extends RouterLike ? InferRouterInputs<R[K]> : never }
+type InferRouterOutputs<R> = { [K in keyof R]: R[K] extends TypedRoute<infer _M, infer _P, infer _Q, infer _B, infer _H, infer O> ? Awaited<O> : R[K] extends Route ? unknown : R[K] extends RouterLike ? InferRouterOutputs<R[K]> : never }
+type InferSchema<S, Fallback> = S extends StandardSchemaV1<unknown, infer O> ? O : Fallback
+type LazyGroup = () => Promise<{ default: GroupBuilder } | GroupBuilder>
+type Middleware<C = AppContext, I = unknown> = ( args: MiddlewareArgs<C, I>, ) => Promise<HandlerReturn> | HandlerReturn
+type PathParams<P extends string> = [WalkPath<P>] extends [never] ? Record<string, never> : { [K in WalkPath<P>]: string }
+type PlainRouter = PlainRouterConfig
+type ResourceMethod = Extract<HttpMethod, "GET" | "POST" | "PATCH" | "DELETE">
+type RouteHandler = (ctx: InternalHandlerCtx) => Promise<HandlerReturn> | HandlerReturn
+type RouteSource = readonly Route[] | AppLike
+type RouterLike = { [key: string]: Route | RouterLike }
+type StandardSchemaV1Result<Output> = StandardSchemaV1SuccessResult<Output> | StandardSchemaV1FailureResult
+type StartupMode = "strict" | "retry"
+type UseArg = | BunnyBuilderLike | GroupBuilder | RouteGroup | Route | readonly Route[] | BunnyPlugin | Middleware | Record<string, unknown>
+type VerbHandler<Path extends string, Opts extends RouteOpts | undefined, Ctx extends AppContext> = ( ctx: HandlerCtx< Opts extends { readonly params: infer P } ? InferSchema<P, PathParams<Path>> : PathParams<Path>, Opts extends { readonly query: infer Q } ? InferSchema<Q, unknown> : unknown, Opts extends { readonly body: infer B } ? InferSchema<B, unknown> : unknown, Opts extends { readonly headers: infer H } ? InferSchema<H, unknown> : unknown, Ctx >, ) => Promise<HandlerReturn> | HandlerReturn
+type WsSocket = ServerWebSocket<WsSocketData>
+
+# packages/core/src/adapters/bun.ts
+function largestBodyLimit: (api: AppLike) => number
+function serve: (api: AppLike, opts?: ServeOptions) => ReturnType<typeof Bun.serve>
+interface ServeOptions
+interface ServeOptions.development?: boolean
+interface ServeOptions.hostname?: string
+interface ServeOptions.http2?: boolean
+interface ServeOptions.http3?: boolean
+interface ServeOptions.idleTimeout?: number
+interface ServeOptions.maxRequestBodySize?: number
+interface ServeOptions.port?: number
+interface ServeOptions.reusePort?: boolean
+interface ServeOptions.tls?: TLSOptions

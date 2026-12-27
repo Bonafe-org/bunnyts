@@ -4,9 +4,10 @@ Measurements that back an engineering decision or a published number. The
 method is [ADR 0003](../adr/0003-experiment-method.md); the code is in
 `tools/lab/`.
 
-| ID                      | Question                                                | Result                                         |
-| ----------------------- | ------------------------------------------------------- | ---------------------------------------------- |
-| [EXP-0001](EXP-0001.md) | What do the default security settings cost per request? | See the page; one machine, in-process dispatch |
+| ID                      | Question                                                   | Result                                         |
+| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| [EXP-0001](EXP-0001.md) | What do the default security settings cost per request?    | See the page; one machine, in-process dispatch |
+| [EXP-0002](EXP-0002.md) | Does the runner report differences between identical apps? | At the expected 5% rate                        |
 
 ## Writing an experiment
 
@@ -26,6 +27,8 @@ zero.
 
 ## Rules
 
+- A single interval that excludes zero is not enough for a difference under 2%
+  ([EXP-0002](EXP-0002.md)). Run again with another seed.
 - Records from different machines are not comparable and are never averaged.
 - A record is never edited by hand. To correct one, run again.
 - Inputs that are drawn at random come from the experiment's seed.

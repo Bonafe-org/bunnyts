@@ -8,8 +8,7 @@ Security fixes are released on the latest minor version of BunnyTS and published
 
 | Version | Supported |
 | ------- | --------- |
-| 1.5.x   | Yes       |
-| < 1.5   | No        |
+| 0.1.x   | Yes       |
 
 ## Reporting a Vulnerability
 
