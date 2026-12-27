@@ -44,3 +44,6 @@ apps/examples/desktop/ui/out/
 apps/examples/*/web/AGENTS.md
 
 tools/.docs-check/
+
+# Link to the Vercel project, written by `vercel link`.
+.vercel/
