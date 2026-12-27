@@ -52,6 +52,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Templates:** `bun run typecheck` in a new app now runs the type checker. It ran the app's `check` script, and so all of `bunny check`.
 - **Examples:** a fresh `bun install` no longer rewrites the install times in `apps/examples/*/bunny.lock.json`.
 
 ### Fixed
