@@ -30,3 +30,11 @@ zero.
 - A record is never edited by hand. To correct one, run again.
 - Inputs that are drawn at random come from the experiment's seed.
 - Close other heavy processes first, and say in the write-up if you could not.
+
+## Scheduled runs
+
+`.teamcity/settings.kts` describes an optional nightly job for a self-hosted
+TeamCity server. It runs the experiments with `LAB_OUT` set and keeps the
+records as build artifacts. Nothing in BunnyTS depends on it: without that
+server the experiments run the same way from a terminal. The settings have not
+been imported by a server yet.

@@ -54,6 +54,9 @@ const record = await runExperiment({
 })
 
 printRecord(record)
-const out = resolve(import.meta.dir, "../../docs/experiments/results/EXP-0001.json")
+// LAB_OUT redirects the record, so scheduled runs never rewrite the committed one.
+const out = process.env.LAB_OUT
+  ? resolve(process.env.LAB_OUT, "EXP-0001.json")
+  : resolve(import.meta.dir, "../../docs/experiments/results/EXP-0001.json")
 await writeRecord(record, out)
 console.log(`wrote ${out}`)
