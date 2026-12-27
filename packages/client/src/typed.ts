@@ -8,7 +8,9 @@
  */
 
 import { createClient, requestUrl } from "./client.ts"
-import type { Transport, TransportRequest } from "./types.ts"
+import { ClientError } from "./failure.ts"
+import type { DeclaredFailure } from "./failure.ts"
+import type { Result, Transport, TransportRequest } from "./types.ts"
 
 /** Where a route lives. All a client needs at runtime. */
 export interface RouteAddress {
@@ -118,15 +120,31 @@ export type ClientInput<Params, Query, Body, HeadersT> = InputPart<
   > & { readonly signal?: AbortSignal }
 
 /** A route as a function. `method` and `path` identify it, for example in TanStack Query keys. */
-export interface TypedClientMethod<Input, Output> extends RouteAddress {
+export interface TypedClientMethod<
+  Input,
+  Output,
+  Declared extends DeclaredFailure = never,
+> extends RouteAddress {
   (...args: {} extends Input ? [input?: Input] : [input: Input]): Promise<Output>
+  /**
+   * The same call, resolving to the server's failure where the plain call rejects with it.
+   * `error.is(status)` narrows the body to what the handler declares. A request that gets
+   * no answer (the network failed, the call was aborted) still rejects.
+   */
+  readonly safe: (
+    ...args: {} extends Input ? [input?: Input] : [input: Input]
+  ) => Promise<Result<Output, ClientError<Declared>>>
 }
 
 /** The router tree with every route replaced by a typed method. */
 export type TypedClient<R> = {
   readonly [K in keyof R]: R[K] extends RouteAddress
     ? R[K] extends RouteTypes<infer Params, infer Query, infer Body, infer HeadersT, infer Output>
-      ? TypedClientMethod<ClientInput<Params, Query, Body, HeadersT>, ClientOutput<Output>>
+      ? TypedClientMethod<
+          ClientInput<Params, Query, Body, HeadersT>,
+          ClientOutput<Output>,
+          ClientFailure<Output>
+        >
       : never
     : TypedClient<R[K]>
 }
@@ -235,7 +253,8 @@ export function toTransportRequest(
  * ```
  *
  * `routes` is the router itself or its `toRouteTable()`. A failed request rejects with the
- * server's `{ status, code, message }`, as `createClient().call()` does.
+ * server's `{ status, code, message }`, as `createClient().call()` does; `api.users.get.safe()`
+ * resolves to it instead, with the body typed from the handler.
  */
 export function createTypedClient<R>(
   transport: Transport,
@@ -245,6 +264,12 @@ export function createTypedClient<R>(
   return mapRouteTree(routes, ({ method, path }) => {
     const call = (input: RouteCallInput = {}): Promise<unknown> =>
       client.call({ method, path, ...presentParts(input) })
-    return Object.assign(call, { method, path })
+    const safe = async (input: RouteCallInput = {}): Promise<Result<unknown, ClientError>> => {
+      const response = await transport.request(toTransportRequest({ method, path }, input))
+      return response.status >= 400
+        ? { ok: false, error: new ClientError(response.status, response.data) }
+        : { ok: true, data: response.data }
+    }
+    return Object.assign(call, { method, path, safe })
   }) as TypedClient<R>
 }
