@@ -144,9 +144,8 @@ In dependency order. Items 1 to 3 need the owner; the rest do not.
    them on npm: the `@bunnyts` organisation and `create-bunny`.
 2. **Deploy `apps/website` to `bunny.bonafe.org`** following
    `docs/hosting-bunny-bonafe-org.md`, then run `bunx bunny doctor` against it.
-3. **First release**: dry-run the release workflow, then tag. Decide the
-   version line first: continuing at 1.5.x says "same code as Hyper 1.5",
-   restarting at 0.x says "new project, no stability promise yet".
+3. **First release**: reset versions to 0.x ([ADR 0004](adr/0004-version-line.md),
+   decided), dry-run the release workflow, then tag.
 4. Make the test suite pass on Windows and add `windows-latest` to CI.
 5. Accept ADR 0002 and port the first upstream commit by the documented
    procedure when one appears.
@@ -212,3 +211,6 @@ Done in this change (section H). Next, each small enough for one pull request:
 Not done, and not claimed: any integration with the self-hosted lab, any deployment or
 publication, any fix to the Windows test failures, and a trial of the porting
 procedure.
+
+The plan for code quality tooling, Next.js, Tauri, and the workspace layout is
+in [roadmap-toolchain-integrations.md](roadmap-toolchain-integrations.md).
