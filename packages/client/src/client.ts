@@ -62,12 +62,9 @@ export interface ClientContract {
 export function createClient(transport: Transport): ClientContract {
   return {
     async call<T = unknown>(input: Parameters<ClientContract["call"]>[0]): Promise<T> {
-      const path = applyPathParams(input.path, input.params)
-      const qs = input.query ? encodeQuery(input.query) : ""
-      const url = qs.length > 0 ? `${path}?${qs}` : path
       const res = await transport.request({
         method: input.method,
-        url,
+        url: requestUrl(input.path, input.params, input.query),
         ...(input.headers ? { headers: input.headers } : {}),
         ...(input.body !== undefined ? { body: input.body } : {}),
         ...(input.signal ? { signal: input.signal } : {}),
@@ -79,6 +76,17 @@ export function createClient(transport: Transport): ClientContract {
       return res.data as T
     },
   }
+}
+
+/** A route path with its `:params` filled in and the query appended. */
+export function requestUrl(
+  path: string,
+  params?: Readonly<Record<string, string | number>>,
+  query?: Readonly<Record<string, unknown>>,
+): string {
+  const filled = applyPathParams(path, params)
+  const qs = query ? encodeQuery(query) : ""
+  return qs.length > 0 ? `${filled}?${qs}` : filled
 }
 
 export function applyPathParams(
@@ -99,7 +107,7 @@ export function applyPathParams(
 }
 
 /** Lists repeat the key: `{ tag: ["a", "b"] }` is `tag=a&tag=b`. */
-function encodeQuery(q: Record<string, unknown>): string {
+function encodeQuery(q: Readonly<Record<string, unknown>>): string {
   let out = ""
   for (const [k, v] of Object.entries(q)) {
     for (const item of Array.isArray(v) ? v : [v]) {
@@ -113,7 +121,7 @@ function encodeQuery(q: Record<string, unknown>): string {
 }
 
 /** Reads both `{ error: { code, message } }` and a top-level `{ code, message }`. */
-function extractError(data: unknown, status: number): BunnyRpcError {
+export function extractError(data: unknown, status: number): BunnyRpcError {
   const body = (data !== null && typeof data === "object" ? data : {}) as Record<string, unknown>
   const nested = body.error
   const e = (nested !== null && typeof nested === "object" ? nested : body) as Record<

@@ -16,7 +16,7 @@ This project uses [BunnyTS](https://bunny.bonafe.org), a Bun-first TypeScript AP
 
 1. Import BunnyTS modules from `@bunnyts/<component>`. These resolve to the copied source under `src/bunny/` through `tsconfig.json` paths; do not add them to `package.json`.
 2. Always return responses through `@bunnyts/core` helpers (`ok`, `created`, `accepted`, `noContent`, `badRequest`, `unauthorized`, `forbidden`, `notFound`, `conflict`, `unprocessable`, `tooManyRequests`, `redirect`, `html`, `text`, `sse`, `stream`, `file`).
-3. Always validate route `params`, `query`, `body`, and `headers` with a Standard Schema library (`valibot`, `zod`, `arktype`) so routes project automatically to OpenAPI, MCP, `llms.txt`, and typed clients. Prefer `valibot` in new projects, and pass `converters: [valibotConverter]` from `@bunnyts/openapi-valibot` to `openapiHandlers`.
+3. Always validate route `params`, `query`, `body`, and `headers` with a Standard Schema library (`valibot`, `zod`, `arktype`) so routes project automatically to OpenAPI, MCP, `llms.txt`, and typed clients (`createTypedClient` from `@bunnyts/client`, or `createEffectClient` from `@bunnyts/client-effect` in an Effect codebase). Prefer `valibot` in new projects, and pass `converters: [valibotConverter]` from `@bunnyts/openapi-valibot` to `openapiHandlers`.
 4. Attach shared services via `.decorate()` and augment `AppContext` via `declare module "@bunnyts/core" { interface AppContext { ... } }`.
 5. Keep secure-by-default headers, body limits, prototype-pollution guards, and timeouts enabled unless explicitly asked to adjust them.
 6. Use `.ts` extensions on relative imports (`from "./routes/users.ts"`).

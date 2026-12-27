@@ -7,8 +7,8 @@
  * or the plain table `toRouteTable(router)` returns everywhere else.
  */
 
-import { createClient } from "./client.ts"
-import type { Transport } from "./types.ts"
+import { createClient, requestUrl } from "./client.ts"
+import type { Transport, TransportRequest } from "./types.ts"
 
 /** Where a route lives. All a client needs at runtime. */
 export interface RouteAddress {
@@ -17,7 +17,7 @@ export interface RouteAddress {
 }
 
 /** The types `route.*().handle()` records on a route. Matched structurally, so core stays a type-only peer. */
-interface RouteTypes<Params, Query, Body, HeadersT, Output> {
+export interface RouteTypes<Params, Query, Body, HeadersT, Output> {
   readonly __bunnyRoute?: {
     readonly params: Params
     readonly query: Query
@@ -73,6 +73,24 @@ export type ClientOutput<Output> =
         : Jsonify<Resolved>
     : never
 
+/**
+ * The failures a handler declares by returning typed non-2xx responses such as `notFound(body)`:
+ * a union of `{ status, body }`, `never` when it declares none. Any route can still fail with
+ * a status it does not declare (validation, auth, a crash).
+ */
+export type ClientFailure<Output> =
+  Awaited<Output> extends infer Resolved
+    ? Resolved extends Response
+      ? Resolved extends StatusAndBody<infer Status, infer Body>
+        ? unknown extends Status
+          ? never
+          : `${Status & number}` extends `2${string}`
+            ? never
+            : { readonly status: Status & number; readonly body: Jsonify<Body> }
+        : never
+      : never
+    : never
+
 /** A path value is sent as text, so a number works wherever the route takes any string. */
 type PathValues<Params> = unknown extends Params
   ? unknown
@@ -113,7 +131,8 @@ export type TypedClient<R> = {
     : TypedClient<R[K]>
 }
 
-interface AnyInput {
+/** A call's input before any route-specific typing: what every client method accepts at runtime. */
+export interface RouteCallInput {
   readonly params?: Readonly<Record<string, string | number>>
   readonly query?: Readonly<Record<string, unknown>>
   readonly body?: unknown
@@ -135,14 +154,17 @@ function isInternal(route: RouteAddress): boolean {
   return isRecord(meta) && meta.internal === true
 }
 
-/** Copy a router tree, giving each route to `leaf` and dropping the ones it returns `undefined` for. */
-function mapRoutes(node: unknown, leaf: (route: RouteAddress) => unknown): unknown {
+/**
+ * Copy a router tree or route table, giving each route to `leaf` and dropping the ones it
+ * returns `undefined` for. The building block for a client with its own method shape.
+ */
+export function mapRouteTree(node: unknown, leaf: (route: RouteAddress) => unknown): unknown {
   if (isRouteAddress(node)) return leaf(node)
   if (!isRecord(node)) return undefined
   // No prototype: a table parsed from JSON may carry a `__proto__` key.
   const out: Record<string, unknown> = Object.create(null)
   for (const [key, child] of Object.entries(node)) {
-    const mapped = mapRoutes(child, leaf)
+    const mapped = mapRouteTree(child, leaf)
     if (mapped !== undefined) out[key] = mapped
   }
   return out
@@ -157,7 +179,7 @@ function mapRoutes(node: unknown, leaf: (route: RouteAddress) => unknown): unkno
  * ```
  */
 export function toRouteTable<R>(router: R): RouteTable<R> {
-  return mapRoutes(router, (route) =>
+  return mapRouteTree(router, (route) =>
     isInternal(route) ? undefined : { method: route.method, path: route.path },
   ) as RouteTable<R>
 }
@@ -170,6 +192,35 @@ function definedHeaders(
     if (value !== undefined) out[name] = value
   }
   return out
+}
+
+/** The parts of a call that are present, with headers set to `undefined` dropped. */
+function presentParts(input: RouteCallInput): {
+  params?: Record<string, string | number>
+  query?: Record<string, unknown>
+  body?: unknown
+  headers?: Record<string, string>
+  signal?: AbortSignal
+} {
+  return {
+    ...(input.params && { params: { ...input.params } }),
+    ...(input.query && { query: { ...input.query } }),
+    ...(input.body !== undefined && { body: input.body }),
+    ...(input.headers && { headers: definedHeaders(input.headers) }),
+    ...(input.signal && { signal: input.signal }),
+  }
+}
+
+/**
+ * The transport request for one call of a route. The building block for a client with its own
+ * way of running requests, such as `@bunnyts/client-effect`.
+ */
+export function toTransportRequest(
+  route: RouteAddress,
+  input: RouteCallInput = {},
+): TransportRequest {
+  const { params, query, ...rest } = presentParts(input)
+  return { method: route.method, url: requestUrl(route.path, params, query), ...rest }
 }
 
 /**
@@ -191,17 +242,9 @@ export function createTypedClient<R>(
   routes: R | RouteTable<R>,
 ): TypedClient<R> {
   const client = createClient(transport)
-  return mapRoutes(routes, ({ method, path }) => {
-    const call = (input: AnyInput = {}): Promise<unknown> =>
-      client.call({
-        method,
-        path,
-        ...(input.params && { params: { ...input.params } }),
-        ...(input.query && { query: { ...input.query } }),
-        ...(input.body !== undefined && { body: input.body }),
-        ...(input.headers && { headers: definedHeaders(input.headers) }),
-        ...(input.signal && { signal: input.signal }),
-      })
+  return mapRouteTree(routes, ({ method, path }) => {
+    const call = (input: RouteCallInput = {}): Promise<unknown> =>
+      client.call({ method, path, ...presentParts(input) })
     return Object.assign(call, { method, path })
   }) as TypedClient<R>
 }

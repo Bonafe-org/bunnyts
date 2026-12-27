@@ -63,6 +63,7 @@ const COMPONENT_CATEGORIES: Readonly<Record<string, ComponentCategory>> = {
   "dev-mcp": "Protocols & API",
   "llms-txt": "Protocols & API",
   client: "Protocols & API",
+  "client-effect": "Protocols & API",
   trpc: "Protocols & API",
   subscribe: "Protocols & API",
   msgpack: "Protocols & API",
