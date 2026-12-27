@@ -109,6 +109,11 @@ jobs:
         run: |
           bun --env-file=../warren/.env test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      - name: warren-watch tests
+        working-directory: apps/warren-watch
+        run: |
+          bun --env-file=../warren/.env test 2>&1 | tee test.log
+          if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
       - name: service logs
         if: failure()
         working-directory: apps/warren
