@@ -42,6 +42,10 @@ client --json
 client --name <ident>
 client --result-types
 client: bunny client <outDir> [entry] [options]
+codemod --json
+codemod -f, --force
+codemod -n, --dry-run
+codemod: bunny codemod [name] [options]
 compress --json
 compress: bunny compress <dir> [--json]
 dev --no-types

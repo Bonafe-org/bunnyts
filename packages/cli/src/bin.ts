@@ -7,6 +7,7 @@ import { runBench } from "./commands/bench.ts"
 import { runBuild } from "./commands/build.ts"
 import { runCheck } from "./commands/check.ts"
 import { runClient } from "./commands/client.ts"
+import { runCodemod } from "./commands/codemod.ts"
 import { runCompress } from "./commands/compress.ts"
 import { runDev } from "./commands/dev.ts"
 import { runDiff } from "./commands/diff.ts"
@@ -75,6 +76,8 @@ async function main(): Promise<number> {
       return runEnvCheck(args)
     case "routes":
       return runRoutes(args)
+    case "codemod":
+      return runCodemod(args)
     case "compress":
       return runCompress(args)
     case "client":

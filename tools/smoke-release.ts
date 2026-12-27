@@ -197,6 +197,23 @@ async function main(): Promise<number> {
       }
     })
 
+    await step("bunny codemod loads its rule from the installed package", async () => {
+      const legacy = join(target, "src/legacy.ts")
+      await Bun.write(
+        legacy,
+        `import { Hyper } from "@hyper/core"\nexport const app = new Hyper()\n`,
+      )
+      const r = await run("bunx", ["bunny", "codemod", "hyper-to-bunny", "--force"], {
+        cwd: target,
+        timeoutMs: 30_000,
+      })
+      const after = await readFile(legacy, "utf8")
+      await rm(legacy)
+      if (r.code !== 0 || !after.includes("new Bunny()")) {
+        throw new Error(`codemod failed (code ${r.code}):\n${r.stdout}\n${r.stderr}\n${after}`)
+      }
+    })
+
     await step("boot bun run dev and hit /health", async () => {
       const port = String(43000 + Math.floor(Math.random() * 1000))
       const child = spawn("bun", ["run", "dev"], {

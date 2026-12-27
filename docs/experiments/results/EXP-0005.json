@@ -1,0 +1,317 @@
+{
+  "id": "EXP-0005",
+  "title": "Time to migrate 300 files, by codemod engine",
+  "hypothesis": "A bun lint rule is as correct as the TypeScript and Putout versions on the corpus, and faster.",
+  "unit": "ms",
+  "design": "randomized-complete-block",
+  "blocks": 12,
+  "warmupTrials": 1,
+  "seed": 20261227,
+  "parameters": {
+    "files": 300,
+    "putout": "42.33.0",
+    "measures": "whole process, start to exit"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "3ecb40e009b9de471315f29c689dd6cb18254d06"
+  },
+  "startedAt": "2026-12-27T04:59:01.927Z",
+  "durationMs": 37958,
+  "order": [
+    [
+      "putout",
+      "text",
+      "lint",
+      "typescript"
+    ],
+    [
+      "typescript",
+      "lint",
+      "putout",
+      "text"
+    ],
+    [
+      "typescript",
+      "putout",
+      "lint",
+      "text"
+    ],
+    [
+      "lint",
+      "text",
+      "putout",
+      "typescript"
+    ],
+    [
+      "text",
+      "lint",
+      "putout",
+      "typescript"
+    ],
+    [
+      "lint",
+      "text",
+      "putout",
+      "typescript"
+    ],
+    [
+      "typescript",
+      "putout",
+      "lint",
+      "text"
+    ],
+    [
+      "typescript",
+      "putout",
+      "text",
+      "lint"
+    ],
+    [
+      "text",
+      "typescript",
+      "lint",
+      "putout"
+    ],
+    [
+      "typescript",
+      "lint",
+      "text",
+      "putout"
+    ],
+    [
+      "lint",
+      "text",
+      "typescript",
+      "putout"
+    ],
+    [
+      "putout",
+      "lint",
+      "text",
+      "typescript"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "lint",
+      "description": "a bun lint rule that reports edits",
+      "median": 514.8670999999999,
+      "medianAbsoluteDeviation": 21.25679999999997,
+      "p05": 485.22683,
+      "p95": 561.559785,
+      "samples": [
+        515.9238,
+        583.1271,
+        488.8774,
+        513.8104,
+        491.3589,
+        513.5956,
+        533.8725,
+        527.0367,
+        518.7818,
+        483.8592,
+        486.3458,
+        543.9138
+      ]
+    },
+    {
+      "id": "typescript",
+      "description": "TypeScript language service rename",
+      "median": 704.8307500000001,
+      "medianAbsoluteDeviation": 49.01970000000006,
+      "p05": 639.11617,
+      "p95": 827.2233849999999,
+      "samples": [
+        702.8192,
+        698.3772,
+        724.5055,
+        649.0149,
+        706.8423,
+        645.0838,
+        662.6072,
+        773.5891,
+        766.7444,
+        707.5047,
+        631.8224,
+        892.7764
+      ]
+    },
+    {
+      "id": "putout",
+      "description": "Putout 42.33.0 plugin",
+      "median": 903.3567499999999,
+      "medianAbsoluteDeviation": 28.181349999999895,
+      "p05": 836.98297,
+      "p95": 1047.29312,
+      "samples": [
+        956.0187,
+        889.7132,
+        886.8671,
+        903.5482,
+        853.2403,
+        863.4837,
+        1020.1331,
+        916.6217,
+        903.1653,
+        817.1129,
+        1080.4887,
+        903.621
+      ]
+    },
+    {
+      "id": "text",
+      "description": "find and replace",
+      "median": 159.7,
+      "medianAbsoluteDeviation": 4.935000000000002,
+      "p05": 151.181705,
+      "p95": 185.79187,
+      "samples": [
+        204.2073,
+        159.3138,
+        165.011,
+        156.3453,
+        155.612,
+        170.7247,
+        160.0862,
+        170.6781,
+        164.259,
+        151.0777,
+        151.2668,
+        159.1679
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "typescript",
+      "baseline": "lint",
+      "difference": {
+        "estimate": 201.1894,
+        "low": 133.34635000000003,
+        "high": 241.09025,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.3907598679348516,
+        "low": 0.25899178642410836,
+        "high": 0.4682572454134281,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "putout",
+      "baseline": "lint",
+      "difference": {
+        "estimate": 386.98425000000003,
+        "low": 354.79765,
+        "high": 419.04229999999995,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.7516196898189845,
+        "low": 0.689105305038912,
+        "high": 0.8138843985175981,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "text",
+      "baseline": "lint",
+      "difference": {
+        "estimate": -348.69685,
+        "low": -365.62569999999994,
+        "high": -333.93025,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.6772560336444104,
+        "low": -0.7101360720077083,
+        "high": -0.6485756227189503,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ],
+  "correctness": {
+    "lint": {
+      "class and type uses": "exact",
+      "shadowed name": "exact",
+      "shorthand property keeps its key": "exact",
+      "aliased import": "exact",
+      "exports keep their names": "exact",
+      "namespace import": "exact",
+      "third-party names": "exact",
+      "strings and comments": "exact",
+      "name already taken": "exact",
+      "name taken in an inner scope": "exact",
+      "dynamic import, import type, and module augmentation": "exact",
+      "property with the same name": "exact",
+      "unusual spacing, single quotes, and semicolons": "exact",
+      "already migrated": "exact",
+      "JSX": "exact",
+      "code that lint rules would rewrite": "exact"
+    },
+    "typescript": {
+      "class and type uses": "exact",
+      "shadowed name": "exact",
+      "shorthand property keeps its key": "exact",
+      "aliased import": "exact",
+      "exports keep their names": "exact",
+      "namespace import": "exact",
+      "third-party names": "exact",
+      "strings and comments": "exact",
+      "name already taken": "exact",
+      "name taken in an inner scope": "exact",
+      "dynamic import, import type, and module augmentation": "exact",
+      "property with the same name": "exact",
+      "unusual spacing, single quotes, and semicolons": "exact",
+      "already migrated": "exact",
+      "JSX": "exact",
+      "code that lint rules would rewrite": "exact"
+    },
+    "putout": {
+      "class and type uses": "reformatted",
+      "shadowed name": "reformatted",
+      "shorthand property keeps its key": "reformatted",
+      "aliased import": "reformatted",
+      "exports keep their names": "reformatted",
+      "namespace import": "reformatted",
+      "third-party names": "reformatted",
+      "strings and comments": "reformatted",
+      "name already taken": "reformatted",
+      "name taken in an inner scope": "reformatted",
+      "dynamic import, import type, and module augmentation": "wrong",
+      "property with the same name": "reformatted",
+      "unusual spacing, single quotes, and semicolons": "reformatted",
+      "already migrated": "reformatted",
+      "JSX": "reformatted",
+      "code that lint rules would rewrite": "reformatted"
+    },
+    "text": {
+      "class and type uses": "exact",
+      "shadowed name": "wrong",
+      "shorthand property keeps its key": "wrong",
+      "aliased import": "exact",
+      "exports keep their names": "wrong",
+      "namespace import": "wrong",
+      "third-party names": "wrong",
+      "strings and comments": "wrong",
+      "name already taken": "wrong",
+      "name taken in an inner scope": "wrong",
+      "dynamic import, import type, and module augmentation": "exact",
+      "property with the same name": "wrong",
+      "unusual spacing, single quotes, and semicolons": "exact",
+      "already migrated": "wrong",
+      "JSX": "wrong",
+      "code that lint rules would rewrite": "exact"
+    }
+  }
+}

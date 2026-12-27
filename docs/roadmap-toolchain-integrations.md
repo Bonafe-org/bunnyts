@@ -46,14 +46,14 @@ Three layers, each usable without the next:
 
 ### Evaluation
 
-| Tool                    | Finding                                                                                                                                                                                               | Role                                          |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `bun lint` (Bun 1.5)    | Already the engine here. ESLint-compatible rule names, `--type-aware`, `--plugin` loads ESLint-format plugins. **Verified 2026-12-27:** a local plugin with a custom rule reported and failed the run | Engine                                        |
-| ESLint                  | Its plugin format is the one `bun lint` loads, so rules written to it are portable. The ESLint runtime itself is not needed                                                                           | Rule format only                              |
-| Biome                   | Linter and formatter in one binary; custom rules through GritQL plugins. Would replace an engine we already have and add a second configuration file                                                  | Not adopted                                   |
-| Oxlint                  | Fast; JavaScript plugins reported as preview and type-aware mode as early, by third-party sources (_unverified_)                                                                                      | Not adopted                                   |
-| Putout                  | Rule-per-transformation codemod engine with ESLint interop. Large dependency tree; not yet evaluated hands-on                                                                                         | Candidate for codemods, decided by experiment |
-| TypeScript compiler API | Needed only where a transformation depends on types. Already present as a dev dependency                                                                                                              | Type-aware codemods                           |
+| Tool                    | Finding                                                                                                                                                                                               | Role                                |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `bun lint` (Bun 1.5)    | Already the engine here. ESLint-compatible rule names, `--type-aware`, `--plugin` loads ESLint-format plugins. **Verified 2026-12-27:** a local plugin with a custom rule reported and failed the run | Engine                              |
+| ESLint                  | Its plugin format is the one `bun lint` loads, so rules written to it are portable. The ESLint runtime itself is not needed                                                                           | Rule format only                    |
+| Biome                   | Linter and formatter in one binary; custom rules through GritQL plugins. Would replace an engine we already have and add a second configuration file                                                  | Not adopted                         |
+| Oxlint                  | Fast; JavaScript plugins reported as preview and type-aware mode as early, by third-party sources (_unverified_)                                                                                      | Not adopted                         |
+| Putout                  | Rule-per-transformation codemod engine with ESLint interop. Large dependency tree; not yet evaluated hands-on                                                                                         | Not used: EXP-0005 chose `bun lint` |
+| TypeScript compiler API | Needed only where a transformation depends on types. Already present as a dev dependency                                                                                                              | Type-aware codemods                 |
 
 ### Rules
 
@@ -89,9 +89,9 @@ but absent from `defineEnv()`.
 A codemod is a module exporting an identifier, the version range it migrates,
 and a function from source text to source text or "no change". The runner
 handles file discovery, dry run, diff output, and refusing to run on a dirty
-git tree. Whether transformations are written against Putout, the TypeScript
-API, or plain text is a per-codemod choice until `EXP-0005` compares them on
-correctness and time over this repository.
+git tree. Transformations are `bun lint` rules that report
+their edits; [EXP-0005](experiments/EXP-0005.md) compared them with Putout, the
+TypeScript API, and plain text.
 
 `tools/rebrand.ts` is not moved: it runs on an upstream checkout, not on a
 user's project.
