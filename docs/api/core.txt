@@ -97,7 +97,6 @@ const SECRET_PATHS: typeof SECRET_PATHS
 const SUPPRESSED_HEADERS: readonly string[]
 const VERSION: string
 const WS_RUNTIME: WebSocketRuntime
-const route: typeof import("D:/LucasBonafe/.claude/worktrees/bunnyts-foundation/packages/core/src/routing/verbs")
 function accepted: <B>(body: B, init?: ResponseInit) => TypedResponse<202, B>
 function acceptsEncoding: (header: string, encoding: string) => boolean
 function app: (config?: AppConfig) => BunnyApp
@@ -163,6 +162,14 @@ function redirect: (location: string, status?: 301 | 302 | 303 | 307 | 308) => T
 function requestPathname: (req: Request) => string
 function resolveRequestId: (req: Request, headerName?: string) => string
 function resource: <T, U = Partial<T>>(basePath: string, handlers: ResourceHandlers<T, U>, opts?: ResourceOptions) => readonly TypedRoute[]
+function route.delete: <P extends string>(path: P) => RouteBuilder<"DELETE", PathParams<P>>
+function route.get: <P extends string>(path: P) => RouteBuilder<"GET", PathParams<P>>
+function route.head: <P extends string>(path: P) => RouteBuilder<"HEAD", PathParams<P>>
+function route.lazy: <R extends Route>(loader: () => Promise<{ default: R; } | R>) => Promise<R>
+function route.options: <P extends string>(path: P) => RouteBuilder<"OPTIONS", PathParams<P>>
+function route.patch: <P extends string>(path: P) => RouteBuilder<"PATCH", PathParams<P>>
+function route.post: <P extends string>(path: P) => RouteBuilder<"POST", PathParams<P>>
+function route.put: <P extends string>(path: P) => RouteBuilder<"PUT", PathParams<P>>
 function runExamples: (api: AppLike) => Promise<readonly ExampleResult[]>
 function secret: <T>(schema: T) => T & { __bunnySecret: true; }
 function setClientIp: (req: Request, ip: string) => void
