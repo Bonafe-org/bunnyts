@@ -16,6 +16,8 @@ import {
 
 export interface TaskContext {
   readonly task: Assignment["task"]
+  /** Which attempt at the task this is, starting at 1. Changes on every new lease. */
+  readonly attempt: number
   /** Aborted when the task is cancelled or the lease is lost. Stop promptly. */
   readonly signal: AbortSignal
   progress(update: { message?: string; percent?: number }): void
@@ -242,6 +244,7 @@ export class Worker implements AsyncDisposable {
         : (async () =>
             handler({
               task: a.task,
+              attempt: a.fencing,
               signal: running.abort.signal,
               progress: (u) => {
                 if (running.stop === null) this.#report({ t: "progress", ...ref, ...u }, false)

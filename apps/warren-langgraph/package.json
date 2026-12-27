@@ -1,0 +1,23 @@
+{
+  "name": "bunny-warren-langgraph",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs LangGraph.js workflows as Bunny Warren tasks. An adapter: Warren itself does not depend on it.",
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@langchain/core": "1.5.7",
+    "@langchain/langgraph": "1.8.2",
+    "@langchain/langgraph-checkpoint-postgres": "1.2.0",
+    "bunny-warren": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  }
+}

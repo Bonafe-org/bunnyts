@@ -76,5 +76,6 @@ end in `_test`.
 - [Event contract](docs/events.md)
 - [Workers, tasks and leases](docs/workers.md)
 - [Resource Governor](docs/governor.md)
+- [LangGraph adapter](../warren-langgraph/README.md): runs agent workflows as tasks, outside this app
 - [Decision records](docs/adr/)
 - [Experiments](docs/experiments/README.md)

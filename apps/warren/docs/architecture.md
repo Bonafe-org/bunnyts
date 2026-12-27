@@ -80,13 +80,13 @@ carry an expiry and can be revoked in the database; there is no endpoint for eit
 
 Roughly in order:
 
-1. Execution isolation for workers that run code.
-2. First agent runtime adapter, outside this directory, and agent permissions.
-3. Resource Governor, stage C: provider-aware scheduling.
-4. Knowledge records and experiments; artifact storage.
-5. Resource Governor, stages D and E: routing, caching, forecasting. Each needs
+1. Per-execution credentials and tool permissions for agents, then container isolation
+   for tools that run code (ADR 0012).
+2. Resource Governor, stage C: provider-aware scheduling.
+3. Knowledge records and experiments; artifact storage.
+4. Resource Governor, stages D and E: routing, caching, forecasting. Each needs
    measurements from the stage before it.
 
 Two rules hold throughout. The core never depends on an agent framework: adapters live
 outside it and use the public API. A generic adapter interface is extracted only after a
-second real adapter exists.
+second real adapter exists. The first adapter is `apps/warren-langgraph` (ADR 0011).
