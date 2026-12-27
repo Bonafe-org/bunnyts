@@ -190,15 +190,15 @@ Done in this change (section H). Next, each small enough for one pull request:
 
 ## G. Risks and dependencies
 
-| Risk                                                                  | Consequence                                                                 | Mitigation                                                  |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Nothing is published or deployed                                      | No user can try BunnyTS; every other milestone is unverifiable in the field | Roadmap D items 1 to 3 first                                |
-| `create-bunny` or the `@bunnyts` scope cannot be obtained             | `bun create bunny` needs another name                                       | Check before any public mention of the command              |
-| Published benchmark table was measured by upstream on other hardware  | A claim we cannot stand behind                                              | Already labelled on the docs page; replace with lab records |
-| Upstream moves fast and has one maintainer                            | Security fixes arrive in commits that conflict textually                    | ADR 0002 procedure; weekly review                           |
-| 55 components for one maintainer                                      | Vendor SDK churn in 20 or so integrations                                   | Tier the components: core-maintained versus best-effort     |
-| Windows is the development machine and is untested in CI              | Regressions land unseen; local runs are red                                 | Roadmap D item 4                                            |
-| One laptop is the whole lab                                           | Noisy numbers; no cross-hardware comparison                                 | Block design now; pinned agent later                        |
+| Risk                                                                 | Consequence                                                                 | Mitigation                                                  |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Nothing is published or deployed                                     | No user can try BunnyTS; every other milestone is unverifiable in the field | Roadmap D items 1 to 3 first                                |
+| `create-bunny` or the `@bunnyts` scope cannot be obtained            | `bun create bunny` needs another name                                       | Check before any public mention of the command              |
+| Published benchmark table was measured by upstream on other hardware | A claim we cannot stand behind                                              | Already labelled on the docs page; replace with lab records |
+| Upstream moves fast and has one maintainer                           | Security fixes arrive in commits that conflict textually                    | ADR 0002 procedure; weekly review                           |
+| 55 components for one maintainer                                     | Vendor SDK churn in 20 or so integrations                                   | Tier the components: core-maintained versus best-effort     |
+| Windows is the development machine and is untested in CI             | Regressions land unseen; local runs are red                                 | Roadmap D item 4                                            |
+| One laptop is the whole lab                                          | Noisy numbers; no cross-hardware comparison                                 | Block design now; pinned agent later                        |
 
 ## H. Completed in this change
 
