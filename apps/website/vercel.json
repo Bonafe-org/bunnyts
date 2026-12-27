@@ -5,6 +5,17 @@
   "buildCommand": "bun run vercel-build",
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(bunny\\.bonafe\\.org|bunnyts\\.xn--bonaf-fsa\\.org|bunny\\.xn--bonaf-fsa\\.org)"
+        }
+      ],
+      "destination": "https://bunnyts.bonafe.org/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
