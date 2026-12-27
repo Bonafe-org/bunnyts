@@ -8,7 +8,7 @@ import { VERSION } from "../index.ts"
 const BIN = join(import.meta.dir, "..", "bin.ts")
 let dir = ""
 beforeAll(async () => {
-  dir = await realpath(await mkdtemp(join(tmpdir(), "create-bunny-")))
+  dir = await realpath(await mkdtemp(join(tmpdir(), "create-bunnyts-")))
   // Stands in for `bunx`: prints its arguments and exits with $FAKE_EXIT.
   if (process.platform === "win32") {
     // Windows cannot run a shebang script, so a .cmd hands the untouched arguments to a Bun script.
@@ -42,7 +42,7 @@ async function run(args: string[], env: Record<string, string> = {}) {
   return { args: out.trimEnd().split(/\r?\n/), out, err, code }
 }
 
-describe("create-bunny", () => {
+describe("create-bunnyts", () => {
   test("hands the template, folder, and other flags to the pinned CLI version", async () => {
     const out = await run(["one", "-t", "api", "--add", "cors,csp", "--no-git", "-y"])
     expect(out.code).toBe(0)
@@ -128,7 +128,7 @@ describe("create-bunny", () => {
   test("--help prints usage, and so does a missing name without a terminal", async () => {
     const help = await run(["--help"])
     expect(help.code).toBe(0)
-    expect(help.out).toContain("bun create bunny [name]")
+    expect(help.out).toContain("bun create bunnyts [name]")
     expect((await run([])).code).toBe(2)
   })
 

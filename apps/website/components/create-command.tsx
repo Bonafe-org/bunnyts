@@ -3,7 +3,7 @@
 import { track } from "@vercel/analytics"
 import { type PointerEvent, useRef, useState } from "react"
 
-export const CREATE_CMD = "bun create bunny app"
+export const CREATE_CMD = "bun create bunnyts app"
 
 export function trackCommandCopied(command: string, location: string) {
   track("copy_create_command", {

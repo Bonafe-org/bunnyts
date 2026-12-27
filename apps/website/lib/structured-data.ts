@@ -38,7 +38,7 @@ export function homeJsonLd() {
         runtimePlatform: "Bun",
         license: "https://opensource.org/license/mit",
         author: { "@id": AUTHOR_ID },
-        sameAs: [REPO_URL, "https://www.npmjs.com/package/create-bunny"],
+        sameAs: [REPO_URL, "https://www.npmjs.com/package/create-bunnyts"],
       },
     ],
   }

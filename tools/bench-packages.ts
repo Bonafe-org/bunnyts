@@ -84,7 +84,7 @@ const PACKAGE_META: Readonly<Record<string, PackageMeta>> = {
     standalone: true,
     tags: ["peer: effect", "client SDK", "typed failures"],
   },
-  "create-bunny": {
+  "create-bunnyts": {
     scope: "dev",
     tier: "zero",
     standalone: true,

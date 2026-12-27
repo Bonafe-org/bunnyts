@@ -53,7 +53,7 @@ function mdxToCleanMarkdown(source: string, heading?: string): string {
       /<CreateCommand\s+command="([^"]+)"\s*\/>/g,
       (_m, cmd: string) => `\`\`\`bash\n${cmd}\n\`\`\``,
     )
-    .replace(/<CreateCommand\s*\/>/g, "```bash\nbun create bunny app\n```")
+    .replace(/<CreateCommand\s*\/>/g, "```bash\nbun create bunnyts app\n```")
     // Expand <AgentToolSetup /> into concise setup instructions.
     .replace(
       /<AgentToolSetup\s*\/>/g,
@@ -131,7 +131,7 @@ export async function buildLlmsTxt(): Promise<string> {
     "",
     "## Quick start for coding agents",
     "",
-    "- Scaffold a new project: `bun create bunny my-api`",
+    "- Scaffold a new project: `bun create bunnyts my-api`",
     "- Install agent instructions (`AGENTS.md`): `bunny add agent-rules`",
     "- Add any component into `src/bunny/<name>/`: `bunny add <name>`",
     "- Hosted registry MCP server (JSON-RPC 2.0): `https://bunny.bonafe.org/mcp`",

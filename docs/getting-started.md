@@ -10,12 +10,12 @@ a baseline bench run.
 ## Scaffold a new app
 
 ```bash
-bun create bunny my-app
+bun create bunnyts my-app
 cd my-app
 bun run dev
 ```
 
-`bun create bunny` installs dependencies. `bun run dev` runs the entry
+`bun create bunnyts` installs dependencies. `bun run dev` runs the entry
 file under `bun --hot` with built-in type-checking via `bun --check`.
 Curl the default health route:
 

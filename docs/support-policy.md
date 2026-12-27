@@ -27,7 +27,7 @@ or removed.
 - **0.x, today:** a breaking change raises the minor version and is marked
   `(BREAKING)` in `CHANGELOG.md` with what to do about it.
 - **From 1.0:** a breaking change raises the major version.
-- Each component has its own version. `@bunnyts/cli` and `create-bunny` are
+- Each component has its own version. `@bunnyts/cli` and `create-bunnyts` are
   released together.
 - Components are copied into your repository, so an update never reaches your
   app until you run `bunny update`.

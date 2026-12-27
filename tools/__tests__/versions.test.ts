@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { join, resolve } from "node:path"
-import { VERSION as CREATE_VERSION } from "../../packages/create-bunny/src/index.ts"
+import { VERSION as CREATE_VERSION } from "../../packages/create-bunnyts/src/index.ts"
 import { VERSION as CORE_VERSION } from "../../packages/core/src/index.ts"
 
 const ROOT = resolve(import.meta.dir, "../..")
@@ -12,7 +12,7 @@ async function versionOf(path: string): Promise<string> {
 describe("versions", () => {
   test("constants in source match their package.json", async () => {
     expect(CORE_VERSION).toBe(await versionOf("packages/core/package.json"))
-    expect(CREATE_VERSION).toBe(await versionOf("packages/create-bunny/package.json"))
+    expect(CREATE_VERSION).toBe(await versionOf("packages/create-bunnyts/package.json"))
 
     // Printed when the CLI can't read its package.json (a standalone binary).
     const source = await Bun.file(join(ROOT, "packages/cli/src/commands/version.ts")).text()
@@ -20,8 +20,8 @@ describe("versions", () => {
     expect(fallback).toBe(await versionOf("packages/cli/package.json"))
   })
 
-  test("create-bunny and the CLI it runs are released together", async () => {
-    expect(await versionOf("packages/create-bunny/package.json")).toBe(
+  test("create-bunnyts and the CLI it runs are released together", async () => {
+    expect(await versionOf("packages/create-bunnyts/package.json")).toBe(
       await versionOf("packages/cli/package.json"),
     )
   })

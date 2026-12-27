@@ -37,7 +37,7 @@
 ## Quick Start
 
 ```bash
-bun create bunny my-api
+bun create bunnyts my-api
 cd my-api
 bun dev
 ```

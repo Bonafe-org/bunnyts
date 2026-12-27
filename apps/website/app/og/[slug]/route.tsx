@@ -193,7 +193,7 @@ export async function GET(
         }}
       >
         <span style={{ color: "#a8a39a" }}>
-          {integration ? `bunny add ${integration.slug}` : "bun create bunny"}
+          {integration ? `bunny add ${integration.slug}` : "bun create bunnyts"}
         </span>
         <span style={{ color: "#77726a", letterSpacing: "0.04em" }}>bunny.bonafe.org</span>
       </div>
