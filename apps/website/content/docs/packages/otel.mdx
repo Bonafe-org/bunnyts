@@ -44,6 +44,10 @@ app.get("/orders", async (c) => {
 
 Behind a trusted internal gateway or service mesh that sanitizes incoming `traceparent` headers, opt in with `otel({ acceptTraceparent: true })` to continue the caller's trace (or pass `traceHeaders(c, { trustIncoming: true })` when forwarding without a tracer).
 
+## With Effect
+
+In a [`@bunnyts/effect`](/docs/packages/effect) app, [`@bunnyts/effect-otel`](/docs/packages/effect-otel) exports the spans of `Effect.withSpan` and `Effect.fn` through the same tracer, nested under the request's span.
+
 ## Exports
 
 | Export                                             | Purpose                                                            |

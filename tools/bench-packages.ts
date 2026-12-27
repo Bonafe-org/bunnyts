@@ -105,6 +105,11 @@ const PACKAGE_META: Readonly<Record<string, PackageMeta>> = {
   auth: { scope: "route", tier: "route", tags: ["0 deps", "route-scoped", "ctx.auth"] },
   billing: { scope: "route", tier: "route", tags: ["0 deps", "checkout/portal", "route-scoped"] },
   effect: { scope: "route", tier: "route", tags: ["peer: effect", "route-scoped", "Layers"] },
+  "effect-otel": {
+    scope: "route",
+    tier: "route",
+    tags: ["peer: effect", "Effect spans", "OpenTelemetry"],
+  },
   health: { scope: "route", tier: "route", tags: ["0 deps", "probe routes", "drain mode"] },
   mcp: { scope: "route", tier: "route", tags: ["route-scoped", "JSON-RPC 2.0", "AOT"] },
   oauth: { scope: "route", tier: "route", tags: ["0 deps", "PKCE S256", "JWKS"] },

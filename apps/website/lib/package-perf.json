@@ -345,6 +345,21 @@
       },
       "tags": ["peer: effect", "route-scoped", "Layers"]
     },
+    "effect-otel": {
+      "tier": "route",
+      "scope": "route",
+      "bundle": {
+        "minKb": 12.1,
+        "gzipKb": 4.6,
+        "externalDeps": 1,
+        "peerSdks": ["effect"]
+      },
+      "runtime": {
+        "overheadUs": null,
+        "rpsDeltaPct": null
+      },
+      "tags": ["peer: effect", "Effect spans", "OpenTelemetry"]
+    },
     "env": {
       "tier": "zero",
       "scope": "boot",

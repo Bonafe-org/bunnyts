@@ -70,6 +70,7 @@ const COMPONENT_CATEGORIES: Readonly<Record<string, ComponentCategory>> = {
 
   log: "Observability",
   otel: "Observability",
+  "effect-otel": "Observability",
   health: "Observability",
   timing: "Observability",
   "context-storage": "Observability",
