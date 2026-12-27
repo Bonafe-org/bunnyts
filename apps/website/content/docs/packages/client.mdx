@@ -1,7 +1,7 @@
 ---
 title: "@bunnyts/client"
 seoTitle: Typed RPC Client Package
-description: Typed RPC client runtime, fetchTransport, codegen, SSE subscriptions, and TanStack Query adapters.
+description: Typed RPC client runtime, a client inferred from typeof router, fetchTransport, codegen, SSE subscriptions, and TanStack Query adapters.
 ---
 
 `@bunnyts/client` powers generated typed clients (`bunny client <outDir>`) and also exposes a lightweight runtime client for calling BunnyTS APIs from browsers, Bun, or Node.
@@ -31,12 +31,81 @@ const user = await client.call({
 })
 ```
 
+## Inferred client
+
+`createTypedClient` types every call from a router object, with no generated files. Path params come from the route's path, `query`, `body` and `headers` from its schemas, and the result from what the handler returns.
+
+```ts title="src/server/router.ts"
+import { created, notFound, ok, route } from "@bunnyts/core"
+import * as v from "valibot"
+
+export const router = {
+  users: {
+    get: route.get("/users/:id").handle(({ params }) => {
+      if (params.id === "missing") return notFound({ code: "user_not_found" })
+      return ok({ id: params.id, createdAt: new Date() })
+    }),
+    create: route
+      .post("/users")
+      .body(v.object({ name: v.string() }))
+      .handle(({ body }) => created({ id: "u_1", name: body.name })),
+  },
+}
+```
+
+Register it on the server with `new Bunny().router(router)`. The client needs the router's type, and the method and path of each route:
+
+```ts title="src/web/api.ts"
+import { createTypedClient, fetchTransport, toRouteTable } from "@bunnyts/client"
+import { router } from "../server/router.ts"
+
+const api = createTypedClient<typeof router>(
+  fetchTransport({ baseUrl: "https://api.example.com" }),
+  toRouteTable(router),
+)
+
+const user = await api.users.get({ params: { id: "u_1" } })
+//    ^? { id: string; createdAt: string }
+const made = await api.users.create({ body: { name: "Ada" } })
+//    ^? { id: string; name: string }
+```
+
+- **Results** are the body of the handler's 2xx `ok()` / `created()` responses, typed as the JSON that arrives: a `Date` is a `string`. Any other status rejects with `{ status, code, message }`. A handler that returns a bare `Response` or a stream gives `unknown`.
+- **Inputs** are required when the route declares them and optional otherwise. Extra request headers are always allowed.
+- **Keys are namespaces only.** The URL is each route's own path, so `users.get` calls `/users/:id` whatever the key is called.
+
+### Keeping the server out of a browser bundle
+
+The example above imports `router` as a value, which is fine in tests and server-to-server calls but pulls the handlers into a browser bundle. For a browser, write the table once at build time and import only the type:
+
+```ts title="scripts/routes.ts"
+import { toRouteTable } from "@bunnyts/client"
+import { router } from "../src/server/router.ts"
+
+await Bun.write("src/web/routes.json", JSON.stringify(toRouteTable(router)))
+```
+
+```ts title="src/web/api.ts" nocheck
+import { createTypedClient, fetchTransport } from "@bunnyts/client"
+import type { router } from "../server/router.ts"
+import routes from "./routes.json"
+
+export const api = createTypedClient<typeof router>(fetchTransport({ baseUrl: "/api" }), routes)
+```
+
+The table holds only `{ method, path }` per route, and routes marked `meta({ internal: true })` are left out of it.
+
+### When to use codegen instead
+
+The inferred client covers routes built with `route.*().handle()` and grouped in a router object. Routes chained on the app (`new Bunny().get(...)`) carry no types the client can read; use `bunny client` for those. In a project that sets `isolatedDeclarations`, an exported router needs an explicit type, which defeats the inference: keep the router in a file that option does not cover, or use codegen.
+
 ## Exports
 
-| Export                             | Entrypoint                       | Purpose                                                                                |
-| ---------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------- |
-| `createClient` / `routerToClient`  | `@bunnyts/client`                | Typed RPC caller with `:param` interpolation (`applyPathParams`).                      |
-| `fetchTransport`                   | `@bunnyts/client`                | Fetch-backed transport supporting base URL, headers, and custom `fetch`.               |
-| `generateClient`                   | `@bunnyts/client/codegen`        | Code generator behind `bunny client`. Results are typed from each route's `responses`. |
-| `subscribe`                        | `@bunnyts/client`                | Typed SSE client subscription helper with `AbortSignal`.                               |
-| `queryOptions` / `mutationOptions` | `@bunnyts/client/tanstack-query` | Type-safe TanStack Query bindings.                                                     |
+| Export                               | Entrypoint                       | Purpose                                                                                |
+| ------------------------------------ | -------------------------------- | -------------------------------------------------------------------------------------- |
+| `createClient` / `routerToClient`    | `@bunnyts/client`                | Typed RPC caller with `:param` interpolation (`applyPathParams`).                      |
+| `createTypedClient` / `toRouteTable` | `@bunnyts/client`                | Client inferred from `typeof router`, and the method/path table it needs at runtime.   |
+| `fetchTransport`                     | `@bunnyts/client`                | Fetch-backed transport supporting base URL, headers, and custom `fetch`.               |
+| `generateClient`                     | `@bunnyts/client/codegen`        | Code generator behind `bunny client`. Results are typed from each route's `responses`. |
+| `subscribe`                          | `@bunnyts/client`                | Typed SSE client subscription helper with `AbortSignal`.                               |
+| `queryOptions` / `mutationOptions`   | `@bunnyts/client/tanstack-query` | Type-safe TanStack Query bindings.                                                     |

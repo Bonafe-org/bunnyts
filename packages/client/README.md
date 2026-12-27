@@ -22,6 +22,17 @@ const c = createClient(fetchTransport({ baseUrl: "https://api.example.com" }))
 const res = await c.call({ method: "GET", path: "/users/:id", params: { id: "abc" } })
 ```
 
+Type-safe client inferred from the router, with no codegen:
+
+```ts
+import { createTypedClient, fetchTransport } from "@bunnyts/client"
+import type { router } from "../server/router.ts"
+import routes from "./routes.json" // written by toRouteTable(router)
+
+const api = createTypedClient<typeof router>(fetchTransport({ baseUrl }), routes)
+const user = await api.users.get({ params: { id: "abc" } }) // typed from the handler
+```
+
 Type-safe client via codegen:
 
 ```bash
