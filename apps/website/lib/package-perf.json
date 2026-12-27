@@ -190,8 +190,8 @@
       "scope": "dev",
       "standalone": true,
       "bundle": {
-        "minKb": 13.6,
-        "gzipKb": 5.2,
+        "minKb": 13.8,
+        "gzipKb": 5.3,
         "externalDeps": 0
       },
       "runtime": {
@@ -199,6 +199,22 @@
         "rpsDeltaPct": 0
       },
       "tags": ["0 deps", "client SDK", "typed RPC"]
+    },
+    "client-effect": {
+      "tier": "zero",
+      "scope": "dev",
+      "standalone": true,
+      "bundle": {
+        "minKb": 2.3,
+        "gzipKb": 1.1,
+        "externalDeps": 1,
+        "peerSdks": ["effect"]
+      },
+      "runtime": {
+        "overheadUs": 0,
+        "rpsDeltaPct": 0
+      },
+      "tags": ["peer: effect", "client SDK", "typed failures"]
     },
     "compress": {
       "tier": "us",
