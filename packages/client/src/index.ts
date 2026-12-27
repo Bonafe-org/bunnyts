@@ -2,6 +2,8 @@
  * @bunnyts/client — typed RPC client + codegen for BunnyTS apps.
  *
  * Runtime:  createClient(transport) gives a `.call({ method, path, ... })` primitive.
+ * Inferred: createTypedClient<typeof router>(transport, routes) types every call from the
+ *           router, with no codegen.
  * Typed:    `bunny client <out>` emits `client.ts` + `client.d.ts` from the
  *           running app's `toClientManifest()`.
  * TanStack: `@bunnyts/client/tanstack-query` ships queryOptions / mutationOptions.
@@ -15,6 +17,16 @@ export { generateClient } from "./codegen.ts"
 export type { CodegenOptions } from "./codegen.ts"
 export { subscribe } from "./sse.ts"
 export type { SubscribeOptions } from "./sse.ts"
+export { createTypedClient, toRouteTable } from "./typed.ts"
+export type {
+  ClientInput,
+  ClientOutput,
+  Jsonify,
+  RouteAddress,
+  RouteTable,
+  TypedClient,
+  TypedClientMethod,
+} from "./typed.ts"
 export { fetchTransport } from "./transport.ts"
 export type { FetchTransportConfig } from "./transport.ts"
 export type {
