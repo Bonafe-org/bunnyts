@@ -32,7 +32,7 @@ function start(command: readonly string[], cwd: string, env: Record<string, stri
   })
   return {
     async stop() {
-      if (child.exitCode !== null) return
+      if (child.exitCode !== null || child.signalCode !== null) return
       if (windows) Bun.spawnSync(["taskkill", "/T", "/F", "/PID", String(child.pid)])
       else process.kill(-child.pid, "SIGKILL")
       await child.exited
