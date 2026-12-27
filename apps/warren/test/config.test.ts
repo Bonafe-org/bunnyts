@@ -1,0 +1,40 @@
+import { describe, expect, test } from "bun:test"
+import { loadConfig } from "../src/config.ts"
+
+const valid = {
+  WARREN_DATABASE_URL: "postgres://u:p@127.0.0.1:5442/warren",
+  WARREN_NATS_URL: "nats://127.0.0.1:4232",
+  WARREN_NATS_USER: "warren",
+  WARREN_NATS_PASSWORD: "s3cret-value",
+}
+
+describe("config", () => {
+  test("applies defaults", () => {
+    const c = loadConfig(valid)
+    expect(c.http).toEqual({ host: "127.0.0.1", port: 7500 })
+    expect(c.nats.stream).toBe("WARREN_EVENTS")
+    expect(c.bootstrapTokenSha256).toBeUndefined()
+  })
+
+  test("fails closed when something required is missing", () => {
+    const { WARREN_NATS_PASSWORD: _, ...rest } = valid
+    expect(() => loadConfig(rest)).toThrow(/WARREN_NATS_PASSWORD/)
+  })
+
+  test("the error names variables but never echoes a value", () => {
+    const bad = { ...valid, WARREN_DATABASE_URL: "mysql://u:hunter2@h/db", WARREN_HTTP_PORT: "0" }
+    let message = ""
+    try {
+      loadConfig(bad)
+    } catch (err) {
+      message = (err as Error).message
+    }
+    expect(message).toContain("WARREN_DATABASE_URL")
+    expect(message).toContain("WARREN_HTTP_PORT")
+    expect(message).not.toContain("hunter2")
+  })
+
+  test("rejects a bootstrap hash that is not sha256 hex", () => {
+    expect(() => loadConfig({ ...valid, WARREN_BOOTSTRAP_TOKEN_SHA256: "abc" })).toThrow()
+  })
+})

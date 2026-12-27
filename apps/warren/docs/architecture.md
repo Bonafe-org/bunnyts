@@ -1,0 +1,75 @@
+# Architecture
+
+This describes what is implemented. Planned work is listed at the end and marked as such.
+
+## Shape
+
+One Bun process and two infrastructure services.
+
+```
+HTTP client ──► API ──► PostgreSQL   state + event_log + outbox, one transaction
+                            │
+                       outbox relay ──► NATS JetStream ──► durable consumers
+                                                           (dedupe on event id)
+```
+
+- **PostgreSQL is the source of truth.** An event and the state change it describes
+  commit together. NATS distributes events; it never decides anything.
+- **Delivery is at-least-once.** Nothing here claims exactly-once delivery. Duplicates
+  are made harmless at three points:
+  1. `event_log.id` is unique, so a retried request stores nothing.
+  2. The relay publishes with `Nats-Msg-Id = event id`, so a relay retry inside the
+     broker's two-minute duplicate window stores nothing.
+  3. Each consumer records `(consumer, event id)` in the same transaction as its
+     handler's writes, so a redelivery is acknowledged without running the handler.
+- **Effects outside the database can still repeat.** A handler that calls another
+  system must make that call idempotent on the event id.
+
+## Modules
+
+| Path                    | Responsibility                                     |
+| ----------------------- | -------------------------------------------------- |
+| `src/config.ts`         | Environment parsing; refuses to start on bad input |
+| `src/domain/`           | Actor, project and envelope contracts              |
+| `src/db/`               | Versioned SQL migrations and their runner          |
+| `src/auth.ts`           | Token hashing, authentication, project roles       |
+| `src/events/publish.ts` | Append to the log and outbox                       |
+| `src/events/relay.ts`   | Outbox to JetStream                                |
+| `src/events/broker.ts`  | Connection, stream, encoding                       |
+| `src/events/consume.ts` | Durable consumer with dedupe                       |
+| `src/http/app.ts`       | Routes                                             |
+| `src/telemetry.ts`      | JSON logs, spans                                   |
+
+## Ordering
+
+Appends take a per-project advisory lock, so within a project `seq` order is commit
+order and a reader paging by `seq` cannot miss a late commit. There is no ordering
+across projects. The relay publishes in `seq` order; if several relays run, order on
+the broker is not guaranteed, so run one.
+
+## Identity
+
+Four actor kinds: human, agent, worker, service. An agent is its own actor with its own
+token and memberships; it does not inherit anything from the human who started it.
+
+Tokens are random, shown once, and stored as SHA-256. Lookup is by hash. A token can
+carry an expiry and can be revoked in the database; there is no endpoint for either yet.
+
+## Known limits
+
+- Bearer tokens are static. Rotation, expiry and revocation have no API.
+- Actor creation is logged but is not in the event log, because events belong to a
+  project and actors do not.
+- No rate limiting. Bind to loopback or put a proxy in front.
+- The relay polls (500 ms) and is woken by local appends. A second API process would
+  rely on the poll.
+- Broker retention is the JetStream default (keep everything). Full history is always
+  in PostgreSQL.
+- The integration with a registered OpenTelemetry SDK is untested; spans are no-ops
+  without one. The `traceparent` header is stored on the event and forwarded to the
+  broker as is.
+
+## Planned, not implemented
+
+In order: worker registration, tasks and leases; replay and consumer failure policy;
+agent permissions; knowledge records and experiments; artifact storage; integrations.

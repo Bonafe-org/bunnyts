@@ -1,0 +1,100 @@
+import {
+  AckPolicy,
+  type JetStreamClient,
+  JetStreamApiError,
+  type JetStreamManager,
+  jetstream,
+  jetstreamManager,
+} from "@nats-io/jetstream"
+import { connect, headers, type NatsConnection } from "@nats-io/transport-node"
+import { pack, unpack } from "msgpackr"
+import { Envelope, subjectFor } from "../domain/envelope.ts"
+
+/** Window in which JetStream drops a publish that repeats a `Nats-Msg-Id`. */
+const DUPLICATE_WINDOW_MS = 120_000
+const ACK_WAIT_MS = 30_000
+const NANOS_PER_MS = 1_000_000
+
+export interface BrokerOptions {
+  readonly url: string
+  readonly user: string
+  readonly password: string
+  readonly stream: string
+  readonly subjectPrefix: string
+}
+
+export interface Broker extends AsyncDisposable {
+  readonly nc: NatsConnection
+  readonly js: JetStreamClient
+  readonly jsm: JetStreamManager
+  readonly stream: string
+  readonly subjectPrefix: string
+}
+
+function isNotFound(err: unknown): boolean {
+  return err instanceof JetStreamApiError && err.code === 404
+}
+
+/** Connects (retrying forever) and makes sure the stream exists. Never alters an existing stream. */
+export async function openBroker(o: BrokerOptions): Promise<Broker> {
+  const nc = await connect({
+    servers: o.url,
+    user: o.user,
+    pass: o.password,
+    name: "bunny-warren",
+    waitOnFirstConnect: true,
+    maxReconnectAttempts: -1,
+  })
+  const jsm = await jetstreamManager(nc)
+  try {
+    await jsm.streams.info(o.stream)
+  } catch (err) {
+    if (!isNotFound(err)) throw err
+    await jsm.streams.add({
+      name: o.stream,
+      subjects: [`${o.subjectPrefix}.v1.>`],
+      duplicate_window: DUPLICATE_WINDOW_MS * NANOS_PER_MS,
+    })
+  }
+  return {
+    nc,
+    js: jetstream(nc),
+    jsm,
+    stream: o.stream,
+    subjectPrefix: o.subjectPrefix,
+    async [Symbol.asyncDispose]() {
+      await nc.drain()
+    },
+  }
+}
+
+/** Publishes one envelope. Repeating it within the duplicate window stores nothing new. */
+export async function publishEnvelope(broker: Broker, envelope: Envelope): Promise<void> {
+  const h = headers()
+  if (envelope.traceparent !== undefined) h.set("traceparent", envelope.traceparent)
+  h.set("Warren-Correlation-Id", envelope.correlationId)
+  await broker.js.publish(subjectFor(broker.subjectPrefix, envelope), pack(envelope), {
+    msgID: envelope.id,
+    headers: h,
+  })
+}
+
+/** Decodes and validates a broker message body. Throws on anything that isn't an envelope. */
+export function decodeEnvelope(data: Uint8Array): Envelope {
+  return Envelope.parse(unpack(data))
+}
+
+/** Creates the durable pull consumer if missing. `filter` is a subject relative to the prefix. */
+export async function ensureConsumer(broker: Broker, name: string, filter = ">"): Promise<void> {
+  try {
+    await broker.jsm.consumers.info(broker.stream, name)
+  } catch (err) {
+    if (!isNotFound(err)) throw err
+    await broker.jsm.consumers.add(broker.stream, {
+      durable_name: name,
+      ack_policy: AckPolicy.Explicit,
+      ack_wait: ACK_WAIT_MS * NANOS_PER_MS,
+      filter_subject: `${broker.subjectPrefix}.v1.${filter}`,
+    })
+  }
+}

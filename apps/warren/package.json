@@ -1,0 +1,27 @@
+{
+  "name": "bunny-warren",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bunny Warren — coordination layer for engineering work done by humans, agents and machines.",
+  "scripts": {
+    "dev": "bun --hot src/main.ts",
+    "start": "bun src/main.ts",
+    "migrate": "bun src/db/migrate.ts",
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  },
+  "dependencies": {
+    "@nats-io/jetstream": "3.5.0",
+    "@nats-io/transport-node": "3.5.0",
+    "@opentelemetry/api": "1.10.0",
+    "msgpackr": "2.1.6",
+    "zod": "4.6.7"
+  }
+}
