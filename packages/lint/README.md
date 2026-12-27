@@ -32,6 +32,7 @@ Then run `bun lint`, or `bunny check` to run it with the other gates. The rules 
 | Rule                        | Reports                                                                                                       |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `bunny/client-ip`           | Reading `X-Forwarded-For` and similar headers, which a client can set to anything. Use `clientIp()`.          |
+| `bunny/import-boundaries`   | An import that crosses the folder boundaries you describe in `bunfig.toml`. Off until you do.                 |
 | `bunny/no-error-leak`       | Sending the message or stack of a caught error in a response. An error narrowed to your own class is allowed. |
 | `bunny/no-secret-fallback`  | `process.env.SESSION_SECRET ?? "dev"`, which runs with a public secret when the variable is missing.          |
 | `bunny/preserve-set-cookie` | Copying headers with `set()`, which keeps only the last `Set-Cookie`.                                         |

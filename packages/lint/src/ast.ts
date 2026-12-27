@@ -7,7 +7,17 @@ export interface Node {
 }
 
 export interface RuleContext {
-  report(problem: { readonly node: Node; readonly messageId: string }): void
+  /** Absolute path of the file being linted. */
+  readonly filename: string
+  /** The folder `bun lint` runs in. */
+  readonly cwd: string
+  /** What follows the severity in `bunfig.toml`. */
+  readonly options: readonly unknown[]
+  report(problem: {
+    readonly node: Node
+    readonly messageId: string
+    readonly data?: Readonly<Record<string, string>>
+  }): void
 }
 
 export interface Rule {
@@ -15,7 +25,8 @@ export interface Rule {
     readonly type: "problem" | "suggestion"
     readonly docs: { readonly description: string }
     readonly messages: Readonly<Record<string, string>>
-    readonly schema: readonly []
+    /** JSON schemas of the options. */
+    readonly schema: readonly unknown[]
   }
   create(context: RuleContext): Readonly<Record<string, (node: Node) => void>>
 }

@@ -8,12 +8,14 @@
 
 import type { Rule } from "./ast.ts"
 import { clientIp } from "./rules/client-ip.ts"
+import { importBoundaries } from "./rules/import-boundaries.ts"
 import { noErrorLeak } from "./rules/no-error-leak.ts"
 import { noSecretFallback } from "./rules/no-secret-fallback.ts"
 import { preserveSetCookie } from "./rules/preserve-set-cookie.ts"
 import { timingSafeSecret } from "./rules/timing-safe-secret.ts"
 
 export type { Node, Rule, RuleContext } from "./ast.ts"
+export type { Boundary } from "./rules/import-boundaries.ts"
 
 export interface LintPlugin {
   readonly meta: { readonly name: string }
@@ -24,6 +26,7 @@ const plugin: LintPlugin = {
   meta: { name: "bunny" },
   rules: {
     "client-ip": clientIp,
+    "import-boundaries": importBoundaries,
     "no-error-leak": noErrorLeak,
     "no-secret-fallback": noSecretFallback,
     "preserve-set-cookie": preserveSetCookie,
