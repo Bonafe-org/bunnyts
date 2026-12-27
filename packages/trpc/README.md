@@ -8,7 +8,7 @@ tRPC bridge: call a tRPC router from BunnyTS, or convert its procedures into Bun
 bunx bunny add trpc
 ```
 
-Wires the alias `@bunnyts/trpc` to `src/bunny/trpc/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/trpc` to `src/bunny/trpc/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -38,7 +38,7 @@ These endpoints don't speak the tRPC client protocol. To keep existing tRPC clie
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/trpc](https://bunny.bonafe.org/docs/packages/trpc)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/trpc](https://bunnyts.bonafe.org/docs/packages/trpc)**.
 
 ## License
 

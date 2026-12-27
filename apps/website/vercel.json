@@ -2,5 +2,18 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "cd ../.. && bun install --frozen-lockfile",
-  "buildCommand": "bun run vercel-build"
+  "buildCommand": "bun run vercel-build",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "(bunny\\.bonafe\\.org|bunnyts\\.xn--bonaf-fsa\\.org|bunny\\.xn--bonaf-fsa\\.org)"
+        }
+      ],
+      "destination": "https://bunnyts.bonafe.org/:path*",
+      "permanent": true
+    }
+  ]
 }

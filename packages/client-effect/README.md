@@ -9,7 +9,7 @@ bunx bunny add client-effect
 bun add effect
 ```
 
-Wires the alias `@bunnyts/client-effect` to `src/bunny/client-effect/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/client-effect` to `src/bunny/client-effect/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -49,7 +49,7 @@ console.log(await Effect.runPromise(name))
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/client-effect](https://bunny.bonafe.org/docs/packages/client-effect)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/client-effect](https://bunnyts.bonafe.org/docs/packages/client-effect)**.
 
 ## License
 

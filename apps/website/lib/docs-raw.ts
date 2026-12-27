@@ -62,9 +62,9 @@ function mdxToCleanMarkdown(source: string, heading?: string): string {
         "# Install BunnyTS agent rules (AGENTS.md)",
         "bunx bunny add agent-rules",
         "",
-        "# Connect the hosted registry MCP server (any MCP client: https://bunny.bonafe.org/mcp)",
-        "grok mcp add --transport http bunny https://bunny.bonafe.org/mcp",
-        "claude mcp add --transport http bunny https://bunny.bonafe.org/mcp",
+        "# Connect the hosted registry MCP server (any MCP client: https://bunnyts.bonafe.org/mcp)",
+        "grok mcp add --transport http bunny https://bunnyts.bonafe.org/mcp",
+        "claude mcp add --transport http bunny https://bunnyts.bonafe.org/mcp",
         "```",
       ].join("\n"),
     )
@@ -134,8 +134,8 @@ export async function buildLlmsTxt(): Promise<string> {
     "- Scaffold a new project: `bun create bunnyts my-api`",
     "- Install agent instructions (`AGENTS.md`): `bunny add agent-rules`",
     "- Add any component into `src/bunny/<name>/`: `bunny add <name>`",
-    "- Hosted registry MCP server (JSON-RPC 2.0): `https://bunny.bonafe.org/mcp`",
-    "- Complete docs bundle in a single file: `https://bunny.bonafe.org/llms-full.txt`",
+    "- Hosted registry MCP server (JSON-RPC 2.0): `https://bunnyts.bonafe.org/mcp`",
+    "- Complete docs bundle in a single file: `https://bunnyts.bonafe.org/llms-full.txt`",
     "- Every documentation page is available as clean Markdown by appending `.md` to its URL.",
     "",
     "## Core conventions",
@@ -173,7 +173,7 @@ export async function buildLlmsFullTxt(): Promise<string> {
   const sections: string[] = [
     "# BunnyTS — Complete Documentation",
     "",
-    "> Complete Markdown documentation for BunnyTS and all official packages. Source index: https://bunny.bonafe.org/llms.txt",
+    "> Complete Markdown documentation for BunnyTS and all official packages. Source index: https://bunnyts.bonafe.org/llms.txt",
   ]
 
   for (const item of FLAT_DOCS) {

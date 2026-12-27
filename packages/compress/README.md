@@ -8,7 +8,7 @@ Content-negotiated gzip/brotli compression plugin for BunnyTS.
 bunx bunny add compress
 ```
 
-Wires the alias `@bunnyts/compress` to `src/bunny/compress/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/compress` to `src/bunny/compress/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -21,7 +21,7 @@ export default new Bunny().use(compress()).listen(3000)
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/compress](https://bunny.bonafe.org/docs/packages/compress)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/compress](https://bunnyts.bonafe.org/docs/packages/compress)**.
 
 ## License
 

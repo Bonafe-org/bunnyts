@@ -8,7 +8,7 @@
 export interface BunnyConfig {
   /** JSON Schema URL — auto-injected, makes editor tooling work. */
   readonly $schema?: string
-  /** Base URL of the registry. Default: `https://bunny.bonafe.org`. */
+  /** Base URL of the registry. Default: `https://bunnyts.bonafe.org`. */
   readonly registryUrl: string
   /** Where components are written, relative to project root. Default: `src/bunny`. */
   readonly baseDir: string
@@ -50,10 +50,10 @@ export interface BunnyLock {
 export const CONFIG_FILENAME = "bunny.config.json"
 export const LOCK_FILENAME = "bunny.lock.json"
 
-export const DEFAULT_REGISTRY_URL = "https://bunny.bonafe.org"
+export const DEFAULT_REGISTRY_URL = "https://bunnyts.bonafe.org"
 export const DEFAULT_BASE_DIR = "src/bunny"
 export const DEFAULT_ALIAS = "@bunnyts"
-export const SCHEMA_URL = "https://bunny.bonafe.org/schema.json"
+export const SCHEMA_URL = "https://bunnyts.bonafe.org/schema.json"
 
 export const DEFAULT_CONFIG: BunnyConfig = {
   $schema: SCHEMA_URL,

@@ -5,7 +5,7 @@
   "description": "Native evlog wide-event observability for BunnyTS — typed ctx.log, useLogger(), structured errors, audit trails, streaming deferral, and drains.",
   "bunny": {
     "title": "evlog",
-    "docs": "https://bunny.bonafe.org/docs/packages/evlog"
+    "docs": "https://bunnyts.bonafe.org/docs/packages/evlog"
   },
   "license": "MIT",
   "repository": {

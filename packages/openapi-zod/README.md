@@ -27,7 +27,7 @@ export default app
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/openapi-zod](https://bunny.bonafe.org/docs/packages/openapi-zod)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/openapi-zod](https://bunnyts.bonafe.org/docs/packages/openapi-zod)**.
 
 ## License
 

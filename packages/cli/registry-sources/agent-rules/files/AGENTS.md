@@ -2,7 +2,7 @@
 
 Guidance for AI coding agents working in this repository.
 
-This project uses [BunnyTS](https://bunny.bonafe.org), a Bun-first TypeScript API framework. Framework components live directly in this repository under `src/bunny/<component>/` and are managed with the `bunny` CLI.
+This project uses [BunnyTS](https://bunnyts.bonafe.org), a Bun-first TypeScript API framework. Framework components live directly in this repository under `src/bunny/<component>/` and are managed with the `bunny` CLI.
 
 ## Quick orientation
 
@@ -120,7 +120,7 @@ bunny check      # lint, format, types, security, and doctor; --fix fixes the fi
 
 ## External documentation & MCP
 
-- Full docs index for agents: `https://bunny.bonafe.org/llms.txt`
-- Complete docs bundle: `https://bunny.bonafe.org/llms-full.txt`
-- Any docs page as raw Markdown: `https://bunny.bonafe.org/docs/<slug>.md`
-- Hosted registry MCP server: `https://bunny.bonafe.org/mcp`
+- Full docs index for agents: `https://bunnyts.bonafe.org/llms.txt`
+- Complete docs bundle: `https://bunnyts.bonafe.org/llms-full.txt`
+- Any docs page as raw Markdown: `https://bunnyts.bonafe.org/docs/<slug>.md`
+- Hosted registry MCP server: `https://bunnyts.bonafe.org/mcp`

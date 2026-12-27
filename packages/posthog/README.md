@@ -25,7 +25,7 @@ export default new Bunny()
   })
 ```
 
-See the [documentation](https://bunny.bonafe.org/docs/packages/posthog) for all options.
+See the [documentation](https://bunnyts.bonafe.org/docs/packages/posthog) for all options.
 
 ## License
 

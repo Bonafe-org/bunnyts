@@ -8,7 +8,7 @@ Content-Security-Policy + sibling headers (CSP, CORP, COEP, COOP, Report-To) for
 bunx bunny add csp
 ```
 
-Wires the alias `@bunnyts/csp` to `src/bunny/csp/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/csp` to `src/bunny/csp/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -21,7 +21,7 @@ export default new Bunny().use(csp()).listen(3000)
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/csp](https://bunny.bonafe.org/docs/packages/csp)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/csp](https://bunnyts.bonafe.org/docs/packages/csp)**.
 
 ## License
 

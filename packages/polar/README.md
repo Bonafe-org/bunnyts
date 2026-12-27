@@ -41,7 +41,7 @@ export default new Bunny()
   )
 ```
 
-See the [documentation](https://bunny.bonafe.org/docs/packages/polar) for all options.
+See the [documentation](https://bunnyts.bonafe.org/docs/packages/polar) for all options.
 
 ## License
 

@@ -1,6 +1,6 @@
 # create-bunnyts
 
-Scaffolder for [BunnyTS](https://bunny.bonafe.org) apps.
+Scaffolder for [BunnyTS](https://bunnyts.bonafe.org) apps.
 
 ## Usage
 
@@ -11,7 +11,7 @@ bun create bunnyts my-app --template api
 
 ## Docs
 
-See **[bunny.bonafe.org/docs/quick-start](https://bunny.bonafe.org/docs/quick-start)** and **[bunny.bonafe.org/docs/packages/create-bunnyts](https://bunny.bonafe.org/docs/packages/create-bunnyts)**.
+See **[bunnyts.bonafe.org/docs/quick-start](https://bunnyts.bonafe.org/docs/quick-start)** and **[bunnyts.bonafe.org/docs/packages/create-bunnyts](https://bunnyts.bonafe.org/docs/packages/create-bunnyts)**.
 
 ## License
 

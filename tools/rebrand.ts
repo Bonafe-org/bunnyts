@@ -171,7 +171,7 @@ function rewriteLine(line: string, mode: "code" | "prose"): string {
   // 1. Infrastructure and published names.
   out = out.replaceAll("github.com/pontusab/hyper", "github.com/Bonafe-org/bunnyts")
   out = out.replaceAll("pontusab/hyper", "Bonafe-org/bunnyts")
-  out = out.replaceAll("hyperjs.ai", "bunny.bonafe.org")
+  out = out.replaceAll("hyperjs.ai", "bunnyts.bonafe.org")
   out = out.replaceAll("usehyper", "bunnyts")
   out = out.replace(/\bcreate([- ])hyper\b/g, "create$1bunnyts")
   out = out.replace(/@hyper(?![A-Za-z0-9_-])/g, "@bunnyts")

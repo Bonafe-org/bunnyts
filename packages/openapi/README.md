@@ -27,7 +27,7 @@ export default app
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/openapi](https://bunny.bonafe.org/docs/packages/openapi)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/openapi](https://bunnyts.bonafe.org/docs/packages/openapi)**.
 
 ## License
 

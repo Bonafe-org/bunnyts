@@ -8,7 +8,7 @@ Typed RPC client + codegen for BunnyTS apps. Optional TanStack Query bindings at
 bunx bunny add client
 ```
 
-Wires the alias `@bunnyts/client` to `src/bunny/client/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/client` to `src/bunny/client/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -46,7 +46,7 @@ const me = await api.users.get<User>({ params: { id: "abc" } })
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/client](https://bunny.bonafe.org/docs/packages/client)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/client](https://bunnyts.bonafe.org/docs/packages/client)**.
 
 ## License
 

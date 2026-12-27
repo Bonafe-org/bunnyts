@@ -37,7 +37,7 @@ export interface RouteGraphRoute {
   readonly client: readonly string[] | null
 }
 
-export const ROUTE_GRAPH_URL = "https://bunny.bonafe.org/schema/routes.json"
+export const ROUTE_GRAPH_URL = "https://bunnyts.bonafe.org/schema/routes.json"
 
 export function routeGraph(app: BunnyApp, entry: string): RouteGraph {
   return {

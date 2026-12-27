@@ -9,7 +9,7 @@ bunx bunny add effect
 bun add effect
 ```
 
-Wires `@bunnyts/effect` to `src/bunny/effect/`. See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires `@bunnyts/effect` to `src/bunny/effect/`. See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -33,7 +33,7 @@ See [`apps/examples/effect`](../../apps/examples/effect) for a complete runnable
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/effect](https://bunny.bonafe.org/docs/packages/effect)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/effect](https://bunnyts.bonafe.org/docs/packages/effect)**.
 
 ## License
 

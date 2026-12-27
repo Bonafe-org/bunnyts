@@ -71,27 +71,27 @@ const AGENT_TOOL_TABS = [
     snippetTitle: "Terminal",
     snippet: `bunx bunny add agent-rules
 
-# https://bunny.bonafe.org/llms.txt        structured docs index
-# https://bunny.bonafe.org/llms-full.txt   complete docs bundle
-# https://bunny.bonafe.org/mcp             registry MCP server (HTTP)`,
+# https://bunnyts.bonafe.org/llms.txt        structured docs index
+# https://bunnyts.bonafe.org/llms-full.txt   complete docs bundle
+# https://bunnyts.bonafe.org/mcp             registry MCP server (HTTP)`,
   },
   {
     id: "claude",
     label: "Claude Code",
-    command: "claude mcp add --transport http bunny https://bunny.bonafe.org/mcp",
+    command: "claude mcp add --transport http bunny https://bunnyts.bonafe.org/mcp",
     note: "Claude Code reads AGENTS.md automatically (or import it from CLAUDE.md with @AGENTS.md). Install rules and MCP:",
     snippetTitle: "Terminal",
     snippet: `bunx bunny add agent-rules
-claude mcp add --transport http bunny https://bunny.bonafe.org/mcp`,
+claude mcp add --transport http bunny https://bunnyts.bonafe.org/mcp`,
   },
   {
     id: "grok-build",
     label: "Grok Build",
-    command: "grok mcp add --transport http bunny https://bunny.bonafe.org/mcp",
+    command: "grok mcp add --transport http bunny https://bunnyts.bonafe.org/mcp",
     note: "Installs AGENTS.md and connects the hosted registry MCP server:",
     snippetTitle: "Terminal",
     snippet: `bunx bunny add agent-rules
-grok mcp add --transport http bunny https://bunny.bonafe.org/mcp`,
+grok mcp add --transport http bunny https://bunnyts.bonafe.org/mcp`,
   },
 ] as const
 
@@ -151,7 +151,7 @@ function resolveInstallCommand(pkgName: string): string {
 }
 
 function buildPackageAgentPrompt(pkgName: string, title: string, description: string): string {
-  const mdUrl = `https://bunny.bonafe.org/docs/packages/${pkgName}.md`
+  const mdUrl = `https://bunnyts.bonafe.org/docs/packages/${pkgName}.md`
   if (pkgName === "create-bunnyts") {
     return [
       "Scaffold a new BunnyTS API project and set up agent best practices:",
@@ -181,7 +181,7 @@ function buildPackageAgentPrompt(pkgName: string, title: string, description: st
   return [
     `Add and wire ${title} into this BunnyTS app (${description}):`,
     `1. Run \`bunny add ${pkgName}\` (and \`bunny add agent-rules\` if AGENTS.md is missing).`,
-    `2. Read the docs at ${mdUrl} (or call MCP tool \`getComponent({ name: "${pkgName}" })\` on https://bunny.bonafe.org/mcp) and inspect the installed source in \`src/bunny/${pkgName}/\`.`,
+    `2. Read the docs at ${mdUrl} (or call MCP tool \`getComponent({ name: "${pkgName}" })\` on https://bunnyts.bonafe.org/mcp) and inspect the installed source in \`src/bunny/${pkgName}/\`.`,
     `3. Wire \`${title}\` cleanly into \`src/app.ts\` following AGENTS.md conventions (strict security defaults, Standard Schema validation, @bunnyts/core response helpers).`,
     "4. Add or update an in-process test using `app.fetch(new Request(...))` and verify with `bun check && bun test`.",
   ].join("\n")

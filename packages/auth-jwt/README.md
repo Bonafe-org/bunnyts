@@ -8,7 +8,7 @@ JWT auth plugin for BunnyTS — bearer-token verification with a shared secret, 
 bunx bunny add auth-jwt
 ```
 
-Wires the alias `@bunnyts/auth-jwt` to `src/bunny/auth-jwt/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/auth-jwt` to `src/bunny/auth-jwt/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -24,7 +24,7 @@ export default new Bunny()
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/auth-jwt](https://bunny.bonafe.org/docs/packages/auth-jwt)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/auth-jwt](https://bunnyts.bonafe.org/docs/packages/auth-jwt)**.
 
 ## License
 
