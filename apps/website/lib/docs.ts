@@ -48,6 +48,7 @@ const PACKAGES = [
   "csp",
   "dev-mcp",
   "effect",
+  "effect-otel",
   "env",
   "etag",
   "evlog",
