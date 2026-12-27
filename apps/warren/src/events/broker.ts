@@ -1,6 +1,7 @@
 import {
   AckPolicy,
   type JetStreamClient,
+  JetStreamApiCodes,
   JetStreamApiError,
   type JetStreamManager,
   jetstream,
@@ -32,7 +33,9 @@ export interface Broker extends AsyncDisposable {
 }
 
 function isNotFound(err: unknown): boolean {
-  return err instanceof JetStreamApiError && err.code === 404
+  if (!(err instanceof JetStreamApiError)) return false
+  const code = err.apiError().err_code
+  return code === JetStreamApiCodes.StreamNotFound || code === JetStreamApiCodes.ConsumerNotFound
 }
 
 /** Connects (retrying forever) and makes sure the stream exists. Never alters an existing stream. */
