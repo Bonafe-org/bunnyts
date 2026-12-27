@@ -129,8 +129,9 @@ beforeAll(async () => {
 afterAll(() => rm(dir, { recursive: true, force: true }))
 
 describe("@bunnyts/lint", () => {
-  test("every rule has cases here", () => {
-    expect(Object.keys(CASES).sort()).toEqual(Object.keys(plugin.rules).sort())
+  test("every rule has cases here, or its own file", () => {
+    const tested = [...Object.keys(CASES), "import-boundaries"]
+    expect(tested.sort()).toEqual(Object.keys(plugin.rules).sort())
   })
 
   for (const [rule, { bad, good }] of Object.entries(CASES)) {

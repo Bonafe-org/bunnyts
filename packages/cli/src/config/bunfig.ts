@@ -5,7 +5,10 @@ import { resolve } from "node:path"
 
 export const BUNFIG_FILENAME = "bunfig.toml"
 
-/** Every rule of the `lint` component. Plugin rules have to be turned on by name. */
+/**
+ * The rules of the `lint` component to turn on in every app, by name as `bun lint` requires.
+ * `import-boundaries` is left out: it does nothing until a project describes its folders.
+ */
 export const LINT_RULES = [
   "client-ip",
   "no-error-leak",

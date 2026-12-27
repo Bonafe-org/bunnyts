@@ -44,7 +44,7 @@ In a terminal, `bunny init` and `bunny add` use a compact picker: each row is a 
 | `bunny diff <component>`   | Show local edits, missing files, and obsolete files against the registry. |
 | `bunny update <component>` | Update a local component, removing unmodified files no longer shipped.    |
 | `bunny remove <component>` | Delete a component and prune empty component directories.                 |
-| `bunny doctor`             | Check toolchain, config, drift, and untracked files in component dirs.    |
+| `bunny doctor`             | Check toolchain, config, types, peers, lint setup, env schema, and drift. |
 
 `bunny add`, `bunny update`, and `bunny remove` reconcile files against `bunny.lock.json` before touching disk. Unmodified files that a newer component version no longer ships are removed automatically (and empty subdirectories under `baseDir` are pruned). If any file you edited locally would be overwritten or removed, the command stops without modifying files or `bunny.lock.json`, lists the conflicting paths, and tells you how to inspect them with `bunny diff` or proceed with `--force`. `--dry-run` (including `--dry-run --json`) runs the same preflight and previews planned writes, removals, and conflicts.
 

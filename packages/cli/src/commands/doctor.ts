@@ -7,7 +7,10 @@
  *   - tsconfig.json path alias (@bunnyts/*) and DOM libs (required for bun --check)
  *   - @types/bun installed in node_modules
  *   - Entry file discoverable (src/app.ts, etc.)
- *   - Missing peer dependencies for installed registry components
+ *   - tsconfig.json options that make inferred types unreliable
+ *   - Missing, incompatible, duplicated, or unpinned peers of installed components
+ *   - The lint component loaded by bunfig.toml
+ *   - Variables of installed components missing from the app's env schema
  *   - Local drift against bunny.lock.json
  *   - Registry reachability
  *
@@ -26,6 +29,12 @@ import {
   upsertAlias,
   writeTsConfig,
 } from "../config/index.ts"
+import {
+  checkEnvSchema,
+  checkInference,
+  checkLintSetup,
+  checkPeerVersions,
+} from "../diagnostics.ts"
 import { resolveEntry } from "../entry.ts"
 import {
   compareVersions,
@@ -155,6 +164,8 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
     }
   }
 
+  if (ts) checks.push(...checkInference(ts.parsed))
+
   // 4. @types/bun installed
   const hasBunTypes =
     (await exists(resolve(cwd, "node_modules/@types/bun"))) ||
@@ -257,27 +268,27 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
 
     // Check required peer deps against package.json
     const client = createRegistryClient({ url: config.registryUrl, offline: true })
-    let declaredDeps = new Set<string>()
+    let declared: Record<string, string> = {}
     try {
       const pkg = JSON.parse(await readFile(resolve(cwd, "package.json"), "utf8")) as {
         dependencies?: Record<string, string>
         devDependencies?: Record<string, string>
         peerDependencies?: Record<string, string>
       }
-      declaredDeps = new Set([
-        ...Object.keys(pkg.dependencies ?? {}),
-        ...Object.keys(pkg.devDependencies ?? {}),
-        ...Object.keys(pkg.peerDependencies ?? {}),
-      ])
+      declared = { ...pkg.peerDependencies, ...pkg.devDependencies, ...pkg.dependencies }
     } catch {
       // no package.json
     }
     const missingPeers: { readonly dep: string; readonly ver: string }[] = []
+    const peers = new Map<string, string>()
+    const variables = new Map<string, string>()
     for (const name of installedNames) {
       const manifest = await client.getComponent(name).catch(() => null)
       if (!manifest) continue
+      for (const variable of Object.keys(manifest.envVars ?? {})) variables.set(variable, name)
       for (const [dep, ver] of Object.entries(manifest.peerDeps)) {
-        if (!declaredDeps.has(dep) && !(await exists(resolve(cwd, "node_modules", dep)))) {
+        peers.set(dep, ver)
+        if (!Object.hasOwn(declared, dep) && !(await exists(resolve(cwd, "node_modules", dep)))) {
           missingPeers.push({ dep, ver })
         }
       }
@@ -299,6 +310,9 @@ export async function runDoctor(args: ParsedArgs): Promise<number> {
         message: "All required component peer dependencies are satisfied",
       })
     }
+    checks.push(...(await checkPeerVersions(cwd, peers, declared)))
+    checks.push(...(await checkEnvSchema(cwd, config.baseDir, variables)))
+    if (installedNames.includes("lint")) checks.push(await checkLintSetup(cwd, config.baseDir))
   }
 
   // 7. Registry reachability (skipped if --offline)

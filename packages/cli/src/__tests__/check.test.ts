@@ -123,10 +123,9 @@ describe("init templates", () => {
 })
 
 describe("bunfig written by init", () => {
-  test("turns on every rule of the lint component", () => {
-    expect([...LINT_RULES].sort()).toEqual(
-      Object.keys(plugin.rules).sort() as (typeof LINT_RULES)[number][],
-    )
+  test("turns on every rule of the lint component that needs no options", () => {
+    const rules = Object.entries(plugin.rules).filter(([, rule]) => rule.meta.schema.length === 0)
+    expect([...LINT_RULES].sort() as string[]).toEqual(rules.map(([name]) => name).sort())
   })
 
   test("follows the base directory", () => {
