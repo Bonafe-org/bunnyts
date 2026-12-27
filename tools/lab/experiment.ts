@@ -11,7 +11,7 @@ import {
   quantile,
   seededRandom,
   shuffled,
-} from "./stats.ts"
+} from "../../packages/cli/src/stats.ts"
 
 export interface Variant {
   readonly id: string

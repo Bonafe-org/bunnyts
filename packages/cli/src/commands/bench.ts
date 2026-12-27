@@ -5,15 +5,26 @@
 import { type ParsedArgs, boolFlag, isJson, stringFlag } from "../args.ts"
 import { resolveEntry } from "../entry.ts"
 import { loadApp } from "../load-app.ts"
+import { blockIntervals } from "../stats.ts"
 import { createUI, formatNumber, resolveMode } from "../ui/index.ts"
+
+type Range = readonly [number, number]
+
+/** Parts a run is split into to see how much the numbers move within it. */
+const BATCHES = 40
 
 export interface BenchReport {
   readonly path: string
   readonly method: string
   readonly iterations: number
   readonly warmup: number
+  /** Status of the measured route. An error here means the numbers are not the route's own. */
+  readonly status: number
   readonly p50_us: number
+  /** 95% interval of p50 between batches of this run. It says nothing about other runs. */
+  readonly p50_interval_us: readonly [number, number]
   readonly p95_us: number
+  readonly p95_interval_us: readonly [number, number]
   readonly p99_us: number
   readonly rps: number
   readonly heapUsedDeltaMb: number
@@ -67,13 +78,14 @@ export async function runBench(args: ParsedArgs): Promise<number> {
     } else {
       const s = ui.out
       ui.table(
-        ["status", "method", "path", "p50", "p95", "rps"],
+        ["status", "method", "path", "http", "p50", "p95", "rps"],
         reports.map((r) => [
           r.passed ? s.green(`${s.sym.ok} PASS`) : s.red(`${s.sym.fail} FAIL`),
           s.method(r.method),
           s.path(r.path),
-          `${r.p50_us}µs`,
-          `${r.p95_us}µs`,
+          r.status >= 400 ? s.yellow(String(r.status)) : String(r.status),
+          `${r.p50_us}µs ${s.dim(range(r.p50_interval_us))}`,
+          `${r.p95_us}µs ${s.dim(range(r.p95_interval_us))}`,
           `${formatNumber(Math.round(r.rps))}/s`,
         ]),
       )
@@ -105,6 +117,12 @@ export async function runBench(args: ParsedArgs): Promise<number> {
       `${s.dim("p50/p95/p99")}  ${s.bold(`${report.p50_us}µs`)} ${s.dim("/")} ${report.p95_us}µs ${s.dim("/")} ${report.p99_us}µs`,
     )
     console.log(
+      `${s.dim("95% interval")} p50 ${range(report.p50_interval_us)} ${s.dim("/")} p95 ${range(report.p95_interval_us)}`,
+    )
+    if (report.status >= 400) {
+      ui.warn(`The route answered ${report.status}, so this measures an error response`)
+    }
+    console.log(
       `${s.dim("throughput")}   ${s.bold(s.cyan(`${formatNumber(Math.round(report.rps))} req/s`))}`,
     )
     console.log(`${s.dim("heap delta")}   ${report.heapUsedDeltaMb} MB`)
@@ -122,6 +140,9 @@ function percentile(sorted: Float64Array, p: number): number {
   if (sorted.length === 0) return 0
   const idx = Math.min(sorted.length - 1, Math.floor(p * sorted.length))
   return sorted[idx] ?? 0
+}
+function range([low, high]: readonly [number, number]): string {
+  return `[${low}, ${high}]`
 }
 function round(n: number): number {
   return Math.round(n * 100) / 100
@@ -146,6 +167,7 @@ async function benchOne(
   },
 ): Promise<BenchReport> {
   const url = `http://local${path}`
+  const { status } = await app.fetch(new Request(url, { method }))
   for (let i = 0; i < opts.warmup; i++) await app.fetch(new Request(url, { method }))
   const samples = new Float64Array(opts.iterations)
   const start = process.memoryUsage().heapUsed
@@ -161,6 +183,11 @@ async function benchOne(
   const p50 = percentile(sorted, 0.5)
   const p95 = percentile(sorted, 0.95)
   const p99 = percentile(sorted, 0.99)
+  const [p50Interval, p95Interval] = blockIntervals(
+    samples,
+    [0.5, 0.95],
+    Math.min(BATCHES, samples.length),
+  ) as [Range, Range]
   const rps = opts.iterations / ((t1 - t0) / 1_000_000_000)
   const passed = p50 <= opts.targetP50 * 1.05 && p95 <= opts.targetP95 * 1.05
   return {
@@ -168,8 +195,11 @@ async function benchOne(
     method,
     iterations: opts.iterations,
     warmup: opts.warmup,
+    status,
     p50_us: round(p50),
+    p50_interval_us: [round(p50Interval[0]), round(p50Interval[1])],
     p95_us: round(p95),
+    p95_interval_us: [round(p95Interval[0]), round(p95Interval[1])],
     p99_us: round(p99),
     rps: round(rps),
     heapUsedDeltaMb: round(heapUsedDelta / 1024 / 1024),

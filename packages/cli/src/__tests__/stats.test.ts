@@ -1,14 +1,41 @@
 import { describe, expect, test } from "bun:test"
 import {
+  blockIntervals,
   bootstrapMedian,
   median,
   medianAbsoluteDeviation,
   quantile,
   seededRandom,
   shuffled,
-} from "../lab/stats.ts"
+} from "../stats.ts"
 
-describe("lab stats", () => {
+describe("blockIntervals", () => {
+  test("covers the true quantile about 95% of the time", () => {
+    const random = seededRandom(5)
+    let covered = 0
+    for (let run = 0; run < 200; run++) {
+      const series = Array.from({ length: 2_000 }, () => random())
+      const [low, high] = blockIntervals(series, [0.9], 40, { seed: run, resamples: 300 })[0]!
+      if (low <= 0.9 && 0.9 <= high) covered++
+    }
+    expect(covered).toBeGreaterThan(200 * 0.88)
+    expect(covered).toBeLessThan(200)
+  })
+
+  test("is wider when whole stretches of the series are slow", () => {
+    const width = (series: number[]) => {
+      const [low, high] = blockIntervals(series, [0.5], 40)[0]!
+      return high - low
+    }
+    const random = seededRandom(9)
+    const noise = Array.from({ length: 4_000 }, () => random())
+    const stretches = noise.map((value, i) => value + (Math.floor(i / 400) % 2))
+    const mixed = noise.map((value, i) => value + (i % 2))
+    expect(width(stretches)).toBeGreaterThan(width(mixed) * 2)
+  })
+})
+
+describe("bootstrap and summaries", () => {
   test("quantile interpolates between order statistics and rejects bad input", () => {
     expect(quantile([4, 1, 3, 2], 0)).toBe(1)
     expect(quantile([4, 1, 3, 2], 1)).toBe(4)
