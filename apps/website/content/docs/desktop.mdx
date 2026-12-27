@@ -1,0 +1,59 @@
+---
+title: Desktop
+seoTitle: Build a Desktop App with Bun, Tauri, and a Local API
+description: Pack a BunnyTS API into a Tauri desktop app for Windows, macOS, and Linux, or connect the same app to an API on your server.
+---
+
+The `desktop` template is a React page in a [Tauri](https://tauri.app) window, with its API inside the app. It works offline, and the people who use it don't install Bun.
+
+## Start
+
+Install [Rust and Tauri's system packages](https://tauri.app/start/prerequisites/), then:
+
+```bash title="Terminal"
+bunx create-bunny my-app --template desktop
+cd my-app
+bun run dev
+```
+
+`bun run build` makes the installer for the system you are on.
+
+## Where the API runs
+
+|                 | `bun run build`                  | `bun run build:remote`     |
+| --------------- | -------------------------------- | -------------------------- |
+| The API is      | Inside the app                   | On your server             |
+| Works offline   | Yes                              | No                         |
+| Data            | SQLite in the app's data folder  | Yours                      |
+| Who may call it | The app's own window             | Whoever has the access key |
+| Adds to the app | About 76 MB on Windows, unpacked | Nothing                    |
+
+For `build:remote`, set `VITE_API_URL` and put the same address in the `csp` of `src-tauri/remote.json`. The template asks for a shared access key; replace that with your own sign-in.
+
+## How the local API is protected
+
+Any program on the computer can connect to a local port, and so can a web page. The template closes both ways in:
+
+- **Only this computer.** The API listens on `127.0.0.1`, on a port the system picks.
+- **A new token each launch.** The app makes 32 random bytes and sends them through stdin, because other programs can read a process's arguments and variables. Every request needs the token.
+- **Only our page.** A request whose `Origin` isn't the app's is refused, and the page may connect only to `127.0.0.1`.
+
+This does not protect against a program running as the same user that reads the app's memory.
+
+## How it stops
+
+The API ends when its stdin closes. The app closes it on exit and waits up to five seconds, so requests finish and the database closes. If the app crashes or is killed, the system closes it, so the API never stays behind. Windows has no `SIGTERM`, and this works there too.
+
+## With Next.js
+
+The `desktop-next` template is the same app with its page exported from Next.js, for teams that share components with a Next.js site:
+
+```bash title="Terminal"
+bunx create-bunny my-app --template desktop-next
+```
+
+It uses `output: "export"`, which writes files and has no server. Server Actions, Route Handlers that read the request, middleware, rewrites, and reading cookies or headers during render don't work in the window. If you share nothing with a Next.js site, `desktop` builds faster and has fewer dependencies.
+
+## What is tested
+
+For each change, CI creates an app from each template on Windows, macOS, and Linux, opens its window, and checks the token, both ways of stopping, and the installer. Signing, notarization, and automatic updates are not part of the template and not tested.

@@ -1,0 +1,36 @@
+{
+  "name": "example-desktop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "dev:ui": "bun --bun vite",
+    "dev:api": "bun --hot src/app.ts",
+    "dev:remote": "tauri dev --config src-tauri/remote.json -- --no-default-features",
+    "build": "tauri build",
+    "build:ui": "bun --bun vite build",
+    "build:remote": "tauri build --config src-tauri/remote.json -- --no-default-features",
+    "prepare:app": "bun scripts/prepare.ts",
+    "routes": "bun scripts/routes.ts",
+    "test": "bun test",
+    "typecheck": "bun check --no-script",
+    "lint": "bun lint --no-script",
+    "format": "bun fmt --no-script",
+    "check": "bunny check"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "valibot": "1.6.0"
+  },
+  "devDependencies": {
+    "@bunnyts/cli": "workspace:*",
+    "@tauri-apps/cli": "2.13.1",
+    "@types/bun": "1.5.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "vite": "8.4.6"
+  }
+}

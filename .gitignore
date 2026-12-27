@@ -31,6 +31,15 @@ next-env.d.ts
 # source.
 apps/examples/*/src/bunny/
 
+# Made by `prepare:app` and by Tauri in the desktop example.
+apps/examples/desktop/src-tauri/binaries/
+apps/examples/desktop/src-tauri/gen/
+apps/examples/desktop/src-tauri/icons/
+apps/examples/desktop/src-tauri/target/
+apps/examples/desktop/ui/out/
+*.sqlite
+*.sqlite-*
+
 # Written by `next dev`.
 apps/examples/*/web/AGENTS.md
 

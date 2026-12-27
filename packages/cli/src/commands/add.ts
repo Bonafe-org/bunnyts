@@ -11,7 +11,7 @@
  *   bunny add cors --force         # overwrite local edits (alias: --overwrite, -o)
  *   bunny add cors --dry-run       # preview without writing
  *   bunny add cors --install       # auto-install required peer deps via `bun add`
- *   bunny add --template next      # add a tested app layout, keeping the files you have
+ *   bunny add --template next      # add a tested app layout, keeping the files you have (or `desktop`)
  */
 
 import { lstat, readFile } from "node:fs/promises"
