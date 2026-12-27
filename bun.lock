@@ -111,6 +111,8 @@
         "zod": "4.6.7",
       },
       "devDependencies": {
+        "@grpc/grpc-js": "1.14.7",
+        "@grpc/proto-loader": "0.8.1",
         "@types/bun": "1.5.0",
       },
     },
