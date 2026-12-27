@@ -9,7 +9,7 @@ Warren lives in this monorepo for now but does not use it: nothing here imports
 
 ## Status
 
-Foundation and worker lifecycle. Implemented:
+Foundation, worker lifecycle and usage accounting. Implemented:
 
 - Actors (human, agent, worker, service) with hashed bearer tokens.
 - Projects and per-project roles (owner, member, reader).
@@ -18,6 +18,8 @@ Foundation and worker lifecycle. Implemented:
 - Durable consumers that handle each event once per consumer.
 - Tasks, workers and leases: workers connect outward over WebSocket, receive tasks,
   report progress and results, honour cancellation, and recover after disconnects.
+- Usage ledger for AI consumption: idempotent reports per model invocation, token
+  dimensions kept apart, cost estimated from a versioned price catalog.
 - HTTP API, JSON logs with correlation ids, OpenTelemetry spans (no-op until an SDK is
   registered).
 
@@ -71,5 +73,6 @@ end in `_test`.
 - [Architecture and limits](docs/architecture.md)
 - [Event contract](docs/events.md)
 - [Workers, tasks and leases](docs/workers.md)
+- [Resource Governor](docs/governor.md)
 - [Decision records](docs/adr/)
 - [Experiments](docs/experiments/README.md)

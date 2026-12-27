@@ -1,66 +1,25 @@
-import type { SQL } from "bun"
-import { z } from "zod"
 import { authenticate, generateToken, hashToken, requireRole } from "../auth.ts"
-import { type Actor, NewActor } from "../domain/actor.ts"
+import { NewActor } from "../domain/actor.ts"
 import { buildEnvelope, EventInput } from "../domain/envelope.ts"
 import { canWrite, NewProject, type Project, SetMember } from "../domain/project.ts"
 import { NewTask } from "../domain/task.ts"
 import { WarrenError } from "../errors.ts"
+import { governorProjectRoute, governorRoute } from "../governor/routes.ts"
 import { appendEvent, listEvents } from "../events/publish.ts"
 import { createTask, getTask, listWorkers, requestCancel } from "../tasks/store.ts"
 import { log, withSpan } from "../telemetry.ts"
+import {
+  type AppDeps,
+  body,
+  type Ctx,
+  json,
+  MAX_BODY_BYTES,
+  MAX_PAGE,
+  Uuid,
+  uuidParam,
+} from "./shared.ts"
 
-/** Largest request body accepted, in bytes. Events carry references, not artifacts. */
-export const MAX_BODY_BYTES = 256 * 1024
-const MAX_PAGE = 500
-
-export interface AppDeps {
-  readonly sql: SQL
-  /** Called after an event commits, so the relay can publish without waiting for its tick. */
-  readonly onEventAppended?: () => void
-  /** Extra readiness probe (the broker). Database readiness is always checked. */
-  readonly brokerReady?: () => boolean
-  /** Worker connections. Without it tasks are stored but nobody is told about them. */
-  readonly hub?: {
-    dispatch(): Promise<void>
-    cancel(workerId: string, leaseId: string): void
-  }
-}
-
-const Uuid = z.uuid()
-
-function json(status: number, body: unknown, correlationId?: string): Response {
-  return Response.json(body, {
-    status,
-    headers: correlationId === undefined ? {} : { "x-correlation-id": correlationId },
-  })
-}
-
-function uuidParam(value: string | undefined, what: string): string {
-  const parsed = Uuid.safeParse(value)
-  if (!parsed.success) throw new WarrenError(404, "not_found", `${what} not found`)
-  return parsed.data
-}
-
-async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T> {
-  let raw: unknown
-  try {
-    const text = await req.text()
-    if (Buffer.byteLength(text) > MAX_BODY_BYTES) {
-      throw new WarrenError(413, "too_large", "request body too large")
-    }
-    raw = JSON.parse(text)
-  } catch (err) {
-    if (err instanceof WarrenError) throw err
-    throw new WarrenError(400, "invalid_json", "request body must be JSON")
-  }
-  const parsed = schema.safeParse(raw)
-  if (!parsed.success) {
-    const where = parsed.error.issues.map((i) => i.path.join(".") || "(body)").join(", ")
-    throw new WarrenError(422, "invalid_body", `invalid fields: ${where}`)
-  }
-  return parsed.data
-}
+export { type AppDeps, MAX_BODY_BYTES }
 
 function toProject(r: Record<string, unknown>): Project {
   return {
@@ -70,14 +29,6 @@ function toProject(r: Record<string, unknown>): Project {
     createdBy: String(r["created_by"]),
     createdAt: new Date(r["created_at"] as string | Date).toISOString(),
   }
-}
-
-interface Ctx {
-  readonly req: Request
-  readonly url: URL
-  readonly actor: Actor
-  readonly correlationId: string
-  readonly deps: AppDeps
 }
 
 async function createActor(c: Ctx): Promise<Response> {
@@ -263,6 +214,7 @@ async function route(c: Ctx): Promise<Response> {
   if (v !== "v1" || extra !== undefined) throw new WarrenError(404, "not_found", "not found")
 
   if (a === "actors" && b === undefined && m === "POST") return createActor(c)
+  if (a === "governor") return governorRoute(c, [b, d, e, f])
   if (a === "projects") {
     if (b === undefined && m === "POST") return createProject(c)
     if (b !== undefined) {
@@ -270,6 +222,7 @@ async function route(c: Ctx): Promise<Response> {
       if (d === "tasks" && e !== undefined && f === "cancel" && m === "POST") {
         return cancelTask(c, projectId, uuidParam(e, "task"))
       }
+      if (d === "usage") return governorProjectRoute(c, projectId, [e, f])
       if (f !== undefined) throw new WarrenError(404, "not_found", "not found")
       if (d === undefined && m === "GET") return getProject(c, projectId)
       if (d === "events" && e === undefined && m === "POST") return postEvent(c, projectId)
