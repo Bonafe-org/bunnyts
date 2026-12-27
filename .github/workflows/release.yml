@@ -55,6 +55,9 @@ jobs:
       - name: pack @bunnyts/cli
         run: bun pm pack --destination ../../release-artifacts
         working-directory: packages/cli
+      - name: pack create-bunny
+        run: bun pm pack --destination ../../release-artifacts
+        working-directory: packages/create-bunny
       - name: list tarball contents
         run: |
           set -euxo pipefail
@@ -104,6 +107,16 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           if npm view "@bunnyts/cli@${version}" version >/dev/null 2>&1; then
             echo "@bunnyts/cli@${version} is already published"
+          else
+            npm publish --provenance --access public
+          fi
+      # Last, because it runs the other two.
+      - name: publish create-bunny
+        working-directory: packages/create-bunny
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if npm view "create-bunny@${version}" version >/dev/null 2>&1; then
+            echo "create-bunny@${version} is already published"
           else
             npm publish --provenance --access public
           fi

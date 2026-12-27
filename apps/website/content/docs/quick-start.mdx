@@ -41,15 +41,15 @@ curl http://localhost:3000/health
 
 ## Add to an existing Bun project
 
-Initialize BunnyTS in an existing Bun repository and add core plus your validator (for example `valibot`):
+Install the CLI first, because `init` doesn't change a `package.json` you already have. `init` adds the `core` and `lint` components and a sample app. Then add your validator (for example `valibot`):
 
 ```bash title="Terminal"
+bun add -d @bunnyts/cli
 bunx bunny init
-bunny add core
 bun add valibot
 ```
 
-Create `src/app.ts`:
+Replace the sample in `src/app.ts`:
 
 ```ts title="src/app.ts"
 import { Bunny, created, notFound, ok } from "@bunnyts/core"
