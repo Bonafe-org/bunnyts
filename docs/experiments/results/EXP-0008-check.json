@@ -1,0 +1,190 @@
+{
+  "id": "EXP-0008-check",
+  "title": "Type-check time of a workspace as apps are added",
+  "hypothesis": "Going from 1 app to 8 takes less than twice as long to check.",
+  "unit": "ms",
+  "design": "randomized-complete-block",
+  "blocks": 12,
+  "warmupTrials": 1,
+  "seed": 20261227,
+  "parameters": {
+    "template": "production"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "a1cf47e63078fbb2cbbb9afb5f35e80f358a0699"
+  },
+  "startedAt": "2026-12-27T05:30:21.530Z",
+  "durationMs": 9304,
+  "order": [
+    [
+      "apps-8",
+      "apps-1",
+      "apps-4"
+    ],
+    [
+      "apps-1",
+      "apps-8",
+      "apps-4"
+    ],
+    [
+      "apps-4",
+      "apps-1",
+      "apps-8"
+    ],
+    [
+      "apps-4",
+      "apps-1",
+      "apps-8"
+    ],
+    [
+      "apps-4",
+      "apps-8",
+      "apps-1"
+    ],
+    [
+      "apps-1",
+      "apps-4",
+      "apps-8"
+    ],
+    [
+      "apps-8",
+      "apps-4",
+      "apps-1"
+    ],
+    [
+      "apps-4",
+      "apps-8",
+      "apps-1"
+    ],
+    [
+      "apps-1",
+      "apps-4",
+      "apps-8"
+    ],
+    [
+      "apps-4",
+      "apps-1",
+      "apps-8"
+    ],
+    [
+      "apps-4",
+      "apps-8",
+      "apps-1"
+    ],
+    [
+      "apps-4",
+      "apps-8",
+      "apps-1"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "apps-1",
+      "description": "bun check in each of 1 app(s), run together",
+      "median": 165.65359999999998,
+      "medianAbsoluteDeviation": 10.323599999999999,
+      "p05": 148.20522,
+      "p95": 184.21344499999998,
+      "samples": [
+        168.0215,
+        163.2857,
+        153.058,
+        176.7254,
+        171.1254,
+        148.5078,
+        169.5753,
+        175.2788,
+        147.8354,
+        163.1918,
+        154.6316,
+        193.3655
+      ]
+    },
+    {
+      "id": "apps-4",
+      "description": "bun check in each of 4 app(s), run together",
+      "median": 222.26655,
+      "medianAbsoluteDeviation": 6.057699999999997,
+      "p05": 211.86172000000002,
+      "p95": 233.448505,
+      "samples": [
+        212.257,
+        232.8955,
+        221.3685,
+        232.2587,
+        228.3237,
+        216.2083,
+        223.1987,
+        223.1646,
+        234.1244,
+        219.5007,
+        218.7984,
+        211.3786
+      ]
+    },
+    {
+      "id": "apps-8",
+      "description": "bun check in each of 8 app(s), run together",
+      "median": 324.8628,
+      "medianAbsoluteDeviation": 16.987199999999973,
+      "p05": 304.215805,
+      "p95": 346.40587,
+      "samples": [
+        342.566,
+        305.7769,
+        302.3078,
+        308.5916,
+        342.8596,
+        319.7435,
+        333.0051,
+        333.7212,
+        306.8338,
+        310.9443,
+        329.9821,
+        350.7402
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "apps-4",
+      "baseline": "apps-1",
+      "difference": {
+        "estimate": 56.75359999999999,
+        "low": 50.75460000000001,
+        "high": 68.00550000000001,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.34260408466824743,
+        "low": 0.306389960737346,
+        "high": 0.4105283555564142,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "apps-8",
+      "baseline": "apps-1",
+      "difference": {
+        "estimate": 158.7204,
+        "low": 148.50115,
+        "high": 171.48494999999997,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.958146397059889,
+        "low": 0.8964559176498429,
+        "high": 1.035202072276123,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

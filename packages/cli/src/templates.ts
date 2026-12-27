@@ -65,7 +65,7 @@ const MINIMAL_PKG = `{
     "start": "bun src/app.ts",
     "build": "bunny build src/app.ts",
     "test": "bun test",
-    "typecheck": "bun check",
+    "typecheck": "bun check --no-script",
     "lint": "bun lint --no-script",
     "format": "bun fmt --no-script",
     "check": "bunny check"

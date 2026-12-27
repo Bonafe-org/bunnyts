@@ -1,0 +1,188 @@
+{
+  "id": "EXP-0009-memory",
+  "title": "Resident memory of the sidecar after its first answer",
+  "hypothesis": "The template's API holds under 20 MB more than Bun.serve() alone.",
+  "unit": "MB",
+  "design": "randomized-complete-block",
+  "blocks": 20,
+  "warmupTrials": 2,
+  "seed": 20261227,
+  "parameters": {
+    "bareMb": 72,
+    "templateMb": 76
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "a1cf47e63078fbb2cbbb9afb5f35e80f358a0699"
+  },
+  "startedAt": "2026-12-27T05:30:55.811Z",
+  "durationMs": 21913,
+  "order": [
+    [
+      "template",
+      "bare"
+    ],
+    [
+      "template",
+      "bare"
+    ],
+    [
+      "bare",
+      "template"
+    ],
+    [
+      "bare",
+      "template"
+    ],
+    [
+      "bare",
+      "template"
+    ],
+    [
+      "template",
+      "bare"
+    ],
+    [
+      "bare",
+      "template"
+    ],
+    [
+      "template",
+      "bare"
+    ],
+    [
+      "template",
+      "bare"
+    ],
+    [
+      "template",
+      "bare"
+    ],
+    [
+      "bare",
+      "template"
+    ],
+    [
+      "bare",
+      "template"
+    ],
+    [
+      "template",
+      "bare"
+    ],
+    [
+      "bare",
+      "template"
+    ],
+    [
+      "template",
+      "bare"
+    ],
+    [
+      "template",
+      "bare"
+    ],
+    [
+      "bare",
+      "template"
+    ],
+    [
+      "bare",
+      "template"
+    ],
+    [
+      "bare",
+      "template"
+    ],
+    [
+      "template",
+      "bare"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "bare",
+      "description": "Bun.serve() alone, compiled",
+      "median": 12.154296875,
+      "medianAbsoluteDeviation": 0.02734375,
+      "p05": 12.109375,
+      "p95": 12.1841796875,
+      "samples": [
+        12.11328125,
+        12.1171875,
+        12.171875,
+        12.1171875,
+        12.1953125,
+        12.1796875,
+        12.17578125,
+        12.1796875,
+        12.1796875,
+        12.1796875,
+        12.13671875,
+        12.17578125,
+        12.171875,
+        12.12890625,
+        12.109375,
+        12.12109375,
+        12.1171875,
+        12.109375,
+        12.11328125,
+        12.18359375
+      ]
+    },
+    {
+      "id": "template",
+      "description": "The desktop template's API, with SQLite, compiled",
+      "median": 17.896484375,
+      "medianAbsoluteDeviation": 0.033203125,
+      "p05": 17.8318359375,
+      "p95": 17.9494140625,
+      "samples": [
+        17.93359375,
+        17.875,
+        17.9453125,
+        17.90234375,
+        17.953125,
+        17.8671875,
+        17.828125,
+        17.83203125,
+        17.87890625,
+        17.890625,
+        17.94921875,
+        17.83984375,
+        17.90234375,
+        17.94140625,
+        17.89453125,
+        17.8359375,
+        17.8984375,
+        17.83203125,
+        17.90234375,
+        17.9140625
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "template",
+      "baseline": "bare",
+      "difference": {
+        "estimate": 5.744140625,
+        "low": 5.712890625,
+        "high": 5.783203125,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.4726016390808292,
+        "low": 0.4700305318977985,
+        "high": 0.47581552305961755,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

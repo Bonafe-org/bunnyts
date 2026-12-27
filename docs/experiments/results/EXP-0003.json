@@ -1,0 +1,392 @@
+{
+  "id": "EXP-0003",
+  "title": "Requests per second for GET /json over HTTP",
+  "hypothesis": "BunnyTS with MINIMAL_SECURITY is within 5% of Bun.serve() and not slower than Hono or Elysia. The default security settings cost it part of that.",
+  "unit": "requests/s",
+  "design": "randomized-complete-block",
+  "blocks": 20,
+  "warmupTrials": 3,
+  "seed": 20261227,
+  "parameters": {
+    "trialMs": 400,
+    "connections": 64,
+    "pipeline": 1,
+    "hono": "5.0.6",
+    "elysia": "1.4.34"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "a1cf47e63078fbb2cbbb9afb5f35e80f358a0699"
+  },
+  "startedAt": "2026-12-27T05:27:43.195Z",
+  "durationMs": 46722,
+  "order": [
+    [
+      "bun-serve",
+      "elysia",
+      "hono",
+      "bunny-default",
+      "bunny-minimal"
+    ],
+    [
+      "elysia",
+      "bun-serve",
+      "bunny-minimal",
+      "bunny-default",
+      "hono"
+    ],
+    [
+      "bun-serve",
+      "hono",
+      "bunny-minimal",
+      "elysia",
+      "bunny-default"
+    ],
+    [
+      "elysia",
+      "bunny-minimal",
+      "bun-serve",
+      "hono",
+      "bunny-default"
+    ],
+    [
+      "bunny-default",
+      "bun-serve",
+      "bunny-minimal",
+      "hono",
+      "elysia"
+    ],
+    [
+      "bunny-default",
+      "bunny-minimal",
+      "hono",
+      "elysia",
+      "bun-serve"
+    ],
+    [
+      "elysia",
+      "bunny-default",
+      "bunny-minimal",
+      "bun-serve",
+      "hono"
+    ],
+    [
+      "bunny-minimal",
+      "hono",
+      "bunny-default",
+      "bun-serve",
+      "elysia"
+    ],
+    [
+      "elysia",
+      "bun-serve",
+      "hono",
+      "bunny-default",
+      "bunny-minimal"
+    ],
+    [
+      "hono",
+      "bunny-minimal",
+      "elysia",
+      "bun-serve",
+      "bunny-default"
+    ],
+    [
+      "elysia",
+      "hono",
+      "bun-serve",
+      "bunny-default",
+      "bunny-minimal"
+    ],
+    [
+      "bunny-minimal",
+      "bun-serve",
+      "elysia",
+      "hono",
+      "bunny-default"
+    ],
+    [
+      "bunny-minimal",
+      "bun-serve",
+      "elysia",
+      "hono",
+      "bunny-default"
+    ],
+    [
+      "bunny-minimal",
+      "hono",
+      "elysia",
+      "bunny-default",
+      "bun-serve"
+    ],
+    [
+      "bun-serve",
+      "elysia",
+      "bunny-default",
+      "bunny-minimal",
+      "hono"
+    ],
+    [
+      "elysia",
+      "bunny-default",
+      "hono",
+      "bunny-minimal",
+      "bun-serve"
+    ],
+    [
+      "bun-serve",
+      "bunny-default",
+      "hono",
+      "elysia",
+      "bunny-minimal"
+    ],
+    [
+      "hono",
+      "bunny-minimal",
+      "bun-serve",
+      "elysia",
+      "bunny-default"
+    ],
+    [
+      "bunny-default",
+      "hono",
+      "elysia",
+      "bunny-minimal",
+      "bun-serve"
+    ],
+    [
+      "elysia",
+      "bun-serve",
+      "hono",
+      "bunny-minimal",
+      "bunny-default"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "bun-serve",
+      "description": "Bun.serve() with a routes object",
+      "median": 80432.5,
+      "medianAbsoluteDeviation": 1851,
+      "p05": 76569.4,
+      "p95": 85253.35,
+      "samples": [
+        77040,
+        83568,
+        77955,
+        84698,
+        85223,
+        79663,
+        83928,
+        82846,
+        85830,
+        79734,
+        67628,
+        80983,
+        81683,
+        80183,
+        79071,
+        78092,
+        81543,
+        80334,
+        79203,
+        80531
+      ]
+    },
+    {
+      "id": "bunny-default",
+      "description": "BunnyTS with its default security",
+      "median": 75186.5,
+      "medianAbsoluteDeviation": 2306,
+      "p05": 69063.9,
+      "p95": 80078.6,
+      "samples": [
+        75354,
+        80356,
+        69827,
+        75592,
+        80064,
+        78195,
+        76801,
+        72382,
+        75962,
+        70528,
+        75481,
+        72666,
+        77651,
+        75516,
+        73039,
+        65091,
+        69273,
+        74796,
+        75019,
+        73304
+      ]
+    },
+    {
+      "id": "bunny-minimal",
+      "description": "BunnyTS with MINIMAL_SECURITY, which matches what the others do by default",
+      "median": 80834,
+      "medianAbsoluteDeviation": 2711,
+      "p05": 71780.85,
+      "p95": 85907.3,
+      "samples": [
+        85843,
+        78836,
+        71037,
+        82001,
+        78389,
+        83392,
+        73621,
+        81662,
+        71820,
+        82976,
+        83564,
+        85479,
+        87129,
+        83526,
+        78090,
+        77730,
+        76910,
+        79064,
+        80115,
+        81553
+      ]
+    },
+    {
+      "id": "hono",
+      "description": "Hono 5.0.6",
+      "median": 75741.5,
+      "medianAbsoluteDeviation": 2119,
+      "p05": 62928.1,
+      "p95": 79312.2,
+      "samples": [
+        63235,
+        78703,
+        79200,
+        76242,
+        77188,
+        67385,
+        76824,
+        77444,
+        75325,
+        57097,
+        74755,
+        76885,
+        78230,
+        75595,
+        72506,
+        75888,
+        72472,
+        73992,
+        71757,
+        81444
+      ]
+    },
+    {
+      "id": "elysia",
+      "description": "Elysia 1.4.34",
+      "median": 80066.5,
+      "medianAbsoluteDeviation": 2762,
+      "p05": 76308.15,
+      "p95": 84541.3,
+      "samples": [
+        83422,
+        82107,
+        78530,
+        84285,
+        80975,
+        84539,
+        76437,
+        79355,
+        81420,
+        81850,
+        84585,
+        76581,
+        76503,
+        80778,
+        76914,
+        77360,
+        82771,
+        73860,
+        77249,
+        78481
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "bun-serve",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": 671.5,
+        "low": -3292.5,
+        "high": 3665,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.008307147982284682,
+        "low": -0.04073162283197664,
+        "high": 0.045339832248806194,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    },
+    {
+      "variant": "bunny-default",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": -7023,
+        "low": -8764.5,
+        "high": -4659.5,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.08688175767622536,
+        "low": -0.10842590988940297,
+        "high": -0.057642823564341736,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "hono",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": -5328,
+        "low": -8476,
+        "high": -1521.5,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.06591285845065195,
+        "low": -0.10485686715985848,
+        "high": -0.018822525175050103,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "elysia",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": -748,
+        "low": -2584.5,
+        "high": 2435,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.00925353192963357,
+        "low": -0.031972932182002624,
+        "high": 0.030123462899275057,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    }
+  ]
+}
