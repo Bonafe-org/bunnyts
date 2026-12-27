@@ -17,7 +17,12 @@ import { appendEvent } from "../events/publish.ts"
 type Row = Record<string, unknown>
 
 /** The `warren-system` actor created by migration 0002. */
-const SYSTEM = { id: "00000000-0000-7000-8000-000000000001", kind: "service" } as const
+export const SYSTEM: Actor = {
+  id: "00000000-0000-7000-8000-000000000001",
+  kind: "service",
+  name: "warren-system",
+  isAdmin: false,
+}
 
 function iso(v: unknown): string | null {
   return v === null || v === undefined ? null : new Date(v as string | Date).toISOString()
@@ -129,6 +134,7 @@ export async function requestCancel(
   projectId: string,
   taskId: string,
   actor: Actor,
+  reason: Record<string, unknown> = {},
 ): Promise<CancelOutcome> {
   return sql.begin(async (tx) => {
     const rows = (await tx`
@@ -142,7 +148,7 @@ export async function requestCancel(
       const done = (await tx`
         UPDATE task SET state = 'cancelled', cancel_requested_at = now(), finished_at = now()
         WHERE id = ${taskId} RETURNING *`) as Row[]
-      await emit(tx, task, actor, "cancelled", { by: "request" })
+      await emit(tx, task, actor, "cancelled", { by: "request", ...reason })
       return { task: toTask(done[0]!), notify: null }
     }
     const lease = (await tx`
@@ -156,7 +162,7 @@ export async function requestCancel(
     }
     const flagged = (await tx`
       UPDATE task SET cancel_requested_at = now() WHERE id = ${taskId} RETURNING *`) as Row[]
-    await emit(tx, task, actor, "cancel_requested", {})
+    await emit(tx, task, actor, "cancel_requested", reason)
     const l = lease[0]
     return {
       task: toTask(flagged[0]!),

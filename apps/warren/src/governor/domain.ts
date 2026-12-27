@@ -23,6 +23,8 @@ export const UsageInput = z.strictObject({
   runtime: name.optional(),
   taskId: z.uuid().optional(),
   executionId: name.optional(),
+  /** The budget reservation this invocation spends from, if one was taken. */
+  reservationId: z.uuid().optional(),
   /** The provider's own request id, when it gives one. */
   requestId: name.optional(),
   occurredAt: z.iso.datetime({ offset: true }).optional(),
@@ -99,3 +101,63 @@ export function estimateCostMicros(u: TokenCounts, p: PriceRow): bigint | null {
     BigInt(u.cacheWriteTokens) * (p.cacheWriteMicrosPerMTok ?? 0n)
   return (total + MTOK / 2n) / MTOK
 }
+
+const limit = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)
+
+export const BudgetInput = z
+  .strictObject({
+    scope: z.enum(["project", "agent", "task"]),
+    /** The agent or task the budget applies to. Omit for `project`. */
+    scopeRef: z.uuid().optional(),
+    window: z.enum(["day", "week", "month", "total"]),
+    metric: z.enum(["cost", "tokens"]),
+    /** Required for `cost`. Limits are then in millionths of this currency. */
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional(),
+    /** Crossing it is allowed and reported. */
+    softLimit: limit.optional(),
+    /** New reservations that would cross it are refused. */
+    hardLimit: limit,
+  })
+  .refine((b) => (b.scope === "project") === (b.scopeRef === undefined), {
+    message: "scopeRef is required for agent and task budgets only",
+    path: ["scopeRef"],
+  })
+  .refine((b) => (b.metric === "cost") === (b.currency !== undefined), {
+    message: "currency is required for cost budgets only",
+    path: ["currency"],
+  })
+  .refine((b) => b.softLimit === undefined || b.softLimit <= b.hardLimit, {
+    message: "softLimit cannot exceed hardLimit",
+    path: ["softLimit"],
+  })
+export type BudgetInput = z.infer<typeof BudgetInput>
+
+export const ReservationInput = z
+  .strictObject({
+    /** Idempotency key. Asking again with the same id returns the first answer. */
+    id: z.uuid(),
+    taskId: z.uuid().optional(),
+    executionId: name.optional(),
+    /** The most this execution may cost, not what it is expected to cost. */
+    maxCostMicros: limit.optional(),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .optional(),
+    /** The most tokens (all dimensions added) this execution may use. */
+    maxTokens: limit.optional(),
+    /** How long the capacity stays set aside if never settled. */
+    ttlSeconds: z.number().int().min(10).max(86_400).default(900),
+  })
+  .refine((r) => (r.maxCostMicros === undefined) === (r.currency === undefined), {
+    message: "maxCostMicros and currency go together",
+    path: ["currency"],
+  })
+  .refine((r) => r.maxCostMicros !== undefined || r.maxTokens !== undefined, {
+    message: "state maxCostMicros, maxTokens or both",
+    path: ["maxCostMicros"],
+  })
+export type ReservationInput = z.infer<typeof ReservationInput>

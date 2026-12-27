@@ -222,7 +222,9 @@ async function route(c: Ctx): Promise<Response> {
       if (d === "tasks" && e !== undefined && f === "cancel" && m === "POST") {
         return cancelTask(c, projectId, uuidParam(e, "task"))
       }
-      if (d === "usage") return governorProjectRoute(c, projectId, [e, f])
+      if (d === "usage" || d === "budgets" || d === "reservations") {
+        return governorProjectRoute(c, projectId, [d, e, f])
+      }
       if (f !== undefined) throw new WarrenError(404, "not_found", "not found")
       if (d === undefined && m === "GET") return getProject(c, projectId)
       if (d === "events" && e === undefined && m === "POST") return postEvent(c, projectId)

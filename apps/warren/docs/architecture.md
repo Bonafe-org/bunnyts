@@ -82,12 +82,10 @@ Roughly in order:
 
 1. Execution isolation for workers that run code.
 2. Evaluation of agent runtimes (experiment E4), then a decision record.
-3. Resource Governor, stage B: budgets with transactional reservations and hard limits.
-   Required before any agent makes paid model calls through Warren.
-4. First agent runtime adapter, outside this directory, and agent permissions.
-5. Resource Governor, stage C: provider-aware scheduling.
-6. Knowledge records and experiments; artifact storage.
-7. Resource Governor, stages D and E: routing, caching, forecasting. Each needs
+3. First agent runtime adapter, outside this directory, and agent permissions.
+4. Resource Governor, stage C: provider-aware scheduling.
+5. Knowledge records and experiments; artifact storage.
+6. Resource Governor, stages D and E: routing, caching, forecasting. Each needs
    measurements from the stage before it.
 
 Two rules hold throughout. The core never depends on an agent framework: adapters live

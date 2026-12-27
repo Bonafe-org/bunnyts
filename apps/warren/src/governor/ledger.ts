@@ -121,6 +121,14 @@ export async function recordUsage(
       if (m.length === 0)
         throw new WarrenError(422, "unknown_agent", "agent is not in this project")
     }
+    if (u.reservationId !== undefined) {
+      const r = (await tx`
+        SELECT agent_id FROM reservation
+        WHERE id = ${u.reservationId} AND project_id = ${projectId}`) as Row[]
+      if (r[0] === undefined || r[0]["agent_id"] !== agentId) {
+        throw new WarrenError(422, "unknown_reservation", "reservation is not this agent's")
+      }
+    }
     const priced = await priceAt(tx, u.provider, u.model, occurredAt)
     const cost = priced === null ? null : estimateCostMicros(u, priced.price)
     const costCols =
@@ -147,7 +155,8 @@ export async function recordUsage(
         (id, project_id, provider_id, model_id, account, agent_id, runtime, task_id,
          execution_id, request_id, occurred_at, status, attempt, retry_of,
          input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, reasoning_tokens,
-         source, provider_usage, catalog_version, currency, estimated_cost_micros, recorded_by)
+         source, provider_usage, catalog_version, currency, estimated_cost_micros, recorded_by,
+         reservation_id)
       VALUES
         (${u.id}, ${projectId}, ${u.provider}, ${u.model}, ${u.account ?? null}, ${agentId},
          ${u.runtime ?? null}, ${u.taskId ?? null}, ${u.executionId ?? null},
@@ -155,7 +164,8 @@ export async function recordUsage(
          ${u.inputTokens}, ${u.outputTokens}, ${u.cacheReadTokens}, ${u.cacheWriteTokens},
          ${u.reasoningTokens ?? null}, ${u.source},
          ${u.providerUsage === undefined ? null : JSON.stringify(u.providerUsage)}::jsonb,
-         ${costCols.version}, ${costCols.currency}, ${costCols.micros}, ${actor.id})
+         ${costCols.version}, ${costCols.currency}, ${costCols.micros}, ${actor.id},
+         ${u.reservationId ?? null})
       ON CONFLICT DO NOTHING
       RETURNING *`) as Row[]
     if (inserted[0] !== undefined) {

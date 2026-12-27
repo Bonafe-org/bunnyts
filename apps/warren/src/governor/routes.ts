@@ -2,8 +2,16 @@ import { z } from "zod"
 import { requireRole } from "../auth.ts"
 import { canWrite } from "../domain/project.ts"
 import { WarrenError } from "../errors.ts"
-import { body, type Ctx, json } from "../http/shared.ts"
-import { CatalogInput, ProviderId, UsageInput } from "./domain.ts"
+import { body, type Ctx, json, uuidParam } from "../http/shared.ts"
+import { requestCancel, SYSTEM } from "../tasks/store.ts"
+import {
+  closeReservation,
+  exhaustedTaskBudgets,
+  listBudgets,
+  putBudget,
+  reserve,
+} from "./budget.ts"
+import { BudgetInput, CatalogInput, ProviderId, ReservationInput, UsageInput } from "./domain.ts"
 import {
   type GroupBy,
   GROUPS,
@@ -61,30 +69,109 @@ export async function governorRoute(
 
 const Instant = z.iso.datetime({ offset: true })
 
-/** `/v1/projects/:id/usage...` */
+/** `/v1/projects/:id/{usage,budgets,reservations}...` */
 export async function governorProjectRoute(
   c: Ctx,
   projectId: string,
-  [a, extra]: (string | undefined)[],
+  [area, a, b]: (string | undefined)[],
 ): Promise<Response> {
-  if (extra !== undefined) return notFound()
   const role = await requireRole(c.deps.sql, c.actor, projectId)
-  if (a === undefined && c.req.method === "POST") {
+  const m = c.req.method
+  const writer = (): void => {
     if (!canWrite(role)) throw new WarrenError(403, "forbidden", "read-only membership")
+  }
+
+  if (area === "budgets") {
+    if (a === undefined && m === "GET") {
+      return json(200, { budgets: await listBudgets(c.deps.sql, projectId) }, c.correlationId)
+    }
+    if (a !== undefined && b === undefined && m === "PUT") {
+      // Limits are a project decision, not something an agent sets for itself.
+      if (role !== "owner") throw new WarrenError(403, "forbidden", "owner only")
+      const input = await body(c.req, BudgetInput)
+      const budget = await putBudget(
+        c.deps.sql,
+        projectId,
+        uuidParam(a, "budget"),
+        input,
+        c.actor,
+        c.correlationId,
+      )
+      c.deps.onEventAppended?.()
+      return json(200, { budget }, c.correlationId)
+    }
+    return notFound()
+  }
+
+  if (area === "reservations") {
+    if (a === undefined && m === "POST") {
+      writer()
+      const outcome = await reserve(
+        c.deps.sql,
+        projectId,
+        c.actor,
+        await body(c.req, ReservationInput),
+        c.correlationId,
+      )
+      c.deps.onEventAppended?.()
+      if (!outcome.granted) {
+        return json(
+          409,
+          {
+            error: { code: "budget_exceeded", message: "a budget does not allow this execution" },
+            denials: outcome.denials,
+          },
+          c.correlationId,
+        )
+      }
+      return json(201, outcome, c.correlationId)
+    }
+    if (a !== undefined && (b === "settle" || b === "release") && m === "POST") {
+      writer()
+      const closed = await closeReservation(
+        c.deps.sql,
+        projectId,
+        uuidParam(a, "reservation"),
+        c.actor,
+        b === "settle" ? "settled" : "released",
+        c.correlationId,
+      )
+      c.deps.onEventAppended?.()
+      return json(200, closed, c.correlationId)
+    }
+    return notFound()
+  }
+
+  if (b !== undefined) return notFound()
+  if (a === undefined && m === "POST") {
+    writer()
     const input = await body(c.req, UsageInput)
     // Reporting for someone else would let an agent hide its own consumption.
     if (input.agentId !== undefined && input.agentId !== c.actor.id && c.actor.kind !== "service") {
       throw new WarrenError(403, "forbidden", "only a service may report usage for another actor")
     }
     const r = await recordUsage(c.deps.sql, projectId, c.actor, input, c.correlationId)
+    let taskStopped: string[] = []
+    if (r.outcome !== "duplicate" && r.record.taskId !== null) {
+      // A task that has used up its own budget is told to stop.
+      taskStopped = await exhaustedTaskBudgets(c.deps.sql, projectId, r.record.taskId)
+      if (taskStopped.length > 0) {
+        const cancel = await requestCancel(c.deps.sql, projectId, r.record.taskId, SYSTEM, {
+          reason: "task_budget_exhausted",
+          budgets: taskStopped,
+        })
+        if (cancel.notify !== null)
+          c.deps.hub?.cancel(cancel.notify.workerId, cancel.notify.leaseId)
+      }
+    }
     if (r.outcome !== "duplicate") c.deps.onEventAppended?.()
     return json(
       r.outcome === "created" ? 201 : 200,
-      { usage: r.record, outcome: r.outcome },
+      { usage: r.record, outcome: r.outcome, taskStoppedByBudgets: taskStopped },
       c.correlationId,
     )
   }
-  if (a === "summary" && c.req.method === "GET") {
+  if (a === "summary" && m === "GET") {
     const q = c.url.searchParams
     const from = Instant.safeParse(q.get("from"))
     const to = Instant.safeParse(q.get("to"))

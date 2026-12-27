@@ -5,8 +5,9 @@ boundary and does not depend on any agent framework.
 
 ## Status
 
-**Stage A, visibility, is implemented.** Warren records usage that is reported to it and
-estimates its cost. It does not yet limit, schedule, route or forecast anything.
+**Stages A and B are implemented.** Warren records usage that is reported to it,
+estimates its cost, and enforces budgets on executions that reserve before they spend.
+It does not yet schedule, route or forecast anything.
 
 | Stage            | Scope                                                                                    | State       |
 | ---------------- | ---------------------------------------------------------------------------------------- | ----------- |
@@ -128,9 +129,74 @@ Each bucket reports requests, failed requests, each token dimension, estimated c
 currency, and two warnings: `unpricedRequests` (their cost is missing from the sum) and
 `estimatedUsageRequests` (their token counts are local estimates).
 
+## Budgets
+
+A project owner sets limits:
+
+```
+PUT /v1/projects/:id/budgets/:budgetId
+```
+
+```json
+{
+  "scope": "agent",
+  "scopeRef": "<actor id>",
+  "window": "day",
+  "metric": "cost",
+  "currency": "USD",
+  "softLimit": 4000000,
+  "hardLimit": 5000000
+}
+```
+
+- `scope`: `project`, `agent` or `task` (the last two need `scopeRef`).
+- `window`: `day`, `week`, `month` (calendar, UTC) or `total`.
+- `metric`: `cost` (estimated, in millionths of `currency`) or `tokens` (all token
+  dimensions added).
+- One budget per combination of target, window and metric.
+
+`GET /v1/projects/:id/budgets` shows each budget with `used`, `reserved`, `remaining`,
+the window start, and `unpricedRequests`: usage in scope with no cost estimate, which a
+cost budget cannot count.
+
+## Reservations
+
+Before an execution spends, it asks for capacity:
+
+```
+POST /v1/projects/:id/reservations
+{ "id": "<uuid>", "taskId": "<uuid>", "maxCostMicros": 250000, "currency": "USD",
+  "maxTokens": 400000, "ttlSeconds": 900 }
+```
+
+- State the **most** the execution may consume, not the expected amount.
+- `201` with the reservation, plus `softLimitsCrossed`. `409 budget_exceeded` with
+  `denials` naming each budget that refused and how much it had left.
+- Every budget that applies (project, the calling agent, the task) must have room. A
+  budget whose metric the request leaves out refuses it.
+- Report usage with `reservationId` while the execution runs.
+- Afterwards `POST .../reservations/:id/settle`, or `.../release` if nothing ran. Unused
+  capacity is available again at once. Both are safe to repeat.
+- A reservation never settled stops holding capacity after `ttlSeconds`.
+
+When a **task** budget's hard limit is reached by recorded usage, Warren requests
+cancellation of that task; the answer to the usage report lists the budgets in
+`taskStoppedByBudgets`.
+
+### What a hard limit does and does not do
+
+It refuses new reservations that would not fit, under any concurrency. It does **not**:
+
+- stop a model call made without a reservation;
+- account for usage that had no price;
+- equal the provider's bill, since it counts estimates.
+
+Keep the provider's own spending limits configured as well.
+
 ## Not implemented
 
-- Budgets or any enforcement: nothing stops a request today.
+- Budgets above the project: organization, workspace, provider account.
+- Alerts. Soft-limit crossings and refusals are events; nothing notifies anyone.
 - Provider accounts as entities, organizations and workspaces. `account` is a free-text
   label on a record.
 - Rate-limit and quota tracking, subscription quotas.

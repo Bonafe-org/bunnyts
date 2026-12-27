@@ -20,6 +20,8 @@ Foundation, worker lifecycle and usage accounting. Implemented:
   report progress and results, honour cancellation, and recover after disconnects.
 - Usage ledger for AI consumption: idempotent reports per model invocation, token
   dimensions kept apart, cost estimated from a versioned price catalog.
+- Budgets per project, agent and task, with transactional reservations so concurrent
+  agents cannot spend the same remaining budget.
 - HTTP API, JSON logs with correlation ids, OpenTelemetry spans (no-op until an SDK is
   registered).
 
