@@ -3,5 +3,6 @@
   "compilerOptions": {
     "isolatedDeclarations": false
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "experiments/**/*.ts", "examples/**/*.ts"]
+  "include": ["src/**/*.ts", "test/**/*.ts", "experiments/**/*.ts", "examples/**/*.ts"],
+  "exclude": ["experiments/e4"]
 }

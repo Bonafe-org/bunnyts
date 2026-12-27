@@ -81,11 +81,10 @@ carry an expiry and can be revoked in the database; there is no endpoint for eit
 Roughly in order:
 
 1. Execution isolation for workers that run code.
-2. Evaluation of agent runtimes (experiment E4), then a decision record.
-3. First agent runtime adapter, outside this directory, and agent permissions.
-4. Resource Governor, stage C: provider-aware scheduling.
-5. Knowledge records and experiments; artifact storage.
-6. Resource Governor, stages D and E: routing, caching, forecasting. Each needs
+2. First agent runtime adapter, outside this directory, and agent permissions.
+3. Resource Governor, stage C: provider-aware scheduling.
+4. Knowledge records and experiments; artifact storage.
+5. Resource Governor, stages D and E: routing, caching, forecasting. Each needs
    measurements from the stage before it.
 
 Two rules hold throughout. The core never depends on an agent framework: adapters live
