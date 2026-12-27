@@ -26,7 +26,12 @@ const ROOT = resolve(import.meta.dir, "..")
 const CLI_OUT = resolve(ROOT, "packages/cli/src/registry/snapshot.ts")
 const TEMPLATES_OUT = resolve(ROOT, "packages/cli/src/registry/template-snapshot.ts")
 /** The examples in `EXAMPLE_TEMPLATES` (`packages/cli/src/templates.ts`). */
-const EXAMPLES = ["next", "desktop"]
+const EXAMPLES = ["next", "desktop", "desktop-next"]
+
+/** Examples that hold only what differs from another one. */
+const VARIANTS: Readonly<Record<string, { readonly of: string; readonly without: RegExp }>> = {
+  "desktop-next": { of: "desktop", without: /^(vite\.config\.ts|ui\/(index\.html|main\.tsx))$/ },
+}
 const WEBSITE_OUT = resolve(ROOT, "apps/website/lib/registry-data.ts")
 
 const BANNER =
@@ -45,8 +50,14 @@ async function writeFileAtomic(path: string, body: string): Promise<void> {
 async function exampleFiles(name: string): Promise<Record<string, string>> {
   const cwd = resolve(ROOT, "apps/examples", name)
   const files: Record<string, string> = {}
+  const variant = VARIANTS[name]
+  if (variant) {
+    for (const [path, text] of Object.entries(await exampleFiles(variant.of))) {
+      if (!variant.without.test(path)) files[path] = text
+    }
+  }
   const generated =
-    /(^|\/)node_modules\/|^src\/bunny\/|^dist\/|\.sqlite|^src-tauri\/(binaries|gen|icons|target)\/|^bunny\.(config|lock)\.json$|(next-env\.d\.ts|AGENTS\.md|\.tsbuildinfo)$/
+    /(^|\/)node_modules\/|^src\/bunny\/|^(ui\/out|dist)\/|\.sqlite|^src-tauri\/(binaries|gen|icons|target)\/|^bunny\.(config|lock)\.json$|(next-env\.d\.ts|AGENTS\.md|\.tsbuildinfo)$/
   const paths = await Array.fromAsync(new Bun.Glob("**/*").scan({ cwd, dot: false }))
   for (const path of paths.map((p) => p.replaceAll("\\", "/")).sort()) {
     if (generated.test(path)) continue

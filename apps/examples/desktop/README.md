@@ -17,7 +17,7 @@ bun run dev
 | `src/sidecar.ts`           | The API as a program that the app starts                 |
 | `src/app.ts`               | The same API as a server, for `build:remote`             |
 | `src/contracts.ts`         | Schemas the API and the page use. Imports no server code |
-| `ui/`                      | The page, built with Vite                                |
+| `ui/`                      | The page                                                 |
 | `src-tauri/src/sidecar.rs` | Starts and stops the API                                 |
 | `scripts/prepare.ts`       | Makes the icons and compiles the API, before each build  |
 

@@ -7,7 +7,7 @@
     "beforeDevCommand": "bun run prepare:app && bun run dev:ui",
     "beforeBuildCommand": "bun run prepare:app && bun run build:ui",
     "devUrl": "http://localhost:1420",
-    "frontendDist": "../dist"
+    "frontendDist": "../ui/out"
   },
   "app": {
     "windows": [{ "create": false, "title": "Notes", "width": 720, "height": 560 }],

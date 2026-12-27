@@ -105,13 +105,14 @@ jobs:
       - run: bun run test:next
 
   desktop:
-    name: Desktop integration (${{ matrix.os }})
+    name: Desktop integration (${{ matrix.page }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        page: [vite, next]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -123,9 +124,9 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev xvfb
       - run: bun install --frozen-lockfile
       - if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum bun run test:desktop --installer
+        run: xvfb-run --auto-servernum bun run test:desktop --installer --${{ matrix.page }}
       - if: runner.os != 'Linux'
-        run: bun run test:desktop --installer
+        run: bun run test:desktop --installer --${{ matrix.page }}
 
   test-aot:
     name: AOT tests & explain check (bun test --aot)

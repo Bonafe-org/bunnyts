@@ -7,5 +7,5 @@ export default defineConfig({
   clearScreen: false,
   // Tauri waits for this address, so another port must be an error.
   server: { port: 1420, strictPort: true },
-  build: { outDir: "../dist", emptyOutDir: true },
+  build: { outDir: "out" },
 })

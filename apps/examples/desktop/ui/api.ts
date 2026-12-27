@@ -10,9 +10,6 @@ export interface Connection {
   readonly token: string
 }
 
-/** Set by `build:remote`. Without it, the app starts its own API. */
-export const REMOTE_URL: string | undefined = import.meta.env.VITE_API_URL
-
 /** The address and token of the API inside the app. Only our own window can ask for them. */
 export const localConnection = (): Promise<Connection> => invoke<Connection>("api")
 

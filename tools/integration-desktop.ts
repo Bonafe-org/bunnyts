@@ -6,6 +6,7 @@
  *
  * Needs Rust and Tauri's system packages, Chrome or Edge, and a display (`xvfb-run` on Linux).
  * Run it with `bun run test:desktop`. Set `CARGO_TARGET_DIR` to keep Rust's build between runs.
+ * `--next` uses the `desktop-next` template, whose page is exported from Next.js (GATE-03).
  * `--installer` also makes this system's package and looks for the API in it. On Windows that
  * installs the app, so it is meant for CI.
  */
@@ -17,6 +18,7 @@ import { networkInterfaces, tmpdir } from "node:os"
 import { join } from "node:path"
 import { freePort, openBrowser, run, start, step, until, windows } from "./integration.ts"
 
+const TEMPLATE = process.argv.includes("--next") ? "desktop-next" : "desktop"
 const CLI = join(import.meta.dir, "../packages/cli/src/bin.ts")
 const WORK = await mkdtemp(join(tmpdir(), "bunny-desktop-"))
 const APP = join(WORK, "my-app")
@@ -30,7 +32,7 @@ interface Desktop {
   output(): string
 }
 
-const opened: Bun.Subprocess[] = []
+const opened: Desktop[] = []
 
 async function open(executable: string, name: string): Promise<Desktop> {
   const data = join(WORK, `data-${name}`)
@@ -45,13 +47,14 @@ async function open(executable: string, name: string): Promise<Desktop> {
     stdout: "pipe",
     stderr: "inherit",
   })
-  opened.push(child)
   let text = ""
   void (async () => {
     const decoder = new TextDecoder()
     for await (const chunk of child.stdout) text += decoder.decode(chunk, { stream: true })
   })()
-  return { process: child, data, output: () => text }
+  const desktop = { process: child, data, output: () => text }
+  opened.push(desktop)
+  return desktop
 }
 
 /** Closes the window on Windows, and asks the process to end elsewhere. */
@@ -93,6 +96,18 @@ async function build(script: string, env: Record<string, string>, ...args: strin
 /** The app with the API inside. */
 async function local(): Promise<void> {
   await build("build", {})
+  await step("the page holds no server code", async () => {
+    const folder = join(APP, "ui/out")
+    let scripts = 0
+    for await (const path of new Bun.Glob("**/*").scan({ cwd: folder })) {
+      if (path.endsWith(".js")) scripts++
+      const text = await Bun.file(join(folder, path)).text()
+      for (const server of ["CREATE TABLE", "bun:sqlite", "wrong_token"]) {
+        assert(!text.includes(server), `${path} contains ${server}`)
+      }
+    }
+    assert(scripts > 0, `no scripts in ${folder}`)
+  })
   // The next build replaces these.
   const folder = join(WORK, "local")
   await mkdir(folder)
@@ -179,7 +194,7 @@ async function remote(): Promise<void> {
   const key = crypto.randomUUID() + crypto.randomUUID()
   const csp = `default-src 'self'; connect-src ipc: http://ipc.localhost ${url}`
   const config = JSON.stringify({ app: { security: { csp } } })
-  const env = { CARGO_TARGET_DIR: TARGET, VITE_API_URL: url }
+  const env = { CARGO_TARGET_DIR: TARGET, VITE_API_URL: url, NEXT_PUBLIC_API_URL: url }
   await step("bun run build:remote", async () =>
     run(
       ["tauri", "build", "--debug", "--no-bundle"].concat(
@@ -202,7 +217,7 @@ async function remote(): Promise<void> {
     port: 1420,
     async fetch(req) {
       const { pathname } = new URL(req.url)
-      return new Response(Bun.file(join(APP, "dist", pathname === "/" ? "index.html" : pathname)))
+      return new Response(Bun.file(join(APP, "ui/out", pathname === "/" ? "index.html" : pathname)))
     },
   })
   try {
@@ -259,8 +274,8 @@ async function form(view: Bun.WebView, key: string): Promise<void> {
 }
 
 async function create(): Promise<void> {
-  await step("bunny init desktop", async () => {
-    run([CLI, "init", "desktop", "--dir", APP, "--no-install"], WORK)
+  await step(`bunny init ${TEMPLATE}`, async () => {
+    run([CLI, "init", TEMPLATE, "--dir", APP, "--no-install"], WORK)
     // The CLI may not be on npm at this version; this checkout's is used instead.
     const path = join(APP, "package.json")
     const manifest = (await Bun.file(path).json()) as { devDependencies: Record<string, string> }
@@ -277,8 +292,12 @@ try {
   await local()
   if (process.argv.includes("--installer")) await installer()
   await remote()
+} catch (e) {
+  const last = opened.at(-1)
+  if (last) console.error(`The last window printed:\n${last.output() || "(nothing)"}`)
+  throw e
 } finally {
-  for (const child of opened) if (child.exitCode === null) child.kill("SIGKILL")
+  for (const { process: child } of opened) if (child.exitCode === null) child.kill("SIGKILL")
   // On Windows a stopped program can hold its files a little longer.
   await rm(WORK, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
 }

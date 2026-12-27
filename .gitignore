@@ -36,6 +36,7 @@ apps/examples/desktop/src-tauri/binaries/
 apps/examples/desktop/src-tauri/gen/
 apps/examples/desktop/src-tauri/icons/
 apps/examples/desktop/src-tauri/target/
+apps/examples/desktop/ui/out/
 *.sqlite
 *.sqlite-*
 

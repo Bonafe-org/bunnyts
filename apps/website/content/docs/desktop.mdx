@@ -44,6 +44,16 @@ This does not protect against a program running as the same user that reads the 
 
 The API ends when its stdin closes. The app closes it on exit and waits up to five seconds, so requests finish and the database closes. If the app crashes or is killed, the system closes it, so the API never stays behind. Windows has no `SIGTERM`, and this works there too.
 
+## With Next.js
+
+The `desktop-next` template is the same app with its page exported from Next.js, for teams that share components with a Next.js site:
+
+```bash title="Terminal"
+bunx create-bunny my-app --template desktop-next
+```
+
+It uses `output: "export"`, which writes files and has no server. Server Actions, Route Handlers that read the request, middleware, rewrites, and reading cookies or headers during render don't work in the window. If you share nothing with a Next.js site, `desktop` builds faster and has fewer dependencies.
+
 ## What is tested
 
-For each change, CI creates an app from this template on Windows, macOS, and Linux, opens its window, and checks the token, both ways of stopping, and the installer. Signing, notarization, and automatic updates are not part of the template and not tested.
+For each change, CI creates an app from each template on Windows, macOS, and Linux, opens its window, and checks the token, both ways of stopping, and the installer. Signing, notarization, and automatic updates are not part of the template and not tested.

@@ -8,6 +8,7 @@
     "packages/*",
     "apps/*",
     "apps/examples/*",
+    "!apps/examples/desktop-next",
     "apps/examples/*/web"
   ],
   "scripts": {
