@@ -14,6 +14,7 @@ import {
   errorResponse,
 } from "@bunnyts/core"
 import { Cause, Data, Effect, Option, Result, Schema } from "effect"
+import type { HttpErrorContract } from "./error-contract.ts"
 
 /** Brand symbol attached to Effect errors that carry native HTTP metadata. */
 export const HTTP_ERROR_BRAND: unique symbol = Symbol.for("@bunnyts/effect/HttpError")
@@ -122,6 +123,15 @@ export interface TaggedHttpErrorInstance<Tag extends string> {
   toBunnyError(): BunnyError
 }
 
+/** A class made by `TaggedHttpError(...)`: constructs the error and states its default status and code. */
+export interface TaggedHttpErrorClass<Tag extends string> {
+  new <A extends Record<string, unknown> = Record<string, never>>(
+    args: keyof A extends never ? void | Record<string, never> : A,
+  ): Error & Readonly<A> & TaggedHttpErrorInstance<Tag>
+  /** Read by a route's `fails` to describe this error in OpenAPI and typed clients. */
+  readonly contract: HttpErrorContract<Tag>
+}
+
 /**
  * Define a domain `Data.TaggedError` class that also carries native HTTP
  * projection metadata (`status`, `code`, `why`, `fix`).
@@ -139,9 +149,7 @@ export interface TaggedHttpErrorInstance<Tag extends string> {
 export function TaggedHttpError<const Tag extends string>(
   tag: Tag,
   defaults: TaggedHttpErrorDefaults,
-): new <A extends Record<string, unknown> = Record<string, never>>(
-  args: keyof A extends never ? void | Record<string, never> : A,
-) => Error & Readonly<A> & TaggedHttpErrorInstance<Tag> {
+): TaggedHttpErrorClass<Tag> {
   const Base = Data.TaggedError(tag) as unknown as new (
     args?: Record<string, unknown>,
   ) => Error & Record<string, unknown> & { readonly _tag: Tag }
@@ -149,6 +157,11 @@ export function TaggedHttpError<const Tag extends string>(
   const defaultCode = defaults.code ?? toSnakeCase(tag)
 
   class CustomTaggedHttpError extends Base {
+    static readonly contract: HttpErrorContract<Tag> = {
+      tag,
+      status: defaults.status,
+      code: defaultCode,
+    }
     readonly [HTTP_ERROR_BRAND] = true as const
     readonly status: number
     readonly code?: string
@@ -197,11 +210,7 @@ export function TaggedHttpError<const Tag extends string>(
     }
   }
 
-  return CustomTaggedHttpError as unknown as new <
-    A extends Record<string, unknown> = Record<string, never>,
-  >(
-    args: keyof A extends never ? void | Record<string, never> : A,
-  ) => Error & Readonly<A> & TaggedHttpErrorInstance<Tag>
+  return CustomTaggedHttpError as unknown as TaggedHttpErrorClass<Tag>
 }
 
 /** Allowed return values from an Effect error / defect mapper. */

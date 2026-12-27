@@ -17,6 +17,7 @@ import type {
 } from "@bunnyts/core"
 import type { Server } from "bun"
 import type { Effect, Layer, ManagedRuntime } from "effect"
+import type { DeclaresHttpError } from "./error-contract.ts"
 import type { EffectErrorMap, EffectErrorMapper, EffectErrorResult } from "./errors.ts"
 import type { EffectBunny } from "./bunny.ts"
 import type { EffectMiddleware } from "./middleware.ts"
@@ -39,6 +40,11 @@ export interface EffectRouteOpts<
   readonly use?: readonly (Middleware<any, any> | EffectMiddleware<any, any, any, any, any>)[]
   readonly throws?: Record<number, EffectOrStandardSchema>
   readonly errors?: Record<string, EffectOrStandardSchema>
+  /**
+   * The `TaggedHttpError` classes this route can fail with. Each one's default status and code
+   * is added to `throws` and `errors`, so OpenAPI and typed clients describe it.
+   */
+  readonly fails?: readonly DeclaresHttpError[]
 }
 
 /** Extract services provided (`RProvides`) by an `EffectMiddleware`. */
