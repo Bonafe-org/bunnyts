@@ -34,7 +34,8 @@ Delivery is at-least-once. Exactly-once is not claimed anywhere.
 - Events reach the broker after commit, typically within the relay's wake-up, at worst
   its 500 ms poll.
 - Broker dedupe only covers the duplicate window; the consumer table covers the rest.
-- Not measured yet. Experiments E1 and E2 will test the duplicate and restart claims.
+- Experiments E1 and E2 found no duplicate effect and no lost event, on one machine.
+  E2 also showed the outbox taking 6 to 10 seconds to clear after a broker restart.
 
 ## Security
 

@@ -5,12 +5,17 @@ repetitions, metrics, expected result, actual result, interpretation, and the ex
 commands to reproduce it. No performance or reliability claim goes into other documents
 without one.
 
+## Run
+
+| Id                             | Question                                               | Result                                                            |
+| ------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------- |
+| [E1](E1-duplicate-delivery.md) | Does republishing 1000 events cause duplicate effects? | No: 0 duplicates in 5 runs                                        |
+| [E2](E2-broker-restart.md)     | Does a NATS restart under load lose events?            | No: 0 lost, 0 duplicated in 8 runs. Backlog takes 6–10 s to clear |
+
 ## Defined, not yet run
 
 | Id  | Hypothesis                                                                                                              | Measure                                                       |
 | --- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| E1  | Forcing the relay to republish 1000 events produces zero duplicate handler effects                                      | Duplicate effects, stream message count                       |
-| E2  | Restarting NATS while events are being appended loses no event                                                          | Events lost, time until the outbox is empty again             |
 | E3  | Compare gRPC bidirectional streaming with WebSocket + MessagePack on Bun for worker connections                         | Reconnect time, behaviour under backpressure, p50/p99 latency |
 | E4  | Compare candidate agent runtimes on one workload, including interruption, duplicate requests, cancellation and recovery | Bun compatibility, startup time, memory, recovery behaviour   |
 | E5  | Concurrent agents reserving from one budget never spend past a hard limit                                               | Spend over limit, reservations leaked                         |
