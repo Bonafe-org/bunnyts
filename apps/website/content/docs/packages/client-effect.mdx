@@ -15,32 +15,25 @@ bun add effect
 
 ## Usage
 
-The client is typed from a router object, the same one the server registers with `new Bunny().router(router)`:
+The client is typed from a router object. This example keeps both sides in one file; in an app the router lives on the server and the client imports only its type.
 
-```ts title="src/server/router.ts"
-import { created, notFound, ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+```ts title="src/api.ts"
+import { fetchTransport, toRouteTable } from "@bunnyts/client"
+import { createEffectClient } from "@bunnyts/client-effect"
+import { notFound, ok, route } from "@bunnyts/core"
+import { Effect } from "effect"
 
-export const router = {
+// On the server: the router the app registers with `new Bunny().router(router)`.
+const router = {
   users: {
     get: route.get("/users/:id").handle(({ params }) => {
       if (params.id === "missing") return notFound({ code: "user_not_found", id: params.id })
       return ok({ id: params.id, name: "Ada" })
     }),
-    create: route
-      .post("/users")
-      .body(v.object({ name: v.string() }))
-      .handle(({ body }) => created({ id: "u_1", name: body.name })),
   },
 }
-```
 
-```ts title="src/web/api.ts"
-import { fetchTransport, toRouteTable } from "@bunnyts/client"
-import { createEffectClient } from "@bunnyts/client-effect"
-import { Effect } from "effect"
-import { router } from "../server/router.ts"
-
+// On the client: only `typeof router` and the route table are needed.
 const api = createEffectClient<typeof router>(
   fetchTransport({ baseUrl: "https://api.example.com" }),
   toRouteTable(router),
