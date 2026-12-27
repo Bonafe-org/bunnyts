@@ -30,18 +30,21 @@ PostgreSQL. See [workers.md](workers.md).
 
 ## Modules
 
-| Path                    | Responsibility                                     |
-| ----------------------- | -------------------------------------------------- |
-| `src/config.ts`         | Environment parsing; refuses to start on bad input |
-| `src/domain/`           | Actor, project and envelope contracts              |
-| `src/db/`               | Versioned SQL migrations and their runner          |
-| `src/auth.ts`           | Token hashing, authentication, project roles       |
-| `src/events/publish.ts` | Append to the log and outbox                       |
-| `src/events/relay.ts`   | Outbox to JetStream                                |
-| `src/events/broker.ts`  | Connection, stream, encoding                       |
-| `src/events/consume.ts` | Durable consumer with dedupe                       |
-| `src/http/app.ts`       | Routes                                             |
-| `src/telemetry.ts`      | JSON logs, spans                                   |
+| Path                         | Responsibility                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| `src/config.ts`              | Environment parsing; refuses to start on bad input                            |
+| `src/domain/`                | Actor, project and envelope contracts                                         |
+| `src/db/`                    | Versioned SQL migrations and their runner                                     |
+| `src/auth.ts`                | Token hashing, authentication, project roles                                  |
+| `src/events/publish.ts`      | Append to the log and outbox                                                  |
+| `src/events/relay.ts`        | Outbox to JetStream                                                           |
+| `src/events/broker.ts`       | Connection, stream, encoding                                                  |
+| `src/events/consume.ts`      | Durable consumer with dedupe                                                  |
+| `src/tasks/`, `src/workers/` | Tasks, leases, the worker hub and the worker client                           |
+| `src/governor/`              | Usage ledger, price catalogs, budgets, reservations, admission of model calls |
+| `src/knowledge/`             | Knowledge records and experiments                                             |
+| `src/http/app.ts`            | Routes                                                                        |
+| `src/telemetry.ts`           | JSON logs, spans                                                              |
 
 ## Ordering
 
@@ -64,7 +67,11 @@ carry an expiry and can be revoked in the database; there is no endpoint for eit
   is not supported.
 - Task scheduling is oldest-first, with no priorities or fairness between projects.
 - Workers are not isolated. Handlers run with the worker process's own rights.
-- Bearer tokens are static. Rotation, expiry and revocation have no API.
+- Budgets and pacing are cooperative: they bind callers that reserve and ask first.
+  Costs are estimates from entered list prices, never a bill (see governor.md).
+- Tokens can be issued with an expiry, rotated and revoked through the API, but those
+  changes are logged, not recorded as events. A connected worker stays connected after
+  its token is revoked.
 - Actor creation is logged but is not in the event log, because events belong to a
   project and actors do not.
 - No rate limiting. Bind to loopback or put a proxy in front.
@@ -82,9 +89,8 @@ Roughly in order:
 
 1. Per-execution credentials and tool permissions for agents, then container isolation
    for tools that run code (ADR 0012).
-2. Resource Governor, stage C: provider-aware scheduling.
-3. Knowledge records and experiments; artifact storage.
-4. Resource Governor, stages D and E: routing, caching, forecasting. Each needs
+2. Artifact storage (S3-compatible), and artifacts as evidence.
+3. Resource Governor, stages D and E: routing, caching, forecasting. Each needs
    measurements from the stage before it.
 
 Two rules hold throughout. The core never depends on an agent framework: adapters live

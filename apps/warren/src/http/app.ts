@@ -1,5 +1,5 @@
 import { authenticate, generateToken, hashToken, requireRole } from "../auth.ts"
-import { NewActor } from "../domain/actor.ts"
+import { NewActor, NewToken } from "../domain/actor.ts"
 import { buildEnvelope, EventInput } from "../domain/envelope.ts"
 import { canWrite, NewProject, type Project, SetMember } from "../domain/project.ts"
 import { NewTask } from "../domain/task.ts"
@@ -7,6 +7,7 @@ import { WarrenError } from "../errors.ts"
 import { governorProjectRoute, governorRoute } from "../governor/routes.ts"
 import { appendEvent, listEvents } from "../events/publish.ts"
 import { createTask, getTask, listWorkers, requestCancel } from "../tasks/store.ts"
+import { knowledgeRoute } from "../knowledge/routes.ts"
 import { log, withSpan } from "../telemetry.ts"
 import {
   type AppDeps,
@@ -53,6 +54,60 @@ async function createActor(c: Ctx): Promise<Response> {
     correlationId: c.correlationId,
   })
   return json(201, { actor: { id, kind: input.kind, name: input.name }, token }, c.correlationId)
+}
+
+/** A new token for an actor: by an admin, or by the actor for itself. Shown once. */
+async function issueToken(c: Ctx, actorId: string): Promise<Response> {
+  if (!c.actor.isAdmin && c.actor.id !== actorId) {
+    throw new WarrenError(403, "forbidden", "admin or the actor itself only")
+  }
+  const input = await body(c.req, NewToken)
+  const token = generateToken()
+  const hash = hashToken(token)
+  const out = await c.deps.sql.begin(async (tx) => {
+    const actor =
+      await tx`SELECT 1 FROM actor WHERE id = ${actorId} AND disabled_at IS NULL FOR UPDATE`
+    if (actor.length === 0) throw new WarrenError(404, "not_found", "actor not found")
+    const rows = (await tx`
+      INSERT INTO actor_token (token_sha256, actor_id, expires_at)
+      VALUES (${hash}, ${actorId},
+              ${input.expiresInSeconds ?? null}::int * interval '1 second' + now())
+      RETURNING expires_at`) as { expires_at: string | null }[]
+    const revoked = input.revokeOthers
+      ? await tx`
+          UPDATE actor_token SET revoked_at = now()
+          WHERE actor_id = ${actorId} AND token_sha256 <> ${hash} AND revoked_at IS NULL
+          RETURNING 1`
+      : []
+    return { expiresAt: rows[0]!.expires_at, revoked: revoked.length }
+  })
+  log("info", "token issued", {
+    actorId,
+    by: c.actor.id,
+    revokedOthers: out.revoked,
+    correlationId: c.correlationId,
+  })
+  return json(
+    201,
+    {
+      token,
+      expiresAt: out.expiresAt === null ? null : new Date(out.expiresAt).toISOString(),
+      revokedTokens: out.revoked,
+    },
+    c.correlationId,
+  )
+}
+
+/** Stops an actor from authenticating at all. Admin only, and not on yourself. */
+async function disableActor(c: Ctx, actorId: string): Promise<Response> {
+  if (!c.actor.isAdmin) throw new WarrenError(403, "forbidden", "admin only")
+  if (c.actor.id === actorId)
+    throw new WarrenError(409, "self_disable", "you cannot disable yourself")
+  const rows = await c.deps.sql`
+    UPDATE actor SET disabled_at = coalesce(disabled_at, now()) WHERE id = ${actorId} RETURNING id`
+  if (rows.length === 0) throw new WarrenError(404, "not_found", "actor not found")
+  log("info", "actor disabled", { actorId, by: c.actor.id, correlationId: c.correlationId })
+  return json(200, { actor: { id: actorId, disabled: true } }, c.correlationId)
 }
 
 async function createProject(c: Ctx): Promise<Response> {
@@ -214,6 +269,10 @@ async function route(c: Ctx): Promise<Response> {
   if (v !== "v1" || extra !== undefined) throw new WarrenError(404, "not_found", "not found")
 
   if (a === "actors" && b === undefined && m === "POST") return createActor(c)
+  if (a === "actors" && b !== undefined && e === undefined && m === "POST") {
+    if (d === "tokens") return issueToken(c, uuidParam(b, "actor"))
+    if (d === "disable") return disableActor(c, uuidParam(b, "actor"))
+  }
   if (a === "governor") return governorRoute(c, [b, d, e, f])
   if (a === "projects") {
     if (b === undefined && m === "POST") return createProject(c)
@@ -221,6 +280,9 @@ async function route(c: Ctx): Promise<Response> {
       const projectId = uuidParam(b, "project")
       if (d === "tasks" && e !== undefined && f === "cancel" && m === "POST") {
         return cancelTask(c, projectId, uuidParam(e, "task"))
+      }
+      if (d === "knowledge" || d === "experiments") {
+        return knowledgeRoute(c, projectId, [d, e, f])
       }
       if (d === "usage" || d === "budgets" || d === "reservations") {
         return governorProjectRoute(c, projectId, [d, e, f])

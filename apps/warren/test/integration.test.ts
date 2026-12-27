@@ -138,6 +138,55 @@ describe.skipIf(!enabled)("integration", () => {
       expect((await call("POST", "/v1/projects", b.token, {})).status).toBe(401)
     })
 
+    test("rotating a token: the new one works, the old ones stop when asked", async () => {
+      const a = await newActor()
+      const works = async (token: string) =>
+        (await call("POST", "/v1/projects", token, {})).status !== 401
+      const kept = await call("POST", `/v1/actors/${a.id}/tokens`, a.token, {})
+      expect([kept.status, kept.json.revokedTokens, kept.json.expiresAt]).toEqual([201, 0, null])
+      expect([await works(a.token), await works(kept.json.token)]).toEqual([true, true])
+      const rotated = await call("POST", `/v1/actors/${a.id}/tokens`, kept.json.token, {
+        revokeOthers: true,
+        expiresInSeconds: 3600,
+      })
+      expect(rotated.json.revokedTokens).toBe(2)
+      expect(new Date(rotated.json.expiresAt).getTime()).toBeGreaterThan(Date.now() + 3_500_000)
+      expect([
+        await works(a.token),
+        await works(kept.json.token),
+        await works(rotated.json.token),
+      ]).toEqual([false, false, true])
+      // Only the hash is stored.
+      const rows = await sql`SELECT token_sha256 FROM actor_token WHERE actor_id = ${a.id}`
+      expect(rows.map((r: any) => r.token_sha256)).toContain(hashToken(rotated.json.token))
+      expect(JSON.stringify(rows)).not.toContain(rotated.json.token)
+    })
+
+    test("tokens are issued by an admin or the actor itself, nobody else", async () => {
+      const a = await newActor()
+      const b = await newActor()
+      expect((await call("POST", `/v1/actors/${a.id}/tokens`, b.token, {})).status).toBe(403)
+      const byAdmin = await call("POST", `/v1/actors/${a.id}/tokens`, adminToken, {})
+      expect(byAdmin.status).toBe(201)
+      expect(
+        (await call("POST", `/v1/actors/${Bun.randomUUIDv7()}/tokens`, adminToken, {})).status,
+      ).toBe(404)
+      expect(
+        (await call("POST", `/v1/actors/${a.id}/tokens`, adminToken, { expiresInSeconds: 5 }))
+          .status,
+      ).toBe(422)
+    })
+
+    test("a disabled actor cannot authenticate or get a new token", async () => {
+      const a = await newActor()
+      const b = await newActor()
+      expect((await call("POST", `/v1/actors/${a.id}/disable`, b.token)).status).toBe(403)
+      expect((await call("POST", `/v1/actors/${a.id}/disable`, adminToken)).status).toBe(200)
+      expect((await call("POST", `/v1/actors/${a.id}/disable`, adminToken)).status).toBe(200)
+      expect((await call("POST", "/v1/projects", a.token, {})).status).toBe(401)
+      expect((await call("POST", `/v1/actors/${a.id}/tokens`, adminToken, {})).status).toBe(404)
+    })
+
     test("only admins create actors", async () => {
       const a = await newActor()
       const r = await call("POST", "/v1/actors", a.token, { kind: "agent", name: "nope-x" })

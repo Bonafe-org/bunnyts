@@ -9,7 +9,7 @@ Warren lives in this monorepo for now but does not use it: nothing here imports
 
 ## Status
 
-Foundation, worker lifecycle and usage accounting. Implemented:
+Implemented:
 
 - Actors (human, agent, worker, service) with hashed bearer tokens.
 - Projects and per-project roles (owner, member, reader).
@@ -22,11 +22,15 @@ Foundation, worker lifecycle and usage accounting. Implemented:
   dimensions kept apart, cost estimated from a versioned price catalog.
 - Budgets per project, agent and task, with transactional reservations so concurrent
   agents cannot spend the same remaining budget.
+- Knowledge records that go from observed to proposed to verified by a person, and
+  structured experiment records.
+- Pacing of model calls against provider rate limits, with priority classes and a
+  shared cooldown when a provider says to slow down.
 - HTTP API, JSON logs with correlation ids, OpenTelemetry spans (no-op until an SDK is
   registered).
 
-Not implemented yet: execution isolation, artifacts, knowledge records, GitHub
-integration, a dashboard, token rotation endpoints. See [docs/architecture.md](docs/architecture.md).
+Not implemented yet: execution isolation, artifacts, GitHub integration, a dashboard,
+model routing and forecasting. See [docs/architecture.md](docs/architecture.md).
 
 ## Run it
 
@@ -46,16 +50,32 @@ with the one-liner in `.env.example`, set `WARREN_BOOTSTRAP_TOKEN_SHA256`, and r
 
 All routes except the two probes need `Authorization: Bearer <token>`.
 
-| Route                                       | Who           | Does                                                                                            |
-| ------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------- |
-| `GET /healthz`                              | anyone        | Process is up                                                                                   |
-| `GET /readyz`                               | anyone        | Database and broker reachable                                                                   |
-| `POST /v1/actors`                           | admin         | Creates an actor; returns its token once                                                        |
-| `POST /v1/projects`                         | any actor     | Creates a project; the caller becomes owner. Repeat with the same slug returns the same project |
-| `GET /v1/projects/:id`                      | member        | Reads a project                                                                                 |
-| `PUT /v1/projects/:id/members/:actorId`     | owner         | Sets a role                                                                                     |
-| `POST /v1/projects/:id/events`              | owner, member | Appends an event. Repeat with the same `id` stores nothing                                      |
-| `GET /v1/projects/:id/events?after=&limit=` | member        | Pages through events in order                                                                   |
+| Route                                                                                                | Who                                                                 | Does                                                                                            |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET /healthz`                                                                                       | anyone                                                              | Process is up                                                                                   |
+| `GET /readyz`                                                                                        | anyone                                                              | Database and broker reachable                                                                   |
+| `POST /v1/actors`                                                                                    | admin                                                               | Creates an actor; returns its token once                                                        |
+| `POST /v1/actors/:id/tokens`                                                                         | admin, or the actor itself                                          | Issues a new token, optionally expiring, optionally revoking the others                         |
+| `POST /v1/actors/:id/disable`                                                                        | admin                                                               | Stops an actor from authenticating                                                              |
+| `POST /v1/projects`                                                                                  | any actor                                                           | Creates a project; the caller becomes owner. Repeat with the same slug returns the same project |
+| `GET /v1/projects/:id`                                                                               | member                                                              | Reads a project                                                                                 |
+| `PUT /v1/projects/:id/members/:actorId`                                                              | owner                                                               | Sets a role                                                                                     |
+| `POST /v1/projects/:id/events`                                                                       | owner, member                                                       | Appends an event. Repeat with the same `id` stores nothing                                      |
+| `GET /v1/projects/:id/events?after=&limit=`                                                          | member                                                              | Pages through events in order                                                                   |
+| `POST /v1/projects/:id/tasks`, `GET .../tasks/:taskId`, `POST .../tasks/:taskId/cancel`              | owner, member; member                                               | Creates, reads and cancels a task ([workers.md](docs/workers.md))                               |
+| `GET /v1/projects/:id/workers`                                                                       | member                                                              | Workers that can serve the project                                                              |
+| `GET /v1/worker/connect`                                                                             | worker                                                              | WebSocket for workers                                                                           |
+| `POST /v1/projects/:id/usage`, `GET .../usage/summary`                                               | owner, member; member                                               | Reports a model invocation; usage and estimated cost by model, agent, task, provider or source  |
+| `PUT /v1/projects/:id/budgets/:budgetId`, `GET .../budgets`                                          | owner; member                                                       | Sets a limit; shows limits with what is used and reserved                                       |
+| `POST /v1/projects/:id/reservations`, `.../:id/settle`, `.../:id/release`                            | owner, member                                                       | Sets capacity aside before an execution spends, then returns the rest                           |
+| `POST /v1/projects/:id/knowledge`, `.../:kid/{evidence,propose,verify,reject}`, `GET .../knowledge`  | owner, member; verify and reject need a human who is not the author | Claims about the project, their evidence, and whether a person checked them                     |
+| `PUT /v1/projects/:id/experiments/:eid`, `.../{start,complete,abandon}`, `GET .../experiments`       | owner, member                                                       | Structured experiment records                                                                   |
+| `GET /v1/governor/providers`, `PUT /v1/governor/providers/...`, `PUT /v1/governor/catalogs/:version` | any actor; admin                                                    | Provider and model registry, price catalogs                                                     |
+| `PUT /v1/governor/providers/:id/limits/:model`, `GET .../limits`                                     | admin; any actor                                                    | Provider rate limits and their use in the last minute                                           |
+| `POST /v1/governor/providers/:id/admissions`, `.../admissions/:id`                                   | project owner, member                                               | Asks to make a model call now; reports how it ended                                             |
+
+The governor routes are described in [governor.md](docs/governor.md), knowledge and
+experiments in [knowledge.md](docs/knowledge.md).
 
 Being an admin gives no access to projects. Access comes from membership only.
 
@@ -72,10 +92,13 @@ end in `_test`.
 
 ## Documents
 
+- [Readiness: what is tested, measured and missing](docs/readiness.md)
+- [Operating it](docs/operations.md)
 - [Architecture and limits](docs/architecture.md)
 - [Event contract](docs/events.md)
 - [Workers, tasks and leases](docs/workers.md)
 - [Resource Governor](docs/governor.md)
+- [Knowledge and experiments](docs/knowledge.md)
 - [LangGraph adapter](../warren-langgraph/README.md): runs agent workflows as tasks, outside this app
 - [Decision records](docs/adr/)
 - [Experiments](docs/experiments/README.md)
