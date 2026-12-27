@@ -18,7 +18,14 @@ import { mkdir, readFile, stat, writeFile } from "node:fs/promises"
 import { basename, dirname, relative, resolve } from "node:path"
 import { type ParsedArgs, boolFlag, isJson, stringFlag } from "../args.ts"
 import { printBanner } from "../banner.ts"
-import { defaultConfig, patchTsConfig, readLock, writeConfig, writeLock } from "../config/index.ts"
+import {
+  defaultConfig,
+  patchTsConfig,
+  readLock,
+  writeConfig,
+  writeLintBunfig,
+  writeLock,
+} from "../config/index.ts"
 import { applyComponents, createRegistryClient, rewriteFile } from "../registry/index.ts"
 import { TEMPLATES } from "../templates.ts"
 import { INIT_ADDON_PICKS, createUI, isCancel, resolveMode, suggest } from "../ui/index.ts"
@@ -258,6 +265,10 @@ export async function runInit(args: ParsedArgs): Promise<number> {
       }
       await writeLock(outcome.lock, cwd)
       componentsInstalled = outcome.components.map((c) => c.name)
+      if (componentsInstalled.includes("lint")) {
+        const bunfig = await writeLintBunfig(baseDir, cwd)
+        if (bunfig) writtenFiles.push(bunfig)
+      }
       installPeerDeps = outcome.peerDeps as Record<string, string>
       sp.stop(`Added ${componentsInstalled.join(", ")}`)
     } catch (err) {

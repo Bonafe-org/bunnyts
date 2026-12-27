@@ -222,6 +222,16 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
     ],
     examples: ["bunny client ./sdk", "bunny client ./sdk src/app.ts --result-types"],
   },
+  check: {
+    usage: "bunny check [entry] [options]",
+    summary: "Run lint, format, types, security, and doctor together.",
+    options: [
+      ["--fix", "Fix lint and formatting problems first"],
+      ["--skip <a,b,...>", "Leave steps out: lint, format, types, security, doctor"],
+      ["--json", "JSON report for CI"],
+    ],
+    examples: ["bunny check", "bunny check --fix", "bunny check --skip doctor --json"],
+  },
   mcp: {
     usage: "bunny mcp [entry] [options]",
     summary: "Serve or audit the MCP tool surface.",
@@ -300,6 +310,7 @@ Development & Build:
   dev [entry]           Run with hot reload
   build [entry]         Compile a native binary
   test [entry]          Run tests
+  check [entry]         Run every quality gate
   typecheck             Run bun check
 
 Inspect & Generate:
@@ -405,6 +416,7 @@ export async function runHelp(args?: ParsedArgs, targetCommand?: string): Promis
     ["dev [entry]", "Run with hot reload"],
     ["build [entry]", "Compile a native binary"],
     ["test [entry]", "Run tests"],
+    ["check [entry]", "Run every quality gate"],
     ["typecheck", "Run bun check"],
   ])
   section("Inspect & Generate", [

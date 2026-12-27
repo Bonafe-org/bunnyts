@@ -72,6 +72,12 @@ const featured = [
     path: "M7 5L2 10V18L7 23M21 5L26 10V18L21 23M10 9L7 12V16L10 19M18 9L21 12V16L18 19M12 14L14 12L16 14L14 16Z",
   },
   {
+    name: "lint",
+    category: "Tools",
+    summary: "Catch unsafe patterns with bun lint.",
+    path: "M4 6H16M4 11H12M4 16H10M4 21H9M14 19L18 23L25 13",
+  },
+  {
     name: "testing",
     category: "Tools",
     summary: "Test routes without starting a server.",

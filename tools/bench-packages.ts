@@ -92,6 +92,7 @@ const PACKAGE_META: Readonly<Record<string, PackageMeta>> = {
   "openapi-arktype": { scope: "boot", tier: "zero", tags: ["boot-time", "ArkType"] },
   "openapi-valibot": { scope: "boot", tier: "zero", tags: ["boot-time", "Valibot"] },
   "openapi-zod": { scope: "boot", tier: "zero", tags: ["boot-time", "Zod"] },
+  lint: { scope: "dev", tier: "zero", standalone: true, tags: ["0 deps", "bun lint rules"] },
   testing: { scope: "dev", tier: "zero", tags: ["0 deps", "in-process", "test only"] },
 
   // Route-scoped handlers & adapters (zero overhead on unrelated routes)
@@ -806,9 +807,10 @@ async function main(): Promise<void> {
   const snapshot: PerfSnapshot = {
     date: new Date().toISOString().slice(0, 10),
     bunVersion: Bun.version,
-    platform: `${process.platform}/${process.arch}`,
-    cpuModel: cpus()[0]?.model?.trim() || "unknown",
-    iterations: ITERATIONS,
+    // Kept latencies stay labelled with the machine that measured them.
+    platform: existing?.platform ?? `${process.platform}/${process.arch}`,
+    cpuModel: existing?.cpuModel ?? (cpus()[0]?.model?.trim() || "unknown"),
+    iterations: existing?.iterations ?? ITERATIONS,
     rounds: ROUNDS,
     coreBaseline,
     packages,

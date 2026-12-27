@@ -21,7 +21,7 @@
  */
 
 import { spawn } from "node:child_process"
-import { mkdir, mkdtemp, readFile, stat } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
@@ -173,6 +173,27 @@ async function main(): Promise<number> {
         throw new Error(
           `bun test failed (code ${testRes.code}):\nSTDOUT:\n${testRes.stdout}\nSTDERR:\n${testRes.stderr}`,
         )
+      }
+    })
+
+    await step("bunny check passes on a new app, and fails on an unsafe one", async () => {
+      const check = () =>
+        run("bunx", ["bunny", "check", "--json"], { cwd: target, timeoutMs: 60_000 })
+      const clean = await check()
+      if (clean.code !== 0) {
+        throw new Error(
+          `bunny check failed (code ${clean.code}):\n${clean.stdout}\n${clean.stderr}`,
+        )
+      }
+      const unsafe = join(target, "src/unsafe.ts")
+      await Bun.write(
+        unsafe,
+        `export const ip = (req: Request) => req.headers.get("x-forwarded-for")\n`,
+      )
+      const dirty = await check()
+      await rm(unsafe)
+      if (dirty.code !== 1 || !dirty.stdout.includes("bunny/client-ip")) {
+        throw new Error(`bunny check missed src/unsafe.ts (code ${dirty.code}):\n${dirty.stdout}`)
       }
     })
 

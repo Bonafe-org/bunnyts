@@ -449,6 +449,13 @@
         "@bunnyts/core": "workspace:*",
       },
     },
+    "packages/lint": {
+      "name": "@bunnyts/lint",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.5.0",
+      },
+    },
     "packages/llms-txt": {
       "name": "@bunnyts/llms-txt",
       "version": "0.1.0",
@@ -919,6 +926,8 @@
     "@bunnyts/inngest": ["@bunnyts/inngest@workspace:packages/inngest"],
 
     "@bunnyts/ip-filter": ["@bunnyts/ip-filter@workspace:packages/ip-filter"],
+
+    "@bunnyts/lint": ["@bunnyts/lint@workspace:packages/lint"],
 
     "@bunnyts/llms-txt": ["@bunnyts/llms-txt@workspace:packages/llms-txt"],
 

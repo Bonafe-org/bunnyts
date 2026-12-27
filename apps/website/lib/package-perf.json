@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-25",
+  "date": "2026-12-27",
   "bunVersion": "1.5.0",
   "platform": "darwin/arm64",
   "cpuModel": "Apple M4",
@@ -175,8 +175,8 @@
       "scope": "dev",
       "standalone": true,
       "bundle": {
-        "minKb": 1380.2,
-        "gzipKb": 356.9,
+        "minKb": 1352,
+        "gzipKb": 363.5,
         "externalDeps": 0
       },
       "runtime": {
@@ -443,6 +443,21 @@
         "rpsDeltaPct": 0
       },
       "tags": ["0 deps", "pre-compiled CIDR", "AOT"]
+    },
+    "lint": {
+      "tier": "zero",
+      "scope": "dev",
+      "standalone": true,
+      "bundle": {
+        "minKb": 0,
+        "gzipKb": 0,
+        "externalDeps": 0
+      },
+      "runtime": {
+        "overheadUs": 0,
+        "rpsDeltaPct": 0
+      },
+      "tags": ["0 deps", "bun lint rules"]
     },
     "llms-txt": {
       "tier": "zero",

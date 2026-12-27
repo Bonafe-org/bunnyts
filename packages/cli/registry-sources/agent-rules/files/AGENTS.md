@@ -115,6 +115,7 @@ Run these before finishing changes:
 bun check        # TypeScript typecheck
 bun test         # in-process route tests via app.fetch(new Request(...))
 bunny routes     # inspect compiled route table
+bunny check      # lint, format, types, security, and doctor; --fix fixes the first two
 ```
 
 ## External documentation & MCP

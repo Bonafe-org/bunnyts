@@ -17,6 +17,7 @@ In a terminal, `bunny init` and `bunny add` use a compact picker: each row is a 
 | `bunny build [entry]`    | Compile standalone AOT binary with `route-graph.json`.                                                    |
 | `bunny routes [entry]`   | Print the resolved route table (`method`, `path`, schemas, meta).                                         |
 | `bunny test`             | Run tests (`--aot`, `--fuzz`, `--types`).                                                                 |
+| `bunny check [entry]`    | Run lint, format, types, `bunny security`, and `bunny doctor` together (`--fix`, `--skip`, `--json`).     |
 | `bunny typecheck`        | Run TypeScript typechecking across the project.                                                           |
 | `bunny env --check`      | Validate declared `env` schema and print variable names only (pass `--unsafe-print` for resolved values). |
 | `bunny security --check` | Audit security baseline settings and misconfigurations.                                                   |
@@ -49,6 +50,22 @@ In a terminal, `bunny init` and `bunny add` use a compact picker: each row is a 
 If an earlier upgrade left untracked files inside `src/bunny/<component>/` that are no longer listed in `bunny.lock.json`, `bunny doctor` surfaces them as a non-fatal warning so you can review and delete them safely.
 
 If the registry can't be reached, the CLI uses the copy it came with. It never replaces a component with an older version. To go back, remove it first.
+
+## One check for CI
+
+`bunny check` runs every gate at the same time and exits with `1` if any of them failed:
+
+| Step       | Same as                       |
+| ---------- | ----------------------------- |
+| `lint`     | `bun lint --no-script`        |
+| `format`   | `bun fmt --no-script --check` |
+| `types`    | `bun check --no-script`       |
+| `security` | `bunny security`              |
+| `doctor`   | `bunny doctor --offline`      |
+
+`--fix` fixes lint and formatting problems first. `--skip lint,doctor` leaves steps out. `--json` prints `{ ok, steps }`, where each step has its `status`, `exitCode`, `durationMs`, `rerun` command, and `output`. `security` is skipped when the project has no app entry.
+
+BunnyTS adds rules, not a linter: `bunny init` writes a `bunfig.toml` that loads [`@bunnyts/lint`](/docs/packages/lint) into `bun lint`.
 
 ## Build flags
 
