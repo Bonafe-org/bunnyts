@@ -269,6 +269,46 @@ export default api
 - `serveEffect(app, listenOpts?)` & `serverLayer(app, listenOpts?)` — run BunnyTS as a scoped Effect resource or composable `Layer<BunnyServer>` (compile-time enforced `RMissing = never`).
 - `app.withLayer(MockLayer)` — creates an isolated, immutable test clone backed by mock layers without mutating the production app (works on both root apps and standalone sub-apps).
 
+## Route policies
+
+`routePolicy()` is a middleware that states how a route behaves when its handler fails or stalls: retries driven by an Effect `Schedule`, a time limit per attempt, and one for the whole request.
+
+```ts title="src/routes/quotes.ts"
+import { ok } from "@bunnyts/core"
+import { TaggedHttpError, effectRoute, routePolicy } from "@bunnyts/effect"
+import { Effect, Schedule } from "effect"
+
+class PricingDown extends TaggedHttpError("PricingDown", { status: 503 }) {}
+
+const fetchQuote = (id: string): Effect.Effect<{ id: string; price: number }, PricingDown> =>
+  id === "down" ? Effect.fail(new PricingDown({})) : Effect.succeed({ id, price: 42 })
+
+export const getQuote = effectRoute
+  .get("/quotes/:id")
+  .fails(PricingDown)
+  .use(
+    routePolicy({
+      retry: { schedule: Schedule.exponential("50 millis"), times: 2 },
+      attemptTimeout: "2 seconds",
+      timeout: "5 seconds",
+    }),
+  )
+  .handle(function* ({ params }) {
+    return ok(yield* fetchQuote(params.id))
+  })
+```
+
+It goes wherever a middleware does: `.use()` on an `effectRoute`, `{ use: [...] }` on a verb, or `.use()` on the app to cover every route. What is registered after it runs again on every attempt.
+
+The defaults are the cautious ones:
+
+- **Retries are bounded.** The handler runs again at most `times` times (default `3`), whatever the schedule says. `Schedule.forever` alone would hold a request open for as long as it kept failing.
+- **Only `GET`, `HEAD` and `OPTIONS` are retried.** Running a `POST` handler twice repeats its side effects, so other methods are opt-in with `retry.methods`. List one only for a handler that is idempotent.
+- **A failure that states a status below 500 is not retried**, such as a `TaggedHttpError` with `status: 404`: asking again won't change the answer. Every other failure is, including an attempt that timed out. `retry.while` replaces this rule.
+- **A returned `Response` is a success**, whatever its status. To retry on a `503`, fail with an error instead of returning the response.
+
+A time limit that expires interrupts the handler's fiber and answers `504` with code `request_timeout`, unless your error mapping says otherwise. Options are checked when `routePolicy()` is called, so a negative `times` or a zero timeout fails at boot, not on a request.
+
 ## Tracing
 
 Spans created with `Effect.withSpan` and `Effect.fn` stay inside Effect unless a tracer exports them. [`@bunnyts/effect-otel`](/docs/packages/effect-otel) sends them through your OpenTelemetry tracer, as children of the request span [`@bunnyts/otel`](/docs/packages/otel) opens.
@@ -282,6 +322,7 @@ Spans created with `Effect.withSpan` and `Effect.fn` stay inside Effect unless a
 | `EffectBunny`                                           | Fluent builder tracking `Ctx`, `RProvided`, `RMissing`, and `E`.                                      |
 | `effectProvide(Tag, fn)`                                | Zero-generic per-request service provider middleware (`function*` or `Effect`).                       |
 | `effectMiddleware(fn)`                                  | Single-fiber before/after Effect middleware wrapping `next()` (`function*` or `Effect`).              |
+| `routePolicy(policy)`                                   | Middleware: retries on a `Schedule`, a time limit per attempt, and one for the whole request.         |
 | `effectRoute` / `effectHandler(fn, opts?)`              | Per-route Effect builder and handler wrapper for plain BunnyTS apps.                                  |
 | `BunnyRequest` / `BunnyContext` / `BunnyHandlerContext` | Yieldable request-scoped Effect `Context.Service` tags.                                               |
 | `HttpError` / `TaggedHttpError`                         | Yieldable Effect errors with built-in HTTP status, `code`, `why`, and `fix`.                          |

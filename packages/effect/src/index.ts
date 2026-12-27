@@ -81,6 +81,8 @@ export type {
 } from "./errors.ts"
 
 // Typed errors → route contract (OpenAPI, client manifest)
+export { routePolicy } from "./policy.ts"
+export type { RetryPolicy, RetrySchedule, RoutePolicy } from "./policy.ts"
 export { projectErrors } from "./error-contract.ts"
 export type {
   DeclaresHttpError,

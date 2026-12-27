@@ -334,8 +334,8 @@
       "tier": "route",
       "scope": "route",
       "bundle": {
-        "minKb": 31.3,
-        "gzipKb": 10.1,
+        "minKb": 32.5,
+        "gzipKb": 10.5,
         "externalDeps": 1,
         "peerSdks": ["effect"]
       },
