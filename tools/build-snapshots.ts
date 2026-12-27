@@ -26,7 +26,7 @@ const ROOT = resolve(import.meta.dir, "..")
 const CLI_OUT = resolve(ROOT, "packages/cli/src/registry/snapshot.ts")
 const TEMPLATES_OUT = resolve(ROOT, "packages/cli/src/registry/template-snapshot.ts")
 /** The examples in `EXAMPLE_TEMPLATES` (`packages/cli/src/templates.ts`). */
-const EXAMPLES = ["next"]
+const EXAMPLES = ["next", "desktop"]
 const WEBSITE_OUT = resolve(ROOT, "apps/website/lib/registry-data.ts")
 
 const BANNER =
@@ -46,7 +46,7 @@ async function exampleFiles(name: string): Promise<Record<string, string>> {
   const cwd = resolve(ROOT, "apps/examples", name)
   const files: Record<string, string> = {}
   const generated =
-    /(^|\/)node_modules\/|^src\/bunny\/|^bunny\.(config|lock)\.json$|(next-env\.d\.ts|AGENTS\.md|\.tsbuildinfo)$/
+    /(^|\/)node_modules\/|^src\/bunny\/|^dist\/|\.sqlite|^src-tauri\/(binaries|gen|icons|target)\/|^bunny\.(config|lock)\.json$|(next-env\.d\.ts|AGENTS\.md|\.tsbuildinfo)$/
   const paths = await Array.fromAsync(new Bun.Glob("**/*").scan({ cwd, dot: false }))
   for (const path of paths.map((p) => p.replaceAll("\\", "/")).sort()) {
     if (generated.test(path)) continue

@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Desktop:** `bunny init desktop` creates a Tauri app with its API inside, for Windows, macOS, and Linux. The API answers only the app's own window and ends with it. `build:remote` uses an API on your server instead. [Guide](https://bunny.bonafe.org/docs/desktop).
 - **`bunny/import-boundaries`:** a lint rule for which folders may import which, with exceptions and type-only imports.
 - **`bunny doctor`:** finds peers with a wrong version, installed twice, or with an open range; `tsconfig.json` options that make inferred types unreliable; a `lint` component that `bunfig.toml` doesn't load; and component variables missing from your env schema.
 - **`bunny codemod`:** rewrites your code for a breaking change. The first one, `hyper-to-bunny`, moves a Hyper app over. `--dry-run` previews it, and it refuses to run over uncommitted work.

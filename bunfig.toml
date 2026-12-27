@@ -55,5 +55,6 @@ ignorePatterns = [
     { from = "packages/core/src/**", deny = ["@bunnyts/*", "packages/**"], allow = "packages/core/**", except = "**/__tests__/**", reason = "Core is what every other package builds on." },
     { from = "packages/*/src/**", deny = ["tools/**", "apps/**"], except = "**/__tests__/**", reason = "Packages are copied into other projects." },
     { from = "apps/examples/next/web/**", deny = "apps/examples/next/src/**", allow = "apps/examples/next/src/contracts.ts", allowTypes = true, reason = "Server code must not reach the browser." },
+    { from = "apps/examples/desktop/ui/**", deny = "apps/examples/desktop/src/**", allow = "apps/examples/desktop/src/contracts.ts", allowTypes = true, reason = "Server code must not reach the page." },
   ] },
 ]
