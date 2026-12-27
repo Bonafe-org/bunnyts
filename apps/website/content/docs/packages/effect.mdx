@@ -126,6 +126,42 @@ Failures in Effect's `E` channel map cleanly to HTTP responses:
 5. Unmapped errors and defects (`Effect.die`) are logged, and the client gets a generic `500`. Map a defect with `.catchDefect(...)` to change that.
 6. Mapping a tag to a status of `500` or above sends the tag as the message. Use a mapper function to send your own.
 
+### Declaring errors in the contract
+
+A handler's error channel exists only in the type system, so a route names the errors it can fail with in `fails`. Each `TaggedHttpError` class states its default status and code, and `fails` adds them to the route's `throws` and `errors`: OpenAPI gets a response per status, and the client manifest and `bunny client` list the statuses and codes.
+
+```ts title="src/routes/users.ts"
+import { ok } from "@bunnyts/core"
+import { TaggedHttpError, bunnyEffect, effectRoute } from "@bunnyts/effect"
+import { Effect } from "effect"
+
+class UserNotFound extends TaggedHttpError("UserNotFound", {
+  status: 404,
+  code: "user_not_found",
+})<{ readonly id: string }> {}
+
+class Forbidden extends TaggedHttpError("Forbidden", { status: 403 }) {}
+
+export const users = bunnyEffect().get(
+  "/users/:id",
+  { fails: [UserNotFound, Forbidden] },
+  function* ({ params }) {
+    if (params.id === "missing") return yield* new UserNotFound({ id: params.id })
+    return ok({ id: params.id })
+  },
+)
+
+// The per-route builder takes the same classes.
+export const report = effectRoute
+  .get("/reports/:id")
+  .fails(UserNotFound)
+  .handle(() => Effect.succeed(ok({ ready: true })))
+```
+
+- The documented body is the one the route sends: `{ error: { status, code, message, why?, fix?, links?, details? } }`. Errors that share a status become one `anyOf` under it.
+- A status or code you declare by hand with `throws` / `errors` keeps your schema.
+- `fails` is a declaration, not a check: it is not compared against the handler's error channel, and it documents each class's defaults. An instance that overrides `status` or `code`, a `.catchTags()` mapper that answers a declared class differently, and errors mapped only through `.catchTags()` are not reflected.
+
 ## Effect Schema & Zero-Config OpenAPI 3.2
 
 Pass raw Effect `Schema` values directly into `params`, `query`, `body`, `headers`, `env`, `throws`, or `errors`. `effectSchema()` lazily attaches Standard JSON Schema v1 (`~standard.jsonSchema`), so `@bunnyts/openapi` generates OpenAPI 3.1 / 3.2 (including hoisting recursive `Schema.suspend` `$defs` into `components.schemas`) with zero extra converters:
@@ -244,6 +280,7 @@ export default api
 | `effectRoute` / `effectHandler(fn, opts?)`              | Per-route Effect builder and handler wrapper for plain BunnyTS apps.                                  |
 | `BunnyRequest` / `BunnyContext` / `BunnyHandlerContext` | Yieldable request-scoped Effect `Context.Service` tags.                                               |
 | `HttpError` / `TaggedHttpError`                         | Yieldable Effect errors with built-in HTTP status, `code`, `why`, and `fix`.                          |
+| `projectErrors`                                         | The `throws` / `errors` schemas a route's `fails` adds, for building a contract by hand.              |
 | `effectSchema` / `effectSchemaConverter`                | Standard Schema + Standard JSON Schema v1 adapter for Effect Schema.                                  |
 | `effectStream` / `effectSse`                            | Convert Effect `Stream`s into HTTP streams and Server-Sent Events with disconnect cleanup.            |
 | `serveEffect` / `serverLayer` / `BunnyServer`           | Scoped Effect server lifecycle and composable `Layer<BunnyServer>`.                                   |

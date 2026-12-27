@@ -15,6 +15,7 @@ import {
 } from "@bunnyts/core"
 import { buildCoreEffectPlugin } from "./plugin.ts"
 import type { EffectRuntimeHolder } from "./runtime.ts"
+import { withProjectedErrors } from "./error-contract.ts"
 import { convertSchemaRecord, toStandardSchema } from "./schema.ts"
 import type { EffectRouteOpts, SharedEffectConfig } from "./types.ts"
 
@@ -30,8 +31,10 @@ export function convertEffectRouteOpts(
     ...(opts.headers !== undefined && { headers: toStandardSchema(opts.headers) }),
     ...(opts.meta !== undefined && { meta: opts.meta }),
     ...(plainMws.length > 0 && { use: plainMws }),
-    ...(opts.throws !== undefined && { throws: convertSchemaRecord(opts.throws) }),
-    ...(opts.errors !== undefined && { errors: convertSchemaRecord(opts.errors) }),
+    ...withProjectedErrors(opts.fails, {
+      ...(opts.throws !== undefined && { throws: convertSchemaRecord(opts.throws) }),
+      ...(opts.errors !== undefined && { errors: convertSchemaRecord(opts.errors) }),
+    }),
   }
 }
 

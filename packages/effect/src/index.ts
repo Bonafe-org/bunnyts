@@ -74,10 +74,14 @@ export type {
   EffectErrorResult,
   ErrorMappingOptions,
   HttpErrorFields,
+  TaggedHttpErrorClass,
   TaggedHttpErrorDefaults,
   TaggedHttpErrorInstance,
 } from "./errors.ts"
 
+// Typed errors → route contract (OpenAPI, client manifest)
+export { projectErrors } from "./error-contract.ts"
+export type { DeclaresHttpError, HttpErrorContract, ProjectedErrors } from "./error-contract.ts"
 // Effect Schema ↔ Standard Schema + OpenAPI converter
 export { effectSchema, effectSchemaConverter, isEffectSchema, toStandardSchema } from "./schema.ts"
 export type {

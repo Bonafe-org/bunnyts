@@ -19,6 +19,7 @@ import {
   type TypedRoute,
 } from "@bunnyts/core"
 import { Context, Effect, Layer, type ManagedRuntime } from "effect"
+import { type DeclaresHttpError, withProjectedErrors } from "./error-contract.ts"
 import type { EffectErrorMap, EffectErrorMapper, EffectErrorResult } from "./errors.ts"
 import { type EffectMiddleware, applyMixedMiddleware, normalizeEffectFn } from "./middleware.ts"
 import {
@@ -241,6 +242,20 @@ export class EffectRouteBuilder<
     return new EffectRouteBuilder(this.#method, this.#path, {
       ...this.#state,
       errors: convertSchemaRecord(map, this.#state.errors),
+    })
+  }
+
+  /**
+   * Name the `TaggedHttpError` classes this route can fail with. Each one's default status and
+   * code is added to `throws` and `errors`, so OpenAPI and typed clients describe it. A status
+   * or code declared with `.throws()` / `.errors()` keeps its own schema.
+   */
+  fails(
+    ...declared: readonly DeclaresHttpError[]
+  ): EffectRouteBuilder<M, Params, Query, Body, HeadersT, R> {
+    return new EffectRouteBuilder(this.#method, this.#path, {
+      ...this.#state,
+      ...withProjectedErrors(declared, this.#state),
     })
   }
 
