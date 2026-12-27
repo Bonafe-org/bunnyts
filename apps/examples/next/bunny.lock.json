@@ -4,7 +4,7 @@
   "components": {
     "client": {
       "version": "0.1.0",
-      "installedAt": "2026-12-27T04:44:13.046Z",
+      "installedAt": "2026-12-27T11:04:54.988Z",
       "alias": "@bunnyts",
       "files": [
         {
@@ -16,8 +16,12 @@
           "sha256": "1de647229e088cf98f0b7cc9c6d4de94ea3c5ffb02d815ef3efaef24611b7133"
         },
         {
+          "path": "src/bunny/client/failure.ts",
+          "sha256": "4075056a2cdee323166a25babebf7555a6fc95254517f129ec82e4765f1bf52e"
+        },
+        {
           "path": "src/bunny/client/index.ts",
-          "sha256": "a543d90236c4314f3a820ca23868535b9af50200b6cc15c67206a298cfc34340"
+          "sha256": "e627040b713f2994cb8db771d10257dde22c6a76e2d119681f8f9fdb2e6a4a6f"
         },
         {
           "path": "src/bunny/client/schema-to-ts.ts",
@@ -37,7 +41,7 @@
         },
         {
           "path": "src/bunny/client/typed.ts",
-          "sha256": "527aeeb0f9d114a4ae8f0f0d240e46bad3664a4d7f4faa582acf4ace9d1d9257"
+          "sha256": "2cb8897e30b40cf1e69d1106a56a84ad57d868896877bfec4b26e1d462399155"
         },
         {
           "path": "src/bunny/client/types.ts",
@@ -47,7 +51,7 @@
     },
     "core": {
       "version": "0.1.0",
-      "installedAt": "2026-12-27T04:44:13.036Z",
+      "installedAt": "2026-12-27T11:04:54.985Z",
       "alias": "@bunnyts",
       "files": [
         {
@@ -218,7 +222,7 @@
     },
     "log": {
       "version": "0.1.0",
-      "installedAt": "2026-12-27T04:44:13.041Z",
+      "installedAt": "2026-12-27T11:04:54.990Z",
       "alias": "@bunnyts",
       "files": [
         {
@@ -269,7 +273,7 @@
     },
     "session": {
       "version": "0.1.0",
-      "installedAt": "2026-12-27T04:44:13.042Z",
+      "installedAt": "2026-12-27T11:04:54.991Z",
       "alias": "@bunnyts",
       "files": [
         {
