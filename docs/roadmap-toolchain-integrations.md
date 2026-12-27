@@ -203,18 +203,20 @@ depends on `apps/api` except through types.
 
 Status on 2026-12-27. "Planned" means designed here and untested.
 
-| Target            | A: remote API | B: local sidecar                    | C: native + API |
-| ----------------- | ------------- | ----------------------------------- | --------------- |
-| Browser (Next.js) | Tested in CI  | Not applicable                      | Not applicable  |
-| Tauri Windows     | Tested in CI  | Tested in CI                        | Planned         |
-| Tauri macOS       | Tested in CI  | Tested in CI; notarization untested | Planned         |
-| Tauri Linux       | Tested in CI  | Tested in CI                        | Planned         |
-| Tauri Android     | Planned       | Not offered                         | Planned         |
-| Tauri iOS         | Planned       | Not offered                         | Planned         |
+| Target            | A: remote API | B: local sidecar | C: native + API |
+| ----------------- | ------------- | ---------------- | --------------- |
+| Browser (Next.js) | Tested in CI  | Not applicable   | Not applicable  |
+| Tauri Windows     | Tested in CI  | Tested in CI     | Planned         |
+| Tauri macOS       | Untested      | Untested         | Planned         |
+| Tauri Linux       | Tested in CI  | Tested in CI     | Planned         |
+| Tauri Android     | Planned       | Not offered      | Planned         |
+| Tauri iOS         | Planned       | Not offered      | Planned         |
 
 | BunnyTS itself | Linux         | macOS         | Windows       |
 | -------------- | ------------- | ------------- | ------------- |
 | Test suite     | Passing in CI | Not run by CI | Passing in CI |
+
+The macOS job exists in CI but has never run: GitHub had no runner for it.
 
 macOS and iOS builds need Apple hardware, which the lab does not have. Until
 it does, those cells can reach "builds in hosted CI" and no further.

@@ -43,7 +43,7 @@ listed in `CHANGELOG.md`. A security fix may skip this.
 | Platform                | Level                                                     |
 | ----------------------- | --------------------------------------------------------- |
 | Linux x64, Windows x64  | Supported: the full test suite runs on every pull request |
-| macOS                   | The desktop templates are tested, the full suite is not   |
+| macOS                   | Expected to work, not tested yet                          |
 | Other runtimes than Bun | Not supported                                             |
 
 | Tool       | Version                                                                       |
