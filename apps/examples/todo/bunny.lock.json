@@ -4,223 +4,223 @@
   "components": {
     "core": {
       "version": "1.5.1",
-      "installedAt": "2026-12-26T14:58:15.476Z",
+      "installedAt": "2026-12-26T23:54:26.989Z",
       "alias": "@bunnyts",
       "files": [
         {
           "path": "src/bunny/core/adapters/bun.ts",
-          "sha256": "e2eaddc4320506af15254f9d6fa948ac6d96afb23ae10babc9a1bc8d41401e35"
+          "sha256": "4d09d572edbbc46bec4fdba1afa59665c5a25270c88226a24d7abaec6694043f"
         },
         {
           "path": "src/bunny/core/http/accept.ts",
-          "sha256": "a47cf09e55f4733543263707219b8185be6e34a4528a3e6ea2ccc6aea8cb9329"
+          "sha256": "f533b7d3e2fe568decdb6edbdd7cf9f8bce7b27863539e6a1ed5e0a1c0c5fa76"
         },
         {
           "path": "src/bunny/core/http/client-ip.ts",
-          "sha256": "ca65ffc6ab82a550987dee9d50cd560c6118f09c5cd7aff3b737ecaff0dfa5a6"
+          "sha256": "fa6c6eb99b500acb92682792c3b1b7b34f2ed82bf04451a88fbbae0c8dcfb59a"
         },
         {
           "path": "src/bunny/core/http/file.ts",
-          "sha256": "f79287f30f3de89cdddbdacca3103f95a0ddc649a70f5f8e3e5f4532824a3c11"
+          "sha256": "9407fe48a12aa6b8898a1bac9226115a8b7444e4d3c876f7bf42d5d547c0792d"
         },
         {
           "path": "src/bunny/core/http/request-id.ts",
-          "sha256": "b40e96a5844980c05821a1078907541ba787ceac36856aef226c2d2f3d248e49"
+          "sha256": "a4034a692c9311d8c658a4ca967396dda0390500b9b26a56532fc4c93fab7585"
         },
         {
           "path": "src/bunny/core/http/request.ts",
-          "sha256": "7af40ef0c15830a48169a09102abccc8d8920ea453c81f29c2fba1dca0628ccd"
+          "sha256": "dff2319fdf2732473eec8230936f74bde542074fe4c53fb2553bdb66b04a17d0"
         },
         {
           "path": "src/bunny/core/http/response.ts",
-          "sha256": "dbcc56a9430aa8a3d16fabc4ae16a99311bfcb467d8278c7795a68b71442a8af"
+          "sha256": "a60eb7f4bb0fbd4b4219aec2e7b3a1934379baed258cf3e209bfa4ba37425483"
         },
         {
           "path": "src/bunny/core/http/url.ts",
-          "sha256": "c4e680eaf73ce708639962a3059073cbbce54aaa669507227520e063e47f19d7"
+          "sha256": "f81e1917e5d4bf7feac5d1ae1606780de4a13c39bbb8e587013f1e8619a9a072"
         },
         {
           "path": "src/bunny/core/http/ws.ts",
-          "sha256": "c61fe173cea2e849604860f36dd156cb6565466ee46db8d2148ca1500d39bd36"
+          "sha256": "54dfa3d6996569e58be96c235bf91ca88db4e50a18092dabae004216a8e26ddb"
         },
         {
           "path": "src/bunny/core/index.ts",
-          "sha256": "da3bd81cbb51acaeb843a9a6970694bada7a5ab30eb94d5a6f61aaafb480222b"
+          "sha256": "b3d58427602067a7a3cf2740d45075885c59a3359dddf70efe865b65c794ad1e"
         },
         {
           "path": "src/bunny/core/routing/bunny.ts",
-          "sha256": "fd47552890246fb8a60d4be4a6589f48060cb916ef654d899fb968e00611d977"
+          "sha256": "47e05affc88093d9d519a2237497608eff22109efbd1221e53050a10c7d6c739"
         },
         {
           "path": "src/bunny/core/routing/group.ts",
-          "sha256": "bb515641f2d064e3b5bc82075eac59fef4b1fa7a052ef6413a3ee5d6afc1047c"
+          "sha256": "a00668608d76305e0fb72095d96540ac3e1595fbd7e0b15ac2bf6b80541b5163"
         },
         {
           "path": "src/bunny/core/routing/path-params.ts",
-          "sha256": "7ddee365bcbe28bf06287e2b3642eab41faae499785bc0803674814443f70c9a"
+          "sha256": "f4cb8e3c7a4082aca7aac328565e3fc95bda32cb123acca78f9743ee4441c119"
         },
         {
           "path": "src/bunny/core/routing/resource.ts",
-          "sha256": "ebbe942afe2d30660ac587a4476e3f805bdfbd05fbd98bfe518991fb82cb5da4"
+          "sha256": "bfea7a848c858336c7587ac52a42317ef2f99a83a044295a555ac8db20a6da5a"
         },
         {
           "path": "src/bunny/core/routing/route.ts",
-          "sha256": "5a3a5a2a1b4074c7e21da8af8dec0ae98ebe4aaae7d2e164aa43e0047e2e2353"
+          "sha256": "7160cba337901a05179e0cf7c67a03e66e272ec28e7ccba4fdcb41d3e75c145a"
         },
         {
           "path": "src/bunny/core/routing/verbs.ts",
-          "sha256": "e78917080736548bdfa73e6e6450009d33c0292625ae716481138ad97b2d8e4d"
+          "sha256": "62bd7f5bfbd0a609c205a27c984011a1e7d19fad508e5bd555faf40aecb597ba"
         },
         {
           "path": "src/bunny/core/runtime/app.ts",
-          "sha256": "4a873d7769cceb5be6db15c8cf2c155daf393d88abcc56220fa2e6feb9c5120a"
+          "sha256": "17f69d6a170babea0a8dfff826657a3f5393a547ecf19d526e87af71d1ccac77"
         },
         {
           "path": "src/bunny/core/runtime/bun-routes.ts",
-          "sha256": "380dcc8f130892c6fcb87c8cdba5c89670af56801dec7ed7d77a9dec2b2fbac9"
+          "sha256": "13b6b309b1c6815613d6eb175291c5edd18ef616b9d5960a10eb70e3f34f970d"
         },
         {
           "path": "src/bunny/core/runtime/context.ts",
-          "sha256": "7b4b59b36ff526007f9bfcc4439fc3356f329e56019ce5eaa3ed42adb338d5fd"
+          "sha256": "3db29d38af1b7794e01c2eddca65f042b6e4948a2e5bca3671643467893a68e9"
         },
         {
           "path": "src/bunny/core/runtime/dispatch.ts",
-          "sha256": "68a0de15b61403c70144e601dc9b4c7ded1ad75dca70617fa9e89ce1cc398171"
+          "sha256": "8eae2affa60749ddfb8c87afdac9723f794f088fad98696e2ecc1ba3969cb01f"
         },
         {
           "path": "src/bunny/core/runtime/middleware.ts",
-          "sha256": "ae7b22c40b3ae46918093631171812e9000db4340b45ef24459c50db2392eeeb"
+          "sha256": "9859b2381e50ff7fd03a910a57f09207aa853587f15c92d47ae94956d7185e9d"
         },
         {
           "path": "src/bunny/core/runtime/plugins.ts",
-          "sha256": "e475f0856f1c71804a5c12bdd74f3225ec78b30d2c0b2459ff4110f2b084307e"
+          "sha256": "c0efbf5148b7b390f1e6fbb36c9390effe6e32447c27e3e738d0105acddea312"
         },
         {
           "path": "src/bunny/core/runtime/router.ts",
-          "sha256": "f32d56b63678789df590f72314b0ad33481bfe8e0785c107fdec5b65564d69a5"
+          "sha256": "eeac96824cffb94e7fe737b24427b75d11b16406b630a08211df5e1084eb76b1"
         },
         {
           "path": "src/bunny/core/runtime/server.ts",
-          "sha256": "dc6246837306ef0f4bf2088d15e6b4262624f7ae22e1b3b0bef1a2880b06f852"
+          "sha256": "763e01f6acd86df6debfea129fbb5c2e877daf1f268127dd8700dac4b39888a2"
         },
         {
           "path": "src/bunny/core/runtime/sub-app.ts",
-          "sha256": "f1a760991b1a48213361afd1a48d61dd89c2f34f8aa7a2ac01419e45bea9e66c"
+          "sha256": "0c575a4bc8185b371b01e525f3a22a9dfe231077b5f974fc7ca81ee09cafa1b2"
         },
         {
           "path": "src/bunny/core/schema/context.ts",
-          "sha256": "20d80c474c0c2f59421dbb3d2cc0d4592b2e0d3da0779d8577a3a0b969d1c370"
+          "sha256": "48bd3d27b407e6fc7065c6bfdb88a9a13ffbb0cf8f0d1fad6115b0fa9ed5f6ce"
         },
         {
           "path": "src/bunny/core/schema/env.ts",
-          "sha256": "a51229691cb32e2502f23311504adfdb4d858ada1c7d267520c902bf4fc96b61"
+          "sha256": "a71c84953c7c6174588f5189999be4ce8224f3ee19b17f50e93b58e2b807dcb2"
         },
         {
           "path": "src/bunny/core/schema/response-validation.ts",
-          "sha256": "62e8ac29928c7807ec5d395540e79be7d2cc042d7c37e16570cbd8d46d7c1df9"
+          "sha256": "dffcd79c434a7d72e98af2b3ffd22ceb59757ba1d1ccfec7e07195cdd4dbc106"
         },
         {
           "path": "src/bunny/core/schema/standard.ts",
-          "sha256": "9602ce341c214040f00daf88b716ef54c6c50d209758c35ec10b3596e9ff15db"
+          "sha256": "1837c8428f327924a56761807f25fb4fb22043020403b4014b742e09ea757956"
         },
         {
           "path": "src/bunny/core/security/client-error.ts",
-          "sha256": "1433763f1b8059ac19101372bbcbd583965e95a8012646d5b10bcb4768dfc9c1"
+          "sha256": "b7581f02388aa43abe65aaec793afb162f50f78b0335e7ad70dc8fbef6c78791"
         },
         {
           "path": "src/bunny/core/security/defaults.ts",
-          "sha256": "df61759f437aeef52498198cbaaea77ada752f60399e608926272d9276e5a117"
+          "sha256": "0bd22d13b455aa6b26232277a6217c30f83239077344c0f80999d6cca87610ca"
         },
         {
           "path": "src/bunny/core/security/error.ts",
-          "sha256": "e2afece5472cb481c30ff2958005c66c2f97d2e27effe027343f3584d57907eb"
+          "sha256": "a112b1dd7da0931a3fb4f1373b7324ae0f33c21a9efb79dbbe7c68b76581ad39"
         },
         {
           "path": "src/bunny/core/security/hash.ts",
-          "sha256": "684de9051f14020dbb7b055fad6194d9b7d06da321345a475f9b28553cd9ddac"
+          "sha256": "3937461c202795f6569267fb60825380d212922faa54864e468cd27ad40df077"
         },
         {
           "path": "src/bunny/core/security/problem.ts",
-          "sha256": "e15f4d012eb7639f786fb58bba68d5f5ef1eb984e507f2be02f3e98eb497bf04"
+          "sha256": "77d22728ecaa0a52d55ec4608be7b238e96971d44a2ed2a720d4ff2e06ee4bf1"
         },
         {
           "path": "src/bunny/core/security/timeout.ts",
-          "sha256": "b92fc60266c5d355133bb0db66ee3194cb71ad5515411aaf12d2d6b4f9c1a220"
+          "sha256": "70771d19aa3523354e6209fcf06eb58ee200a4775c92aa730fea9f3664baa5a0"
         },
         {
           "path": "src/bunny/core/tooling/example.ts",
-          "sha256": "3f11ed72b26b933f0ab6be9b655087b7a78136cc14e02f36d00b952ee43c2142"
+          "sha256": "1b8fbe1087daf2ba1a9d3c76d5cd061c899aa54a298816002ada79f44f6f3e05"
         },
         {
           "path": "src/bunny/core/tooling/infer.ts",
-          "sha256": "ec195b3245d02ec262772ada587ba3b7a66724537a29f5de8c9ec714e7d7f1fb"
+          "sha256": "914359169fec3f2468f737b03af8e584119b88af90864bf81282e6e33d347cc2"
         },
         {
           "path": "src/bunny/core/tooling/invoke.ts",
-          "sha256": "41a35d294dbbbc616868abbd3432ac96780998ea4a116c6f47f30ee2489459e9"
+          "sha256": "4d876ba9178a9f29efdac4c0cc47193d0709026412ced546176dc623d5d5d7ca"
         },
         {
           "path": "src/bunny/core/tooling/projection.ts",
-          "sha256": "5791deeaa7bf2916b3362d53df50375b8ec28fc8bc93366f0fdd6ed325e3f12c"
+          "sha256": "78640bed85ac3a02af03edc70202e9125a38da0eae5a847bcac8bea03b57ab06"
         },
         {
           "path": "src/bunny/core/tooling/test.ts",
-          "sha256": "220ed4a37586f98385d1b0364c52fcf0f2f372bcef8534a1cdc5a424899269f8"
+          "sha256": "78c8bce58f573eda5f2c8d5d891f12fd1184a65ac0008da6ae0c2f6037badb06"
         },
         {
           "path": "src/bunny/core/types.ts",
-          "sha256": "0d50e025ed81901f127df689830aa4f46fd996242ace637fc1932194280fe4ac"
+          "sha256": "3a6f0a9d5f032e690eb9c9c36b97a2b4f104b30a8fdec138c9813580a8b170cb"
         }
       ]
     },
     "log": {
       "version": "1.2.3",
-      "installedAt": "2026-12-26T14:58:15.480Z",
+      "installedAt": "2026-12-26T23:54:27.004Z",
       "alias": "@bunnyts",
       "files": [
         {
           "path": "src/bunny/log/ai.ts",
-          "sha256": "f9f62280bf30fc64f0440351d97c0070618ef04a2ec7f0b31a0be659acc9a615"
+          "sha256": "b64aeec9aa6d9d2ec7b6e967305cc7f193e93584175b2df532aec8224337dab4"
         },
         {
           "path": "src/bunny/log/builder.ts",
-          "sha256": "2b6dd01a971cc0f818abb2ec101c1434310c9ee7a3ff352dbdd110c4ea84e2e9"
+          "sha256": "cf26d7b442dc4b408ffd4f8e9f7346c12ad1b839aa72c6deec2fc4d858a3824d"
         },
         {
           "path": "src/bunny/log/bun-sql.ts",
-          "sha256": "6c8f6173d7c72989a658d0c8f71eb131cc44b0202b8acdee8e6f907465282b74"
+          "sha256": "bd8a0467c435bbcb5e0d85f84554a48f2d9294ef9e85a9ec839581984069004b"
         },
         {
           "path": "src/bunny/log/drains.ts",
-          "sha256": "859cb481d39a0db7e077e0da5acf51ad4272d905d750bc3fd50d6c58c7af8928"
+          "sha256": "93cee43c1886d2fc917d2f2891ec551658bfc8084d4f9b4068d34d19aef2977d"
         },
         {
           "path": "src/bunny/log/drizzle.ts",
-          "sha256": "bea176bc2899a27a561066b307bf0ba44142a0dce4dc2ee4e2388d77b65f6ac6"
+          "sha256": "895f56e3021ea86bccf152ae150fac615c4314de94a2f571d79b6ebdb0233a6c"
         },
         {
           "path": "src/bunny/log/index.ts",
-          "sha256": "9d87156c3d8031acde78afd4352cfbf9f83b6fbb84111c4d2772236b80ea20ed"
+          "sha256": "2e21d0b11f9ef973d1551fab4d3c716d3c006d63344323584cfea5702b57a333"
         },
         {
           "path": "src/bunny/log/plugin.ts",
-          "sha256": "e66048a999768fb3075bb88d1a95794c372997099849a8948c208299ef67d6f5"
+          "sha256": "d728b0f9d3d758c504737337f55a049eedafd374648d9dd56cf73a1b4302e6aa"
         },
         {
           "path": "src/bunny/log/prisma.ts",
-          "sha256": "7e2b8646d0757ab702dd3fb50bfa716711de62ad961a2f4cb9b5797e5a454b89"
+          "sha256": "1de819e252b2f77bf37175d6a654fe7fe6d825d984527f529914b8d3b28616ef"
         },
         {
           "path": "src/bunny/log/redact.ts",
-          "sha256": "0dd5ed264db9fa86aa64ca33a2fab01e4396a8c1632965f8814745694ace01b8"
+          "sha256": "8d0ac9ca83cd058e02fd60bfae257f64094b9d0ccfaea5ac02064ba60f0c869b"
         },
         {
           "path": "src/bunny/log/types.ts",
-          "sha256": "9b68afed9736190421f4df4714785536b9e6e5fb66305a47f6be67ccc7787669"
+          "sha256": "5534efab80cdc40822cb24e468b9ecaacf4f850c2ceaef3f566063b7e127ce78"
         },
         {
           "path": "src/bunny/log/wrap-queries.ts",
-          "sha256": "282b1820b5a20c0f3ed1899f61e03d216b96a0713941fcd3373362a4ad3256e3"
+          "sha256": "a1fe0b230c34aa0edf9eb545b12c2ed7977e08197e61e590d65da444b819189f"
         }
       ]
     }
