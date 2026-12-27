@@ -11,6 +11,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`bunny check`:** runs `bun lint`, `bun fmt --check`, `bun check`, `bunny security`, and `bunny doctor` together with one exit code. `--fix`, `--skip <steps>`, and `--json`.
 - **`@bunnyts/lint`:** five rules for `bun lint`: `client-ip`, `no-error-leak`, `no-secret-fallback`, `preserve-set-cookie`, and `timing-safe-secret`. `bunny init` installs it and writes a `bunfig.toml` that turns the rules on.
 
+- **Public API record:** `docs/api/` lists every export of `core` and `client`, and every CLI command, flag, and project file key. A test fails when it's out of date; `bun run api:update` rewrites it and lists what broke.
+- **[Support policy](docs/support-policy.md):** what is public API, how breaking changes and deprecations are announced, and which platforms are tested.
+
 ### Changed
 
 - **BunnyTS (BREAKING):** the project is now BunnyTS, an independent fork of [Hyper](https://github.com/pontusab/hyper). Entries below this one predate the fork and keep Hyper's names as written. Every public name changed: `@hyper/*` → `@bunnyts/*`, `@usehyper/cli` → `@bunnyts/cli`, `create-hyper` → `create-bunny`, the `hyper` binary → `bunny`, `hyper.config.json` / `hyper.lock.json` → `bunny.config.json` / `bunny.lock.json`, `src/hyper` → `src/bunny`, `.hyper/` → `.bunny/`, `Hyper*` identifiers → `Bunny*`, `HYPER_*` environment variables → `BUNNY_*`, and the registry and docs moved from `hyperjs.ai` to `bunny.bonafe.org`. Default cookie names (`bunny.sid`, `bunny.oauth`), store table names (`bunny_sessions`, `bunny_cache`, `bunny_rl`, `bunny_idempotency`), and the dev MCP path (`/.bunny/mcp`) changed with them. See `apps/website/content/docs/migrating-from-hyper.mdx`.

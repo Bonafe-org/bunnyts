@@ -1,6 +1,6 @@
 # ADR 0001 — v0 roadmap
 
-- **Status**: Accepted
+- **Status**: Superseded by [ADR 0005](0005-bunnyts-roadmap.md)
 - **Date**: 2026-04-23
 - **Supersedes**: n/a
 

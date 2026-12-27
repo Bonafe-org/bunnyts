@@ -1,0 +1,134 @@
+# commands and flags
+add --diff
+add --info
+add --install
+add --json
+add --offline
+add --view
+add -a, --all
+add -f, --force
+add -n, --dry-run
+add: bunny add [component...] [options]
+bench --json
+bench --p50 <us>
+bench --p95 <us>
+bench --path <path>
+bench --tests
+bench --warmup <count>
+bench -m, --method <M>
+bench -n <count>
+bench: bunny bench [entry] [options]
+build --aot-order <file>
+build --aot-record-order
+build --bundle
+build --dts
+build --explain[=<mode>]
+build --json
+build --minify
+build --no-compile-runtime
+build --no-trim
+build --outDir <dir>
+build --outfile <path>
+build --smol
+build --strict
+build: bunny build [entry] [options]
+check --fix
+check --json
+check --skip <a,b,...>
+check: bunny check [entry] [options]
+client --baseUrl <url>
+client --json
+client --name <ident>
+client --result-types
+client: bunny client <outDir> [entry] [options]
+compress --json
+compress: bunny compress <dir> [--json]
+dev --no-types
+dev --test
+dev: bunny dev [entry] [options]
+diff --full
+diff --json
+diff --offline
+diff --stat
+diff: bunny diff [component...] [options]
+doctor --fix
+doctor --json
+doctor --offline
+doctor: bunny doctor [options]
+env --check
+env --json
+env --unsafe-print
+env: bunny env [entry] [options]
+init --add <a,b,...>
+init --agent-rules
+init --alias <alias>
+init --base-dir <dir>
+init --git / --no-git
+init --json
+init --no-components
+init --no-install
+init -d, --dir <path>
+init -f, --force
+init -t, --template <name>
+init -y, --yes
+init: bunny init [template] [options]
+list --category <name>
+list --installed
+list --json
+list --offline
+list -q, --quiet
+list: bunny list [query] [options]
+mcp --audit
+mcp --json
+mcp --manifest
+mcp --port <port>
+mcp: bunny mcp [entry] [options]
+openapi --json
+openapi --openapi-version <v>
+openapi --title <name>
+openapi --version <ver>
+openapi: bunny openapi [out] [options]
+remove --json
+remove -f, --force
+remove -n, --dry-run
+remove -y, --yes
+remove: bunny remove [component...] [options]
+routes --filter <query>
+routes --json
+routes --mcp
+routes -m, --method <METHOD>
+routes -q, --quiet
+routes: bunny routes [entry] [options]
+security --check
+security --json
+security: bunny security [entry] [options]
+test --aot
+test --fuzz
+test --json
+test --junit <path>
+test --reporter=junit
+test --types
+test: bunny test [entry] [options]
+typecheck --aot
+typecheck --explain[=<mode>]
+typecheck -p <tsconfig>
+typecheck: bunny typecheck [files...] [options]
+update --check
+update --json
+update -f, --force
+update -n, --dry-run
+update -y, --yes
+update: bunny update [component...] [options]
+version --json
+version: bunny version [--json]
+
+# bunny.config.json
+$schema
+alias
+baseDir
+registryUrl
+
+# bunny.lock.json
+components
+registryUrl
+schema
