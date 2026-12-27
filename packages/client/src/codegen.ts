@@ -120,7 +120,7 @@ type Node = Leaf | Branch
 function buildTree(routes: readonly ManifestRoute[]): Branch {
   const root: Branch = { kind: "branch", children: new Map() }
   for (const route of routes) {
-    const segments = route.name ? splitName(route.name) : []
+    const segments = route.name ? splitName(route.name) : [...(route.clientPath ?? [])]
     if (segments.length === 0) segments.push(defaultName(route.method, route.path))
     let cur = root
     for (const [i, seg] of segments.entries()) {

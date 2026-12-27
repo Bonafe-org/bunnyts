@@ -404,6 +404,7 @@ interface ProblemJsonOptions.typeBase?: string
 interface ProjectedRoute
 interface ProjectedRoute.action?: boolean
 interface ProjectedRoute.body?: SchemaDescriptor
+interface ProjectedRoute.clientPath?: readonly string[]
 interface ProjectedRoute.deprecated?: boolean
 interface ProjectedRoute.errors?: readonly string[]
 interface ProjectedRoute.internal?: boolean
@@ -432,6 +433,7 @@ interface ResourceOptions.name?: string
 interface Route
 interface Route.body?: StandardSchemaV1<unknown, unknown>
 interface Route.capabilities?: RouteCapabilities
+interface Route.clientPath?: readonly string[]
 interface Route.errors?: Record<string, StandardSchemaV1<unknown, unknown>>
 interface Route.handler: RouteHandler
 interface Route.headers?: StandardSchemaV1<unknown, unknown>
@@ -523,6 +525,7 @@ interface TypedResponse
 interface TypedRoute
 interface TypedRoute.body?: StandardSchemaV1<unknown, unknown>
 interface TypedRoute.capabilities?: RouteCapabilities
+interface TypedRoute.clientPath?: readonly string[]
 interface TypedRoute.errors?: Record<string, StandardSchemaV1<unknown, unknown>>
 interface TypedRoute.handler: RouteHandler
 interface TypedRoute.headers?: StandardSchemaV1<unknown, unknown>

@@ -141,6 +141,8 @@ export interface Route<M extends HttpMethod = HttpMethod> {
   readonly staticResponse?: Response
   readonly middlewareTags?: readonly string[]
   readonly capabilities?: RouteCapabilities
+  /** Keys that lead to this route in a router object. Names it in a generated client. */
+  readonly clientPath?: readonly string[]
 }
 
 /** Normalized internal handler invoked by the dispatch pipeline. */

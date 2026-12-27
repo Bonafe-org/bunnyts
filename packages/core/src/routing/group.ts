@@ -163,10 +163,11 @@ export function fromPlainRouter(router: PlainRouterConfig, prefix = ""): GroupBu
   return g
 }
 
-function walk(router: PlainRouterConfig, g: GroupBuilder): void {
-  for (const v of Object.values(router)) {
-    if (isRoute(v)) g.add(v)
-    else walk(v, g)
+function walk(router: PlainRouterConfig, g: GroupBuilder, parents: readonly string[] = []): void {
+  for (const [key, v] of Object.entries(router)) {
+    const clientPath = [...parents, key]
+    if (isRoute(v)) g.add({ ...v, clientPath })
+    else walk(v, g, clientPath)
   }
 }
 
