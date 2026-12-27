@@ -17,7 +17,7 @@
  */
 
 import { readFile, readdir, stat } from "node:fs/promises"
-import { join, relative, resolve } from "node:path"
+import { join, relative, resolve, sep } from "node:path"
 import type {
   PackagePerf,
   RegistryComponent,
@@ -166,8 +166,13 @@ function deriveRegistryDeps(files: readonly RegistryFile[], self: string): strin
   return [...deps].sort()
 }
 
-function srcToComponentPath(absFile: string, srcRoot: string): string {
-  return relative(srcRoot, absFile)
+/**
+ * Path of `absFile` under `root`, always with `/`. Registry paths are data
+ * that every platform installs, so a Windows build must not emit `\\`.
+ */
+function registryPath(root: string, absFile: string): string {
+  const rel = relative(root, absFile)
+  return sep === "/" ? rel : rel.split(sep).join("/")
 }
 
 interface MetaFields {
@@ -224,7 +229,7 @@ async function buildPackageComponent(
   for (const abs of sourceFiles) {
     const raw = await readText(abs)
     const rewritten = rewriteImports(raw, ctx.subpathsByComponent)
-    const rel = srcToComponentPath(abs, srcRoot)
+    const rel = registryPath(srcRoot, abs)
     files.push({
       path: `${componentName}/${rel}`,
       contents: rewritten,
@@ -310,7 +315,7 @@ async function buildHandAuthoredComponent(
           continue
         }
         if (!e.isFile()) continue
-        const rel = relative(filesRoot, abs)
+        const rel = registryPath(filesRoot, abs)
         const raw = await readText(abs)
         const rewritten = rewriteImports(raw, ctx.subpathsByComponent)
         const target = targetByPath.get(rel)
