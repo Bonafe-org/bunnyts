@@ -1,0 +1,86 @@
+---
+title: "@bunnyts/client-effect"
+seoTitle: Effect Client Package
+description: An Effect client typed from typeof router, with typed failures, interruption that aborts the request, and no codegen.
+---
+
+`@bunnyts/client-effect` is [`createTypedClient`](/docs/packages/client#inferred-client) for [Effect](https://effect.website): each route is a function returning an `Effect`, so a call runs only when you run it, fails in the error channel, and composes with `Effect.retry`, `Effect.timeout` and `Effect.all`.
+
+## Install
+
+```bash title="Terminal"
+bunny add client-effect
+bun add effect
+```
+
+## Usage
+
+The client is typed from a router object, the same one the server registers with `new Bunny().router(router)`:
+
+```ts title="src/server/router.ts"
+import { created, notFound, ok, route } from "@bunnyts/core"
+import * as v from "valibot"
+
+export const router = {
+  users: {
+    get: route.get("/users/:id").handle(({ params }) => {
+      if (params.id === "missing") return notFound({ code: "user_not_found", id: params.id })
+      return ok({ id: params.id, name: "Ada" })
+    }),
+    create: route
+      .post("/users")
+      .body(v.object({ name: v.string() }))
+      .handle(({ body }) => created({ id: "u_1", name: body.name })),
+  },
+}
+```
+
+```ts title="src/web/api.ts"
+import { fetchTransport, toRouteTable } from "@bunnyts/client"
+import { createEffectClient } from "@bunnyts/client-effect"
+import { Effect } from "effect"
+import { router } from "../server/router.ts"
+
+const api = createEffectClient<typeof router>(
+  fetchTransport({ baseUrl: "https://api.example.com" }),
+  toRouteTable(router),
+)
+
+const name = api.users.get({ params: { id: "u_1" } }).pipe(
+  Effect.map((user) => user.name),
+  Effect.catchTag("ApiError", (error) =>
+    // `body` is `{ code: string; id: string }` here, from the handler's `notFound(...)`.
+    error.is(404) ? Effect.succeed(`no user ${error.body.id}`) : Effect.fail(error),
+  ),
+  Effect.retry({ times: 2 }),
+  Effect.timeout("5 seconds"),
+)
+
+console.log(await Effect.runPromise(name))
+```
+
+As with the inferred client, a browser bundle should import the router as a type only and load the table from a file written at build time. See [keeping the server out of a browser bundle](/docs/packages/client#keeping-the-server-out-of-a-browser-bundle).
+
+## Results and failures
+
+Every method returns `Effect<Result, ApiError | TransportError>`.
+
+- **Result** is the body of the handler's 2xx `ok()` / `created()` responses, typed as the JSON that arrives.
+- **`ApiError`** means the server answered with a status of 400 or above. It carries `status`, `code`, `message` and the decoded `body`. `error.is(status)` accepts the statuses the handler declares by returning a typed response such as `notFound(body)`, and narrows `body` to that response's type. Any other status, such as a validation `400` or a `500`, is still an `ApiError`, with `body` as `unknown`.
+- **`TransportError`** means no response arrived: the network failed or the transport threw. The original error is its `cause`.
+- **Interruption** aborts the request: the Effect passes its own `AbortSignal` to the transport, so there is no `signal` input.
+
+## Limits
+
+- Types come from routes built with `route.*().handle()` and grouped in a router object. Routes chained on the app carry no types the client can read.
+- A route built with `effectRoute` from `@bunnyts/effect` does not record its result or its `fails` in its type, so the client sees `unknown` for its result and no declared failures. Its `fails` still reach OpenAPI and `bunny client`.
+- `error.is()` trusts the status: a proxy in front of the API that answers with a declared status and a different body is typed as the handler's body.
+
+## Exports
+
+| Export               | Purpose                                                                       |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `createEffectClient` | Build the client from a transport and a router or its `toRouteTable()`.       |
+| `ApiError`           | Failure for a response of status 400 or above; `is(status)` narrows its body. |
+| `TransportError`     | Failure when no response arrived.                                             |
+| `EffectClient`       | The client's type for a router, for annotating a variable or a service.       |

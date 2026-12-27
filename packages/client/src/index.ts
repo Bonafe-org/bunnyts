@@ -11,19 +11,28 @@
  * Exports are ergonomic re-exports; see individual files for detail.
  */
 
-export { applyPathParams, createClient, routerToClient } from "./client.ts"
+export {
+  applyPathParams,
+  createClient,
+  extractError,
+  requestUrl,
+  routerToClient,
+} from "./client.ts"
 export type { ClientCallInput, ClientContract, ClientLeaf, ClientTree } from "./client.ts"
 export { generateClient } from "./codegen.ts"
 export type { CodegenOptions } from "./codegen.ts"
 export { subscribe } from "./sse.ts"
 export type { SubscribeOptions } from "./sse.ts"
-export { createTypedClient, toRouteTable } from "./typed.ts"
+export { createTypedClient, mapRouteTree, toRouteTable, toTransportRequest } from "./typed.ts"
 export type {
+  ClientFailure,
   ClientInput,
   ClientOutput,
   Jsonify,
   RouteAddress,
+  RouteCallInput,
   RouteTable,
+  RouteTypes,
   TypedClient,
   TypedClientMethod,
 } from "./typed.ts"

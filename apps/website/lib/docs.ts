@@ -39,6 +39,7 @@ const PACKAGES = [
   "clerk",
   "cli",
   "client",
+  "client-effect",
   "compress",
   "context-storage",
   "cors",

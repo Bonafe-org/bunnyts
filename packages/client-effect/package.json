@@ -1,0 +1,43 @@
+{
+  "name": "@bunnyts/client-effect",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Effect client for BunnyTS — every call is an Effect typed from the router, with typed failures and interruption.",
+  "bunny": {
+    "title": "Effect client"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "peerDependencies": {
+    "@bunnyts/client": "workspace:*",
+    "effect": ">=4.0.0"
+  },
+  "devDependencies": {
+    "@bunnyts/client": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@types/bun": "1.5.0",
+    "effect": "^4.2.1"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  },
+  "private": true
+}
