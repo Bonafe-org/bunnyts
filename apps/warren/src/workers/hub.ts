@@ -58,6 +58,8 @@ export class WorkerHub implements AsyncDisposable {
   readonly #maxPending: number
   readonly #onEvent: () => void
   readonly #byWorker = new Map<string, Connection>()
+  /** Every open socket, registered or not. */
+  readonly #open = new Set<Connection>()
   readonly #timer: ReturnType<typeof setInterval>
   #dispatching: Promise<void> | null = null
   #again = false
@@ -73,7 +75,7 @@ export class WorkerHub implements AsyncDisposable {
 
   /** Call when an authenticated worker's socket opens. */
   open(workerId: string, socket: Socket): Connection {
-    return {
+    const conn: Connection = {
       workerId,
       sessionId: Bun.randomUUIDv7(),
       socket,
@@ -84,6 +86,22 @@ export class WorkerHub implements AsyncDisposable {
       tail: Promise.resolve(),
       closed: false,
     }
+    this.#open.add(conn)
+    return conn
+  }
+
+  /**
+   * Closes every socket of a worker whose credential stopped being valid. Its leases
+   * expire and the tasks go to someone else.
+   */
+  disconnect(workerId: string): number {
+    let closed = 0
+    for (const conn of [...this.#open]) {
+      if (conn.workerId !== workerId) continue
+      this.#drop(conn, CLOSE.unauthorized, "credential revoked")
+      closed++
+    }
+    return closed
   }
 
   /** Call for every message. Frames of one connection are handled strictly in order. */
@@ -120,6 +138,7 @@ export class WorkerHub implements AsyncDisposable {
   /** Call when the socket closes. Leases are left to expire so a quick reconnect keeps them. */
   async close(conn: Connection): Promise<void> {
     conn.closed = true
+    this.#open.delete(conn)
     if (this.#byWorker.get(conn.workerId) === conn) this.#byWorker.delete(conn.workerId)
     await disconnectWorker(this.#sql, conn)
     log("info", "worker disconnected", { workerId: conn.workerId })
@@ -265,6 +284,7 @@ export class WorkerHub implements AsyncDisposable {
   #drop(conn: Connection, code: number, reason: string): void {
     if (conn.closed) return
     conn.closed = true
+    this.#open.delete(conn)
     if (this.#byWorker.get(conn.workerId) === conn) this.#byWorker.delete(conn.workerId)
     conn.socket.close(code, reason)
   }

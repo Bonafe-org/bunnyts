@@ -8,6 +8,8 @@ export interface Actor {
   readonly kind: ActorKind
   readonly name: string
   readonly isAdmin: boolean
+  /** When the token used for this request stops working; null for one that does not expire. */
+  readonly tokenExpiresAt?: Date | null
 }
 
 export const NewActor = z.strictObject({

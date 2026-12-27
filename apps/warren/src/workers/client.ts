@@ -23,6 +23,22 @@ export interface TaskContext {
   progress(update: { message?: string; percent?: number }): void
 }
 
+/**
+ * Refuses a Warren URL that would send the token unencrypted across a network. Plain
+ * `http:` and `ws:` are accepted for loopback hosts only.
+ */
+export function assertTokenSafeUrl(url: string): void {
+  const u = new URL(url)
+  if (u.username !== "" || u.password !== "") {
+    throw new Error("the Warren URL must not carry credentials")
+  }
+  if (u.protocol === "https:" || u.protocol === "wss:") return
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "")
+  const loopback = host === "localhost" || host === "::1" || /^127(\.\d{1,3}){3}$/.test(host)
+  if ((u.protocol === "http:" || u.protocol === "ws:") && loopback) return
+  throw new Error(`refusing to send a token to ${u.protocol}//${u.host}: use TLS`)
+}
+
 export type TaskHandler = (ctx: TaskContext) => Promise<Record<string, unknown>>
 
 /** Throw this from a handler to fail the task without another attempt. */
@@ -67,6 +83,7 @@ export class Worker implements AsyncDisposable {
   #connected: (() => void) | null = null
 
   constructor(options: WorkerOptions) {
+    assertTokenSafeUrl(options.url)
     this.#o = options
   }
 
@@ -152,6 +169,12 @@ export class Worker implements AsyncDisposable {
         // Another process is using this worker's identity. Fighting it would make both
         // reconnect forever, so this one stands down.
         this.#log("replaced by another connection with the same identity; stopping")
+        void this[Symbol.asyncDispose]()
+        return
+      }
+      if (ev.code === CLOSE.unauthorized) {
+        // The token no longer works. Retrying would only look like credential guessing.
+        this.#log("credential revoked; stopping")
         void this[Symbol.asyncDispose]()
         return
       }

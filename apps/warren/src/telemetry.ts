@@ -3,9 +3,19 @@ import { metrics, type Span, SpanStatusCode, trace } from "@opentelemetry/api"
 type Level = "debug" | "info" | "warn" | "error"
 export type LogFields = Record<string, string | number | boolean | null | undefined>
 
-/** One JSON object per line on stdout. Never pass secrets or raw request bodies. */
+const TOKEN_SHAPED = /wrn_[A-Za-z0-9_-]{8,}/g
+
+/** Masks anything shaped like a Warren token, e.g. one a caller put in a URL path. */
+export function scrub(text: string): string {
+  return text.replace(TOKEN_SHAPED, "wrn_<redacted>")
+}
+
+/**
+ * One JSON object per line on stdout. Never pass secrets or raw request bodies; token-shaped
+ * text is masked anyway, as a second barrier.
+ */
 export function log(level: Level, msg: string, fields: LogFields = {}): void {
-  console.log(JSON.stringify({ ts: new Date().toISOString(), level, msg, ...fields }))
+  console.log(scrub(JSON.stringify({ ts: new Date().toISOString(), level, msg, ...fields })))
 }
 
 /** No-op until the process registers an OpenTelemetry SDK. */

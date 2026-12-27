@@ -8,14 +8,16 @@ import { governorProjectRoute, governorRoute } from "../governor/routes.ts"
 import { appendEvent, listEvents } from "../events/publish.ts"
 import { createTask, getTask, listWorkers, requestCancel } from "../tasks/store.ts"
 import { knowledgeRoute } from "../knowledge/routes.ts"
-import { log, withSpan } from "../telemetry.ts"
+import { log, scrub, withSpan } from "../telemetry.ts"
 import {
   type AppDeps,
   body,
   type Ctx,
+  errorResponse,
   json,
   MAX_BODY_BYTES,
   MAX_PAGE,
+  UNKNOWN_ADDRESS,
   Uuid,
   uuidParam,
 } from "./shared.ts"
@@ -62,6 +64,17 @@ async function issueToken(c: Ctx, actorId: string): Promise<Response> {
     throw new WarrenError(403, "forbidden", "admin or the actor itself only")
   }
   const input = await body(c.req, NewToken)
+  // A token used on itself cannot outlive itself: otherwise a stolen short-lived token
+  // could be traded for one that never expires.
+  const own = c.actor.id === actorId ? (c.actor.tokenExpiresAt ?? null) : null
+  const ownSeconds = own === null ? null : Math.floor((own.getTime() - Date.now()) / 1000)
+  if (ownSeconds !== null && ownSeconds < 1) {
+    throw new WarrenError(401, "unauthenticated", "authentication required")
+  }
+  const expiresInSeconds =
+    ownSeconds === null
+      ? (input.expiresInSeconds ?? null)
+      : Math.min(input.expiresInSeconds ?? ownSeconds, ownSeconds)
   const token = generateToken()
   const hash = hashToken(token)
   const out = await c.deps.sql.begin(async (tx) => {
@@ -71,7 +84,7 @@ async function issueToken(c: Ctx, actorId: string): Promise<Response> {
     const rows = (await tx`
       INSERT INTO actor_token (token_sha256, actor_id, expires_at)
       VALUES (${hash}, ${actorId},
-              ${input.expiresInSeconds ?? null}::int * interval '1 second' + now())
+              ${expiresInSeconds}::int * interval '1 second' + now())
       RETURNING expires_at`) as { expires_at: string | null }[]
     const revoked = input.revokeOthers
       ? await tx`
@@ -81,6 +94,8 @@ async function issueToken(c: Ctx, actorId: string): Promise<Response> {
       : []
     return { expiresAt: rows[0]!.expires_at, revoked: revoked.length }
   })
+  // A socket opened with a revoked token must not outlive it.
+  if (out.revoked > 0) c.deps.hub?.disconnect?.(actorId)
   log("info", "token issued", {
     actorId,
     by: c.actor.id,
@@ -106,6 +121,7 @@ async function disableActor(c: Ctx, actorId: string): Promise<Response> {
   const rows = await c.deps.sql`
     UPDATE actor SET disabled_at = coalesce(disabled_at, now()) WHERE id = ${actorId} RETURNING id`
   if (rows.length === 0) throw new WarrenError(404, "not_found", "actor not found")
+  c.deps.hub?.disconnect?.(actorId)
   log("info", "actor disabled", { actorId, by: c.actor.id, correlationId: c.correlationId })
   return json(200, { actor: { id: actorId, disabled: true } }, c.correlationId)
 }
@@ -305,8 +321,8 @@ async function route(c: Ctx): Promise<Response> {
 }
 
 /** The whole HTTP surface as one function, so tests can call it without a socket. */
-export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
-  return async (req) => {
+export function createApp(deps: AppDeps): (req: Request, address?: string) => Promise<Response> {
+  return async (req, address = UNKNOWN_ADDRESS) => {
     const url = new URL(req.url)
     const given = Uuid.safeParse(req.headers.get("x-correlation-id"))
     const correlationId = given.success ? given.data : Bun.randomUUIDv7()
@@ -331,16 +347,18 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
           },
         })
       } else {
-        const actor = await authenticate(deps.sql, req)
+        const guard =
+          deps.authLimiter === undefined ? undefined : { limiter: deps.authLimiter, address }
+        const actor = await authenticate(deps.sql, req, guard)
         res = await withSpan(
           "warren.http",
-          { "http.request.method": req.method, "url.path": url.pathname },
+          { "http.request.method": req.method, "url.path": scrub(url.pathname) },
           () => route({ req, url, actor, correlationId, deps }),
         )
       }
     } catch (err) {
       if (err instanceof WarrenError) {
-        res = json(err.status, { error: { code: err.code, message: err.message } }, correlationId)
+        res = errorResponse(err, correlationId)
       } else {
         log("error", "unhandled error", { correlationId, error: (err as Error).name })
         const status = url.pathname === "/readyz" ? 503 : 500

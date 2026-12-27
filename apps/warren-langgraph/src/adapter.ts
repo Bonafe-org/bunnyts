@@ -8,7 +8,12 @@
  */
 import type { CallbackHandlerMethods } from "@langchain/core/callbacks/base"
 import type { LLMResult } from "@langchain/core/outputs"
-import { PermanentFailure, type TaskContext, type TaskHandler } from "bunny-warren/worker"
+import {
+  assertTokenSafeUrl,
+  PermanentFailure,
+  type TaskContext,
+  type TaskHandler,
+} from "bunny-warren/worker"
 
 /** The parts of a compiled LangGraph graph the adapter uses. Compile it with a checkpointer. */
 export interface Graph {
@@ -104,6 +109,7 @@ interface Usage {
 
 export function langGraphHandler(o: AdapterOptions): TaskHandler {
   const log = o.onLog ?? (() => {})
+  assertTokenSafeUrl(o.warren.baseUrl)
 
   async function api(
     method: string,
@@ -113,6 +119,8 @@ export function langGraphHandler(o: AdapterOptions): TaskHandler {
     const res = await fetch(`${o.warren.baseUrl}${path}`, {
       method,
       headers: { authorization: `Bearer ${o.warren.token}` },
+      // A redirect could carry the token to another host.
+      redirect: "error",
       ...(body !== undefined && { body: JSON.stringify(body) }),
     })
     return { status: res.status, json: await res.json().catch(() => null) }

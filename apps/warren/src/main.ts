@@ -5,10 +5,11 @@ import { type Broker, openBroker } from "./events/broker.ts"
 import { type Relay, startRelay } from "./events/relay.ts"
 import { pruneAdmissions } from "./governor/scheduler.ts"
 import { startServer } from "./http/server.ts"
+import { reveal } from "./redacted.ts"
 import { log } from "./telemetry.ts"
 
 const config = loadConfig()
-const sql = new SQL(config.databaseUrl)
+const sql = new SQL(reveal(config.databaseUrl))
 
 if (config.bootstrapTokenSha256 !== undefined) {
   await ensureBootstrapAdmin(sql, config.bootstrapTokenSha256)
@@ -21,10 +22,17 @@ const server = startServer({
   sql,
   host: config.http.host,
   port: config.http.port,
+  ...(config.http.tls !== undefined && { tls: config.http.tls }),
+  trustedProxy: config.http.trustedProxy,
   onEventAppended: () => relay?.wake(),
   brokerReady: () => broker !== undefined && !broker.nc.isClosed(),
 })
-log("info", "listening", { host: config.http.host, port: server.port })
+log("info", "listening", {
+  host: config.http.host,
+  port: server.port,
+  tls: config.http.tls !== undefined,
+  trustedProxy: config.http.trustedProxy,
+})
 
 // The API accepts events while the broker is down; they wait in the outbox.
 const brokerUp = openBroker(config.nats).then((b) => {

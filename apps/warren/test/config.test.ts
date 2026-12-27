@@ -11,7 +11,12 @@ const valid = {
 describe("config", () => {
   test("applies defaults", () => {
     const c = loadConfig(valid)
-    expect(c.http).toEqual({ host: "127.0.0.1", port: 7500 })
+    expect(c.http).toEqual({
+      host: "127.0.0.1",
+      port: 7500,
+      tls: undefined,
+      trustedProxy: false,
+    })
     expect(c.nats.stream).toBe("WARREN_EVENTS")
     expect(c.bootstrapTokenSha256).toBeUndefined()
   })

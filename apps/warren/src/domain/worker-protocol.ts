@@ -86,6 +86,8 @@ export type ServerFrame =
 
 /** WebSocket close codes used by the control plane. */
 export const CLOSE = {
+  /** The worker's credential was revoked or its actor disabled. Do not reconnect with it. */
+  unauthorized: 4401,
   protocol: 4400,
   replaced: 4409,
   overloaded: 4429,

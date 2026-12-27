@@ -89,7 +89,8 @@ MessagePack, one frame per binary WebSocket message, at most 256 KiB. Schemas:
 | `heartbeat_ack`    | `abort: [leaseId]`                                                                       |
 | `ack`              | `seq`, `ok`, and `reason` when refused: `stale_lease`, `unknown_lease`, `invalid`        |
 
-Close codes: `4400` invalid frame or order, `4409` replaced by a newer connection,
+Close codes: `4400` invalid frame or order, `4401` credential revoked or actor disabled
+(the client stops), `4409` replaced by a newer connection,
 `4429` too many frames waiting.
 
 ## Writing a worker

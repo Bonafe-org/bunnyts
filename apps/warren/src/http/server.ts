@@ -6,10 +6,17 @@ import { log } from "../telemetry.ts"
 import type { Connection, HubOptions } from "../workers/hub.ts"
 import { WorkerHub } from "../workers/hub.ts"
 import { type AppDeps, createApp, MAX_BODY_BYTES } from "./app.ts"
+import { errorResponse, UNKNOWN_ADDRESS } from "./shared.ts"
+import { FailedAuthLimiter, type ThrottleOptions } from "./throttle.ts"
 
-export interface ServerOptions extends Omit<AppDeps, "hub"> {
+export interface ServerOptions extends Omit<AppDeps, "hub" | "authLimiter"> {
   readonly host: string
   readonly port: number
+  /** PEM files; with them the listener serves HTTPS and WSS. */
+  readonly tls?: { readonly certFile: string; readonly keyFile: string }
+  /** Take the client address from the last `X-Forwarded-For` entry. See config.ts. */
+  readonly trustedProxy?: boolean
+  readonly throttle?: ThrottleOptions
   readonly hub?: Omit<HubOptions, "onEventAppended">
 }
 
@@ -27,17 +34,31 @@ export function startServer(o: ServerOptions): WarrenServer {
     ...o.hub,
     ...(o.onEventAppended !== undefined && { onEventAppended: o.onEventAppended }),
   })
-  const app = createApp({ ...o, hub })
+  const authLimiter = new FailedAuthLimiter(o.throttle)
+  const app = createApp({ ...o, hub, authLimiter })
+
+  function clientAddress(req: Request, srv: Server<unknown>): string {
+    if (o.trustedProxy === true) {
+      // The proxy appends the peer it saw, so only the last entry is its own word.
+      const last = req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim()
+      if (last !== undefined && last !== "") return last
+    }
+    return srv.requestIP(req)?.address ?? UNKNOWN_ADDRESS
+  }
 
   const server: Server<{ workerId: string; conn?: Connection }> = Bun.serve({
     hostname: o.host,
     port: o.port,
     maxRequestBodySize: MAX_BODY_BYTES,
+    ...(o.tls !== undefined && {
+      tls: { cert: Bun.file(o.tls.certFile), key: Bun.file(o.tls.keyFile) },
+    }),
     async fetch(req, srv) {
-      if (new URL(req.url).pathname !== WORKER_PATH) return app(req)
+      const address = clientAddress(req, srv)
+      if (new URL(req.url).pathname !== WORKER_PATH) return app(req, address)
       // Authenticate before upgrading: an unauthenticated peer never gets a socket.
       try {
-        const actor = await authenticate(sql, req)
+        const actor = await authenticate(sql, req, { limiter: authLimiter, address })
         if (actor.kind !== "worker") throw new WarrenError(403, "forbidden", "worker actors only")
         const offered = (req.headers.get("sec-websocket-protocol") ?? "").split(",")
         if (!offered.some((p) => p.trim() === WORKER_SUBPROTOCOL)) {
@@ -50,10 +71,7 @@ export function startServer(o: ServerOptions): WarrenServer {
         return upgraded ? undefined : new Response("upgrade required", { status: 426 })
       } catch (err) {
         if (err instanceof WarrenError) {
-          return Response.json(
-            { error: { code: err.code, message: err.message } },
-            { status: err.status },
-          )
+          return errorResponse(err)
         }
         log("error", "worker upgrade failed", { error: (err as Error).name })
         return Response.json(

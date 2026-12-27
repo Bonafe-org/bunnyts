@@ -10,6 +10,7 @@ import {
 import { connect, headers, type NatsConnection } from "@nats-io/transport-node"
 import { pack, unpack } from "msgpackr"
 import { Envelope, subjectFor } from "../domain/envelope.ts"
+import { type Redacted, reveal } from "../redacted.ts"
 
 /** Window in which JetStream drops a publish that repeats a `Nats-Msg-Id`. */
 const DUPLICATE_WINDOW_MS = 120_000
@@ -19,7 +20,7 @@ const NANOS_PER_MS = 1_000_000
 export interface BrokerOptions {
   readonly url: string
   readonly user: string
-  readonly password: string
+  readonly password: string | Redacted<string>
   readonly stream: string
   readonly subjectPrefix: string
 }
@@ -43,7 +44,7 @@ export async function openBroker(o: BrokerOptions): Promise<Broker> {
   const nc = await connect({
     servers: o.url,
     user: o.user,
-    pass: o.password,
+    pass: reveal(o.password),
     name: "bunny-warren",
     waitOnFirstConnect: true,
     maxReconnectAttempts: -1,

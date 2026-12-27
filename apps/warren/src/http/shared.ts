@@ -2,6 +2,7 @@ import type { SQL } from "bun"
 import { z } from "zod"
 import type { Actor } from "../domain/actor.ts"
 import { WarrenError } from "../errors.ts"
+import type { FailedAuthLimiter } from "./throttle.ts"
 
 /** Largest request body accepted, in bytes. Events carry references, not artifacts. */
 export const MAX_BODY_BYTES = 256 * 1024
@@ -13,21 +14,47 @@ export interface AppDeps {
   readonly onEventAppended?: () => void
   /** Extra readiness probe (the broker). Database readiness is always checked. */
   readonly brokerReady?: () => boolean
+  /** Throttles credential guessing. Without it there is no limit (unit tests only). */
+  readonly authLimiter?: FailedAuthLimiter
   /** Worker connections. Without it tasks are stored but nobody is told about them. */
   readonly hub?: {
     dispatch(): Promise<void>
     cancel(workerId: string, leaseId: string): void
+    /** Closes the sockets of a worker whose credential was revoked. */
+    disconnect?(workerId: string): number
   }
 }
 
 export const Uuid = z.uuid()
 
-export function json(status: number, body: unknown, correlationId?: string): Response {
+/** Every response is `no-store`: some carry a token, and none should sit in a cache. */
+export function json(
+  status: number,
+  body: unknown,
+  correlationId?: string,
+  retryAfterSeconds?: number,
+): Response {
   return Response.json(body, {
     status,
-    headers: correlationId === undefined ? {} : { "x-correlation-id": correlationId },
+    headers: {
+      "cache-control": "no-store",
+      ...(correlationId !== undefined && { "x-correlation-id": correlationId }),
+      ...(retryAfterSeconds !== undefined && { "retry-after": String(retryAfterSeconds) }),
+    },
   })
 }
+
+export function errorResponse(err: WarrenError, correlationId?: string): Response {
+  return json(
+    err.status,
+    { error: { code: err.code, message: err.message } },
+    correlationId,
+    err.retryAfterSeconds,
+  )
+}
+
+/** Stands in for the client address when the listener cannot tell (tests without a socket). */
+export const UNKNOWN_ADDRESS = "unknown"
 
 export function uuidParam(value: string | undefined, what: string): string {
   const parsed = Uuid.safeParse(value)

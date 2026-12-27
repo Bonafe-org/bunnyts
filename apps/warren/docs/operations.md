@@ -39,22 +39,27 @@ Create the first admin with the bootstrap hash, then use that token to create ac
 
 ## Security checklist
 
-- **Put TLS in front.** Warren speaks plain HTTP and WebSocket. Terminate TLS in a
-  reverse proxy and keep Warren on loopback or a private network. Tokens travel in
-  headers.
-- **Add rate limiting at the proxy.** Warren has none.
+- **Encrypt the connection.** Tokens travel in headers. Either give Warren a certificate
+  (`WARREN_TLS_CERT_FILE`, `WARREN_TLS_KEY_FILE`) or keep it on loopback behind a reverse
+  proxy that terminates TLS. Warren refuses to start on a non-loopback address without
+  a certificate, and its worker client and adapter refuse a remote URL that is not TLS.
+- **Failed logins are limited** per client address: 10 bad credentials in 60 s block
+  the address for 5 minutes (`429`, `Retry-After`). Behind a proxy on the same host set
+  `WARREN_TRUSTED_PROXY=true`, or every client shares the proxy's address; never set it
+  without such a proxy. The limit is per process and in memory (ADR 0015). A proxy
+  limit on all requests is still worth having: this one covers authentication only.
 - **Never expose NATS or PostgreSQL** beyond the control plane and trusted consumers.
   NATS must keep authentication on, even on loopback.
 - **Tokens.** Give each machine and agent its own actor. Issue tokens with an expiry
   where you can (`POST /v1/actors/:id/tokens` with `expiresInSeconds`). After a leak,
   issue a new one with `revokeOthers: true`, or disable the actor
-  (`POST /v1/actors/:id/disable`). A worker that is already connected stays connected
-  until its socket closes; restart the control plane to cut it off at once.
+  (`POST /v1/actors/:id/disable`). Both close that worker's open connections at once.
+  A token used to issue another for the same actor cannot extend its own expiry.
 - **Admins** manage actors, the provider registry, prices and limits. They get no
   project access from being admin.
 - **Workers run with their own process's rights.** Do not give a worker handlers that
   execute commands or untrusted code (ADR 0012).
-- **Logs** carry ids, never tokens or request bodies. Usage records never contain
+- **Logs** carry ids, never tokens or request bodies; token-shaped text is masked. Usage records never contain
   prompts. Knowledge records and task inputs are stored as given: keep secrets out.
 - **Budgets are not a spending guarantee.** Keep the provider's own spending limits on.
 
