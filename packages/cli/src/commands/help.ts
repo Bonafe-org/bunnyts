@@ -21,7 +21,7 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
   init: {
     usage: "bunny init [template] [options]",
     summary:
-      "Scaffold a new app. Templates: minimal, api, ai, production, next, desktop, desktop-next.",
+      "Scaffold a new app. Templates: minimal, api, ai, production, next, next-heroui, desktop, desktop-next.",
     options: [
       ["-t, --template <name>", "Template name"],
       ["-d, --dir <path>", "Target directory"],
