@@ -89,11 +89,17 @@ export interface PreparedRoute {
 }
 
 export function prepareRoute(route: Route, security: SecurityDefaults): PreparedRoute {
-  const body = hasBody(route.method) ? (route.capabilities?.body ?? null) : null
   const rawBody = route.meta.rawBody === true
+  const body = hasBody(route.method) || rawBody ? (route.capabilities?.body ?? null) : null
   if (rawBody && route.body !== undefined) {
     throw new Error(
       `bunny: ${route.method} ${route.path} has both \`rawBody\` and a body schema; remove one.`,
+    )
+  }
+  // Without the body runtime nothing counts the bytes the handler reads, so refuse to start.
+  if (rawBody && body === null) {
+    throw new Error(
+      `bunny: ${route.method} ${route.path} sets \`rawBody\` but has no body reader to apply its limit; declare it as \`app.verb(path, { rawBody: true }, handler)\`.`,
     )
   }
   return {

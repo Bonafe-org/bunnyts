@@ -50,7 +50,7 @@ In a terminal, `bunny init` and `bunny add` use a compact picker: each row is a 
 
 If an earlier upgrade left untracked files inside `src/bunny/<component>/` that are no longer listed in `bunny.lock.json`, `bunny doctor` surfaces them as a non-fatal warning so you can review and delete them safely.
 
-If the registry can't be reached, the CLI uses the copy it came with. It never replaces a component with an older version. To go back, remove it first.
+If the registry can't be reached, the CLI uses the copy it came with. `--offline` on `init`, `add`, `diff` or `update` uses that copy without asking the registry. It never replaces a component with an older version. To go back, remove it first.
 
 ## One check for CI
 

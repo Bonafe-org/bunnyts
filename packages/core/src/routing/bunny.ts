@@ -601,7 +601,11 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
       ctx: HandlerCtx,
     ) => HandlerReturn | Promise<HandlerReturn>
 
-    let builder: RouteBuilder = this.#verbBuilder(method, fullPath)
+    let builder: RouteBuilder = this.#verbBuilder(
+      method,
+      fullPath,
+      opts?.rawBody === true || opts?.meta?.rawBody === true,
+    )
     if (opts) {
       if (opts.params) builder = builder.params(opts.params)
       if (opts.query) builder = builder.query(opts.query)
@@ -626,8 +630,14 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
     return this
   }
 
-  #verbBuilder(method: HttpMethod, path: string): RouteBuilder {
-    return new RouteBuilder(method, path, undefined, hasBody(method) ? BODY_CAPS : undefined)
+  #verbBuilder(method: HttpMethod, path: string, rawBody = false): RouteBuilder {
+    // A `rawBody` route reads the request itself, so it needs the body limit on any method.
+    return new RouteBuilder(
+      method,
+      path,
+      undefined,
+      hasBody(method) || rawBody ? BODY_CAPS : undefined,
+    )
   }
 
   #useSubApp(sub: BunnyBuilderLike, extraPrefix: string): this {

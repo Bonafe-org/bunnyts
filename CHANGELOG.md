@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`bunny init`:** `--offline` installs the template's components from the copy bundled with the CLI and does not ask the registry, as `bunny add --offline` does.
 - **`bunny init` (BREAKING):** refuses a second argument, as in `bunny init my-app --template api`, which used to ignore the name and write into the current folder. Use `--dir my-app`.
 - **`next-heroui` template:** `bunny init next-heroui` (or `bunx create-bunnyts my-app --template next-heroui`) creates the `next` app with its pages built from HeroUI v3 components and Tailwind CSS v4.
 - **`create-bunny`:** `bun create bunny` does the same as `bun create bunnyts`.
@@ -46,6 +47,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **`@bunnyts/core` (BREAKING):** a `rawBody` route on `GET`, `HEAD` or `OPTIONS` had no body limit: its handler could read a body of any size. Declared on the app (`app.options(path, { rawBody: true }, handler)`), it now gets the same limit as other methods. Set through `route.get(path).rawBody()` or a group's `meta`, where there is no body reader to count the bytes, the app refuses to start.
 - **`@bunnyts/core` static routes (BREAKING for `app.routes`):** a `staticJson()` / `staticResponse()` route, or `.get(path, "text")`, skipped `.derive()` under `.listen()`, so auth written there didn't run, and it accepted `?_method=` and `X-HTTP-Method-Override`. Both now behave as in `app.fetch()`. With the default security settings `app.routes[path].GET` is a handler and no longer a `Response`; it is a `Response` only with `rejectMethodOverride: false` and `hstsEnv: false`.
 - **`@bunnyts/core` form bodies (BREAKING):** a URL-encoded or multipart body with more than 1,000 fields is refused with `400 too_many_form_fields`. A `__proto__`, `constructor`, or `prototype` field in a URL-encoded body is refused with `400 prototype_pollution_rejected`; it used to be dropped (it still is with `rejectProtoKeys: false`). A repeated URL-encoded key is an array of its values, and no longer only the last one. A route with a `body` schema gets a multipart body as a plain object, not a `FormData`; without a schema nothing changes. `formDataToObject()` does the same conversion by hand. Only the media type selects the parser, so `multipart/form-data-x` is no longer read as a form.
 - **`@bunnyts/core` body limit:** `bodyLimitBytes` counts the bytes read. A `Request` given to `app.fetch()` with a `Content-Length` smaller than its stream was buffered whole before the `413` (JSON, text and form bodies), and passed a `rawBody` route unlimited.
@@ -53,6 +55,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`bunny test`:** tests that call `.listen()` no longer find it switched off. Loading your app left `BUNNY_SKIP_LISTEN` set, and the `bun test` process inherited it. The same applied to any command that loads the app.
 - **`@bunnyts/core`:** `decorate()` and `derive()` on a mounted sub-app keep Symbol keys, as they do on the root app.
 - **`@bunnyts/core`:** an async `body` schema that fails answers `400 validation_failed`, and an error thrown by the handler after it keeps its status. Both were unhandled rejections.
 - **`bunny init`:** uses the registry in `BUNNY_REGISTRY_URL`, as the other commands do. It always asked the default one.

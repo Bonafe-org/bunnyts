@@ -31,6 +31,7 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--agent-rules", "Install AGENTS.md"],
       ["--git / --no-git", "Initialize git"],
       ["--no-components", "Skip registry components"],
+      ["--offline", "Use the bundled snapshot"],
       ["--no-install", "Skip bun install"],
       ["-y, --yes", "Accept defaults"],
       ["-f, --force", "Overwrite existing files"],
