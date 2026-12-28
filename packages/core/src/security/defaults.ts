@@ -109,8 +109,11 @@ export function writeDefaultHeaders(
   headers.delete("server")
   if (overrides) {
     for (const k in overrides) {
+      const key = k.toLowerCase()
+      // A route's own headers can't bring `Server` back.
+      if (key === "server") continue
       const v = overrides[k]
-      if (v !== undefined) headers.set(k.toLowerCase(), v)
+      if (v !== undefined) headers.set(key, v)
     }
   }
 }
