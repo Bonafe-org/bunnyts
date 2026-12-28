@@ -1,3 +1,4 @@
+import { listAudit, recordAudit, tokenFingerprint } from "../audit.ts"
 import { authenticate, executionAllows, generateToken, hashToken, requireRole } from "../auth.ts"
 import { NewActor, NewToken } from "../domain/actor.ts"
 import { buildEnvelope, EventInput } from "../domain/envelope.ts"
@@ -44,7 +45,15 @@ async function createActor(c: Ctx): Promise<Response> {
       INSERT INTO actor (id, kind, name) VALUES (${id}, ${input.kind}, ${input.name})
       ON CONFLICT (name) DO NOTHING RETURNING id`
     if (rows.length === 0) return false
-    await tx`INSERT INTO actor_token (token_sha256, actor_id) VALUES (${hashToken(token)}, ${id})`
+    const hash = hashToken(token)
+    await tx`INSERT INTO actor_token (token_sha256, actor_id) VALUES (${hash}, ${id})`
+    await recordAudit(tx, {
+      action: "actor.created",
+      by: c.actor.id,
+      actorId: id,
+      detail: { kind: input.kind, name: input.name, tokenFingerprint: tokenFingerprint(hash) },
+      correlationId: c.correlationId,
+    })
     return true
   })
   // A repeat can't return the token again (it isn't stored), so it is a conflict.
@@ -92,7 +101,25 @@ async function issueToken(c: Ctx, actorId: string): Promise<Response> {
           WHERE actor_id = ${actorId} AND token_sha256 <> ${hash} AND revoked_at IS NULL
           RETURNING 1`
       : []
-    return { expiresAt: rows[0]!.expires_at, revoked: revoked.length }
+    const expiresAt =
+      rows[0]!.expires_at === null ? null : new Date(rows[0]!.expires_at).toISOString()
+    await recordAudit(tx, {
+      action: "token.issued",
+      by: c.actor.id,
+      actorId,
+      detail: { tokenFingerprint: tokenFingerprint(hash), expiresAt },
+      correlationId: c.correlationId,
+    })
+    if (revoked.length > 0) {
+      await recordAudit(tx, {
+        action: "tokens.revoked",
+        by: c.actor.id,
+        actorId,
+        detail: { count: revoked.length, keptFingerprint: tokenFingerprint(hash) },
+        correlationId: c.correlationId,
+      })
+    }
+    return { expiresAt, revoked: revoked.length }
   })
   // A socket opened with a revoked token must not outlive it.
   if (out.revoked > 0) c.deps.hub?.disconnect?.(actorId)
@@ -106,7 +133,7 @@ async function issueToken(c: Ctx, actorId: string): Promise<Response> {
     201,
     {
       token,
-      expiresAt: out.expiresAt === null ? null : new Date(out.expiresAt).toISOString(),
+      expiresAt: out.expiresAt,
       revokedTokens: out.revoked,
     },
     c.correlationId,
@@ -118,12 +145,49 @@ async function disableActor(c: Ctx, actorId: string): Promise<Response> {
   if (!c.actor.isAdmin) throw new WarrenError(403, "forbidden", "admin only")
   if (c.actor.id === actorId)
     throw new WarrenError(409, "self_disable", "you cannot disable yourself")
-  const rows = await c.deps.sql`
-    UPDATE actor SET disabled_at = coalesce(disabled_at, now()) WHERE id = ${actorId} RETURNING id`
-  if (rows.length === 0) throw new WarrenError(404, "not_found", "actor not found")
+  await c.deps.sql.begin(async (tx) => {
+    const rows = (await tx`
+      SELECT disabled_at FROM actor WHERE id = ${actorId} FOR UPDATE`) as {
+      disabled_at: unknown
+    }[]
+    if (rows.length === 0) throw new WarrenError(404, "not_found", "actor not found")
+    // A repeat changes nothing and is not a second entry in the trail.
+    if (rows[0]!.disabled_at !== null) return
+    await tx`UPDATE actor SET disabled_at = now() WHERE id = ${actorId}`
+    await recordAudit(tx, {
+      action: "actor.disabled",
+      by: c.actor.id,
+      actorId,
+      correlationId: c.correlationId,
+    })
+  })
   c.deps.hub?.disconnect?.(actorId)
   log("info", "actor disabled", { actorId, by: c.actor.id, correlationId: c.correlationId })
   return json(200, { actor: { id: actorId, disabled: true } }, c.correlationId)
+}
+
+/** The identity audit trail, oldest first. Admin only: it names every actor. */
+async function getAudit(c: Ctx): Promise<Response> {
+  if (!c.actor.isAdmin) throw new WarrenError(403, "forbidden", "admin only")
+  const after = c.url.searchParams.get("after") ?? "0"
+  const limit = Number(c.url.searchParams.get("limit") ?? "100")
+  const actor = c.url.searchParams.get("actor")
+  const actorId = actor === null ? undefined : Uuid.safeParse(actor)
+  if (
+    !/^\d{1,18}$/.test(after) ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > MAX_PAGE ||
+    actorId?.success === false
+  ) {
+    throw new WarrenError(
+      422,
+      "invalid_query",
+      `after must be a sequence, limit 1-${MAX_PAGE}, actor an id`,
+    )
+  }
+  const records = await listAudit(c.deps.sql, after, limit, actorId?.data)
+  return json(200, { records, next: records.at(-1)?.seq ?? after }, c.correlationId)
 }
 
 async function createProject(c: Ctx): Promise<Response> {
@@ -307,6 +371,7 @@ async function route(c: Ctx): Promise<Response> {
     if (d === "tokens") return issueToken(c, uuidParam(b, "actor"))
     if (d === "disable") return disableActor(c, uuidParam(b, "actor"))
   }
+  if (a === "audit" && b === undefined && m === "GET") return getAudit(c)
   if (a === "governor") return governorRoute(c, [b, d, e, f])
   if (a === "projects") {
     if (b === undefined && m === "POST") return createProject(c)

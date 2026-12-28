@@ -1,6 +1,6 @@
 # Readiness
 
-An honest account of what Warren is today. Date: 2026-12-27.
+An honest account of what Warren is today. Date: 2026-12-28.
 
 **Warren is a working prototype on one development machine. It has not been deployed,
 has had no security review, and has no users.**
@@ -13,6 +13,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Area                                                                       | State                                              |
 | -------------------------------------------------------------------------- | -------------------------------------------------- |
 | Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                |
+| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                |
 | Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                 |
 | Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                |
 | Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                |
@@ -60,8 +61,7 @@ machines, or sustained load.
 4. Running the control plane as more than one process, or accepting it as a single
    point of failure with a restart policy.
 5. A rehearsed restore.
-6. Token and actor changes in the audit trail (they are logged, not in the event log).
-7. Retention: event log, admissions and checkpoints grow without bound except for the
+6. Retention: event log, admissions and checkpoints grow without bound except for the
    admission pruning. Since ADR 0016 every model call that asks for admission adds at
    least two events, which makes this more pressing.
 

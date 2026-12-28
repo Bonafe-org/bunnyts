@@ -59,7 +59,8 @@ Four actor kinds: human, agent, worker, service. An agent is its own actor with 
 token and memberships; it does not inherit anything from the human who started it.
 
 Tokens are random, shown once, and stored as SHA-256. Lookup is by hash. A token can
-carry an expiry and can be revoked in the database; there is no endpoint for either yet.
+carry an expiry, and an actor's other tokens can be revoked when a new one is issued.
+Every such change is written to the identity audit trail in the same transaction.
 
 ## Known limits
 
@@ -69,11 +70,10 @@ carry an expiry and can be revoked in the database; there is no endpoint for eit
 - Workers are not isolated. Handlers run with the worker process's own rights.
 - Budgets and pacing are cooperative: they bind callers that reserve and ask first.
   Costs are estimates from entered list prices, never a bill (see governor.md).
-- Tokens can be issued with an expiry, rotated and revoked through the API, but those
-  changes are logged, not recorded as events. Revoking, disabling or expiry closes a
-  worker's open connections.
-- Actor creation is logged but is not in the event log, because events belong to a
-  project and actors do not.
+- Actor and token changes are kept in an audit trail of their own (ADR 0018), not in
+  the event log: events belong to a project and actors do not. Nothing is published to
+  the broker for them. Revoking, disabling or expiry closes a worker's open
+  connections.
 - Rate limits (failed authentication, and all requests) are per address, per process
   and in memory (ADR 0015).
 - The relay polls (500 ms) and is woken by local appends. A second API process would
