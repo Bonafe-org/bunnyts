@@ -31,6 +31,13 @@ async function start(
   const inherited = { ...process.env }
   delete inherited["NO_COLOR"]
   delete inherited["FORCE_COLOR"]
+  // In CI the drawing library writes only the last frame; this test is about a person's
+  // terminal, so the child is not told it is in CI.
+  for (const key of Object.keys(inherited)) {
+    if (key === "CI" || key === "CONTINUOUS_INTEGRATION" || key.startsWith("CI_")) {
+      delete inherited[key]
+    }
+  }
   let written = Promise.resolve()
   const proc = Bun.spawn(["bun", `${import.meta.dir}/demo.tsx`, ...args], {
     env: { ...inherited, TERM: "xterm-256color", ...env },

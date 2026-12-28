@@ -99,19 +99,23 @@ jobs:
           docker compose logs nats
           exit 1
       # A skipped test here means the services were not reached, so it fails.
+      # pipefail: without it the exit code is tee's, and failing tests pass the step.
       - name: warren tests
         working-directory: apps/warren
         run: |
+          set -o pipefail
           bun test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
       - name: warren-langgraph tests
         working-directory: apps/warren-langgraph
         run: |
+          set -o pipefail
           bun --env-file=../warren/.env test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
       - name: warren-watch tests
         working-directory: apps/warren-watch
         run: |
+          set -o pipefail
           bun --env-file=../warren/.env test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
       - name: service logs
