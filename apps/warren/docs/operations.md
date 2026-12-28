@@ -61,6 +61,9 @@ Create the first admin with the bootstrap hash, then use that token to create ac
   A token used to issue another for the same actor cannot extend its own expiry. A
   socket is also closed when the token that opened it expires. Generate the bootstrap
   token with `bun run token:new`.
+- **Audit trail.** `GET /v1/audit` (admin) lists every actor created or disabled and
+  every token issued or revoked, with who did it. `?actor=<id>` narrows it to one
+  actor. A token appears as the first 12 hex digits of its SHA-256 (ADR 0018).
 - **Agent code gets the execution credential**, not the worker's token (workers.md).
 - **Admins** manage actors, the provider registry, prices and limits. They get no
   project access from being admin.
