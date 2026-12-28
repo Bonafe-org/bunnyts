@@ -46,10 +46,18 @@ import type {
   RouteMeta,
 } from "../types.ts"
 import { GroupBuilder, fromPlainRouter, isRoute, joinPaths, normalizePrefix } from "./group.ts"
+import {
+  ALL_HTTP_METHODS,
+  type MountHandler,
+  type MountOptions,
+  createMountRouteHandler,
+  normalizeMountPrefix,
+  resolveMountFetch,
+} from "./mount.ts"
 import type { PathParams } from "./path-params.ts"
 import { type HandlerCtx, RouteBuilder } from "./route.ts"
 
-export type { PathParams }
+export type { MountHandler, MountOptions, PathParams }
 
 export const VERSION: string = "0.1.0"
 
@@ -316,6 +324,52 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
   }
 
   /** Register a WebSocket route with middleware, schema validation, and default CSWSH Origin checks. */
+  /** The same handler on every method: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD` and `OPTIONS`. */
+  all<Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): this
+  all<Path extends string, const O extends RouteOpts>(
+    path: Path,
+    opts: O,
+    handler: VerbHandler<Path, O, Ctx>,
+  ): this
+  all(path: string, body: string): this
+  all(path: string, a: unknown, b?: unknown): this {
+    for (const method of ALL_HTTP_METHODS) this.#addRoute(method, path, a, b)
+    return this
+  }
+
+  /**
+   * Serve a Fetch handler (`(req) => Response`, or an object with `fetch`) under `prefix`, on every method.
+   * Its routes are ordinary routes: the app's middleware, `derive()`, body limit, timeout, security
+   * headers and error handling apply, the same under `app.fetch()` and `.listen()`.
+   */
+  mount(prefix: string, handler: MountHandler, opts: MountOptions = {}): this {
+    const at = normalizeMountPrefix(prefix)
+    const fetchFn = resolveMountFetch(handler)
+    const routeOpts: RouteOpts = {
+      rawBody: true,
+      meta: {
+        internal: true,
+        ...opts.meta,
+        ...(opts.timeoutMs !== undefined && { timeoutMs: opts.timeoutMs }),
+      },
+      ...(opts.use !== undefined && { use: opts.use }),
+      ...(opts.bodyLimitBytes !== undefined && { bodyLimitBytes: opts.bodyLimitBytes }),
+    }
+    const onPrefix = createMountRouteHandler(fetchFn, opts, true)
+    const underPrefix = createMountRouteHandler(fetchFn, opts, false)
+    // The wildcard needs at least one character, so the prefix with and without its slash are routes too.
+    const base = joinPaths(this.#prefix, at)
+    const paths: Array<[string, typeof onPrefix]> = [[`${base === "/" ? "" : base}/*`, underPrefix]]
+    paths.push([base, onPrefix])
+    if (base !== "/") paths.push([`${base}/`, onPrefix])
+    for (const method of ALL_HTTP_METHODS) {
+      for (const [path, routeHandler] of paths) {
+        this.#addRouteAt(method, path, routeOpts, routeHandler)
+      }
+    }
+    return this
+  }
+
   ws<
     Path extends string,
     P extends StandardSchemaV1 | undefined = undefined,
@@ -580,8 +634,17 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
     optsOrHandler: unknown,
     maybeHandler?: unknown,
   ): this {
+    return this.#addRouteAt(method, joinPaths(this.#prefix, path), optsOrHandler, maybeHandler)
+  }
+
+  /** `#addRoute` for a path that already has the app's prefix. */
+  #addRouteAt(
+    method: HttpMethod,
+    fullPath: string,
+    optsOrHandler: unknown,
+    maybeHandler?: unknown,
+  ): this {
     this.#invalidate()
-    const fullPath = joinPaths(this.#prefix, path)
 
     if (typeof optsOrHandler === "string" && maybeHandler === undefined) {
       const r = this.#verbBuilder(method, fullPath).staticResponse(
@@ -601,7 +664,11 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
       ctx: HandlerCtx,
     ) => HandlerReturn | Promise<HandlerReturn>
 
-    let builder: RouteBuilder = this.#verbBuilder(method, fullPath)
+    let builder: RouteBuilder = this.#verbBuilder(
+      method,
+      fullPath,
+      opts?.rawBody === true || opts?.meta?.rawBody === true,
+    )
     if (opts) {
       if (opts.params) builder = builder.params(opts.params)
       if (opts.query) builder = builder.query(opts.query)
@@ -626,8 +693,14 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
     return this
   }
 
-  #verbBuilder(method: HttpMethod, path: string): RouteBuilder {
-    return new RouteBuilder(method, path, undefined, hasBody(method) ? BODY_CAPS : undefined)
+  #verbBuilder(method: HttpMethod, path: string, rawBody = false): RouteBuilder {
+    // A `rawBody` route reads the request itself, so it needs the body limit on any method.
+    return new RouteBuilder(
+      method,
+      path,
+      undefined,
+      hasBody(method) || rawBody ? BODY_CAPS : undefined,
+    )
   }
 
   #useSubApp(sub: BunnyBuilderLike, extraPrefix: string): this {

@@ -14,6 +14,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { freePort, openBrowser, run, start, step, until } from "./integration.ts"
 
+// Test the components in this checkout, not the ones on the live site.
+process.env.BUNNY_REGISTRY_URL = "http://127.0.0.1:9"
+
 const TEMPLATE = process.argv.includes("--heroui") ? "next-heroui" : "next"
 const CLI = join(import.meta.dir, "../packages/cli/src/bin.ts")
 const WORK = await mkdtemp(join(tmpdir(), "bunny-next-"))
