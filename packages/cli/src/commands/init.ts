@@ -233,7 +233,10 @@ export async function runInit(args: ParsedArgs): Promise<number> {
     sp.start("Adding components…")
     try {
       // Read back, because BUNNY_REGISTRY_URL overrides the file.
-      const client = createRegistryClient({ url: (await readConfig(cwd)).registryUrl })
+      const client = createRegistryClient({
+        url: (await readConfig(cwd)).registryUrl,
+        offline: boolFlag(args.flags, "offline"),
+      })
       const lock = await readLock(cwd)
       const outcome = await applyComponents(requested, {
         cwd,

@@ -72,6 +72,7 @@ init --git / --no-git
 init --json
 init --no-components
 init --no-install
+init --offline
 init -d, --dir <path>
 init -f, --force
 init -t, --template <name>

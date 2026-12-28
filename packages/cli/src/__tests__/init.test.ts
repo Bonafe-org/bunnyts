@@ -45,6 +45,29 @@ test("init asks the registry in BUNNY_REGISTRY_URL, and doesn't save it", async 
   expect(config.registryUrl).toBe("https://bunnyts.bonafe.org")
 })
 
+test("init --offline installs from the bundled copy without asking the registry", async () => {
+  const asked: string[] = []
+  using server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(req) {
+      asked.push(new URL(req.url).pathname)
+      return new Response(null, { status: 404 })
+    },
+  })
+  const dir = join(root, "offline")
+  const proc = Bun.spawn(
+    [process.execPath, BIN, "init", "minimal", "--dir", dir, "--no-install", "--offline", "--json"],
+    {
+      env: { ...process.env, BUNNY_REGISTRY_URL: `http://127.0.0.1:${server.port}` },
+      stdout: "ignore",
+    },
+  )
+  expect(await proc.exited).toBe(0)
+  expect(asked).toEqual([])
+  expect(await Bun.file(join(dir, "bunny.lock.json")).exists()).toBe(true)
+})
+
 test.each([
   ["my-app", "--template", "api"],
   ["api", "my-app"],
