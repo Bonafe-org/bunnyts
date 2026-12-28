@@ -58,6 +58,8 @@ export {
   type BunnyOptions,
   type BunnyPluginExtension,
   type InferSchema,
+  type MountHandler,
+  type MountOptions,
   type PathParams,
   type RouteOpts,
   type UseArg,

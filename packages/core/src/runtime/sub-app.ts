@@ -128,9 +128,15 @@ export function mountSubApp(
   }
 
   const deriveMw = subDerives.length > 0 ? wrapSubDerives(subDerives) : null
+  // A sub-app that answers `/` and `/*` (a root `mount()`) answers `<prefix>/` too: the
+  // wildcard needs at least one character, and `/` joins the prefix without its slash.
+  const rootWildcardMethods = new Set<string>()
+  if (parentPrefix !== "") {
+    for (const r of built.routeList) if (r.path === "/*") rootWildcardMethods.add(r.method)
+  }
+
   const routes: Route[] = []
-  for (const r of built.routeList) {
-    const combined = joinPaths(parentPrefix, r.path)
+  const addAt = (r: Route, combined: string): void => {
     const prefixedRoute = combined === r.path ? r : { ...r, path: combined }
     const subWrappers: Middleware[] = []
     if (decorateMw !== null) subWrappers.push(decorateMw)
@@ -140,6 +146,13 @@ export function mountSubApp(
     }
     const wrapped = subWrappers.length > 0 ? applyMiddleware(r, subWrappers, combined) : r
     routes.push(applyMiddleware(wrapped, parentMiddleware, combined))
+  }
+  for (const r of built.routeList) {
+    const combined = joinPaths(parentPrefix, r.path)
+    addAt(r, combined)
+    if (r.path === "/" && combined !== "/" && rootWildcardMethods.has(r.method)) {
+      addAt(r, `${combined}/`)
+    }
   }
 
   return { routes, rootPlugins }

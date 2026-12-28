@@ -353,7 +353,7 @@ function walkBacktrack<T extends RouteLike>(
   return null
 }
 
-function decodeSeg(s: string): string {
+export function decodeSeg(s: string): string {
   if (s.indexOf("%") === -1) return s
   try {
     return decodeURIComponent(s)
