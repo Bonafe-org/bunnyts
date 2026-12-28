@@ -271,7 +271,8 @@ try {
           "iphonesimulator",
           "-derivedDataPath",
           "build",
-          "CODE_SIGNING_ALLOWED=NO",
+          // Signed to run locally, the default. Unsigned, the app has no Keychain entitlement
+          // and every `expo-secure-store` call fails.
         ],
         join(app, "ios"),
         env,

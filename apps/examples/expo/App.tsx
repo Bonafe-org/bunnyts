@@ -112,11 +112,12 @@ function SelfTest() {
         baseUrl: API_URL,
         storage: secureStorage,
         fetch: streamingFetch,
-        // React Native's FormData takes a file as its location, name, and type.
+        // `expo/fetch` sends a part that has `bytes()`, as a `File` from `expo-file-system`
+        // does. It refuses React Native's `{ uri, name, type }` parts.
         file: (name, text) => ({
-          uri: `data:text/plain;base64,${btoa(text)}`,
           name,
           type: "text/plain",
+          bytes: async () => new TextEncoder().encode(text),
         }),
         email: "ada@example.com",
         password: process.env.EXPO_PUBLIC_SELFTEST_PASSWORD ?? "",

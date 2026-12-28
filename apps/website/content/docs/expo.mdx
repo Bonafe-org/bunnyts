@@ -8,14 +8,16 @@ An Expo app calls a BunnyTS API with the same [typed client](/docs/client) a web
 
 ## What has been tested
 
-| Where                      | Result                                                |
-| -------------------------- | ----------------------------------------------------- |
-| Types, with Expo SDK 58    | Checked in CI.                                        |
-| The self-test on Bun       | Passes, with the client installed from its npm build. |
-| Android (emulator, API 35) | Not run yet.                                          |
-| iOS (simulator)            | Not run yet.                                          |
+| Where                      | Result                                                                 |
+| -------------------------- | ---------------------------------------------------------------------- |
+| Types, with Expo SDK 58    | Checked in CI.                                                         |
+| The self-test on Bun       | Passes, with the client installed from its npm build.                  |
+| Android (emulator, API 35) | Passes, 12 of 12 checks, in a release build.                           |
+| iOS (simulator)            | Not passing yet. Calls, errors, cancellation, and the stream have run. |
 
-Until the Android and iOS rows say otherwise, treat Expo as untested on devices. The self-test covers a typed call, sign-in, a restored session, renewal of an expired token, an error's status and code, cancellation, a file upload, a stream, and sign-out.
+On iOS the first run was of an unsigned build, which has no Keychain, so every check that stores a token failed. The build is now signed to run locally, and this row changes when that run passes. Until then, treat iOS as untested.
+
+The self-test covers a typed call, sign-in, a restored session, renewal of an expired token, an error's status and code, cancellation, a file upload, a stream, and sign-out.
 
 ## The example
 
