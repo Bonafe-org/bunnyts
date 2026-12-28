@@ -1,0 +1,58 @@
+{
+  "name": "@bunnyts/langgraph",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "LangGraph threads behind routes: run, stream, read state, and resume, each thread owned by its caller.",
+  "bunny": {
+    "title": "LangGraph"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./sqlite": {
+      "types": "./src/sqlite.ts",
+      "import": "./src/sqlite.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "peerDependencies": {
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/langchain": "workspace:*",
+    "@langchain/langgraph": "^1.8.2",
+    "@langchain/langgraph-checkpoint-sqlite": "^1.1.1"
+  },
+  "devDependencies": {
+    "@bunnyts/client": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/langchain": "workspace:*",
+    "@langchain/core": "1.5.7",
+    "@langchain/langgraph": "1.8.2",
+    "@langchain/langgraph-checkpoint-sqlite": "1.1.1",
+    "@types/bun": "1.5.0",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  },
+  "private": true,
+  "peerDependenciesMeta": {
+    "@langchain/langgraph-checkpoint-sqlite": {
+      "optional": true
+    }
+  }
+}

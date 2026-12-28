@@ -1,0 +1,53 @@
+{
+  "name": "@bunnyts/langsmith",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "LangSmith tracing for LangChain runs, off unless added, with secrets masked before anything is sent.",
+  "bunny": {
+    "title": "LangSmith",
+    "envVars": {
+      "LANGSMITH_API_KEY": "",
+      "LANGSMITH_PROJECT": "default"
+    }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bonafe-org/bunnyts.git"
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "peerDependencies": {
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/log": "workspace:*",
+    "@langchain/core": "^1.5.7",
+    "langsmith": "^0.16.2"
+  },
+  "devDependencies": {
+    "@bunnyts/core": "workspace:*",
+    "@bunnyts/langchain": "workspace:*",
+    "@bunnyts/log": "workspace:*",
+    "@langchain/core": "1.5.7",
+    "@types/bun": "1.5.0",
+    "langchain": "1.6.14",
+    "langsmith": "0.16.2",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  },
+  "private": true
+}

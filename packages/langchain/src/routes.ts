@@ -29,6 +29,8 @@ export interface RunArgs<Body> {
   readonly req: Request
   readonly ctx: AppContext
   readonly body: Body
+  /** The path's parameters, when `path` has any. */
+  readonly params: Readonly<Record<string, string>>
 }
 
 /** A `RunnableConfig`. `signal` and `streamMode` are set by the route. */
@@ -188,8 +190,13 @@ export function agentRoutes<S extends StandardSchemaV1>(
     .body(options.body)
     .meta(meta)
     .timeout(timeoutMs + TIMEOUT_MARGIN_MS)
-    .handle(async ({ req, ctx, body }) => {
-      const run = await prepare({ req, ctx, body: body as Infer<S> })
+    .handle(async ({ req, ctx, body, params }) => {
+      const run = await prepare({
+        req,
+        ctx,
+        body: body as Infer<S>,
+        params: params as Record<string, string>,
+      })
       let failed = true
       try {
         const result = await runWithRequest(req, () => runnable.invoke(run.input, run.config))
@@ -209,9 +216,14 @@ export function agentRoutes<S extends StandardSchemaV1>(
     .post(`${path}/stream`)
     .body(options.body)
     .meta(meta)
-    .handle(async ({ req, ctx, body }) => {
+    .handle(async ({ req, ctx, body, params }) => {
       // Before the response starts, so a spent budget is a `429` and not an event.
-      const run = await prepare({ req, ctx, body: body as Infer<S> })
+      const run = await prepare({
+        req,
+        ctx,
+        body: body as Infer<S>,
+        params: params as Record<string, string>,
+      })
       const multiple = typeof modes !== "string"
       const single = typeof modes === "string" ? modes : "updates"
 
