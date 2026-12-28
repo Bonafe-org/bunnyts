@@ -7,7 +7,13 @@ A support agent built with LangChain and served by BunnyTS.
 - Threads are kept in SQLite and belong to the user who started them.
 - Each user has a token budget per minute.
 
-It runs with a scripted model in [`src/model.ts`](src/model.ts), so it needs no API key. To use a real one, pass a model from LangChain's `initChatModel()` to `buildApp()`. That path isn't covered by the tests.
+It runs with a scripted model in [`src/model.ts`](src/model.ts), so it needs no API key. To use a real one, pass a model from LangChain's `initChatModel()` to `buildApp()`.
+
+[`test/live.test.ts`](test/live.test.ts) runs the example against a real model on a local [Ollama](https://ollama.com) server: the tool call, the stream, the refund's approval, the budget, and that a client who leaves aborts the request to the model. It's skipped unless you name a model, and it passed with `qwen3:4b-instruct`:
+
+```bash
+AGENT_LIVE_OLLAMA_MODEL=qwen3:4b-instruct bun test test/live.test.ts
+```
 
 The bearer token is the user's name, which anyone can send. Use real auth in an app.
 

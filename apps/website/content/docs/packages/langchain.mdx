@@ -6,7 +6,7 @@ description: Serve a LangChain agent as JSON and streaming routes with cancellat
 
 `@bunnyts/langchain` serves a [LangChain](https://docs.langchain.com/oss/javascript/langchain/overview) agent, graph, or chain as two routes: one that answers with JSON and one that streams. Models, retries, fallbacks, memory, and tool calling stay LangChain's.
 
-It's tested on Bun 1.5 with `langchain` 1.6 and `@langchain/core` 1.5, using LangChain's fake models. No test calls a real provider.
+It's tested on Bun 1.5 with `langchain` 1.6 and `@langchain/core` 1.5, using LangChain's fake models. The agent example has one more test with a real model on a local Ollama server, which doesn't run in CI. No test calls a hosted provider.
 
 ## Install
 

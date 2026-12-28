@@ -22,8 +22,8 @@
       "import": "./src/index.ts"
     },
     "./sqlite": {
-      "types": "./src/budget-sqlite.ts",
-      "import": "./src/budget-sqlite.ts"
+      "types": "./src/sqlite.ts",
+      "import": "./src/sqlite.ts"
     }
   },
   "scripts": {

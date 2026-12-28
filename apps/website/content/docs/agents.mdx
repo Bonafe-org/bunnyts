@@ -55,7 +55,7 @@ Model and LangSmith API keys are server-side. A web or mobile app calls your API
 
 ## Not covered
 
-- Real model providers aren't called in the tests. They use LangChain's fake models.
+- The tests use LangChain's fake models. The agent example also has a test with a real model on a local Ollama server, which passed with `qwen3:4b-instruct` and doesn't run in CI. Hosted providers aren't called.
 - Streaming to React Native and Expo hasn't been tested.
 - A stream can't be resumed after a dropped connection. Read the thread's state and continue from there.
 - Budgets and SQLite threads are for one server. Several servers need a shared store.

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Bunny, type BunnyPlugin } from "@bunnyts/core"
 import * as z from "zod"
-import { sqliteBudget } from "../budget-sqlite.ts"
+import { sqliteBudget } from "../sqlite.ts"
 import {
   type BudgetStore,
   type RunnableLike,
