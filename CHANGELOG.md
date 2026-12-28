@@ -20,21 +20,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`@bunnyts/session`:** `bunny add session` writes a random `SESSION_SECRET` to `.env.local`.
 - **`bunny check`:** runs `bun lint`, `bun fmt --check`, `bun check`, `bunny security`, and `bunny doctor` together with one exit code. `--fix`, `--skip <steps>`, and `--json`.
 - **`@bunnyts/lint`:** five rules for `bun lint`: `client-ip`, `no-error-leak`, `no-secret-fallback`, `preserve-set-cookie`, and `timing-safe-secret`. `bunny init` installs it and writes a `bunfig.toml` that turns the rules on.
-
 - **Public API record:** `docs/api/` lists every export of `core` and `client`, and every CLI command, flag, and project file key. A test fails when it's out of date; `bun run api:update` rewrites it and lists what broke.
 - **[Support policy](docs/support-policy.md):** what is public API, how breaking changes and deprecations are announced, and which platforms are tested.
-
-### Changed
-
-- **`bunny routes --json` (BREAKING):** prints an object with a `schema` number and the app's `routes`, and no longer a bare array. Each route also says what it validates, which statuses and errors it declares, and its keys in a typed client. The shape is now covered by the support policy, with a [JSON Schema](https://bunnyts.bonafe.org/schema/routes.json).
-- **Generated client (BREAKING):** a route registered with `.router({ notes: { get } })` is now `api.notes.get`, as in the inferred client, and no longer `api.getNotesById`. Set `meta.name` to choose another name.
-- **BunnyTS (BREAKING):** the project is now BunnyTS, an independent fork of [Hyper](https://github.com/pontusab/hyper). Entries below this one predate the fork and keep Hyper's names as written. Every public name changed: `@hyper/*` → `@bunnyts/*`, `@usehyper/cli` → `@bunnyts/cli`, `create-hyper` → `create-bunnyts`, the `hyper` binary → `bunny`, `hyper.config.json` / `hyper.lock.json` → `bunny.config.json` / `bunny.lock.json`, `src/hyper` → `src/bunny`, `.hyper/` → `.bunny/`, `Hyper*` identifiers → `Bunny*`, `HYPER_*` environment variables → `BUNNY_*`, and the registry and docs moved from `hyperjs.ai` to `bunnyts.bonafe.org`. Default cookie names (`bunny.sid`, `bunny.oauth`), store table names (`bunny_sessions`, `bunny_cache`, `bunny_rl`, `bunny_idempotency`), and the dev MCP path (`/.bunny/mcp`) changed with them. See `apps/website/content/docs/migrating-from-hyper.mdx`.
-- **Versions (BREAKING):** every package, component, and the CLI restart at `0.1.0` (ADR 0004). Version numbers in the entries that predate the fork are Hyper's.
-- **`@bunnyts/cli`:** new terminal banner (block capitals, bone and clover, no gradient).
-- **Website:** new identity — grid-drawn wordmark and rabbit mark, bone/clover palette, static hero, generated social cards at `/og/<slug>`. Removed the upstream project's sponsor lists, author links, and recorded hero video.
-
-### Added
-
 - **`@bunnyts/client`:** added `createTypedClient<typeof router>(transport, routes)`, a client whose inputs and results are inferred from a `.router()` tree with no codegen — params from the path, query/body/headers from the route's schemas, and the result from the handler's 2xx `ok()` / `created()` bodies as JSON. `toRouteTable(router)` reduces a router to each route's method and path (leaving `internal` routes out), so a browser bundle imports only the server's types.
 - **`@bunnyts/effect`:** added `routePolicy({ retry, attemptTimeout, timeout })`, a middleware that retries a failing handler on an Effect `Schedule` and bounds each attempt and the whole request. Retries are capped (3 by default), limited to `GET` / `HEAD` / `OPTIONS` unless `retry.methods` says otherwise, and skip failures that state a status below 500.
 - **`@bunnyts/effect-otel` (new):** exports Effect spans (`Effect.withSpan`, `Effect.fn`) through your OpenTelemetry tracer. `effectOtel({ tracer })` after `otel({ tracer })` nests them under the request's server span; `otelTracer(tracer)` / `otelTracerLayer(tracer)` do the same outside a request.
@@ -47,25 +34,40 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Docs:** `docs/upstream.md` (upstream ledger and porting procedure, ADR 0002) and `docs/assessment-2026-12.md` (state of the project and roadmap), `docs/roadmap-toolchain-integrations.md` (toolchain, Next.js, and Tauri plan), and ADR 0004 (versions restart at 0.x).
 - **`tools/rebrand.ts`:** the rule-based codemod that maps upstream Hyper names to BunnyTS names, kept so upstream changes can be brought over mechanically.
 
+### Changed
+
+- **`bunny routes --json` (BREAKING):** prints an object with a `schema` number and the app's `routes`, and no longer a bare array. Each route also says what it validates, which statuses and errors it declares, and its keys in a typed client. The shape is now covered by the support policy, with a [JSON Schema](https://bunnyts.bonafe.org/schema/routes.json).
+- **Generated client (BREAKING):** a route registered with `.router({ notes: { get } })` is now `api.notes.get`, as in the inferred client, and no longer `api.getNotesById`. Set `meta.name` to choose another name.
+- **BunnyTS (BREAKING):** the project is now BunnyTS, an independent fork of [Hyper](https://github.com/pontusab/hyper). What came from Hyper is listed apart below, and with the versions before this one, under Hyper's names. Every public name changed: `@hyper/*` → `@bunnyts/*`, `@usehyper/cli` → `@bunnyts/cli`, `create-hyper` → `create-bunnyts`, the `hyper` binary → `bunny`, `hyper.config.json` / `hyper.lock.json` → `bunny.config.json` / `bunny.lock.json`, `src/hyper` → `src/bunny`, `.hyper/` → `.bunny/`, `Hyper*` identifiers → `Bunny*`, `HYPER_*` environment variables → `BUNNY_*`, and the registry and docs moved from `hyperjs.ai` to `bunnyts.bonafe.org`. Default cookie names (`bunny.sid`, `bunny.oauth`), store table names (`bunny_sessions`, `bunny_cache`, `bunny_rl`, `bunny_idempotency`), and the dev MCP path (`/.bunny/mcp`) changed with them. See `apps/website/content/docs/migrating-from-hyper.mdx`.
+- **Versions (BREAKING):** every package, component, and the CLI restart at `0.1.0` (ADR 0004). Version numbers in the entries that predate the fork are Hyper's.
+- **`@bunnyts/cli`:** new terminal banner (block capitals, bone and clover, no gradient).
+- **Website:** new identity — grid-drawn wordmark and rabbit mark, bone/clover palette, static hero, generated social cards at `/og/<slug>`. Removed the upstream project's sponsor lists, author links, and recorded hero video.
+
+### Fixed
+
+- **`bunny init`:** uses the registry in `BUNNY_REGISTRY_URL`, as the other commands do. It always asked the default one.
+- **Templates:** `bun run typecheck` in a new app now runs the type checker. It ran the app's `check` script, and so all of `bunny check`.
+- **Examples:** a fresh `bun install` no longer rewrites the install times in `apps/examples/*/bunny.lock.json`.
+- **`@bunnyts/cache`, `@bunnyts/rate-limit`, `@bunnyts/idempotency`, `@bunnyts/session`:** the SQLite stores' `close()` (and `[Symbol.dispose]` / `[Symbol.asyncDispose]`) now finalizes their prepared statements first. Before, the database file stayed open until the next garbage collection, which on Windows meant it could not be deleted or replaced after closing.
+- **`create-bunnyts`:** a target under an existing file (`existing-file/sub`) is refused with the same `cannot access` message on Windows as elsewhere.
+- **Tests and CI:** `bun test` passes on Windows, and CI runs it on `windows-latest`. Tests that need a symlink skip that part when the user may not create one; three cross-process signal tests and one raw pseudo-terminal test are skipped on Windows. The deploy guide says what graceful shutdown cannot do there.
+
+### From Hyper, before the fork
+
+Changes that Hyper hadn't released when BunnyTS was forked. They keep Hyper's names.
+
+#### Added
+
 - **`@hyper/core` & `@hyper/effect`:** added `app.ready()` (rejects with the original boot error for `export default` and tests) and `startup: "strict" | "retry"` on `new Hyper()` / `.listen()` — `"strict"` (default) boots `defineEnv()`, `.decorate()`, and plugin `build()` hooks before opening the port (synchronously for sync schemas/plugins, failing fast without opening the port on error); `"retry"` opens the port immediately, retries in the background with 1s–30s exponential backoff, and answers `503 Service Unavailable` with `Retry-After` (including on static routes under `.listen()`) until ready ([#56](https://github.com/pontusab/hyper/issues/56)).
 - **`@hyper/core`:** added typed per-route `.derive()` on `RouteBuilder` (runs in `.use()` registration order, tagged with `@hyper/core:derive`, merges onto per-request `ctx`) and exposed `responseHeaders: Headers` on `HandlerCtx`.
 - **`@hyper/core`:** added composable, tree-shakeable `validateResponses({ mode?: "throw" | "log" })` plugin (`0 B` when unused) that validates and sanitizes handler outputs against `.responses()` Standard Schemas, stripping undeclared fields and failing closed with a generic `500` without logging raw payloads.
 
-### Changed
+#### Changed
 
 - **`@hyper/otel` (BREAKING):** `otel()` now defaults `acceptTraceparent` to `false` (and `traceHeaders()` no longer forwards untrusted inbound `traceparent`/`tracestate` headers without an active span unless `otel({ acceptTraceparent: true })` ran or `{ trustIncoming: true }` is passed), preventing unauthenticated clients from suppressing tracing (`-00`) or forcing 100% sampling (`-01`) on public APIs.
 - **`@hyper/core`:** optimized hot-path dispatch, memory footprint, and default-security overhead without weakening defaults — added an allocation-free iterative fast path + single-pass miss detection to `Router` (`walk()`), stackless prebaked 404 responses in `noRouteResponse()`, inline sync string/plain-object responses with native prebaked-`Headers` cloning for `responseHeaders`/`cookies()` in `finishOutput()`, 7-field 64-byte JSC-cell `RequestContext` storing `responseHeaders` directly without a `LazyRequestExtras` wrapper, fused single-Promise `settle()` for async request timeouts, zero-allocation `applyDefaultHeadersDirect()`, single-pass `assertSafeJson()` depth + prototype-key validation, single-pass ASCII `parseStrictContentLength()`, closure-free `parseQueryFromRawUrl()`, and single-Promise `fastJsonPost()` in `app.fetch()`.
 
-### Fixed
-
-- **Templates:** `bun run typecheck` in a new app now runs the type checker. It ran the app's `check` script, and so all of `bunny check`.
-- **Examples:** a fresh `bun install` no longer rewrites the install times in `apps/examples/*/bunny.lock.json`.
-
-### Fixed
-
-- **`@bunnyts/cache`, `@bunnyts/rate-limit`, `@bunnyts/idempotency`, `@bunnyts/session`:** the SQLite stores' `close()` (and `[Symbol.dispose]` / `[Symbol.asyncDispose]`) now finalizes their prepared statements first. Before, the database file stayed open until the next garbage collection, which on Windows meant it could not be deleted or replaced after closing.
-- **`create-bunnyts`:** a target under an existing file (`existing-file/sub`) is refused with the same `cannot access` message on Windows as elsewhere.
-- **Tests and CI:** `bun test` passes on Windows, and CI runs it on `windows-latest`. Tests that need a symlink skip that part when the user may not create one; three cross-process signal tests and one raw pseudo-terminal test are skipped on Windows. The deploy guide says what graceful shutdown cannot do there.
+#### Fixed
 
 - **`@usehyper/cli`:** reconciled obsolete component files across `hyper update`, `hyper add`, `hyper diff`, `hyper remove`, and `hyper doctor` ([#55](https://github.com/pontusab/hyper/issues/55)) — `applyComponents()` now computes final whole-lock ownership before touching disk, deletes unmodified exclusively-owned obsolete files via non-recursive `unlink()`, prunes empty subdirectories strictly inside `baseDir` via `rmdir()`, preserves files moved between or shared by components, handles macOS case-only renames safely, blocks atomically on edited obsolete files (unless `--force`) or tampered/symlinked/protected control paths, runs the same preflight for `hyper update --dry-run --json` as apply, surfaces obsolete files (clean vs locally edited) in `hyper diff` and `hyper add --diff`, and adds a non-fatal `untracked-files` warning in `hyper doctor` for pre-existing orphaned files under installed component directories.
 - **Full-workspace security audit (23 findings across 15 packages):**

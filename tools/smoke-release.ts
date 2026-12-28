@@ -25,6 +25,9 @@ import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
+// Test the components in this checkout, not the ones on the live site.
+process.env.BUNNY_REGISTRY_URL = "http://127.0.0.1:9"
+
 const ROOT = resolve(import.meta.dir, "..")
 const CLI_DIR = join(ROOT, "packages/cli")
 const CREATE_DIR = join(ROOT, "packages/create-bunnyts")
