@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { app, created, notFound, ok, route } from "@bunnyts/core"
 import type { Route, StandardSchemaV1 } from "@bunnyts/core"
+import { ClientError } from "../failure.ts"
 import { queryOptions } from "../tanstack-query.ts"
 import { createTypedClient, toRouteTable } from "../typed.ts"
 import type { Transport } from "../types.ts"
@@ -101,6 +102,55 @@ describe("createTypedClient", () => {
       status: 404,
       code: "user_not_found",
     })
+  })
+
+  test("safe() resolves to the data, or to the server's failure with its body", async () => {
+    const api = createTypedClient(inProcess(), router)
+
+    expect(await api.users.get.safe({ params: { id: "7" } })).toEqual({
+      ok: true,
+      data: { id: "7", createdAt: "1970-01-01T00:00:00.000Z" },
+    })
+
+    const missing = await api.users.get.safe({ params: { id: "missing" } })
+    if (missing.ok) throw new Error("expected a failure")
+    expect(missing.error).toBeInstanceOf(ClientError)
+    expect(missing.error).toBeInstanceOf(Error)
+    expect(missing.error.status).toBe(404)
+    expect(missing.error.code).toBe("user_not_found")
+    expect(missing.error.is(404)).toBe(true)
+    expect(missing.error.body).toEqual({ code: "user_not_found" })
+  })
+
+  test("safe() reports a status the handler does not declare, and sends the same request", async () => {
+    const seen: { url?: string } = {}
+    const api = createTypedClient(inProcess(seen), router)
+
+    const result = await api.users.list.safe({ query: { tag: ["a", "b"] } })
+    expect(seen.url).toBe("/users?tag=a&tag=b")
+    expect(result).toEqual({ ok: true, data: { tags: ["a", "b"] } })
+
+    const failing = createTypedClient(
+      { request: async () => ({ status: 503, data: "down", headers: new Headers() }) },
+      router,
+    )
+    const failed = await failing.users.get.safe({ params: { id: "1" } })
+    if (failed.ok) throw new Error("expected a failure")
+    expect(failed.error.is(404)).toBe(false)
+    expect(failed.error).toMatchObject({ status: 503, code: "unknown", message: "HTTP 503" })
+    expect(failed.error.body).toBe("down")
+  })
+
+  test("safe() still rejects when the request gets no answer", async () => {
+    const offline = createTypedClient(
+      {
+        request: async () => {
+          throw new TypeError("fetch failed")
+        },
+      },
+      router,
+    )
+    await expect(offline.health.safe()).rejects.toThrow("fetch failed")
   })
 
   test("works from a route table that carries no server code", async () => {

@@ -1,0 +1,254 @@
+{
+  "id": "EXP-0006",
+  "title": "Time to lint with and without the BunnyTS rules",
+  "hypothesis": "The five BunnyTS rules add less than 200 ms to bun lint on this many files.",
+  "unit": "ms",
+  "design": "randomized-complete-block",
+  "blocks": 20,
+  "warmupTrials": 2,
+  "seed": 20261227,
+  "parameters": {
+    "files": 191
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "a1cf47e63078fbb2cbbb9afb5f35e80f358a0699"
+  },
+  "startedAt": "2026-12-27T05:28:39.859Z",
+  "durationMs": 5958,
+  "order": [
+    [
+      "type-aware",
+      "plain",
+      "bunny"
+    ],
+    [
+      "plain",
+      "type-aware",
+      "bunny"
+    ],
+    [
+      "bunny",
+      "plain",
+      "type-aware"
+    ],
+    [
+      "bunny",
+      "plain",
+      "type-aware"
+    ],
+    [
+      "bunny",
+      "type-aware",
+      "plain"
+    ],
+    [
+      "plain",
+      "bunny",
+      "type-aware"
+    ],
+    [
+      "type-aware",
+      "bunny",
+      "plain"
+    ],
+    [
+      "bunny",
+      "type-aware",
+      "plain"
+    ],
+    [
+      "plain",
+      "bunny",
+      "type-aware"
+    ],
+    [
+      "bunny",
+      "plain",
+      "type-aware"
+    ],
+    [
+      "bunny",
+      "type-aware",
+      "plain"
+    ],
+    [
+      "bunny",
+      "type-aware",
+      "plain"
+    ],
+    [
+      "bunny",
+      "plain",
+      "type-aware"
+    ],
+    [
+      "plain",
+      "bunny",
+      "type-aware"
+    ],
+    [
+      "bunny",
+      "plain",
+      "type-aware"
+    ],
+    [
+      "type-aware",
+      "plain",
+      "bunny"
+    ],
+    [
+      "type-aware",
+      "plain",
+      "bunny"
+    ],
+    [
+      "type-aware",
+      "plain",
+      "bunny"
+    ],
+    [
+      "type-aware",
+      "plain",
+      "bunny"
+    ],
+    [
+      "plain",
+      "type-aware",
+      "bunny"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "plain",
+      "description": "bun lint",
+      "median": 26.30365,
+      "medianAbsoluteDeviation": 0.8497000000000003,
+      "p05": 24.225235,
+      "p95": 29.988200000000003,
+      "samples": [
+        33.8566,
+        24.363,
+        24.2555,
+        26.3242,
+        24.9762,
+        23.6502,
+        25.9368,
+        26.8839,
+        29.7846,
+        24.9045,
+        26.5264,
+        26.6017,
+        26.6485,
+        24.4849,
+        24.611,
+        25.6516,
+        27.0465,
+        27.2602,
+        26.2831,
+        26.8303
+      ]
+    },
+    {
+      "id": "bunny",
+      "description": "bun lint with the BunnyTS rules",
+      "median": 134.8998,
+      "medianAbsoluteDeviation": 2.597350000000006,
+      "p05": 126.20003,
+      "p95": 142.73230500000003,
+      "samples": [
+        123.2271,
+        126.3565,
+        127.1965,
+        133.7899,
+        139.4578,
+        135.2498,
+        132.7541,
+        132.8465,
+        146.6692,
+        137.405,
+        137.8861,
+        142.5251,
+        135.3285,
+        132.2103,
+        134.5498,
+        141.3863,
+        136.9932,
+        132.5509,
+        136.2567,
+        131.1949
+      ]
+    },
+    {
+      "id": "type-aware",
+      "description": "bun lint --type-aware, without the BunnyTS rules",
+      "median": 100.09395,
+      "medianAbsoluteDeviation": 2.025100000000002,
+      "p05": 97.13225,
+      "p95": 112.23307,
+      "samples": [
+        111.9152,
+        102.9592,
+        97.6375,
+        100.233,
+        98.4163,
+        96.4321,
+        100.2853,
+        118.2726,
+        99.9549,
+        97.1691,
+        98.2633,
+        98.5557,
+        104.3293,
+        99.5535,
+        99.2488,
+        105.2833,
+        105.453,
+        100.4494,
+        102.3135,
+        99.4976
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "bunny",
+      "baseline": "plain",
+      "difference": {
+        "estimate": 109.3094,
+        "low": 106.38995,
+        "high": 111.47964999999999,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 4.155674212514232,
+        "low": 4.044683912688924,
+        "high": 4.238181773252001,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "type-aware",
+      "baseline": "plain",
+      "difference": {
+        "estimate": 74.12865,
+        "low": 72.98555,
+        "high": 76.85560000000001,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 2.8181887304613613,
+        "low": 2.7747308833564923,
+        "high": 2.921860654319838,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

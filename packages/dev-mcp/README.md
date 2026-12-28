@@ -8,7 +8,7 @@ Dev-mode app-as-MCP server — exposes `/.bunny/mcp` with introspection + replay
 bunx bunny add dev-mcp
 ```
 
-Wires the alias `@bunnyts/dev-mcp` to `src/bunny/dev-mcp/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/dev-mcp` to `src/bunny/dev-mcp/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -23,7 +23,7 @@ export default app.listen(3000)
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/dev-mcp](https://bunny.bonafe.org/docs/packages/dev-mcp)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/dev-mcp](https://bunnyts.bonafe.org/docs/packages/dev-mcp)**.
 
 ## License
 

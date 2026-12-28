@@ -8,7 +8,7 @@ Model Context Protocol (MCP) adapter for BunnyTS — turn any BunnyTS app into a
 bunx bunny add mcp
 ```
 
-Wires the alias `@bunnyts/mcp` to `src/bunny/mcp/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/mcp` to `src/bunny/mcp/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -26,7 +26,7 @@ Pass `oauth` to enable OAuth 2.1 Resource Server protection (RFC 9728 `/.well-kn
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/mcp](https://bunny.bonafe.org/docs/packages/mcp)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/mcp](https://bunnyts.bonafe.org/docs/packages/mcp)**.
 
 ## License
 

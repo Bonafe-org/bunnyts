@@ -14,7 +14,7 @@ Give your agent BunnyTS's official project rules (`AGENTS.md`) and registry MCP 
 ## Agent checklist & best practices
 
 1. **Always install `agent-rules` first** — `bunny add agent-rules` drops `AGENTS.md` into the repo root, where coding agents read it.
-2. **Use `bunny add <component>`** — Browse components via `https://bunny.bonafe.org/llms.txt` or MCP tool `listComponents` on `https://bunny.bonafe.org/mcp`.
+2. **Use `bunny add <component>`** — Browse components via `https://bunnyts.bonafe.org/llms.txt` or MCP tool `listComponents` on `https://bunnyts.bonafe.org/mcp`.
 3. **Never call `.listen()` in `src/app.ts`** — Export `export default new Bunny()` so Bun auto-serves and `bun test` imports the app without binding ports.
 4. **Always use response helpers & schemas** — `ok()`, `created()`, `notFound()`, and `createError()` plus Standard Schema inputs keep OpenAPI, MCP, `llms.txt`, and typed clients in sync.
 5. **Verify before finishing** — Run `bun check`, `bun test`, and `bunny routes`.
@@ -24,7 +24,7 @@ Give your agent BunnyTS's official project rules (`AGENTS.md`) and registry MCP 
 <HumanOnly>
 ## Create a project
 
-<CreateCommand command="bun create bunny my-api" />
+<CreateCommand command="bun create bunnyts my-api" />
 
 Start the server in watch mode:
 

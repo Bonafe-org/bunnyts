@@ -41,7 +41,7 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       "bunny init production --dir billing-api --agent-rules -y",
       "bunny init minimal --dir demo --add cors,openapi,auth-jwt",
     ],
-    docs: "https://bunny.bonafe.org/docs/quick-start",
+    docs: "https://bunnyts.bonafe.org/docs/quick-start",
   },
   add: {
     usage: "bunny add [component...] [options]",
@@ -65,7 +65,7 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       "bunny add auth-jwt --diff",
       "bunny add testing --install",
     ],
-    docs: "https://bunny.bonafe.org/docs/registry",
+    docs: "https://bunnyts.bonafe.org/docs/registry",
   },
   remove: {
     usage: "bunny remove [component...] [options]",
@@ -165,7 +165,7 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
       ["--filter <query>", "Filter by path, name, or tag substring"],
       ["--mcp", "Only show routes annotated for MCP"],
       ["-q, --quiet", "Print `METHOD /path` lines only"],
-      ["--json", "Emit JSON route list"],
+      ["--json", "Emit the route graph as JSON (schema: /schema/routes.json)"],
     ],
     examples: ["bunny routes", "bunny routes --method POST", "bunny routes --mcp --json"],
   },
@@ -284,7 +284,7 @@ export const COMMAND_HELP: Readonly<Record<string, CommandHelp>> = {
     summary: "Precompress static assets.",
     options: [["--json", "Emit JSON summary"]],
     examples: ["bunny compress public"],
-    docs: "https://bunny.bonafe.org/docs/packages/static",
+    docs: "https://bunnyts.bonafe.org/docs/packages/static",
   },
   version: {
     usage: "bunny version [--json]",
@@ -350,7 +350,7 @@ Examples:
   bunny add cors auth-jwt
   bunny doctor --fix
 
-Docs: https://bunny.bonafe.org/docs`
+Docs: https://bunnyts.bonafe.org/docs`
 
 export async function runHelp(args?: ParsedArgs, targetCommand?: string): Promise<number> {
   const mode = resolveMode(args?.flags ?? {})
@@ -457,6 +457,6 @@ export async function runHelp(args?: ParsedArgs, targetCommand?: string): Promis
   console.log(`  ${s.dim("$")} ${s.cyan("bunny add")}`)
   console.log(`  ${s.dim("$")} ${s.cyan("bunny add cors auth-jwt")}`)
   console.log(`  ${s.dim("$")} ${s.cyan("bunny doctor --fix")}`)
-  console.log(`\n${s.dim("Docs:")} ${s.underline("https://bunny.bonafe.org/docs")}`)
+  console.log(`\n${s.dim("Docs:")} ${s.underline("https://bunnyts.bonafe.org/docs")}`)
   return 0
 }

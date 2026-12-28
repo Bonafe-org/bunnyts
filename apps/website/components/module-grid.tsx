@@ -154,7 +154,7 @@ const modules = [
     path: "M3 5H25V23H3ZM7 10L11 14L7 18M13 18H20",
   },
   {
-    name: "create-bunny",
+    name: "create-bunnyts",
     category: "Tools",
     summary: "Scaffold a new BunnyTS project in one command.",
     path: "M15 2L5 15H13L11 26L23 12H15Z",

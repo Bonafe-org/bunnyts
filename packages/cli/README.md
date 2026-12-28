@@ -24,7 +24,7 @@ bun x bunny bench --tests
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/cli](https://bunny.bonafe.org/docs/packages/cli)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/cli](https://bunnyts.bonafe.org/docs/packages/cli)**.
 
 ## License
 

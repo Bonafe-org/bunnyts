@@ -9,7 +9,7 @@
 import { resolve } from "node:path"
 import { app, route } from "../../packages/core/src/index.ts"
 import { type ExperimentRecord, type Variant, runExperiment } from "./experiment.ts"
-import { quantile, seededRandom } from "./stats.ts"
+import { quantile, seededRandom } from "../../packages/cli/src/stats.ts"
 
 const REPEATS = Number(process.env.LAB_REPEATS ?? 200)
 const BLOCKS = Number(process.env.LAB_BLOCKS ?? 40)

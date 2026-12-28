@@ -1,4 +1,12 @@
 # packages/client/src/index.ts
+class ClientError new <Declared extends DeclaredFailure = never>(status: number, body: unknown) => ClientError<Declared>
+class ClientError.body: unknown
+class ClientError.code: string
+class ClientError.details?: unknown
+class ClientError.fix?: string
+class ClientError.is: <Status extends Declared["status"]>(status: Status) => this is ClientError<Declared> & { readonly status: Status; readonly body: Extract<Declared, { readonly status: Status; }>["body"]; }
+class ClientError.status: number
+class ClientError.why?: string
 function applyPathParams: (path: string, params?: Readonly<Record<string, string | number>>) => string
 function createClient: (transport: Transport) => ClientContract
 function createTypedClient: <R>(transport: Transport, routes: R | RouteTable<R>) => TypedClient<R>
@@ -34,6 +42,9 @@ interface CodegenOptions.baseUrl?: string
 interface CodegenOptions.manifest: ClientManifest
 interface CodegenOptions.resultTypes?: boolean
 interface CodegenOptions.rootName?: string
+interface DeclaredFailure
+interface DeclaredFailure.body: unknown
+interface DeclaredFailure.status: number
 interface FetchTransportConfig
 interface FetchTransportConfig.baseUrl: string
 interface FetchTransportConfig.decode?: (res: Response) => Promise<unknown>
@@ -71,6 +82,7 @@ interface TransportResponse.status: number
 interface TypedClientMethod
 interface TypedClientMethod.method: string
 interface TypedClientMethod.path: string
+interface TypedClientMethod.safe: (...args: {} extends Input ? [input?: Input] : [input: Input]) => Promise<Result<Output, ClientError<Declared>>>
 type ClientFailure<Output> = Awaited<Output> extends infer Resolved ? Resolved extends Response ? Resolved extends StatusAndBody<infer Status, infer Body> ? unknown extends Status ? never : `${Status & number}` extends `2${string}` ? never : { readonly status: Status & number; readonly body: Jsonify<Body> } : never : never : never
 type ClientInput<Params, Query, Body, HeadersT> = InputPart< "params", PathValues<Params>, Readonly<Record<string, string | number>> > & InputPart<"query", Query, Readonly<Record<string, unknown>>> & InputPart<"body", Body, unknown> & InputPart< "headers", HeadersT & { readonly [name: string]: string | undefined }, Readonly<Record<string, string | undefined>> > & { readonly signal?: AbortSignal }
 type ClientOutput<Output> = Awaited<Output> extends infer Resolved ? Resolved extends Response ? Resolved extends StatusAndBody<infer Status, infer Body> ? SuccessBody<Status, Body> : unknown : Resolved extends ReadableStream | Blob ? unknown : Jsonify<Resolved> : never
@@ -81,4 +93,4 @@ type InferRouterOutputs<R> = { [K in keyof R]: R[K] extends TypedRoute<infer _M,
 type Jsonify<T> = unknown extends T ? unknown : T extends string | number | boolean | null | undefined ? T : T extends { toJSON(): infer Json } ? Jsonify<Json> : T extends bigint | symbol | ((...args: never[]) => unknown) ? never : T extends readonly unknown[] ? { [K in keyof T]: Jsonify<T[K]> } : T extends object ? { [K in keyof T as [Jsonify<T[K]>] extends [never] ? never : K]: Jsonify<T[K]> } : never
 type Result<T, E = BunnyRpcError> = { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: E }
 type RouteTable<R> = { readonly [K in keyof R]: R[K] extends RouteAddress ? RouteAddress : RouteTable<R[K]> }
-type TypedClient<R> = { readonly [K in keyof R]: R[K] extends RouteAddress ? R[K] extends RouteTypes<infer Params, infer Query, infer Body, infer HeadersT, infer Output> ? TypedClientMethod<ClientInput<Params, Query, Body, HeadersT>, ClientOutput<Output>> : never : TypedClient<R[K]> }
+type TypedClient<R> = { readonly [K in keyof R]: R[K] extends RouteAddress ? R[K] extends RouteTypes<infer Params, infer Query, infer Body, infer HeadersT, infer Output> ? TypedClientMethod< ClientInput<Params, Query, Body, HeadersT>, ClientOutput<Output>, ClientFailure<Output> > : never : TypedClient<R[K]> }

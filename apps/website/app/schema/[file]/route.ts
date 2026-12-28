@@ -4,6 +4,7 @@
  *   /schema/bunny-config.json   — config file written by `bunny init`
  *   /schema/registry-item.json  — single-component manifest
  *   /schema/registry.json       — registry index
+ *   /schema/routes.json         — output of `bunny routes --json`
  */
 
 import { jsonResponse, SCHEMA_TTL } from "@/lib/cache"
@@ -11,12 +12,14 @@ import {
   BUNNY_CONFIG_SCHEMA,
   REGISTRY_INDEX_SCHEMA,
   REGISTRY_ITEM_SCHEMA,
+  ROUTE_GRAPH_SCHEMA,
 } from "../../../../../tools/registry/schema"
 
 const SCHEMAS: Readonly<Record<string, unknown>> = {
   "bunny-config.json": BUNNY_CONFIG_SCHEMA,
   "registry-item.json": REGISTRY_ITEM_SCHEMA,
   "registry.json": REGISTRY_INDEX_SCHEMA,
+  "routes.json": ROUTE_GRAPH_SCHEMA,
 }
 
 interface RouteContext {

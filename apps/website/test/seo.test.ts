@@ -11,7 +11,7 @@ describe("crawling", () => {
   test("robots.txt allows everything and points at the sitemap", () => {
     expect(robots()).toEqual({
       rules: { userAgent: "*", allow: "/" },
-      sitemap: "https://bunny.bonafe.org/sitemap.xml",
+      sitemap: "https://bunnyts.bonafe.org/sitemap.xml",
     })
   })
 
@@ -23,7 +23,7 @@ describe("crawling", () => {
     for (const file of files) {
       // Bun.Glob yields backslashes on Windows; URLs always use forward slashes.
       const slug = file.replaceAll("\\", "/").replace(/\.mdx$/, "")
-      expect(urls).toContain(`https://bunny.bonafe.org/docs${slug === "index" ? "" : `/${slug}`}`)
+      expect(urls).toContain(`https://bunnyts.bonafe.org/docs${slug === "index" ? "" : `/${slug}`}`)
     }
   })
 })
@@ -37,8 +37,8 @@ describe("metadata", () => {
 
   test("a page's social URL matches its canonical", () => {
     const meta = pageMetadata({ title: "Routing", description: "d", path: "/docs/routing" })
-    expect(meta.alternates?.canonical).toBe("https://bunny.bonafe.org/docs/routing")
-    expect(meta.openGraph?.url).toBe("https://bunny.bonafe.org/docs/routing")
+    expect(meta.alternates?.canonical).toBe("https://bunnyts.bonafe.org/docs/routing")
+    expect(meta.openGraph?.url).toBe("https://bunnyts.bonafe.org/docs/routing")
     expect(meta.openGraph?.videos).toBeUndefined()
   })
 
@@ -58,7 +58,7 @@ describe("metadata", () => {
       params: Promise.resolve({ slug: ["benchmarks"] }),
     })
     expect(res.headers.get("link")).toBe(
-      '<https://bunny.bonafe.org/docs/benchmarks>; rel="canonical"',
+      '<https://bunnyts.bonafe.org/docs/benchmarks>; rel="canonical"',
     )
     const body = await res.text()
     expect(body).toContain("| BunnyTS | Bun AOT |")

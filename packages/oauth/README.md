@@ -49,7 +49,7 @@ export default new Bunny()
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/oauth](https://bunny.bonafe.org/docs/packages/oauth)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/oauth](https://bunnyts.bonafe.org/docs/packages/oauth)**.
 
 ## License
 

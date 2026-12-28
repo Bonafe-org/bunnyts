@@ -11,7 +11,7 @@ The API and the Next.js app are two deployables in one repository. The web app i
 A new project:
 
 ```bash title="Terminal"
-bunx create-bunny my-app --template next
+bunx create-bunnyts my-app --template next
 cd my-app
 bun run dev
 ```
@@ -80,4 +80,4 @@ Without a shared workspace there are no types to import. Generate a client from 
 
 ## Static export
 
-With `output: "export"`, Next.js writes files and has no server. Rewrites, Server Actions, middleware, and reading cookies or headers during render all stop working, so this layout doesn't apply. Call the API by its full URL from the browser, with [`cors`](/docs/packages/cors).
+With `output: "export"`, Next.js writes files and has no server. Rewrites, Server Actions, middleware, and reading cookies or headers during render all stop working, so this layout doesn't apply. Call the API by its full URL from the browser, with [`cors`](/docs/packages/cors). The [`desktop-next` template](/docs/desktop#with-nextjs) works this way.

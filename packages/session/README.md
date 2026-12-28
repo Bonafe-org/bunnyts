@@ -8,7 +8,7 @@ Signed-cookie session middleware for BunnyTS. Pluggable stores.
 bunx bunny add session
 ```
 
-Wires the alias `@bunnyts/session` to `src/bunny/session/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/session` to `src/bunny/session/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -25,7 +25,7 @@ export default new Bunny()
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/session](https://bunny.bonafe.org/docs/packages/session)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/session](https://bunnyts.bonafe.org/docs/packages/session)**.
 
 ## License
 

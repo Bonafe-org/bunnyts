@@ -58,7 +58,7 @@ export interface RegistryClientOptions {
   readonly fetch?: typeof fetch
 }
 
-const DEFAULT_URL = "https://bunny.bonafe.org"
+const DEFAULT_URL = "https://bunnyts.bonafe.org"
 const COMPONENT_NAME_RE = /^[a-z0-9][a-z0-9-]*$/
 const COMPONENT_VERSION_RE = /^[0-9A-Za-z._+-]+$/
 const MAX_REGISTRY_RESPONSE_BYTES = 10 * 1024 * 1024

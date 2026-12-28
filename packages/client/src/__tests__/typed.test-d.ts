@@ -87,6 +87,32 @@ assertType<Equal<typeof api.users.get.path, string>>()
 const options = queryOptions(api.users.get, { params: { id: "u_1" } })
 assertType<Equal<Awaited<ReturnType<typeof options.queryFn>>, { id: string; createdAt: string }>>()
 
+// safe() returns the failure as a value. Its body is unknown until a declared status is checked.
+async function failures(): Promise<void> {
+  const result = await api.users.get.safe({ params: { id: "u_1" } })
+  if (result.ok) {
+    assertType<Equal<typeof result.data, { id: string; createdAt: string }>>()
+    return
+  }
+  assertType<Equal<typeof result.error.body, unknown>>()
+  assertType<Equal<typeof result.error.status, number>>()
+  if (result.error.is(404)) {
+    assertType<Equal<typeof result.error.status, 404>>()
+    assertType<Equal<typeof result.error.body.code, string>>()
+  }
+  // @ts-expect-error the handler declares no 409
+  result.error.is(409)
+
+  // A route that declares no failure has no status to narrow to.
+  const health = await api.health.safe()
+  // @ts-expect-error nothing is declared
+  if (!health.ok) health.error.is(500)
+
+  // @ts-expect-error safe() takes the same input as the call
+  void api.users.get.safe()
+}
+void failures
+
 // Jsonify mirrors JSON.stringify.
 assertType<
   Equal<

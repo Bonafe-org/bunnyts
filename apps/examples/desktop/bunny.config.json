@@ -1,0 +1,6 @@
+{
+  "$schema": "https://bunnyts.bonafe.org/schema.json",
+  "registryUrl": "https://bunnyts.bonafe.org",
+  "baseDir": "src/bunny",
+  "alias": "@bunnyts"
+}

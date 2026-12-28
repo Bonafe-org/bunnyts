@@ -14,12 +14,12 @@ There is no compatibility layer: BunnyTS does not re-export Hyper's names. Migra
 
 | Hyper                        | BunnyTS                        |
 | ---------------------------- | ------------------------------ |
-| `bun create hyper my-api`    | `bun create bunny my-api`      |
-| `create-hyper` (npm)         | `create-bunny` (npm)           |
+| `bun create hyper my-api`    | `bun create bunnyts my-api`    |
+| `create-hyper` (npm)         | `create-bunnyts` (npm)         |
 | `@usehyper/cli` (npm)        | `@bunnyts/cli` (npm)           |
 | `hyper` (binary)             | `bunny` (binary)               |
 | `@hyper/<component>` (alias) | `@bunnyts/<component>` (alias) |
-| `https://hyperjs.ai`         | `https://bunny.bonafe.org`     |
+| `https://hyperjs.ai`         | `https://bunnyts.bonafe.org`   |
 
 Hyper used two scopes: `@usehyper` on npm and `@hyper` as a local import alias. BunnyTS uses one. `@bunnyts/cli` is the only package installed from npm; every other `@bunnyts/*` import resolves to source in your repository through `tsconfig.json` paths.
 

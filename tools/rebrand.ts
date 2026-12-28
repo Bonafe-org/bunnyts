@@ -171,8 +171,9 @@ function rewriteLine(line: string, mode: "code" | "prose"): string {
   // 1. Infrastructure and published names.
   out = out.replaceAll("github.com/pontusab/hyper", "github.com/Bonafe-org/bunnyts")
   out = out.replaceAll("pontusab/hyper", "Bonafe-org/bunnyts")
-  out = out.replaceAll("hyperjs.ai", "bunny.bonafe.org")
+  out = out.replaceAll("hyperjs.ai", "bunnyts.bonafe.org")
   out = out.replaceAll("usehyper", "bunnyts")
+  out = out.replace(/\bcreate([- ])hyper\b/g, "create$1bunnyts")
   out = out.replace(/@hyper(?![A-Za-z0-9_-])/g, "@bunnyts")
   out = out.replace(/\?ref=hyper\b/g, "?ref=bunnyts")
 
@@ -214,7 +215,10 @@ export function rewriteContent(path: string, content: string): string {
 }
 
 export function rewritePath(path: string): string {
-  return path.replaceAll("hyper", "bunny").replaceAll("Hyper", "Bunny")
+  return path
+    .replaceAll("create-hyper", "create-bunnyts")
+    .replaceAll("hyper", "bunny")
+    .replaceAll("Hyper", "Bunny")
 }
 
 async function trackedFiles(): Promise<string[]> {

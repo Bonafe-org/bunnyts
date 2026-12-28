@@ -2,7 +2,7 @@
 /**
  * Local pre-release smoke test.
  *
- * Packs `create-bunny` and `@bunnyts/cli` into temporary tarballs, installs
+ * Packs `create-bunnyts` and `@bunnyts/cli` into temporary tarballs, installs
  * them into a throwaway directory, and runs the same scaffold-and-boot flow
  * the public install does:
  *
@@ -10,7 +10,7 @@
  *   2. Spin up a tiny static-file http server pointing at a fake-npm dir
  *      that contains the freshly-packed tarballs, so `bun create` can
  *      resolve them without us touching the public registry.
- *   3. Run the equivalent of `bun create bunny smoke-app --template api`,
+ *   3. Run the equivalent of `bun create bunnyts smoke-app --template api`,
  *      verify the directory layout, boot `bunny dev` for ~5s.
  *
  * Run with:
@@ -27,7 +27,7 @@ import { join, resolve } from "node:path"
 
 const ROOT = resolve(import.meta.dir, "..")
 const CLI_DIR = join(ROOT, "packages/cli")
-const CREATE_DIR = join(ROOT, "packages/create-bunny")
+const CREATE_DIR = join(ROOT, "packages/create-bunnyts")
 
 async function pkgVersion(dir: string): Promise<string> {
   const raw = await readFile(join(dir, "package.json"), "utf8")
@@ -100,11 +100,11 @@ async function main(): Promise<number> {
   await mkdir(tarballs, { recursive: true })
 
   try {
-    await step("pack create-bunny", async () => {
+    await step("pack create-bunnyts", async () => {
       const r = await run("bun", ["pm", "pack", "--destination", tarballs], {
         cwd: CREATE_DIR,
       })
-      if (r.code !== 0) throw new Error(`pack create-bunny failed:\n${r.stderr}`)
+      if (r.code !== 0) throw new Error(`pack create-bunnyts failed:\n${r.stderr}`)
     })
 
     await step("pack @bunnyts/cli (runs prepack snapshot build)", async () => {
@@ -117,14 +117,14 @@ async function main(): Promise<number> {
     const cliVersion = await pkgVersion(CLI_DIR)
     const createVersion = await pkgVersion(CREATE_DIR)
     const cliTgz = join(tarballs, `bunnyts-cli-${cliVersion}.tgz`)
-    const createTgz = join(tarballs, `create-bunny-${createVersion}.tgz`)
+    const createTgz = join(tarballs, `create-bunnyts-${createVersion}.tgz`)
     if (!(await pathExists(cliTgz))) throw new Error(`missing ${cliTgz}`)
     if (!(await pathExists(createTgz))) throw new Error(`missing ${createTgz}`)
 
     await step("scaffold smoke-app from local tarballs", async () => {
       // Bypass `bun create` (which insists on the public registry) and run the
       // CLI's `init` command directly out of the freshly-packed tarball — the
-      // exact same code path `create-bunny` would invoke after npm propagation.
+      // exact same code path `create-bunnyts` would invoke after npm propagation.
       // Pass `--no-install` first so we can point `@bunnyts/cli` at the local
       // tarball before running `bun install` (otherwise unreleased versions
       // wouldn't resolve on npm yet).

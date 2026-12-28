@@ -27,7 +27,7 @@ export default app
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/openapi-arktype](https://bunny.bonafe.org/docs/packages/openapi-arktype)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/openapi-arktype](https://bunnyts.bonafe.org/docs/packages/openapi-arktype)**.
 
 ## License
 

@@ -1,0 +1,190 @@
+{
+  "id": "EXP-0008-install",
+  "title": "Install time of a workspace as apps are added",
+  "hypothesis": "Going from 1 app to 8 takes less than twice as long to install.",
+  "unit": "ms",
+  "design": "randomized-complete-block",
+  "blocks": 12,
+  "warmupTrials": 1,
+  "seed": 20261227,
+  "parameters": {
+    "template": "production"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "a1cf47e63078fbb2cbbb9afb5f35e80f358a0699"
+  },
+  "startedAt": "2026-12-27T05:29:10.975Z",
+  "durationMs": 70552,
+  "order": [
+    [
+      "apps-8",
+      "apps-1",
+      "apps-4"
+    ],
+    [
+      "apps-1",
+      "apps-8",
+      "apps-4"
+    ],
+    [
+      "apps-4",
+      "apps-1",
+      "apps-8"
+    ],
+    [
+      "apps-4",
+      "apps-1",
+      "apps-8"
+    ],
+    [
+      "apps-4",
+      "apps-8",
+      "apps-1"
+    ],
+    [
+      "apps-1",
+      "apps-4",
+      "apps-8"
+    ],
+    [
+      "apps-8",
+      "apps-4",
+      "apps-1"
+    ],
+    [
+      "apps-4",
+      "apps-8",
+      "apps-1"
+    ],
+    [
+      "apps-1",
+      "apps-4",
+      "apps-8"
+    ],
+    [
+      "apps-4",
+      "apps-1",
+      "apps-8"
+    ],
+    [
+      "apps-4",
+      "apps-8",
+      "apps-1"
+    ],
+    [
+      "apps-4",
+      "apps-8",
+      "apps-1"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "apps-1",
+      "description": "bun install with 1 app(s), a lockfile, and a warm cache",
+      "median": 1487.6131,
+      "medianAbsoluteDeviation": 51.97090000000003,
+      "p05": 1424.0917650000001,
+      "p95": 1728.19778,
+      "samples": [
+        1546.031,
+        1440.6587,
+        1624.334,
+        1599.7599,
+        1447.2371,
+        1437.2727,
+        1529.7469,
+        1458.1783,
+        1855.1424,
+        1434.0117,
+        1411.9674,
+        1517.0479
+      ]
+    },
+    {
+      "id": "apps-4",
+      "description": "bun install with 4 app(s), a lockfile, and a warm cache",
+      "median": 1494.1805,
+      "medianAbsoluteDeviation": 41.234899999999925,
+      "p05": 1398.984785,
+      "p95": 1666.356175,
+      "samples": [
+        1511.4966,
+        1520.4054,
+        1462.2445,
+        1693.6029,
+        1394.0707,
+        1507.5369,
+        1644.0634,
+        1443.6467,
+        1406.2138,
+        1490.6197,
+        1497.7413,
+        1403.0054
+      ]
+    },
+    {
+      "id": "apps-8",
+      "description": "bun install with 8 app(s), a lockfile, and a warm cache",
+      "median": 1459.6565500000002,
+      "medianAbsoluteDeviation": 31.33065000000022,
+      "p05": 1428.99658,
+      "p95": 1623.7059049999998,
+      "samples": [
+        1453.0332,
+        1563.3623,
+        1697.4592,
+        1466.0632,
+        1453.2499,
+        1441.4098,
+        1538.7298,
+        1498.6485,
+        1421.6191,
+        1505.8249,
+        1435.0327,
+        1443.4558
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "apps-4",
+      "baseline": "apps-1",
+      "difference": {
+        "estimate": 21.03819999999996,
+        "low": -83.60445000000004,
+        "high": 82.76030000000003,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.014142252444536796,
+        "low": -0.05620039914948318,
+        "high": 0.0556329464966395,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    },
+    {
+      "variant": "apps-8",
+      "baseline": "apps-1",
+      "difference": {
+        "estimate": 7.497849999999971,
+        "low": -83.29494999999997,
+        "high": 56.141700000000014,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.005040188204849749,
+        "low": -0.05599234774149271,
+        "high": 0.03773944986098873,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    }
+  ]
+}

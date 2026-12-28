@@ -138,7 +138,7 @@ describe("bunny codemod hyper-to-bunny", () => {
     expect(await read(cwd, "src/other.ts")).toBe(FILES["src/other.ts"] ?? "")
     expect(await read(cwd, "src/bunny/core/index.ts")).toContain("class Hyper")
     expect(JSON.parse(await read(cwd, "bunny.config.json"))).toEqual({
-      registryUrl: "https://bunny.bonafe.org",
+      registryUrl: "https://bunnyts.bonafe.org",
       baseDir: "src/bunny",
       alias: "@bunnyts",
     })

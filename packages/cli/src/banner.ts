@@ -41,7 +41,7 @@ function buildRows(): { readonly name: string; readonly suffix: string }[] {
 }
 
 const TAGLINE = "Bun-native APIs you own"
-const SITE = "bunny.bonafe.org"
+const SITE = "bunnyts.bonafe.org"
 
 type RGB = readonly [number, number, number]
 

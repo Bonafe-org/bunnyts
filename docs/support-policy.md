@@ -5,14 +5,15 @@ break things, but never silently.
 
 ## What counts as public API
 
-| Surface           | Covered                                                                                | Recorded in                        |
-| ----------------- | -------------------------------------------------------------------------------------- | ---------------------------------- |
-| `@bunnyts/core`   | Everything exported from the package root and `@bunnyts/core/bun`                      | [`api/core.txt`](api/core.txt)     |
-| `@bunnyts/client` | Everything exported from the package root                                              | [`api/client.txt`](api/client.txt) |
-| `bunny` CLI       | Commands and flags in `--help`, exit codes, and fields of `--json` output              | [`api/cli.txt`](api/cli.txt)       |
-| Project files     | Keys of `bunny.config.json` and `bunny.lock.json`                                      | [`api/cli.txt`](api/cli.txt)       |
-| Registry JSON     | The shapes in `packages/cli/src/registry/types.ts`                                     | That file                          |
-| Other components  | Everything exported from the package root. Not recorded yet, so changes rely on review | `CHANGELOG.md`                     |
+| Surface           | Covered                                                                                   | Recorded in                        |
+| ----------------- | ----------------------------------------------------------------------------------------- | ---------------------------------- |
+| `@bunnyts/core`   | Everything exported from the package root and `@bunnyts/core/bun`                         | [`api/core.txt`](api/core.txt)     |
+| `@bunnyts/client` | Everything exported from the package root                                                 | [`api/client.txt`](api/client.txt) |
+| `bunny` CLI       | Commands and flags in `--help`, exit codes, and fields of `--json` output                 | [`api/cli.txt`](api/cli.txt)       |
+| Route graph       | `bunny routes --json`, by the JSON Schema at `/schema/routes.json`. New fields may appear | `packages/cli/src/route-graph.ts`  |
+| Project files     | Keys of `bunny.config.json` and `bunny.lock.json`                                         | [`api/cli.txt`](api/cli.txt)       |
+| Registry JSON     | The shapes in `packages/cli/src/registry/types.ts`                                        | That file                          |
+| Other components  | Everything exported from the package root. Not recorded yet, so changes rely on review    | `CHANGELOG.md`                     |
 
 Not covered: human-readable CLI output, anything marked `@internal`, files
 imported by path, and generated code, which is regenerated and not edited.
@@ -26,7 +27,7 @@ or removed.
 - **0.x, today:** a breaking change raises the minor version and is marked
   `(BREAKING)` in `CHANGELOG.md` with what to do about it.
 - **From 1.0:** a breaking change raises the major version.
-- Each component has its own version. `@bunnyts/cli` and `create-bunny` are
+- Each component has its own version. `@bunnyts/cli` and `create-bunnyts` are
   released together.
 - Components are copied into your repository, so an update never reaches your
   app until you run `bunny update`.
@@ -42,7 +43,7 @@ listed in `CHANGELOG.md`. A security fix may skip this.
 | Platform                | Level                                                     |
 | ----------------------- | --------------------------------------------------------- |
 | Linux x64, Windows x64  | Supported: the full test suite runs on every pull request |
-| macOS                   | Expected to work, not tested by CI                        |
+| macOS                   | Expected to work, not tested yet                          |
 | Other runtimes than Bun | Not supported                                             |
 
 | Tool       | Version                                                                       |

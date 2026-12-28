@@ -21,7 +21,7 @@ export default new Bunny()
   .get("/", () => ({ ok: true }))
 ```
 
-See the [documentation](https://bunny.bonafe.org/docs/packages/sentry) for all options.
+See the [documentation](https://bunnyts.bonafe.org/docs/packages/sentry) for all options.
 
 ## License
 

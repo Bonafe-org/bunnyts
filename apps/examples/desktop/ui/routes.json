@@ -1,0 +1,12 @@
+{
+  "notes": {
+    "list": {
+      "method": "GET",
+      "path": "/notes"
+    },
+    "create": {
+      "method": "POST",
+      "path": "/notes"
+    }
+  }
+}

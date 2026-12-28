@@ -65,7 +65,7 @@ const MINIMAL_PKG = `{
     "start": "bun src/app.ts",
     "build": "bunny build src/app.ts",
     "test": "bun test",
-    "typecheck": "bun check",
+    "typecheck": "bun check --no-script",
     "lint": "bun lint --no-script",
     "format": "bun fmt --no-script",
     "check": "bunny check"
@@ -219,12 +219,51 @@ bunx bunny check           # lint, format, types, security, and doctor
  * Templates whose files are an example in `apps/examples/`, embedded by `tools/build-snapshots.ts`.
  * They are also the ones `bunny add --template` can add to an existing app.
  */
-export const EXAMPLE_TEMPLATES: Record<string, Omit<Template, "files">> = {
+interface ExampleTemplate extends Omit<Template, "files"> {
+  /** Lines added to `.gitignore`. */
+  readonly ignore: readonly string[]
+}
+
+export const EXAMPLE_TEMPLATES: Record<string, ExampleTemplate> = {
   next: {
     name: "next",
     label: "Next.js",
     description: "An API with sessions, and a Next.js app typed from it",
     components: ["core", "log", "session", "client", "lint"],
+    ignore: [".next/", "next-env.d.ts", "*.tsbuildinfo"],
+  },
+  desktop: {
+    name: "desktop",
+    label: "Desktop",
+    description: "A Tauri app with its API inside, or on a server of yours",
+    components: ["core", "log", "cors", "client", "lint"],
+    ignore: [
+      "*.sqlite",
+      "*.sqlite-*",
+      "src-tauri/binaries/",
+      "src-tauri/gen/",
+      "src-tauri/icons/",
+      "src-tauri/target/",
+      "ui/out/",
+    ],
+  },
+  "desktop-next": {
+    name: "desktop-next",
+    label: "Desktop with Next.js",
+    description: "The same Tauri app, with its page exported from Next.js",
+    components: ["core", "log", "cors", "client", "lint"],
+    ignore: [
+      "*.sqlite",
+      "*.sqlite-*",
+      "*.tsbuildinfo",
+      "next-env.d.ts",
+      "src-tauri/binaries/",
+      "src-tauri/gen/",
+      "src-tauri/icons/",
+      "src-tauri/target/",
+      "ui/.next/",
+      "ui/out/",
+    ],
   },
 }
 
@@ -236,10 +275,8 @@ export async function loadTemplate(name: string): Promise<Template | undefined> 
   const { EXAMPLE_FILES } = await import("./registry/template-snapshot.ts")
   const files = EXAMPLE_FILES[name]
   if (!files) throw new Error(`the files of template "${name}" are missing from this build`)
-  return {
-    ...example,
-    files: { ...files, ".gitignore": `${GITIGNORE}.next/\nnext-env.d.ts\n*.tsbuildinfo\n` },
-  }
+  const { ignore, ...template } = example
+  return { ...template, files: { ...files, ".gitignore": `${GITIGNORE}${ignore.join("\n")}\n` } }
 }
 
 export const TEMPLATES: Record<string, Template> = {

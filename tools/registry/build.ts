@@ -30,7 +30,7 @@ const PACKAGES_DIR = join(ROOT, "packages")
 const HAND_AUTHORED_DIR = join(ROOT, "packages/cli/registry-sources")
 const PERF_SNAPSHOT_PATH = join(ROOT, "apps/website/lib/package-perf.json")
 
-const SKIP_PACKAGES = new Set(["cli", "create-bunny"])
+const SKIP_PACKAGES = new Set(["cli", "create-bunnyts"])
 const NPM_SCOPE = "@bunnyts"
 const DEFAULT_ALIAS = "@bunnyts"
 const TEST_SEGMENTS = new Set(["__tests__", "__bench__", "__fuzz__"])

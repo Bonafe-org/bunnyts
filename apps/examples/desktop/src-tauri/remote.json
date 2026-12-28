@@ -1,0 +1,12 @@
+{
+  "build": {
+    "beforeDevCommand": "bun run prepare:app --no-sidecar && bun run dev:ui",
+    "beforeBuildCommand": "bun run prepare:app --no-sidecar && bun run build:ui"
+  },
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost https://api.example.com"
+    }
+  },
+  "bundle": { "externalBin": null }
+}

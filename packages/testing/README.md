@@ -8,7 +8,7 @@ Testing helpers for BunnyTS apps — `call`, matchers, memory stores, fuzz.
 bunx bunny add testing
 ```
 
-Wires the alias `@bunnyts/testing` to `src/bunny/testing/` (configurable in `bunny.config.json`). See [bunny.bonafe.org](https://bunny.bonafe.org) for the full registry.
+Wires the alias `@bunnyts/testing` to `src/bunny/testing/` (configurable in `bunny.config.json`). See [bunnyts.bonafe.org](https://bunnyts.bonafe.org) for the full registry.
 
 ## Usage
 
@@ -26,7 +26,7 @@ await assertResponse(res).hasStatus(200).hasJson({ hello: "world" })
 
 ## Docs
 
-Full guide and API reference: **[bunny.bonafe.org/docs/packages/testing](https://bunny.bonafe.org/docs/packages/testing)**.
+Full guide and API reference: **[bunnyts.bonafe.org/docs/packages/testing](https://bunnyts.bonafe.org/docs/packages/testing)**.
 
 ## License
 

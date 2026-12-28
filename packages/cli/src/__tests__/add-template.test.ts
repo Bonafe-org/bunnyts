@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { mergePackageJson } from "../scaffold.ts"
-import { EXAMPLE_TEMPLATES, loadTemplate } from "../templates.ts"
+import { EXAMPLE_TEMPLATES, TEMPLATES, loadTemplate } from "../templates.ts"
 
 const CLI = join(import.meta.dir, "../bin.ts")
 const root = await mkdtemp(join(tmpdir(), "bunny-template-"))
@@ -92,3 +92,19 @@ test("mergePackageJson never replaces what the project defines", () => {
     workspaces: ["x", "web"],
   })
 })
+
+test.each([...Object.keys(TEMPLATES), ...Object.keys(EXAMPLE_TEMPLATES)])(
+  "%s: no script runs another one by accident",
+  async (name) => {
+    const template = await loadTemplate(name)
+    const { scripts } = JSON.parse(template?.files["package.json"] ?? "") as {
+      scripts: Record<string, string>
+    }
+    // `bun check` runs the project's own `check` script when there is one, not the type checker.
+    for (const [, tool = ""] of Object.values(scripts)
+      .join("\n")
+      .matchAll(/\bbun (check|lint|fmt)\b(?! --no-script)/g)) {
+      expect(Object.keys(scripts)).not.toContain(tool)
+    }
+  },
+)
