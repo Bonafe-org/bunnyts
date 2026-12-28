@@ -8,7 +8,7 @@
  *   bun run tools/integration-expo.ts --ios        also on an iOS simulator (macOS; never run yet)
  *
  * Copies the app to a short path, installs the packed client and the app's dependencies with
- * npm, type-checks it, and runs its self-test against the example API in this process. On a
+ * `bun install`, type-checks it, and runs its self-test against the example API in this process. On a
  * device, the app is built in release mode with the self-test on, started, and its report
  * awaited.
  *
@@ -42,7 +42,7 @@ interface Report {
   }[]
 }
 
-/** `bun run` puts a `node` that is Bun first on PATH. npm and Gradle need the real one. */
+/** `bun run` puts a `node` that is Bun first on PATH. Expo's CLI, Metro, and Gradle need the real one. */
 const PATH = (process.env.PATH ?? "")
   .split(delimiter)
   .filter((dir) => !/bun-node/.test(dir))
@@ -166,12 +166,12 @@ try {
     await cp(join(packs, packed), join(app, "vendor/bunnyts-client.tgz"))
   })
 
-  await step("install the app's dependencies with npm", async () => {
-    await run([tool("npm"), "install", "--no-audit", "--no-fund"], app)
+  await step("install the app's dependencies with bun", async () => {
+    await run([process.execPath, "install"], app)
   })
 
   await step("the app's types check", async () => {
-    await run([tool("npx"), "tsc", "--noEmit"], app)
+    await run([process.execPath, "x", "tsc", "--noEmit"], app)
   })
 
   await step("the self-test passes on Bun, with the packed client", async () => {
@@ -204,7 +204,7 @@ try {
     })
     await step("generate the Android project", async () => {
       await run(
-        [tool("npx"), "expo", "prebuild", "--platform", "android", "--no-install"],
+        [process.execPath, "x", "expo", "prebuild", "--platform", "android", "--no-install"],
         app,
         env,
       )
@@ -250,7 +250,7 @@ try {
     assert.equal(process.platform, "darwin", "--ios needs macOS")
     const env = { ...selfTestEnv, EXPO_PUBLIC_API_URL: `http://localhost:${PORT}` }
     await step("generate the iOS project", async () => {
-      await run([tool("npx"), "expo", "prebuild", "--platform", "ios"], app, env)
+      await run([process.execPath, "x", "expo", "prebuild", "--platform", "ios"], app, env)
     })
     let built = ""
     await step("build the release app for the simulator", async () => {
@@ -283,13 +283,39 @@ try {
       built = join(products, bundle)
     })
     await step("the self-test passes on iOS", async () => {
-      const report = nextReport()
       const device = process.env.BUNNY_EXPO_SIMULATOR ?? (await firstIphone())
-      await run(["xcrun", "simctl", "boot", device], app).catch(() => {})
+      // Boots it if needed, and returns once it has finished booting.
+      await run(["xcrun", "simctl", "bootstatus", device, "-b"], app)
       await run(["xcrun", "simctl", "uninstall", device, APP_ID], app).catch(() => {})
       await run(["xcrun", "simctl", "install", device, built], app)
+      const report = nextReport()
       await run(["xcrun", "simctl", "launch", device, APP_ID], app)
-      assertPassed(await report, "ios")
+      try {
+        assertPassed(await report, "ios")
+      } catch (error) {
+        console.log(
+          (
+            await run(
+              [
+                "xcrun",
+                "simctl",
+                "spawn",
+                device,
+                "log",
+                "show",
+                "--last",
+                "6m",
+                "--style",
+                "compact",
+                "--predicate",
+                `subsystem == "${APP_ID}" OR senderImagePath CONTAINS ".app/" OR eventMessage CONTAINS "${APP_ID}"`,
+              ],
+              app,
+            ).catch(String)
+          ).slice(-12_000),
+        )
+        throw error
+      }
     })
   }
 } finally {

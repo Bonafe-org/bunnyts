@@ -182,7 +182,17 @@ export async function runSelfTest(options: SelfTestOptions): Promise<SelfTestRes
   const results: SelfTestResult[] = []
   for (const [name, check] of Object.entries(checks)) {
     try {
-      results.push({ name, ok: true, detail: await check() })
+      // A check that never settles, such as a Keychain call that waits, fails by name
+      // and the rest still run.
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const late = new Promise<never>((_, fail) => {
+        timer = setTimeout(() => fail(new Error("no result within 20 s")), 20_000)
+      })
+      try {
+        results.push({ name, ok: true, detail: await Promise.race([check(), late]) })
+      } finally {
+        clearTimeout(timer)
+      }
     } catch (error) {
       results.push({
         name,

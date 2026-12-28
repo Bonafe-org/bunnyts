@@ -18,14 +18,14 @@ bun run build:client                                    # in the repository root
 cd packages/client/dist-npm && bun pm pack --destination ../../../apps/examples/expo/vendor
 cd ../../../apps/examples/expo
 mv vendor/bunnyts-client-*.tgz vendor/bunnyts-client.tgz
-npm install
+bun install
 ```
 
 Start the API, then the app with the API's address as your device reaches it:
 
 ```bash
 bun run --cwd ../expo-api dev
-EXPO_PUBLIC_API_URL=http://10.0.2.2:3000 BUNNY_ALLOW_HTTP=1 npx expo run:android
+EXPO_PUBLIC_API_URL=http://10.0.2.2:3000 BUNNY_ALLOW_HTTP=1 bunx expo run:android
 ```
 
 `10.0.2.2` is the Android emulator's name for your machine. `BUNNY_ALLOW_HTTP=1` lets the Android build use plain HTTP, for local development only.
