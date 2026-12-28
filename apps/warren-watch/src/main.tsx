@@ -21,6 +21,8 @@ const USAGE = `Usage: WARREN_TOKEN=<token> warren-watch --project <id> [options]
   --plain            one line per event instead of the full-screen view
                      (chosen automatically when the output is not a terminal)
   --json             one complete event per line, exactly as Warren stored it
+  --no-emoji         plain symbols instead of emoji (the default in terminals
+                     known to draw emoji badly)
 
 The token is read from WARREN_TOKEN and never from the command line.`
 
@@ -30,6 +32,7 @@ export interface Args {
   readonly intervalMs: number
   readonly plain: boolean
   readonly json: boolean
+  readonly emoji: boolean
 }
 
 export function parseArgs(argv: readonly string[], env: Record<string, string | undefined>): Args {
@@ -38,6 +41,11 @@ export function parseArgs(argv: readonly string[], env: Record<string, string | 
   let intervalMs = 1000
   let plain = false
   let json = false
+  // The old Windows console draws emoji as boxes; Windows Terminal and the rest do not.
+  let emoji =
+    process.platform !== "win32" ||
+    env["WT_SESSION"] !== undefined ||
+    env["TERM_PROGRAM"] !== undefined
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!
     const value = (): string => {
@@ -50,6 +58,8 @@ export function parseArgs(argv: readonly string[], env: Record<string, string | 
     else if (arg === "--interval") intervalMs = Number(value())
     else if (arg === "--plain") plain = true
     else if (arg === "--json") json = true
+    else if (arg === "--no-emoji") emoji = false
+    else if (arg === "--emoji") emoji = true
     else if (arg === "--token" || arg.startsWith("--token=")) {
       throw new Error("pass the token in WARREN_TOKEN, not on the command line")
     } else throw new Error(`unknown option ${arg}`)
@@ -60,7 +70,7 @@ export function parseArgs(argv: readonly string[], env: Record<string, string | 
   if (!Number.isInteger(intervalMs) || intervalMs < 250 || intervalMs > 60_000) {
     throw new Error("--interval must be between 250 and 60000")
   }
-  return { url, projectId, intervalMs, plain, json }
+  return { url, projectId, intervalMs, plain, json, emoji }
 }
 
 function createStore(): Store & {
@@ -178,7 +188,14 @@ export async function main(
   }
 
   const store = createStore()
-  const ink = render(<App store={store} title={title} />, { exitOnCtrlC: false })
+  const actions = {
+    task: (id: string) => client.task(args.projectId, id),
+    decide: (id: string, verdict: "approve" | "reject") =>
+      client.decide(args.projectId, id, verdict),
+  }
+  const ink = render(<App store={store} title={title} actions={actions} emoji={args.emoji} />, {
+    exitOnCtrlC: false,
+  })
   void follow({
     client,
     projectId: args.projectId,

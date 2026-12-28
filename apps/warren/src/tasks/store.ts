@@ -9,7 +9,13 @@
 import type { SQL } from "bun"
 import type { Actor } from "../domain/actor.ts"
 import { buildEnvelope } from "../domain/envelope.ts"
-import type { NewTask, Task, TaskState } from "../domain/task.ts"
+import {
+  NEEDS_APPROVAL,
+  type NewTask,
+  type Task,
+  TERMINAL,
+  type TaskState,
+} from "../domain/task.ts"
 import type { Assignment, LeaseRef, Refusal } from "../domain/worker-protocol.ts"
 import { WarrenError } from "../errors.ts"
 import { appendEvent } from "../events/publish.ts"
@@ -49,6 +55,10 @@ function toTask(r: Row): Task {
     createdBy: String(r["created_by"]),
     createdAt: iso(r["created_at"])!,
     finishedAt: iso(r["finished_at"]),
+    decidedBy:
+      r["decided_by"] === null || r["decided_by"] === undefined ? null : String(r["decided_by"]),
+    decidedAt: iso(r["decided_at"]),
+    decisionNote: (r["decision_note"] as string | null) ?? null,
   }
 }
 
@@ -89,13 +99,14 @@ export async function createTask(
   correlationId: string,
 ): Promise<Created> {
   const id = input.id ?? Bun.randomUUIDv7()
+  const state = NEEDS_APPROVAL.has(actor.kind) ? "proposed" : "queued"
   return sql.begin(async (tx) => {
     const rows = (await tx`
       INSERT INTO task (id, project_id, kind, input, required_labels, max_attempts,
-                        correlation_id, created_by)
+                        correlation_id, created_by, state)
       VALUES (${id}, ${projectId}, ${input.kind}, ${JSON.stringify(input.input)}::jsonb,
               ${tx.array(input.requiredLabels, "TEXT")}, ${input.maxAttempts},
-              ${correlationId}, ${actor.id})
+              ${correlationId}, ${actor.id}, ${state})
       ON CONFLICT (id) DO NOTHING
       RETURNING *`) as Row[]
     const row = rows[0]
@@ -107,8 +118,64 @@ export async function createTask(
       return { task: toTask(existing[0]), created: false }
     }
     const task = toTask(row)
-    await emit(tx, task, actor, "created", { kind: task.kind, requiredLabels: task.requiredLabels })
+    await emit(tx, task, actor, "created", {
+      kind: task.kind,
+      requiredLabels: task.requiredLabels,
+      proposed: state === "proposed",
+    })
     return { task, created: true }
+  })
+}
+
+export interface Decided {
+  readonly task: Task
+  /** False when the decision had already been made and nothing changed. */
+  readonly changed: boolean
+}
+
+/**
+ * A person's decision on a proposed task. Approved: it joins the queue exactly as it was
+ * proposed, since a task cannot be edited. Rejected: it ends without ever being offered
+ * to a worker. Repeating the same decision changes nothing; the opposite one is refused.
+ */
+export async function decideTask(
+  sql: SQL,
+  projectId: string,
+  taskId: string,
+  actor: Actor,
+  decision: "approved" | "rejected",
+  note: string | null,
+): Promise<Decided> {
+  if (actor.kind !== "human") {
+    throw new WarrenError(403, "forbidden", "only a person can decide on a proposed task")
+  }
+  return sql.begin(async (tx) => {
+    const rows = (await tx`
+      SELECT * FROM task WHERE id = ${taskId} AND project_id = ${projectId} FOR UPDATE`) as Row[]
+    if (rows[0] === undefined) throw new WarrenError(404, "not_found", "task not found")
+    const task = toTask(rows[0])
+    if (task.state !== "proposed") {
+      if (task.decidedBy === null) {
+        throw new WarrenError(409, "not_proposed", "this task was not waiting for approval")
+      }
+      const was = task.state === "rejected" ? "rejected" : "approved"
+      if (was !== decision) {
+        throw new WarrenError(409, "already_decided", `this task was already ${was}`)
+      }
+      return { task, changed: false }
+    }
+    const done =
+      decision === "approved"
+        ? ((await tx`
+            UPDATE task SET state = 'queued', decided_by = ${actor.id}, decided_at = now(),
+              decision_note = ${note}
+            WHERE id = ${taskId} RETURNING *`) as Row[])
+        : ((await tx`
+            UPDATE task SET state = 'rejected', decided_by = ${actor.id}, decided_at = now(),
+              decision_note = ${note}, finished_at = now()
+            WHERE id = ${taskId} RETURNING *`) as Row[])
+    await emit(tx, task, actor, decision, { proposedBy: task.createdBy, note })
+    return { task: toTask(done[0]!), changed: true }
   })
 }
 
@@ -126,7 +193,7 @@ export interface CancelOutcome {
 }
 
 /**
- * Asks for a task to stop. Queued: cancelled at once. Held by a worker: flagged, and the
+ * Asks for a task to stop. Queued or still proposed: cancelled at once. Held by a worker: flagged, and the
  * task becomes cancelled when the worker confirms or its lease runs out. Finished: no-op.
  */
 export async function requestCancel(
@@ -141,10 +208,8 @@ export async function requestCancel(
       SELECT * FROM task WHERE id = ${taskId} AND project_id = ${projectId} FOR UPDATE`) as Row[]
     if (rows[0] === undefined) throw new WarrenError(404, "not_found", "task not found")
     const task = toTask(rows[0])
-    if (task.state === "succeeded" || task.state === "failed" || task.state === "cancelled") {
-      return { task, notify: null }
-    }
-    if (task.state === "queued") {
+    if (TERMINAL.has(task.state)) return { task, notify: null }
+    if (task.state === "queued" || task.state === "proposed") {
       const done = (await tx`
         UPDATE task SET state = 'cancelled', cancel_requested_at = now(), finished_at = now()
         WHERE id = ${taskId} RETURNING *`) as Row[]

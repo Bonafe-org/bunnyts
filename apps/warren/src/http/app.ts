@@ -2,11 +2,11 @@ import { authenticate, executionAllows, generateToken, hashToken, requireRole } 
 import { NewActor, NewToken } from "../domain/actor.ts"
 import { buildEnvelope, EventInput } from "../domain/envelope.ts"
 import { canWrite, NewProject, type Project, SetMember } from "../domain/project.ts"
-import { NewTask } from "../domain/task.ts"
+import { Decision, NewTask } from "../domain/task.ts"
 import { WarrenError } from "../errors.ts"
 import { governorProjectRoute, governorRoute } from "../governor/routes.ts"
 import { appendEvent, listEvents } from "../events/publish.ts"
-import { createTask, getTask, listWorkers, requestCancel } from "../tasks/store.ts"
+import { createTask, decideTask, getTask, listWorkers, requestCancel } from "../tasks/store.ts"
 import { knowledgeRoute } from "../knowledge/routes.ts"
 import { log, scrub, withSpan } from "../telemetry.ts"
 import {
@@ -274,6 +274,24 @@ async function cancelTask(c: Ctx, projectId: string, taskId: string): Promise<Re
   return json(200, { task: r.task }, c.correlationId)
 }
 
+async function decide(
+  c: Ctx,
+  projectId: string,
+  taskId: string,
+  decision: "approved" | "rejected",
+): Promise<Response> {
+  const role = await requireRole(c.deps.sql, c.actor, projectId)
+  if (!canWrite(role)) throw new WarrenError(403, "forbidden", "read-only membership")
+  // A decision needs no body; a note is optional.
+  const { note } = c.req.body === null ? {} : await body(c.req, Decision)
+  const r = await decideTask(c.deps.sql, projectId, taskId, c.actor, decision, note ?? null)
+  if (r.changed) {
+    c.deps.onEventAppended?.()
+    if (decision === "approved") void c.deps.hub?.dispatch()
+  }
+  return json(200, { task: r.task }, c.correlationId)
+}
+
 async function getWorkers(c: Ctx, projectId: string): Promise<Response> {
   await requireRole(c.deps.sql, c.actor, projectId)
   return json(200, { workers: await listWorkers(c.deps.sql, projectId) }, c.correlationId)
@@ -294,6 +312,9 @@ async function route(c: Ctx): Promise<Response> {
     if (b === undefined && m === "POST") return createProject(c)
     if (b !== undefined) {
       const projectId = uuidParam(b, "project")
+      if (d === "tasks" && e !== undefined && m === "POST" && (f === "approve" || f === "reject")) {
+        return decide(c, projectId, uuidParam(e, "task"), f === "approve" ? "approved" : "rejected")
+      }
       if (d === "tasks" && e !== undefined && f === "cancel" && m === "POST") {
         return cancelTask(c, projectId, uuidParam(e, "task"))
       }

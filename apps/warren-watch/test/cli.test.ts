@@ -7,13 +7,15 @@ const PROJECT = "0198f3a2-7b1c-7d4e-9a10-3c5e7f9b1d2f"
 
 describe("arguments", () => {
   test("defaults, options and environment", () => {
-    expect(parseArgs(["--project", PROJECT], {})).toEqual({
+    expect(parseArgs(["--project", PROJECT, "--emoji"], {})).toEqual({
       url: "http://127.0.0.1:7500",
       projectId: PROJECT,
       intervalMs: 1000,
       plain: false,
       json: false,
+      emoji: true,
     })
+    expect(parseArgs(["--project", PROJECT, "--no-emoji"], { WT_SESSION: "x" }).emoji).toBe(false)
     const a = parseArgs(["--interval", "250", "--json"], {
       WARREN_URL: "https://warren.example",
       WARREN_PROJECT: PROJECT,

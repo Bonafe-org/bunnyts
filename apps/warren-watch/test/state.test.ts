@@ -157,6 +157,44 @@ describe("usage totals", () => {
   })
 })
 
+describe("tasks proposed by agents", () => {
+  test("wait for a decision, and record who made it", () => {
+    const proposed = apply(EMPTY, [ev("warren.task.created", { kind: "deploy", proposed: true })])
+    const t = proposed.tasks.get(TASK)!
+    expect(t).toMatchObject({ state: "proposed", decision: null })
+    expect(proposed.feed[0]).toMatchObject({
+      tone: "warn",
+      text: "task 9b1d2f proposed (deploy), waiting for a person to approve",
+    })
+    expect(taskCounts(proposed).proposed).toBe(1)
+    // Something waiting for a person is listed before running work.
+    const busy = "0198f3a2-7b1c-7d4e-9a10-cccccccccccc"
+    const mixed = apply(proposed, [
+      ev("warren.task.created", { kind: "build" }, { taskId: busy }),
+      ev("warren.task.leased", { attempt: 1 }, { taskId: busy, workerId: WORKER, leaseId: "l" }),
+    ])
+    expect(visibleTasks(mixed, 5).map((x) => x.kind)).toEqual(["deploy", "build"])
+
+    const approved = apply(proposed, [ev("warren.task.approved", { note: "ok to run" })])
+    expect(approved.tasks.get(TASK)).toMatchObject({
+      state: "queued",
+      decision: { verdict: "approved", by: "worker aaaaaa", note: "ok to run" },
+    })
+    expect(approved.feed[1]).toMatchObject({
+      tone: "good",
+      text: "task 9b1d2f approved: ok to run",
+    })
+
+    const rejected = apply(proposed, [ev("warren.task.rejected", { note: null })])
+    expect(rejected.tasks.get(TASK)).toMatchObject({
+      state: "rejected",
+      decision: { verdict: "rejected", note: null },
+    })
+    expect(rejected.feed[1]).toMatchObject({ tone: "bad", text: "task 9b1d2f rejected" })
+    expect(taskCounts(rejected)).toMatchObject({ proposed: 0, rejected: 1 })
+  })
+})
+
 describe("worker connections and pacing", () => {
   test("the last connection event of each worker is kept", () => {
     const ctx = { workerId: WORKER }

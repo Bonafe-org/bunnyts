@@ -276,6 +276,96 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
     expect(statuses[0]).toMatchObject({ reason: "cannot reach Warren" })
   })
 
+  test("a person reads a proposed task on screen and approves it; an agent cannot", async () => {
+    const agent = await call("POST", "/v1/actors", adminToken, {
+      kind: "agent",
+      name: "watch-agent",
+    })
+    await call("PUT", `/v1/projects/${projectId}/members/${agent.actor.id}`, owner.token, {
+      role: "member",
+    })
+    const proposed = (
+      await call("POST", `/v1/projects/${projectId}/tasks`, agent.token, {
+        kind: "flaky",
+        input: {
+          command: "deploy production",
+          note: "\u001b[2Jhidden",
+          steps: Array.from({ length: 14 }, (_, i) => `step ${i}`),
+        },
+      })
+    ).task
+    expect(proposed.state).toBe("proposed")
+    const stateNow = async () =>
+      (await call("GET", `/v1/projects/${projectId}/tasks/${proposed.id}`, owner.token)).task.state
+
+    /** The screen as seen with `token`, with the proposed task's details open. */
+    async function screen(token: string) {
+      const { view, workers } = await watch(
+        owner.token,
+        (v, _w, s) => s.some((x) => x.kind === "live") && v.tasks.has(proposed.id),
+      )
+      const client = new WarrenClient({ baseUrl: base, token: Redacted.make(token) })
+      const snap: Snapshot = { view, workers, status: { kind: "live" } }
+      const ui = render(
+        <App
+          store={{ get: () => snap, subscribe: () => () => {} }}
+          title="t"
+          actions={{
+            task: (id) => client.task(projectId, id),
+            decide: (id, verdict) => client.decide(projectId, id, verdict),
+          }}
+        />,
+      )
+      const press = async (key: string): Promise<string> => {
+        ui.stdin.write(key)
+        await Bun.sleep(120)
+        return plain(ui.lastFrame())
+      }
+      const main = plain(ui.lastFrame())
+      await press("\t")
+      const detail = await press("\r")
+      return { ui, press, main, detail }
+    }
+
+    const asAgent = await screen(agent.token)
+    try {
+      for (let i = 0; i < 4; i++) await asAgent.press("\u001b[6~")
+      await asAgent.press("a")
+      const refused = await asAgent.press("y")
+      expect(refused).toContain("only a person with write access")
+      expect(await stateNow()).toBe("proposed")
+    } finally {
+      asAgent.ui.unmount()
+    }
+
+    const asOwner = await screen(owner.token)
+    try {
+      expect(asOwner.main).toContain("(1 waiting for approval)")
+      expect(asOwner.main).toMatch(/✋ \w{6} flaky\s+proposed/)
+      // The proposed task is listed first, so it is the one that opened.
+      expect(asOwner.detail).toContain(`Task ${proposed.id} proposed`)
+      expect(asOwner.detail).toContain("No worker sees it until a person approves it")
+      expect(asOwner.detail).toContain('"command": "deploy production"')
+      // An escape sequence in the input does not reach the terminal.
+      expect(asOwner.ui.lastFrame()).not.toContain("\u001b[2J")
+      expect(asOwner.detail).toContain("a approve · r reject")
+      // The input is longer than the screen: it must be read to the end first.
+      expect(await asOwner.press("a")).toContain("scroll down to read the whole input first")
+      for (let i = 0; i < 4; i++) await asOwner.press("\u001b[6~")
+      // Any key but y backs out.
+      expect(await asOwner.press("a")).toContain("Approve this task exactly as shown above?")
+      await asOwner.press("n")
+      expect(await stateNow()).toBe("proposed")
+      await asOwner.press("a")
+      expect(await asOwner.press("y")).toContain("approved")
+      await until(async () => (await stateNow()) === "succeeded")
+    } finally {
+      asOwner.ui.unmount()
+    }
+    const after = await watch(owner.token, (v, _w, s) => s.some((x) => x.kind === "live"))
+    expect(after.view.tasks.get(proposed.id)?.decision).toMatchObject({ verdict: "approved" })
+  })
+
   test("the screen lists workers, tasks and events, and opens the details of each", async () => {
     const { view, workers } = await watch(
       owner.token,
@@ -298,7 +388,8 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
       expect(main).toMatch(/flaky\s+succeeded\s+try 2/)
       expect(main).toMatch(/broken\s+failed\s+try 1/)
       expect(main).toContain("exit code 2")
-      expect(main).toContain("[warren.task.failed]")
+      expect(main).toContain("[warren.task.succeeded]")
+      expect(main).toContain("🤖 Workers")
       expect(main).toContain("pacing: 1 go, 1 wait")
       expect(main).toMatch(/watch-worker.*· connected \d\d:\d\d:\d\d/)
 

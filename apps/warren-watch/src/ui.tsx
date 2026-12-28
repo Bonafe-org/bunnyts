@@ -1,5 +1,5 @@
 import { Box, Text, useApp, useInput, useWindowSize } from "ink"
-import { useEffect, useState } from "react"
+import { createContext, useContext, useEffect, useState } from "react"
 import type { WorkerView } from "./client.ts"
 import type { Status } from "./feed.ts"
 import {
@@ -7,6 +7,7 @@ import {
   detailLines,
   type FeedLine,
   money,
+  printable,
   taskCounts,
   type TaskView,
   type Tone,
@@ -19,6 +20,15 @@ export interface Snapshot {
   readonly view: ViewState
   readonly workers: readonly WorkerView[]
   readonly status: Status
+}
+
+/** What the viewer can do besides looking. Absent in a read-only viewer. */
+export interface Actions {
+  /** The input a worker would be given, so a person sees what they are approving. */
+  task(
+    id: string,
+  ): Promise<{ input: unknown; requiredLabels: readonly string[]; maxAttempts: number }>
+  decide(id: string, verdict: "approve" | "reject"): Promise<void>
 }
 
 export interface Store {
@@ -34,7 +44,80 @@ const TONE: Record<Tone, string | null> = {
   dim: "gray",
 }
 
+interface Icons {
+  readonly app: string
+  readonly workers: string
+  readonly tasks: string
+  readonly events: string
+  readonly state: Record<TaskView["state"], string>
+  readonly topic: Record<Topic, string>
+}
+
+const EMOJI: Icons = {
+  app: "🐇 ",
+  workers: "🤖 ",
+  tasks: "📋 ",
+  events: "📡 ",
+  state: {
+    proposed: "✋",
+    queued: "⏳",
+    leased: "📦",
+    running: "🚀",
+    succeeded: "✅",
+    failed: "❌",
+    cancelled: "🚫",
+    rejected: "⛔",
+  },
+  topic: {
+    task: "📋",
+    worker: "🔌",
+    pacing: "🚦",
+    usage: "🧮",
+    budget: "💰",
+    knowledge: "📚",
+    other: "🔹",
+  },
+}
+
+/** For terminals that draw emoji badly: single-width symbols. */
+const SYMBOLS: Icons = {
+  app: "",
+  workers: "",
+  tasks: "",
+  events: "",
+  state: {
+    proposed: "?",
+    queued: "·",
+    leased: "»",
+    running: "▶",
+    succeeded: "✔",
+    failed: "✖",
+    cancelled: "⊘",
+    rejected: "⊘",
+  },
+  topic: {
+    task: "■",
+    worker: "◆",
+    pacing: "◷",
+    usage: "Σ",
+    budget: "$",
+    knowledge: "✎",
+    other: "·",
+  },
+}
+
+const IconSet = createContext<Icons>(EMOJI)
+
+const ACTOR_COLOR: Record<string, string> = {
+  human: "cyan",
+  agent: "magenta",
+  worker: "blue",
+  service: "gray",
+}
+
 const STATE_COLOR: Record<TaskView["state"], string> = {
+  proposed: "magenta",
+  rejected: "red",
   queued: "gray",
   leased: "cyan",
   running: "blue",
@@ -118,10 +201,11 @@ function Workers({
     return c.online ? ` · connected ${clock(c.at)}` : ` · left ${clock(c.at)} (${c.reason ?? "?"})`
   }
   const online = workers.filter((w) => w.status === "online").length
+  const icons = useContext(IconSet)
   return (
     <Box flexDirection="column">
-      <Text bold>
-        Workers{" "}
+      <Text bold color="blue">
+        {icons.workers}Workers{" "}
         <Text dimColor>
           ({online} of {workers.length} online)
         </Text>
@@ -150,29 +234,34 @@ function TaskRow({ t, selected, width }: { t: TaskView; selected: boolean; width
       ? (t.error ?? "")
       : `${t.percent === null ? "" : `${Math.round(t.percent)}% `}${t.message ?? ""}`
   const tokens = t.inputTokens + t.outputTokens
+  const icons = useContext(IconSet)
   return (
-    <Text inverse={selected}>
+    <Text inverse={selected} wrap="truncate-end">
       {selected ? ">" : " "}
-      <Text dimColor>{tail(t.id)}</Text> {pad(t.kind, 14)}{" "}
+      {icons.state[t.state]} <Text dimColor>{tail(t.id)}</Text> {pad(t.kind, 14)}{" "}
       <Text color={STATE_COLOR[t.state]}>{pad(t.state, 9)}</Text>{" "}
       <Text dimColor>
         try {t.attempt} · worker {tail(t.workerId)} · {clock(t.updatedAt)}{" "}
       </Text>
       {t.cancelRequested && t.state !== "cancelled" && <Text color="yellow">stopping </Text>}
       {tokens > 0 && <Text dimColor>{tokens} tok </Text>}
-      <Text {...color(t.state === "failed" ? "red" : null)}>{fit(detail, width - 74)}</Text>
+      {t.state === "proposed" && <Text color="magenta">needs approval </Text>}
+      <Text {...color(t.state === "failed" ? "red" : null)}>{fit(detail, width - 78)}</Text>
     </Text>
   )
 }
 
 function EventRow({ l, selected, width }: { l: FeedLine; selected: boolean; width: number }) {
+  const icons = useContext(IconSet)
   return (
-    <Text inverse={selected} {...color(TONE[l.tone])}>
+    <Text inverse={selected} wrap="truncate-end" {...color(TONE[l.tone])}>
       {selected ? ">" : " "}
+      {icons.topic[l.topic]}{" "}
       <Text dimColor>
-        {clock(l.time)} #{pad(l.seq, 6)} {pad(l.actor, 15)}
+        {clock(l.time)} #{pad(l.seq, 6)}
       </Text>{" "}
-      {fit(`${l.text}  [${l.type}]`, width - 34)}
+      <Text {...color(ACTOR_COLOR[l.actor.split(" ")[0] ?? ""])}>{pad(l.actor, 15)}</Text>{" "}
+      {fit(l.text, width - 40 - l.type.length)} <Text dimColor>[{l.type}]</Text>
     </Text>
   )
 }
@@ -235,20 +324,28 @@ function TaskDetail({
   offset,
   rows,
   width,
+  input,
 }: {
   t: TaskView
   offset: number
   rows: number
   width: number
+  /** The stored input as JSON lines; null until it has been read. */
+  input: readonly string[] | null
 }) {
+  const icons = useContext(IconSet)
   const lines: { key: string; node: React.ReactNode }[] = [
+    { key: "h-i", node: <Text bold>Input given to the worker</Text> },
+    ...(input === null
+      ? [{ key: "i-none", node: <Text dimColor> not read yet</Text> }]
+      : input.map((text, i) => ({ key: `i-${i}`, node: <Text> {fit(text, width - 1)}</Text> }))),
     { key: "h-a", node: <Text bold>Attempts</Text> },
     ...(t.attempts.length === 0
       ? [{ key: "a-none", node: <Text dimColor> not given to a worker yet</Text> }]
       : t.attempts.map((a) => ({
           key: `a-${a.number}`,
           node: (
-            <Text>
+            <Text wrap="truncate-end">
               {" "}
               try {pad(String(a.number), 2)}{" "}
               <Text color={OUTCOME_COLOR[a.outcome]}>{pad(a.outcome, 14)}</Text>{" "}
@@ -274,7 +371,7 @@ function TaskDetail({
   return (
     <Box flexDirection="column">
       <Text bold>
-        Task {t.id} <Text color={STATE_COLOR[t.state]}>{t.state}</Text>
+        {icons.state[t.state]} Task {t.id} <Text color={STATE_COLOR[t.state]}>{t.state}</Text>
       </Text>
       <Text dimColor>
         kind {t.kind} · created {clock(t.createdAt)} by {t.createdBy ?? "?"} · attempt {t.attempt} ·{" "}
@@ -282,17 +379,48 @@ function TaskDetail({
         {t.cancelRequested ? " · cancellation requested" : ""}
       </Text>
       <Text dimColor>correlation {t.correlationId ?? "?"}</Text>
+      {t.state === "proposed" && (
+        <Text color="magenta">
+          Proposed by {t.createdBy ?? "?"}. No worker sees it until a person approves it.
+        </Text>
+      )}
+      {t.decision !== null && (
+        <Text color={t.decision.verdict === "approved" ? "green" : "red"}>
+          {t.decision.verdict} by {t.decision.by} at {clock(t.decision.at)}
+          {t.decision.note === null ? "" : `: ${fit(t.decision.note, width - 50)}`}
+        </Text>
+      )}
       {t.error !== null && <Text color="red">{fit(t.error, width)}</Text>}
       <Box marginTop={1}>
-        <Scroll lines={lines} offset={offset} rows={rows - 8} />
+        <Scroll lines={lines} offset={offset} rows={rows - 10} />
       </Box>
     </Box>
   )
 }
 
+const REFUSALS: Record<string, string> = {
+  forbidden: "refused: only a person with write access to the project can decide",
+  already_decided: "someone already decided the opposite",
+  not_proposed: "this task is no longer waiting for approval",
+}
+
 type Detail = { kind: "event"; seq: string } | { kind: "task"; id: string } | null
 
-export function App({ store, title }: { store: Store; title: string }) {
+export function App({
+  store,
+  title,
+  actions,
+  emoji = true,
+}: {
+  store: Store
+  title: string
+  actions?: Actions
+  emoji?: boolean
+}) {
+  const icons = emoji ? EMOJI : SYMBOLS
+  const [taskInput, setTaskInput] = useState<{ id: string; lines: readonly string[] } | null>(null)
+  const [confirm, setConfirm] = useState<"approve" | "reject" | null>(null)
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const { exit } = useApp()
   const { columns, rows } = useWindowSize()
   const [snap, setSnap] = useState(store.get())
@@ -307,6 +435,38 @@ export function App({ store, title }: { store: Store; title: string }) {
   const [scroll, setScroll] = useState(0)
 
   useEffect(() => store.subscribe(() => setSnap(store.get())), [store])
+  const openTask = detail?.kind === "task" ? detail.id : null
+  // How far down the open task's lines have actually been on screen, so that approving
+  // cannot happen before the whole input was shown.
+  const [seenTo, setSeenTo] = useState(0)
+  const detailRows = Math.max(1, rows - 15)
+  const inputEnd =
+    taskInput !== null && taskInput.id === openTask ? 1 + taskInput.lines.length : null
+  useEffect(() => setSeenTo(0), [openTask])
+  useEffect(() => {
+    if (openTask === null || inputEnd === null) return
+    const top = Math.min(scroll, Math.max(0, inputEnd - detailRows))
+    setSeenTo((s) => (top <= s ? Math.max(s, top + detailRows) : s))
+  }, [openTask, inputEnd, scroll, detailRows])
+  useEffect(() => {
+    if (openTask === null || actions === undefined) return
+    let current = true
+    actions.task(openTask).then(
+      (t) => {
+        if (!current) return
+        const text = JSON.stringify(
+          { input: t.input, requiredLabels: t.requiredLabels, maxAttempts: t.maxAttempts },
+          null,
+          2,
+        )
+        setTaskInput({ id: openTask, lines: text.split("\n").map((l) => printable(l, 400)) })
+      },
+      () => {},
+    )
+    return () => {
+      current = false
+    }
+  }, [openTask, actions])
 
   const { view, workers, status } = snap
   const workerRows = Math.min(Math.max(workers.length, 1), 4)
@@ -327,11 +487,41 @@ export function App({ store, title }: { store: Store; title: string }) {
   useInput((input, key) => {
     if (input === "q" || (key.ctrl && input === "c")) return exit()
     if (detail !== null) {
-      if (key.escape || key.return || key.backspace) setDetail(null)
+      const open = detail.kind === "task" ? store.get().view.tasks.get(detail.id) : undefined
+      if (confirm !== null) {
+        const verdict = confirm
+        setConfirm(null)
+        if (input !== "y" || open === undefined || actions === undefined) return
+        actions.decide(open.id, verdict).then(
+          () => setNotice({ ok: true, text: verdict === "approve" ? "approved" : "rejected" }),
+          (err: unknown) => {
+            const code = (err as { code?: string }).code ?? "error"
+            setNotice({ ok: false, text: REFUSALS[code] ?? `failed: ${code}` })
+          },
+        )
+        return
+      }
+      if (open?.state === "proposed" && actions !== undefined && (input === "a" || input === "r")) {
+        // Approving something unseen would defeat the point.
+        if (taskInput?.id !== open.id)
+          setNotice({ ok: false, text: "the input has not been read yet" })
+        else if (input === "a" && inputEnd !== null && seenTo < inputEnd)
+          setNotice({ ok: false, text: "scroll down to read the whole input first" })
+        else {
+          setNotice(null)
+          setConfirm(input === "a" ? "approve" : "reject")
+        }
+        return
+      }
+      if (key.escape || key.return || key.backspace) {
+        setDetail(null)
+        setNotice(null)
+      }
       if (key.upArrow) setScroll((s) => Math.max(0, s - 1))
       if (key.downArrow) setScroll((s) => s + 1)
-      if (key.pageUp) setScroll((s) => Math.max(0, s - 10))
-      if (key.pageDown) setScroll((s) => s + 10)
+      // A page is what fits, so nothing is skipped on a short terminal.
+      if (key.pageUp) setScroll((s) => Math.max(0, s - detailRows))
+      if (key.pageDown) setScroll((s) => s + detailRows)
       return
     }
     if (key.tab) setPanel((p) => (p === "events" ? "tasks" : "events"))
@@ -367,7 +557,9 @@ export function App({ store, title }: { store: Store; title: string }) {
 
   const header = (
     <Box justifyContent="space-between">
-      <Text bold>Bunny Warren · {title}</Text>
+      <Text bold color="magenta">
+        {icons.app}Bunny Warren · <Text color="white">{title}</Text>
+      </Text>
       <StatusLine status={status} />
     </Box>
   )
@@ -375,20 +567,40 @@ export function App({ store, title }: { store: Store; title: string }) {
   if (detail !== null) {
     const event = detail.kind === "event" ? source.find((l) => l.seq === detail.seq) : undefined
     const task = detail.kind === "task" ? view.tasks.get(detail.id) : undefined
+    const canDecide = task?.state === "proposed" && actions !== undefined
     return (
-      <Box flexDirection="column" width={columns}>
-        {header}
-        <Box marginTop={1} flexDirection="column">
-          {event !== undefined && (
-            <EventDetail l={event} offset={scroll} rows={rows - 4} width={columns} />
+      <IconSet.Provider value={icons}>
+        <Box flexDirection="column" width={columns}>
+          {header}
+          <Box marginTop={1} flexDirection="column">
+            {event !== undefined && (
+              <EventDetail l={event} offset={scroll} rows={rows - 4} width={columns} />
+            )}
+            {task !== undefined && (
+              <TaskDetail
+                t={task}
+                offset={scroll}
+                rows={rows - 5}
+                width={columns}
+                input={taskInput?.id === task.id ? taskInput.lines : null}
+              />
+            )}
+            {event === undefined && task === undefined && <Text dimColor>no longer in memory</Text>}
+          </Box>
+          {confirm !== null && (
+            <Text bold color={confirm === "approve" ? "green" : "red"}>
+              {confirm === "approve"
+                ? "Approve this task exactly as shown above?"
+                : "Reject this task? It will never run."}{" "}
+              y to confirm, any other key to go back
+            </Text>
           )}
-          {task !== undefined && (
-            <TaskDetail t={task} offset={scroll} rows={rows - 4} width={columns} />
-          )}
-          {event === undefined && task === undefined && <Text dimColor>no longer in memory</Text>}
+          {notice !== null && <Text color={notice.ok ? "green" : "red"}>{notice.text}</Text>}
+          <Text dimColor>
+            {canDecide ? "a approve · r reject · " : ""}esc back · ↑↓ pgup pgdn scroll · q quit
+          </Text>
         </Box>
-        <Text dimColor>esc back · ↑↓ pgup pgdn scroll · q quit</Text>
-      </Box>
+      </IconSet.Provider>
     )
   }
 
@@ -399,66 +611,70 @@ export function App({ store, title }: { store: Store; title: string }) {
   const c = taskCounts(view)
 
   return (
-    <Box flexDirection="column" width={columns}>
-      {header}
-      <Text dimColor>
-        {t.events} events (last #{view.lastSeq}) · {t.modelCalls} model calls · {t.inputTokens} in /{" "}
-        {t.outputTokens} out
-        {t.cachedTokens > 0 ? ` / ${t.cachedTokens} cached` : ""} tokens
-        {cost === "" ? "" : ` · est. ${cost}`}
-        {t.reservationsDenied > 0 ? ` · ${t.reservationsDenied} budget refusals` : ""}
-        {t.pacingAdmitted + t.pacingWaits > 0
-          ? ` · pacing: ${t.pacingAdmitted} go, ${t.pacingWaits} wait`
-          : ""}
-      </Text>
-      <Box marginTop={1}>
-        <Workers workers={workers} rows={workerRows} connections={view.connections} />
-      </Box>
-      <Box marginTop={1} flexDirection="column">
-        <Text bold {...color(panel === "tasks" ? "cyan" : null)}>
-          Tasks{" "}
-          <Text dimColor>
-            ({c.running} running, {c.leased} assigned, {c.queued} queued, {c.succeeded} succeeded,{" "}
-            {c.failed} failed, {c.cancelled} cancelled)
-          </Text>
-        </Text>
-        {tasks.length === 0 && <Text dimColor> none yet</Text>}
-        {tasks.map((task, i) => (
-          <TaskRow
-            key={task.id}
-            t={task}
-            selected={panel === "tasks" && i === cursorT}
-            width={columns}
-          />
-        ))}
-        {view.tasks.size > tasks.length && (
-          <Text dimColor> … {view.tasks.size - tasks.length} more</Text>
-        )}
-      </Box>
-      <Box marginTop={1} flexDirection="column">
-        <Text bold {...color(panel === "events" ? "cyan" : null)}>
-          Events{" "}
-          <Text dimColor>
-            ({topic}
-            {frozen === null ? "" : `, paused, ${view.feed.length - frozen.length} newer waiting`})
-          </Text>
-        </Text>
-        {feed.length === 0 && <Text dimColor> nothing yet</Text>}
-        {feed.map((l) => (
-          <EventRow
-            key={l.seq}
-            l={l}
-            selected={panel === "events" && selectedEvent?.seq === l.seq && frozen !== null}
-            width={columns}
-          />
-        ))}
-      </Box>
-      <Box marginTop={1}>
+    <IconSet.Provider value={icons}>
+      <Box flexDirection="column" width={columns}>
+        {header}
         <Text dimColor>
-          tab panel · ↑↓ select · enter details · space {frozen === null ? "pause" : "resume"} · f
-          filter · q quit
+          {t.events} events (last #{view.lastSeq}) · {t.modelCalls} model calls · {t.inputTokens} in
+          / {t.outputTokens} out
+          {t.cachedTokens > 0 ? ` / ${t.cachedTokens} cached` : ""} tokens
+          {cost === "" ? "" : ` · est. ${cost}`}
+          {t.reservationsDenied > 0 ? ` · ${t.reservationsDenied} budget refusals` : ""}
+          {t.pacingAdmitted + t.pacingWaits > 0
+            ? ` · pacing: ${t.pacingAdmitted} go, ${t.pacingWaits} wait`
+            : ""}
         </Text>
+        <Box marginTop={1}>
+          <Workers workers={workers} rows={workerRows} connections={view.connections} />
+        </Box>
+        <Box marginTop={1} flexDirection="column">
+          <Text bold color="blue" underline={panel === "tasks"} wrap="truncate-end">
+            {icons.tasks}Tasks{" "}
+            {c.proposed > 0 && <Text color="magenta">({c.proposed} waiting for approval) </Text>}
+            <Text dimColor>
+              ({c.running} running, {c.leased} assigned, {c.queued} queued, {c.succeeded} succeeded,{" "}
+              {c.failed} failed, {c.cancelled} cancelled, {c.rejected} rejected)
+            </Text>
+          </Text>
+          {tasks.length === 0 && <Text dimColor> none yet</Text>}
+          {tasks.map((task, i) => (
+            <TaskRow
+              key={task.id}
+              t={task}
+              selected={panel === "tasks" && i === cursorT}
+              width={columns}
+            />
+          ))}
+          {view.tasks.size > tasks.length && (
+            <Text dimColor> … {view.tasks.size - tasks.length} more</Text>
+          )}
+        </Box>
+        <Box marginTop={1} flexDirection="column">
+          <Text bold color="blue" underline={panel === "events"}>
+            {icons.events}Events{" "}
+            <Text dimColor>
+              ({topic}
+              {frozen === null ? "" : `, paused, ${view.feed.length - frozen.length} newer waiting`}
+              )
+            </Text>
+          </Text>
+          {feed.length === 0 && <Text dimColor> nothing yet</Text>}
+          {feed.map((l) => (
+            <EventRow
+              key={l.seq}
+              l={l}
+              selected={panel === "events" && selectedEvent?.seq === l.seq && frozen !== null}
+              width={columns}
+            />
+          ))}
+        </Box>
+        <Box marginTop={1}>
+          <Text dimColor>
+            tab panel · ↑↓ select · enter details · space {frozen === null ? "pause" : "resume"} · f
+            filter · q quit
+          </Text>
+        </Box>
       </Box>
-    </Box>
+    </IconSet.Provider>
   )
 }

@@ -21,7 +21,16 @@ queued ──► leased ──► running ──► succeeded
    │          └───────────┼──► failed      (no attempts left, or a permanent failure)
    └──────────────────────┘                (lease expired, released, or a retryable failure)
 queued / leased / running ──► cancelled    (cancel requested)
+
+proposed ──► queued                        (a person approved)
+proposed ──► rejected                      (a person rejected)
+proposed ──► cancelled                     (withdrawn)
 ```
+
+A task created by an agent or a worker starts as `proposed` and is not offered to any
+worker until a person with write access approves it
+([ADR 0017](adr/0017-approval-of-proposed-tasks.md)). Tasks from people and services
+start as `queued`.
 
 Every transition is one database transaction and writes a `warren.task.*` event.
 

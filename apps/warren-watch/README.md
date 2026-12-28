@@ -21,6 +21,7 @@ project can watch; a read-only membership is enough.
 | `--interval <ms>` | How often to ask for new events (default 1000, minimum 250)                |
 | `--plain`         | One line per event; chosen automatically when the output is not a terminal |
 | `--json`          | One complete event per line, exactly as Warren stored it                   |
+| `--no-emoji`      | Plain symbols instead of emoji (automatic in the old Windows console)      |
 
 ## What it shows
 
@@ -28,7 +29,11 @@ project can watch; a read-only membership is enough.
   when each last connected or left and why.
 - **Pacing** of model calls: each time a call was told to go or to wait, for how long
   and why, and how it ended. Waits are counted on the attempt that asked.
-- **Tasks**: state, current attempt, worker, progress, tokens used. Unfinished first.
+- **Tasks**: state, current attempt, worker, progress, tokens used. Unfinished first,
+  and those waiting for approval before all others.
+- **Approval**: open a task an agent proposed, read the input a worker would be given,
+  then `a` to approve or `r` to reject, confirmed with `y`. Warren accepts this only
+  from a person's token with write access; everything else in the viewer is read-only.
 - **Events**: time, sequence number, who caused it, a one-line summary and the type.
 - **Task details** (`tab` to the task panel, `enter`): every attempt with its worker,
   lease, times, outcome and reason, and the task's whole timeline.

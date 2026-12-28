@@ -40,7 +40,8 @@ All are schema version 1.
 | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `warren.project.created`                                   | `{ slug }`                                                                         |
 | `warren.membership.set`                                    | `{ actorId, role, previousRole }`                                                  |
-| `warren.task.created`                                      | `{ kind, requiredLabels }`                                                         |
+| `warren.task.created`                                      | `{ kind, requiredLabels, proposed }`                                               |
+| `warren.task.approved`, `.rejected`                        | `{ proposedBy, note }`, attributed to the person who decided                       |
 | `warren.task.leased`                                       | The attempt and the worker it went to                                              |
 | `warren.task.started`                                      | `{ attempt }`                                                                      |
 | `warren.task.progress`                                     | `{ attempt, message, percent }`                                                    |

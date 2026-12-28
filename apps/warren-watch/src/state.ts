@@ -1,6 +1,15 @@
 import type { Envelope, StoredEvent } from "./client.ts"
 
-export type TaskState = "queued" | "leased" | "running" | "succeeded" | "failed" | "cancelled"
+export type TaskState =
+  "proposed" | "queued" | "leased" | "running" | "succeeded" | "failed" | "cancelled" | "rejected"
+
+/** A person's answer to a task an agent proposed. */
+export interface TaskDecision {
+  readonly verdict: "approved" | "rejected"
+  readonly by: string
+  readonly at: string
+  readonly note: string | null
+}
 
 export type AttemptOutcome =
   | "assigned"
@@ -50,6 +59,7 @@ export interface TaskView {
   readonly createdBy: string | null
   readonly correlationId: string | null
   readonly attempts: readonly AttemptView[]
+  readonly decision: TaskDecision | null
   /** Every event about this task, oldest first (the most recent ones if there are many). */
   readonly timeline: readonly FeedLine[]
 }
@@ -172,8 +182,18 @@ function line(e: StoredEvent): FeedLine {
   let text: string
   switch (type) {
     case "warren.task.created":
-      text = `${t}created (${str(payload["kind"]) ?? "?"})`
+      if (payload["proposed"] === true) {
+        text = `${t}proposed (${str(payload["kind"]) ?? "?"}), waiting for a person to approve`
+        tone = "warn"
+      } else text = `${t}created (${str(payload["kind"]) ?? "?"})`
       break
+    case "warren.task.approved":
+    case "warren.task.rejected": {
+      const note = str(payload["note"])
+      text = `${t}${type.endsWith("approved") ? "approved" : "rejected"}${note === null ? "" : `: ${note}`}`
+      tone = type.endsWith("approved") ? "good" : "bad"
+      break
+    }
     case "warren.task.leased":
       text = `${t}given to worker ${short(context?.["workerId"])}, attempt ${num(payload["attempt"])}`
       break
@@ -353,6 +373,7 @@ function nextTask(
     createdBy: null,
     correlationId: null,
     attempts: [],
+    decision: null,
     timeline: [],
   }
   const timeline = [...start.timeline, entry]
@@ -373,10 +394,23 @@ function nextTask(
     case "created":
       return {
         ...base,
+        state: payload["proposed"] === true ? "proposed" : base.state,
         kind: printable(str(payload["kind"]) ?? "?", 40),
         createdAt: time,
         createdBy: printable(`${actor.kind} ${short(actor.id)}`, 30),
         correlationId: str((e.envelope as { correlationId?: unknown }).correlationId),
+      }
+    case "approved":
+    case "rejected":
+      return {
+        ...base,
+        state: what === "approved" ? "queued" : "rejected",
+        decision: {
+          verdict: what,
+          by: printable(`${actor.kind} ${short(actor.id)}`, 30),
+          at: time,
+          note: printableOrNull(str(payload["note"])),
+        },
       }
     case "leased":
       return withAttempt(
@@ -563,7 +597,8 @@ export function apply(state: ViewState, events: readonly StoredEvent[]): ViewSta
   }
 }
 
-const ACTIVE: readonly TaskState[] = ["running", "leased", "queued"]
+/** Unfinished states, the ones that need someone first. */
+const ACTIVE: readonly TaskState[] = ["proposed", "running", "leased", "queued"]
 
 /** Tasks for the table: unfinished first (running, leased, queued), then the most recent. */
 export function visibleTasks(state: ViewState, rows: number): TaskView[] {
@@ -578,6 +613,8 @@ export function visibleTasks(state: ViewState, rows: number): TaskView[] {
 
 export function taskCounts(state: ViewState): Record<TaskState, number> {
   const counts: Record<TaskState, number> = {
+    proposed: 0,
+    rejected: 0,
     queued: 0,
     leased: 0,
     running: 0,
