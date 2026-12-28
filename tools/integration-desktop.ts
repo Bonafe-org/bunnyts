@@ -18,6 +18,9 @@ import { networkInterfaces, tmpdir } from "node:os"
 import { join } from "node:path"
 import { freePort, openBrowser, run, start, step, until, windows } from "./integration.ts"
 
+// Test the components in this checkout, not the ones on the live site.
+process.env.BUNNY_REGISTRY_URL = "http://127.0.0.1:9"
+
 const TEMPLATE = process.argv.includes("--next") ? "desktop-next" : "desktop"
 const CLI = join(import.meta.dir, "../packages/cli/src/bin.ts")
 // The real path: macOS keeps temporary files behind a symlink (`/var`), and Tauri refuses to

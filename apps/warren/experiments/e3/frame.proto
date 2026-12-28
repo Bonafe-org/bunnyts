@@ -1,0 +1,12 @@
+syntax = "proto3";
+package warren.e3;
+
+message Frame {
+  string kind = 1;
+  uint64 seq = 2;
+  bytes body = 3;
+}
+
+service WorkerLink {
+  rpc Connect(stream Frame) returns (stream Frame);
+}

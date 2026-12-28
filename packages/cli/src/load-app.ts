@@ -52,10 +52,15 @@ function isDuckBunnyApp(x: unknown): x is BunnyApp {
 }
 
 export async function loadApp(entry: string): Promise<BunnyApp | null> {
+  // Only for the import: left set, it reaches the `bun test` child and turns its `.listen()` off.
+  const previous = process.env.BUNNY_SKIP_LISTEN
   process.env.BUNNY_SKIP_LISTEN = "1"
-  const mod = (await import(entry)) as {
-    default?: unknown
-    app?: unknown
+  let mod: { default?: unknown; app?: unknown }
+  try {
+    mod = (await import(entry)) as { default?: unknown; app?: unknown }
+  } finally {
+    if (previous === undefined) delete process.env.BUNNY_SKIP_LISTEN
+    else process.env.BUNNY_SKIP_LISTEN = previous
   }
   const raw = mod.default ?? mod.app ?? null
   if (raw === null) return null

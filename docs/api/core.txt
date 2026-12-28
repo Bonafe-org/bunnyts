@@ -1,5 +1,6 @@
 # packages/core/src/index.ts
 class Bunny new <Ctx extends AppContext = AppContext>(opts?: BunnyOptions) => Bunny<Ctx>
+class Bunny.all: { <Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): Bunny<Ctx>; <Path extends string, const O extends RouteOpts>(path: Path, opts: O, handler: VerbHandler<Path, O, Ctx>): Bunny<Ctx>; (path: string, body: string): Bunny<Ctx>; }
 class Bunny.build: () => BunnyApp
 class Bunny.close: (drain?: boolean, drainLimitMs?: number) => Promise<void>
 class Bunny.decorate: <A extends object>(factory: (env?: unknown) => A | Promise<A>) => Bunny<Ctx & Readonly<A>>
@@ -16,6 +17,7 @@ class Bunny.http3: boolean | undefined
 class Bunny.idleTimeout: number
 class Bunny.listen: (portOrOpts?: number | ListenOptions) => Bunny<Ctx> & { stop(drain?: boolean): Promise<void>; }
 class Bunny.maxRequestBodySize: number
+class Bunny.mount: (prefix: string, handler: MountHandler, opts?: MountOptions) => Bunny<Ctx>
 class Bunny.name: string
 class Bunny.options: { <Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): Bunny<Ctx>; <Path extends string, const O extends RouteOpts>(path: Path, opts: O, handler: VerbHandler<Path, O, Ctx>): Bunny<Ctx>; (path: string, body: string): Bunny<Ctx>; }
 class Bunny.patch: { <Path extends string>(path: Path, handler: VerbHandler<Path, undefined, Ctx>): Bunny<Ctx>; <Path extends string, const O extends RouteOpts>(path: Path, opts: O, handler: VerbHandler<Path, O, Ctx>): Bunny<Ctx>; (path: string, body: string): Bunny<Ctx>; }
@@ -87,6 +89,7 @@ const BODY_RUNTIME: BodyRuntime
 const BUNNY_BUILDER_BRAND: "__bunnyBuilder__"
 const BUNNY_PLUGIN_EXTEND: typeof BUNNY_PLUGIN_EXTEND
 const DEFAULT_BODY_LIMIT_BYTES: number
+const DEFAULT_MAX_FORM_FIELDS: 1000
 const DEFAULT_MAX_JSON_DEPTH: number
 const DEFAULT_RESPONSE_HEADERS: Readonly<Record<string, string>>
 const DEFAULT_SECURITY: SecurityDefaults
@@ -122,6 +125,7 @@ function errorWireStatus: (error: unknown) => number
 function etag: (body: string | ArrayBufferView | ArrayBufferLike) => string
 function file: (path: string, opts?: FileOptions) => Bun.BunFile
 function forbidden: <B extends { code?: string; } | undefined = undefined>(body?: B, init?: ResponseInit) => TypedResponse<403, B>
+function formDataToObject: (form: FormData, opts?: FormDataToObjectOptions) => Record<string, FormDataEntryValue | FormDataEntryValue[]>
 function fromPlainRouter: (router: PlainRouterConfig, prefix?: string) => GroupBuilder
 function generateRequestId: () => string
 function getRequestId: (ctx: unknown) => string | undefined
@@ -293,6 +297,9 @@ interface ExampleResult.status: number
 interface FileOptions
 interface FileOptions.allowTraversal?: boolean
 interface FileOptions.type?: string
+interface FormDataToObjectOptions
+interface FormDataToObjectOptions.maxFields?: number
+interface FormDataToObjectOptions.rejectProtoKeys?: boolean
 interface GroupConfigEntry
 interface GroupConfigEntry.toRouteGroup: () => RouteGroup
 interface HandlerCtx
@@ -364,6 +371,14 @@ interface MiddlewareArgs.next: (mapped?: I) => Promise<HandlerReturn> | HandlerR
 interface MiddlewareArgs.params: Record<string, string>
 interface MiddlewareArgs.path: string
 interface MiddlewareArgs.req: Request
+interface MountOptions
+interface MountOptions.bodyLimitBytes?: number
+interface MountOptions.clientIp?: ClientIpOptions
+interface MountOptions.meta?: RouteMeta
+interface MountOptions.stripPrefix?: boolean
+interface MountOptions.timeoutMs?: number
+interface MountOptions.trustForwardedHeaders?: boolean
+interface MountOptions.use?: readonly Middleware[]
 interface OpenAPIManifest
 interface OpenAPIManifest.info: { readonly title: string; readonly version: string; readonly description?: string; }
 interface OpenAPIManifest.jsonSchemaDialect?: string
@@ -628,6 +643,7 @@ type InferRouterOutputs<R> = { [K in keyof R]: R[K] extends TypedRoute<infer _M,
 type InferSchema<S, Fallback> = S extends StandardSchemaV1<unknown, infer O> ? O : Fallback
 type LazyGroup = () => Promise<{ default: GroupBuilder } | GroupBuilder>
 type Middleware<C = AppContext, I = unknown> = ( args: MiddlewareArgs<C, I>, ) => Promise<HandlerReturn> | HandlerReturn
+type MountHandler = FetchHandler | { readonly fetch: FetchHandler }
 type PathParams<P extends string> = [WalkPath<P>] extends [never] ? Record<string, never> : { [K in WalkPath<P>]: string }
 type PlainRouter = PlainRouterConfig
 type ResourceMethod = Extract<HttpMethod, "GET" | "POST" | "PATCH" | "DELETE">

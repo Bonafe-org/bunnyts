@@ -1,0 +1,71 @@
+import { pruneExecutionTokens } from "./auth.ts"
+import { ensureBootstrapAdmin } from "./bootstrap.ts"
+import { openDatabase } from "./db/connect.ts"
+import { loadConfig } from "./config.ts"
+import { type Broker, openBroker } from "./events/broker.ts"
+import { type Relay, startRelay } from "./events/relay.ts"
+import { pruneAdmissions } from "./governor/scheduler.ts"
+import { startServer } from "./http/server.ts"
+import { log } from "./telemetry.ts"
+
+const config = loadConfig()
+const sql = openDatabase(config)
+
+if (config.bootstrapTokenSha256 !== undefined) {
+  await ensureBootstrapAdmin(sql, config.bootstrapTokenSha256)
+}
+
+let broker: Broker | undefined
+let relay: Relay | undefined
+
+const server = startServer({
+  sql,
+  host: config.http.host,
+  port: config.http.port,
+  ...(config.http.tls !== undefined && { tls: config.http.tls }),
+  trustedProxy: config.http.trustedProxy,
+  rate: { perMinute: config.http.ratePerMinute },
+  onEventAppended: () => relay?.wake(),
+  brokerReady: () => broker !== undefined && !broker.nc.isClosed(),
+})
+log("info", "listening", {
+  host: config.http.host,
+  port: server.port,
+  tls: config.http.tls !== undefined,
+  trustedProxy: config.http.trustedProxy,
+})
+
+// The API accepts events while the broker is down; they wait in the outbox.
+const brokerUp = openBroker(config.nats).then((b) => {
+  broker = b
+  relay = startRelay(sql, b)
+  log("info", "broker connected", { stream: b.stream })
+})
+brokerUp.catch((err: unknown) => {
+  log("error", "broker setup failed", { error: (err as Error).name })
+  process.exitCode = 1
+  void shutdown()
+})
+
+// Admissions only matter for a minute; keep the table small.
+const pruning = setInterval(() => {
+  pruneAdmissions(sql).catch((err: unknown) =>
+    log("warn", "admission pruning failed", { error: (err as Error).name }),
+  )
+  pruneExecutionTokens(sql).catch((err: unknown) =>
+    log("warn", "execution token pruning failed", { error: (err as Error).name }),
+  )
+}, 300_000)
+
+let stopping = false
+async function shutdown(): Promise<void> {
+  if (stopping) return
+  stopping = true
+  clearInterval(pruning)
+  await server[Symbol.asyncDispose]()
+  await relay?.[Symbol.asyncDispose]()
+  await broker?.[Symbol.asyncDispose]()
+  await sql.close()
+}
+process.on("SIGINT", () => void shutdown())
+process.on("SIGTERM", () => void shutdown())
