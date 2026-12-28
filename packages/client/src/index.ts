@@ -11,6 +11,8 @@
  * Nothing here imports `@bunnyts/core`, so this entry builds into a package any runtime can install.
  */
 
+export { authTransport } from "./auth.ts"
+export type { AuthTransportConfig } from "./auth.ts"
 export {
   applyPathParams,
   createClient,
