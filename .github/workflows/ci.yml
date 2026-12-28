@@ -129,14 +129,15 @@ jobs:
   expo:
     name: Expo example (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
           - { target: types, os: ubuntu-latest }
           - { target: android, os: ubuntu-latest }
-          - { target: ios, os: macos-latest }
+          # An Intel runner: GitHub has not been handing this repository arm64 macOS runners.
+          - { target: ios, os: macos-15-intel }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
