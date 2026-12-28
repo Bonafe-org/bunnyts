@@ -12,7 +12,6 @@ function createClient: (transport: Transport) => ClientContract
 function createTypedClient: <R>(transport: Transport, routes: R | RouteTable<R>) => TypedClient<R>
 function extractError: (data: unknown, status: number) => BunnyRpcError
 function fetchTransport: (cfg: FetchTransportConfig) => Transport
-function generateClient: (opts: CodegenOptions) => { runtime: string; declaration: string; }
 function mapRouteTree: (node: unknown, leaf: (route: RouteAddress) => unknown) => unknown
 function requestUrl: (path: string, params?: Readonly<Record<string, string | number>>, query?: Readonly<Record<string, unknown>>) => string
 function routerToClient: <R extends RouterLike>(router: R, transport: Transport) => ClientTree<R>
@@ -37,11 +36,6 @@ interface ClientContract.call: <T = unknown>(input: { method: string; path: stri
 interface ClientLeaf
 interface ClientLeaf.method: string
 interface ClientLeaf.path: string
-interface CodegenOptions
-interface CodegenOptions.baseUrl?: string
-interface CodegenOptions.manifest: ClientManifest
-interface CodegenOptions.resultTypes?: boolean
-interface CodegenOptions.rootName?: string
 interface DeclaredFailure
 interface DeclaredFailure.body: unknown
 interface DeclaredFailure.status: number
@@ -87,9 +81,6 @@ type ClientFailure<Output> = Awaited<Output> extends infer Resolved ? Resolved e
 type ClientInput<Params, Query, Body, HeadersT> = InputPart< "params", PathValues<Params>, Readonly<Record<string, string | number>> > & InputPart<"query", Query, Readonly<Record<string, unknown>>> & InputPart<"body", Body, unknown> & InputPart< "headers", HeadersT & { readonly [name: string]: string | undefined }, Readonly<Record<string, string | undefined>> > & { readonly signal?: AbortSignal }
 type ClientOutput<Output> = Awaited<Output> extends infer Resolved ? Resolved extends Response ? Resolved extends StatusAndBody<infer Status, infer Body> ? SuccessBody<Status, Body> : unknown : Resolved extends ReadableStream | Blob ? unknown : Jsonify<Resolved> : never
 type ClientTree<R> = { readonly [K in keyof R]: R[K] extends CallableRouteLike ? ClientLeaf : R[K] extends RouterLike ? ClientTree<R[K]> : unknown }
-type InferRouterCtx<_R> = AppContext
-type InferRouterInputs<R> = { [K in keyof R]: R[K] extends TypedRoute<infer _M, infer P, infer Q, infer B, infer H, infer _O> ? { params: P; query: Q; body: B; headers: H } : R[K] extends Route ? unknown : R[K] extends RouterLike ? InferRouterInputs<R[K]> : never }
-type InferRouterOutputs<R> = { [K in keyof R]: R[K] extends TypedRoute<infer _M, infer _P, infer _Q, infer _B, infer _H, infer O> ? Awaited<O> : R[K] extends Route ? unknown : R[K] extends RouterLike ? InferRouterOutputs<R[K]> : never }
 type Jsonify<T> = unknown extends T ? unknown : T extends string | number | boolean | null | undefined ? T : T extends { toJSON(): infer Json } ? Jsonify<Json> : T extends bigint | symbol | ((...args: never[]) => unknown) ? never : T extends readonly unknown[] ? { [K in keyof T]: Jsonify<T[K]> } : T extends object ? { [K in keyof T as [Jsonify<T[K]>] extends [never] ? never : K]: Jsonify<T[K]> } : never
 type Result<T, E = BunnyRpcError> = { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: E }
 type RouteTable<R> = { readonly [K in keyof R]: R[K] extends RouteAddress ? RouteAddress : RouteTable<R[K]> }

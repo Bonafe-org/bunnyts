@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`@bunnyts/client` on Node.js:** `bun run build:client` builds the client into JavaScript and declarations, and `bun run test:node` installs that build with npm into an empty project and runs it on Node.js against a real server: typed calls, headers read per request, errors, cancelling, a file upload, server-sent events, and TanStack Query options. CI runs it on Node.js 22 and 24. `fetchTransport` no longer throws where `ReadableStream` doesn't exist.
 - **`bunny init` (BREAKING):** refuses a second argument, as in `bunny init my-app --template api`, which used to ignore the name and write into the current folder. Use `--dir my-app`.
 - **`next-heroui` template:** `bunny init next-heroui` (or `bunx create-bunnyts my-app --template next-heroui`) creates the `next` app with its pages built from HeroUI v3 components and Tailwind CSS v4.
 - **`create-bunny`:** `bun create bunny` does the same as `bun create bunnyts`.
@@ -27,6 +28,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`@bunnyts/client` (BREAKING):** the root entry no longer exports `generateClient` and `CodegenOptions` (import them from `@bunnyts/client/codegen`) or core's `InferRouterCtx`, `InferRouterInputs`, and `InferRouterOutputs` (import them from `@bunnyts/core`). The root entry now imports nothing from core, so it builds into a package that any runtime can install (ADR 0007).
 - **`bunny routes --json` (BREAKING):** prints an object with a `schema` number and the app's `routes`, and no longer a bare array. Each route also says what it validates, which statuses and errors it declares, and its keys in a typed client. The shape is now covered by the support policy, with a [JSON Schema](https://bunnyts.bonafe.org/schema/routes.json).
 - **Generated client (BREAKING):** a route registered with `.router({ notes: { get } })` is now `api.notes.get`, as in the inferred client, and no longer `api.getNotesById`. Set `meta.name` to choose another name.
 - **BunnyTS (BREAKING):** the project is now BunnyTS, an independent fork of [Hyper](https://github.com/pontusab/hyper). Entries below this one predate the fork and keep Hyper's names as written. Every public name changed: `@hyper/*` → `@bunnyts/*`, `@usehyper/cli` → `@bunnyts/cli`, `create-hyper` → `create-bunnyts`, the `hyper` binary → `bunny`, `hyper.config.json` / `hyper.lock.json` → `bunny.config.json` / `bunny.lock.json`, `src/hyper` → `src/bunny`, `.hyper/` → `.bunny/`, `Hyper*` identifiers → `Bunny*`, `HYPER_*` environment variables → `BUNNY_*`, and the registry and docs moved from `hyperjs.ai` to `bunnyts.bonafe.org`. Default cookie names (`bunny.sid`, `bunny.oauth`), store table names (`bunny_sessions`, `bunny_cache`, `bunny_rl`, `bunny_idempotency`), and the dev MCP path (`/.bunny/mcp`) changed with them. See `apps/website/content/docs/migrating-from-hyper.mdx`.
@@ -67,6 +69,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **`@bunnyts/core`:** `decorate()` and `derive()` on a mounted sub-app keep Symbol keys, as they do on the root app.
 - **`@bunnyts/core`:** an async `body` schema that fails answers `400 validation_failed`, and an error thrown by the handler after it keeps its status. Both were unhandled rejections.
+- **Tests:** a `dev-mcp` test failed about once in a few hundred runs, when the request's random id happened to contain the three letters it used as a secret.
+- **CI:** the fuzz job ran no tests, because its script looked for a file name that doesn't exist and the error was discarded. It runs the corpus now and fails when a case does.
 - **Templates:** `bun run typecheck` in a new app now runs the type checker. It ran the app's `check` script, and so all of `bunny check`.
 - **Examples:** a fresh `bun install` no longer rewrites the install times in `apps/examples/*/bunny.lock.json`.
 
