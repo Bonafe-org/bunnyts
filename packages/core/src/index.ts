@@ -90,6 +90,9 @@ export {
 // HTTP Primitives
 export {
   BODY_RUNTIME,
+  DEFAULT_MAX_FORM_FIELDS,
+  type FormDataToObjectOptions,
+  formDataToObject,
   limitBody,
   parseBodyAuto,
   parseJsonBody,

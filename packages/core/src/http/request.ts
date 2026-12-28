@@ -44,11 +44,91 @@ function jsonSafeReviver(key: string, value: unknown): unknown {
   return value
 }
 
+/** The most fields one `FormData` or URL-encoded form body may carry, unless set otherwise. */
+export const DEFAULT_MAX_FORM_FIELDS = 1_000
+
 export interface ReadBodyOptions {
   readonly maxBytes?: number
   readonly rejectProtoKeys?: boolean
   readonly maxJsonDepth?: number
+  /** Turn `multipart/form-data` into a plain object, as a schema expects. Default: a `FormData`. */
+  readonly coerceFormData?: boolean
+  /** The most fields a form body may carry. Default: `DEFAULT_MAX_FORM_FIELDS` (`1_000`). */
+  readonly maxFormFields?: number
 }
+
+export interface FormDataToObjectOptions {
+  /** Refuse `__proto__`, `constructor`, and `prototype` keys with `400`. Default: `true`. */
+  readonly rejectProtoKeys?: boolean
+  /** The most entries accepted before answering `400`. Default: `DEFAULT_MAX_FORM_FIELDS`. */
+  readonly maxFields?: number
+}
+
+function assertFieldLimit(maxFields: number): void {
+  if (!Number.isInteger(maxFields) || maxFields < 0) {
+    throw new RangeError(`maxFields must be a non-negative integer (got ${maxFields}).`)
+  }
+}
+
+function tooManyFormFields(maxFields: number): BunnyError {
+  return new BunnyError({
+    status: 400,
+    code: "too_many_form_fields",
+    message: `Form body exceeds the ${maxFields}-field limit.`,
+    why: "BunnyTS caps form fields by default, so one request can't hold memory and CPU with them.",
+    fix: "Send fewer fields per request.",
+  })
+}
+
+/** The entries of a form as an object: counted, without prototype keys, repeated keys as arrays. */
+function collectFormEntries<Value>(
+  entries: { forEach(callback: (value: Value, key: string) => void): void },
+  opts: FormDataToObjectOptions,
+): Record<string, Value | Value[]> {
+  const maxFields = opts.maxFields ?? DEFAULT_MAX_FORM_FIELDS
+  assertFieldLimit(maxFields)
+  const rejectProtoKeys = opts.rejectProtoKeys !== false
+  const out: Record<string, Value | Value[]> = {}
+  let count = 0
+  entries.forEach((value, key) => {
+    if (++count > maxFields) throw tooManyFormFields(maxFields)
+    if (isForbiddenJsonKey(key)) {
+      if (!rejectProtoKeys) return
+      throw new BunnyError({
+        status: 400,
+        code: "prototype_pollution_rejected",
+        message: `Forbidden key "${key}" in form body.`,
+        why: "The form contained a prototype-chain key (__proto__, constructor, or prototype).",
+        fix: "Remove forbidden keys from the form payload.",
+      })
+    }
+    if (!Object.hasOwn(out, key)) {
+      out[key] = value
+      return
+    }
+    const previous = out[key]!
+    if (Array.isArray(previous)) previous.push(value)
+    else out[key] = [previous, value]
+  })
+  return out
+}
+
+/**
+ * A `FormData` as a plain object a schema can validate. A key sent once maps to its value
+ * (`string | File`), a repeated key to an array in the order sent. Prototype keys and more than
+ * `maxFields` entries are refused with `400`.
+ */
+export function formDataToObject(
+  form: FormData,
+  opts: FormDataToObjectOptions = {},
+): Record<string, FormDataEntryValue | FormDataEntryValue[]> {
+  return collectFormEntries(form, opts)
+}
+
+const formOptions = (opts: ReadBodyOptions): FormDataToObjectOptions => ({
+  ...(opts.rejectProtoKeys !== undefined && { rejectProtoKeys: opts.rejectProtoKeys }),
+  ...(opts.maxFormFields !== undefined && { maxFields: opts.maxFormFields }),
+})
 
 /** Read a request body as raw bytes, enforcing `maxBytes` across streamed chunks. */
 export async function readBytesBody(
@@ -149,19 +229,21 @@ export function isJsonType(contentType: string): boolean {
 export async function parseBodyAuto(req: Request, opts: ReadBodyOptions = {}): Promise<unknown> {
   const rawCt = req.headers.get("content-type")
   if (!rawCt || isJsonType(rawCt)) return parseJsonBody(req, opts)
-  const ct = rawCt.toLowerCase()
-  if (ct.startsWith("text/")) return readTextBody(req, opts)
-  if (ct.startsWith("application/x-www-form-urlencoded")) {
-    const out: Record<string, string> = {}
-    new URLSearchParams(await readTextBody(req, opts)).forEach((v, k) => {
-      if (!isForbiddenJsonKey(k)) out[k] = v
-    })
-    return out
+  const ct = rawCt.trim().toLowerCase()
+  const semi = ct.indexOf(";")
+  // The media type alone, so `multipart/form-data-x` is not taken for a form.
+  const media = (semi < 0 ? ct : ct.slice(0, semi)).trim()
+  if (media.startsWith("text/")) return readTextBody(req, opts)
+  if (media === "application/x-www-form-urlencoded") {
+    return collectFormEntries(new URLSearchParams(await readTextBody(req, opts)), formOptions(opts))
   }
-  if (ct.startsWith("multipart/form-data")) {
+  if (media === "multipart/form-data") {
+    const maxFields = opts.maxFormFields ?? DEFAULT_MAX_FORM_FIELDS
+    assertFieldLimit(maxFields)
     const bytes = await readBytesBody(req, opts)
+    let form: FormData
     try {
-      return await new Response(bytes, { headers: { "content-type": rawCt } }).formData()
+      form = await new Response(bytes, { headers: { "content-type": rawCt } }).formData()
     } catch (e) {
       throw new BunnyError({
         status: 400,
@@ -171,6 +253,12 @@ export async function parseBodyAuto(req: Request, opts: ReadBodyOptions = {}): P
         cause: e,
       })
     }
+    if (opts.coerceFormData) return collectFormEntries(form, formOptions(opts))
+    let count = 0
+    form.forEach(() => {
+      if (++count > maxFields) throw tooManyFormFields(maxFields)
+    })
+    return form
   }
   return (await readBytesBody(req, opts)).buffer
 }
