@@ -5,9 +5,9 @@
  * the single, deterministic description of how upstream names map to ours, so an
  * upstream change can be brought over mechanically instead of renamed by hand.
  *
- * Run it inside a checkout of upstream, then diff or cherry-pick the result:
+ * Run it inside a separate clone of upstream, then diff the result (`docs/upstream.md`):
  *
- *   git worktree add ../hyper-upstream upstream/main
+ *   git clone https://github.com/pontusab/hyper ../hyper-upstream
  *   cd ../hyper-upstream
  *   bun run ../bunnyts/tools/rebrand.ts --dry-run   # report what would change
  *   bun run ../bunnyts/tools/rebrand.ts             # rewrite tracked files in place
