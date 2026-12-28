@@ -1,0 +1,13 @@
+{
+  "name": "warren-e4-agent-runtimes",
+  "private": true,
+  "type": "module",
+  "description": "Experiment only. Not part of Warren and not a workspace; install it in a copy outside the repository.",
+  "dependencies": {
+    "@langchain/core": "1.5.7",
+    "@langchain/langgraph": "1.8.2",
+    "@langchain/langgraph-checkpoint-postgres": "1.2.0",
+    "@mastra/core": "1.91.0",
+    "@openai/agents": "0.25.0"
+  }
+}

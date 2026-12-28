@@ -1,0 +1,76 @@
+# Readiness
+
+An honest account of what Warren is today. Date: 2026-12-27.
+
+**Warren is a working prototype on one development machine. It has not been deployed,
+has had no security review, and has no users.**
+
+## What exists and is tested
+
+Tested means automated tests against real PostgreSQL and NATS on one laptop, including
+failure cases (duplicates, restarts, disconnections, concurrency).
+
+| Area                                                                       | State                                              |
+| -------------------------------------------------------------------------- | -------------------------------------------------- |
+| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                |
+| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                 |
+| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                |
+| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                |
+| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                |
+| Usage ledger and cost estimates                                            | Implemented, tested                                |
+| Budgets and reservations                                                   | Implemented, tested                                |
+| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only |
+| Knowledge records and experiments                                          | Implemented, tested                                |
+| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only     |
+
+## Measured
+
+Each has a file in `docs/experiments/` with method, numbers and limits.
+
+| Experiment | Finding                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------ |
+| E1         | Republished events cause no duplicate effects                                              |
+| E2         | A broker restart or outage under load loses nothing; backlog clears in 6 to 10 s           |
+| E3         | gRPC and WebSocket both work for workers on Bun; WebSocket chosen                          |
+| E4         | LangGraph.js runs on Bun and resumes after a process kill; it repeats the interrupted step |
+| E5         | Concurrent reservations never exceed a hard limit                                          |
+| E6         | Pacing avoids provider rate-limit responses that uncoordinated clients cause               |
+
+All on one machine, over loopback. None of it says anything about a network, several
+machines, or sustained load.
+
+## Not verified
+
+- Anything across machines or a real network: latency, partitions, TLS, proxies.
+- A real model provider: no paid call has been made. Token mapping, rate-limit headers
+  and prices are untested against real responses.
+- OpenTelemetry export with a registered SDK.
+- Backup and restore, end to end.
+- Sustained load, large event logs, long-running tasks.
+- More than one control-plane process (known not to work).
+
+## Missing before production use
+
+1. An independent security review. Warren's own tests cover credential leaks,
+   guessing, flooding and encrypted connections (ADR 0015), on one machine.
+2. Execution isolation for agents (ADR 0012); per-execution credentials exist. Until then
+   agents may only have harmless tools.
+3. One real provider integrated and reconciled against its billing, to learn how far
+   the estimates are off.
+4. Running the control plane as more than one process, or accepting it as a single
+   point of failure with a restart policy.
+5. A rehearsed restore.
+6. Token and actor changes in the audit trail (they are logged, not in the event log).
+7. Retention: event log, admissions and checkpoints grow without bound except for the
+   admission pruning. Since ADR 0016 every model call that asks for admission adds at
+   least two events, which makes this more pressing.
+
+## Not built
+
+A user interface, SDKs, a GitHub integration, artifact storage, notifications, model
+routing and forecasting (governor stages D and E), integrations with external build and
+issue systems.
+
+Governor stages D and E are deliberately not started. They are optimizations, and their
+rule is that each ships with a measurement of cost and of result quality on the same
+workload. There is no real workload yet to measure.

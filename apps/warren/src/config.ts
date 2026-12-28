@@ -1,0 +1,159 @@
+import { z } from "zod"
+import { Redacted } from "./redacted.ts"
+
+const Flag = z
+  .enum(["true", "false"])
+  .default("false")
+  .transform((v) => v === "true")
+
+const Env = z.object({
+  WARREN_DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// URL"),
+  WARREN_NATS_URL: z.string().min(1),
+  WARREN_NATS_USER: z.string().min(1),
+  WARREN_NATS_PASSWORD: z.string().min(1),
+  WARREN_NATS_STREAM: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .default("WARREN_EVENTS"),
+  WARREN_SUBJECT_PREFIX: z
+    .string()
+    .regex(/^[a-z0-9_-]+$/)
+    .default("warren"),
+  WARREN_HTTP_HOST: z.string().min(1).default("127.0.0.1"),
+  WARREN_HTTP_PORT: z.coerce.number().int().min(1).max(65535).default(7500),
+  /** sha256 (hex) of the token for the bootstrap admin actor. Optional. */
+  WARREN_BOOTSTRAP_TOKEN_SHA256: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
+  /** CA certificate (PEM) that signed the database server's certificate. */
+  WARREN_DATABASE_CA_FILE: z.string().min(1).optional(),
+  /** Connect to NATS over TLS. Required when NATS is not on this machine. */
+  WARREN_NATS_TLS: Flag,
+  /** CA certificate (PEM) for NATS, when it is not signed by a public authority. */
+  WARREN_NATS_CA_FILE: z.string().min(1).optional(),
+  /** PEM files. Set both to serve HTTPS and WSS directly. */
+  WARREN_TLS_CERT_FILE: z.string().min(1).optional(),
+  WARREN_TLS_KEY_FILE: z.string().min(1).optional(),
+  /**
+   * A reverse proxy on the same host terminates TLS and sets `X-Forwarded-For`. The last
+   * address in that header is then the client. Never set it without such a proxy: clients
+   * could choose their own address and escape the limit on failed logins.
+   */
+  WARREN_TRUSTED_PROXY: Flag,
+  /** Requests accepted from one client address per minute, authenticated or not. */
+  WARREN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(1200),
+})
+
+function hostAndMode(url: string): { host: string; sslmode: string | null } | null {
+  try {
+    const u = new URL(url)
+    return { host: u.hostname, sslmode: u.searchParams.get("sslmode") }
+  } catch {
+    return null
+  }
+}
+
+/** Hosts that never leave this machine. */
+export function isLoopback(host: string): boolean {
+  const h = host.toLowerCase().replace(/^\[|\]$/g, "")
+  return h === "localhost" || h === "::1" || /^127(\.\d{1,3}){3}$/.test(h)
+}
+
+export interface Config {
+  /** Contains the database password. */
+  readonly databaseUrl: Redacted<string>
+  readonly databaseCaFile: string | undefined
+  readonly nats: {
+    readonly url: string
+    readonly user: string
+    readonly password: Redacted<string>
+    /** Present when the connection must use TLS. */
+    readonly tls: { readonly caFile: string | undefined } | undefined
+    readonly stream: string
+    readonly subjectPrefix: string
+  }
+  readonly http: {
+    readonly host: string
+    readonly port: number
+    readonly tls: { readonly certFile: string; readonly keyFile: string } | undefined
+    readonly trustedProxy: boolean
+    readonly ratePerMinute: number
+  }
+  readonly bootstrapTokenSha256: string | undefined
+}
+
+/** Reads configuration from the environment. Throws, naming every bad variable but no value. */
+export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
+  const parsed = Env.safeParse(env)
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`)
+    throw new Error(`invalid Bunny Warren configuration:\n  ${problems.join("\n  ")}`)
+  }
+  const e = parsed.data
+  const problems: string[] = []
+  if ((e.WARREN_TLS_CERT_FILE === undefined) !== (e.WARREN_TLS_KEY_FILE === undefined)) {
+    problems.push("WARREN_TLS_CERT_FILE and WARREN_TLS_KEY_FILE: set both or neither")
+  }
+  const tls =
+    e.WARREN_TLS_CERT_FILE !== undefined && e.WARREN_TLS_KEY_FILE !== undefined
+      ? { certFile: e.WARREN_TLS_CERT_FILE, keyFile: e.WARREN_TLS_KEY_FILE }
+      : undefined
+  // Tokens travel in a header. Off this machine they must be encrypted in transit.
+  if (!isLoopback(e.WARREN_HTTP_HOST) && tls === undefined) {
+    problems.push(
+      "WARREN_HTTP_HOST: a non-loopback address needs WARREN_TLS_CERT_FILE and WARREN_TLS_KEY_FILE",
+    )
+  }
+  if (e.WARREN_TRUSTED_PROXY && !isLoopback(e.WARREN_HTTP_HOST)) {
+    problems.push("WARREN_TRUSTED_PROXY: only with a loopback WARREN_HTTP_HOST")
+  }
+  // The same holds for the passwords Warren sends to PostgreSQL and NATS. Encryption
+  // without checking the server's certificate would hand them to an impostor, so
+  // `sslmode=require` is not enough off this machine.
+  const db = hostAndMode(e.WARREN_DATABASE_URL)
+  if (db === null) {
+    problems.push("WARREN_DATABASE_URL: not a valid URL")
+  } else if (
+    !isLoopback(db.host) &&
+    e.WARREN_DATABASE_CA_FILE === undefined &&
+    db.sslmode !== "verify-full" &&
+    db.sslmode !== "verify-ca"
+  ) {
+    problems.push(
+      "WARREN_DATABASE_URL: a non-loopback host needs WARREN_DATABASE_CA_FILE or sslmode=verify-full",
+    )
+  }
+  const natsTls = e.WARREN_NATS_TLS || e.WARREN_NATS_CA_FILE !== undefined
+  const nats = hostAndMode(
+    e.WARREN_NATS_URL.includes("://") ? e.WARREN_NATS_URL : `nats://${e.WARREN_NATS_URL}`,
+  )
+  if (nats === null) {
+    problems.push("WARREN_NATS_URL: not a valid URL")
+  } else if (!isLoopback(nats.host) && !natsTls) {
+    problems.push("WARREN_NATS_URL: a non-loopback host needs WARREN_NATS_TLS=true")
+  }
+  if (problems.length > 0) {
+    throw new Error(`invalid Bunny Warren configuration:\n  ${problems.join("\n  ")}`)
+  }
+  return {
+    databaseUrl: Redacted.make(e.WARREN_DATABASE_URL),
+    databaseCaFile: e.WARREN_DATABASE_CA_FILE,
+    nats: {
+      url: e.WARREN_NATS_URL,
+      user: e.WARREN_NATS_USER,
+      password: Redacted.make(e.WARREN_NATS_PASSWORD),
+      tls: natsTls ? { caFile: e.WARREN_NATS_CA_FILE } : undefined,
+      stream: e.WARREN_NATS_STREAM,
+      subjectPrefix: e.WARREN_SUBJECT_PREFIX,
+    },
+    http: {
+      host: e.WARREN_HTTP_HOST,
+      port: e.WARREN_HTTP_PORT,
+      tls,
+      trustedProxy: e.WARREN_TRUSTED_PROXY,
+      ratePerMinute: e.WARREN_RATE_LIMIT_PER_MINUTE,
+    },
+    bootstrapTokenSha256: e.WARREN_BOOTSTRAP_TOKEN_SHA256,
+  }
+}
