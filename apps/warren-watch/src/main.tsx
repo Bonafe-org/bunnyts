@@ -6,6 +6,8 @@
  * The token comes from the environment only: command-line arguments are visible to other
  * users of the machine.
  */
+// First, on purpose: it decides about colour before the drawing library loads.
+import "./colour.ts"
 import { Redacted } from "bunny-warren/worker"
 import { render } from "ink"
 import { ApiError, WarrenClient, type WorkerView } from "./client.ts"
@@ -23,6 +25,10 @@ const USAGE = `Usage: WARREN_TOKEN=<token> warren-watch --project <id> [options]
   --json             one complete event per line, exactly as Warren stored it
   --no-emoji         plain symbols instead of emoji (the default in terminals
                      known to draw emoji badly)
+  --no-motion        nothing moves: no spinners, moving bars or running clocks
+  --inline           draw below the prompt instead of taking the whole window
+
+Colours follow NO_COLOR and FORCE_COLOR.
 
 The token is read from WARREN_TOKEN and never from the command line.`
 
@@ -33,6 +39,9 @@ export interface Args {
   readonly plain: boolean
   readonly json: boolean
   readonly emoji: boolean
+  readonly motion: boolean
+  /** Draw in the normal screen, leaving the last frame behind on exit. */
+  readonly inline: boolean
 }
 
 export function parseArgs(argv: readonly string[], env: Record<string, string | undefined>): Args {
@@ -41,6 +50,8 @@ export function parseArgs(argv: readonly string[], env: Record<string, string | 
   let intervalMs = 1000
   let plain = false
   let json = false
+  let motion = true
+  let inline = false
   // The old Windows console draws emoji as boxes; Windows Terminal and the rest do not.
   let emoji =
     process.platform !== "win32" ||
@@ -60,6 +71,8 @@ export function parseArgs(argv: readonly string[], env: Record<string, string | 
     else if (arg === "--json") json = true
     else if (arg === "--no-emoji") emoji = false
     else if (arg === "--emoji") emoji = true
+    else if (arg === "--no-motion") motion = false
+    else if (arg === "--inline") inline = true
     else if (arg === "--token" || arg.startsWith("--token=")) {
       throw new Error("pass the token in WARREN_TOKEN, not on the command line")
     } else throw new Error(`unknown option ${arg}`)
@@ -70,7 +83,7 @@ export function parseArgs(argv: readonly string[], env: Record<string, string | 
   if (!Number.isInteger(intervalMs) || intervalMs < 250 || intervalMs > 60_000) {
     throw new Error("--interval must be between 250 and 60000")
   }
-  return { url, projectId, intervalMs, plain, json, emoji }
+  return { url, projectId, intervalMs, plain, json, emoji, motion, inline }
 }
 
 function createStore(): Store & {
@@ -193,9 +206,17 @@ export async function main(
     decide: (id: string, verdict: "approve" | "reject") =>
       client.decide(args.projectId, id, verdict),
   }
-  const ink = render(<App store={store} title={title} actions={actions} emoji={args.emoji} />, {
-    exitOnCtrlC: false,
-  })
+  const ink = render(
+    <App store={store} title={title} actions={actions} emoji={args.emoji} motion={args.motion} />,
+    {
+      exitOnCtrlC: false,
+      // Its own screen, like an editor: the window is redrawn whole on every resize and
+      // what was in the terminal comes back on exit.
+      alternateScreen: !args.inline,
+      // Only the cells that changed are written, so a spinner does not repaint the window.
+      incrementalRendering: true,
+    },
+  )
   void follow({
     client,
     projectId: args.projectId,
@@ -210,6 +231,13 @@ export async function main(
   })
   await ink.waitUntilExit()
   abort.abort()
+  // The screen is gone with the alternate buffer; say what was seen.
+  if (!args.inline) {
+    const t = view.totals
+    console.log(
+      `${title}: ${t.events} events seen, last #${view.lastSeq}, ${view.tasks.size} tasks`,
+    )
+  }
   return 0
 }
 

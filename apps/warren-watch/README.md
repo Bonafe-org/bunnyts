@@ -22,6 +22,14 @@ project can watch; a read-only membership is enough.
 | `--plain`         | One line per event; chosen automatically when the output is not a terminal |
 | `--json`          | One complete event per line, exactly as Warren stored it                   |
 | `--no-emoji`      | Plain symbols instead of emoji (automatic in the old Windows console)      |
+| `--no-motion`     | Nothing moves: no spinners, moving bars or running clocks                  |
+| `--inline`        | Draw below the prompt instead of taking the whole window                   |
+
+To look at the screen without a Warren, with made-up data that keeps changing:
+
+```sh
+bun run demo
+```
 
 ## What it shows
 
@@ -41,7 +49,54 @@ project can watch; a read-only membership is enough.
   payload, context, correlation and causation ids.
 
 Keys: `tab` switches panel, `↑` `↓` select, `enter` opens details, `esc` goes back,
-`space` pauses the event list, `f` filters it by topic, `q` quits.
+`space` pauses the event list, `f` filters it by topic, `q` quits. In details, `pgup`
+`pgdn` move a page and `home` goes to the top.
+
+## The screen
+
+It takes the whole window, like an editor, and gives the terminal back as it was on
+exit, with one line saying what was seen. It is redrawn for the new size whenever the
+window is resized, and what is selected or open stays so.
+
+- **Progress**: a running task has a bar and a percentage, precise to half a cell. One
+  that has not said how far it is has a block moving back and forth, and the time since
+  the attempt started. Finished tasks keep the bar where it ended. A worker has one cell
+  per slot, filled for the busy ones.
+- **Reading an input before approving**: a bar under the task shows how much of the
+  input has been on screen. Approving is refused until all of it has been.
+- **Long details** have a scroll bar and the position in lines.
+
+What fits depends on the window. Nothing wraps and nothing is pushed off the bottom:
+
+| Window                      | What changes                                                           |
+| --------------------------- | ---------------------------------------------------------------------- |
+| 120 columns or more         | Workers beside tasks                                                   |
+| under 120                   | Panels one above the other                                             |
+| under 108, 78, 58           | Narrower bar and names; then no attempt and worker; then no id or time |
+| under 96, 88, 66            | Events lose the sequence number, then the type, then who caused it     |
+| under 60 columns or 24 rows | No borders                                                             |
+| under 22 rows               | Workers become a few words in the line of totals                       |
+| under 12 rows               | No line of totals                                                      |
+| under 40×10                 | Only a message with the size needed; `q` still quits                   |
+
+Totals, counts in panel titles and key hints are listed most useful first; the ones that
+do not fit are left out, and `…` says so.
+
+Colour is never the only sign: every state has a word and a symbol. `NO_COLOR` (set and
+not empty) and `FORCE_COLOR=0` turn colour off; an explicit `FORCE_COLOR` wins. With a
+screen reader (`INK_SCREEN_READER=true`) nothing moves and bars are read as percentages.
+
+Only the cells that change are written. Measured in a pseudo-terminal at 120×30 with one
+moving bar and one running clock: about 3 KB a second, against about 65 KB a second when
+whole frames are written. That is one machine and one made-up project, not a benchmark.
+
+Known limits:
+
+- A terminal that draws emoji one cell wide shows misplaced text, because positions are
+  computed with emoji two cells wide. Use `--no-emoji` there.
+- A resize in the first second, before the first frame, may go unnoticed until the next.
+- `--inline` draws a frame as tall as the window, so leaving pushes its first line into
+  the scrollback.
 
 ## How it gets the data
 
@@ -82,5 +137,8 @@ screen. The client refuses a remote URL that is not TLS and does not follow redi
 bun --env-file=../warren/.env test
 ```
 
-Unit tests always run. The integration tests start a real Warren against the test
-database and are skipped without `WARREN_TEST_DATABASE_URL`.
+Unit tests always run, including the screen drawn at many sizes and resized while open.
+The integration tests start a real Warren against the test database and are skipped
+without `WARREN_TEST_DATABASE_URL`. `test/pty.test.ts` runs the viewer in a real
+pseudo-terminal and reads the result through a terminal emulator; pseudo-terminals from
+Bun do not resize on Windows, so it is skipped there and runs on Linux and macOS.

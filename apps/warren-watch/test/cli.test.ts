@@ -14,6 +14,12 @@ describe("arguments", () => {
       plain: false,
       json: false,
       emoji: true,
+      motion: true,
+      inline: false,
+    })
+    expect(parseArgs(["--project", PROJECT, "--no-motion", "--inline"], {})).toMatchObject({
+      motion: false,
+      inline: true,
     })
     expect(parseArgs(["--project", PROJECT, "--no-emoji"], { WT_SESSION: "x" }).emoji).toBe(false)
     const a = parseArgs(["--interval", "250", "--json"], {

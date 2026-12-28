@@ -6,6 +6,7 @@
   "description": "Terminal view of a Bunny Warren project as things happen. A client of the public API: Warren itself does not depend on it.",
   "scripts": {
     "start": "bun src/main.tsx",
+    "demo": "bun test/demo.tsx",
     "typecheck": "bun check",
     "test": "bun test"
   },
@@ -17,7 +18,8 @@
   "devDependencies": {
     "@types/bun": "1.5.0",
     "@types/react": "19.3.4",
-    "ink-testing-library": "4.0.0"
+    "@xterm/addon-unicode11": "0.9.0",
+    "@xterm/headless": "6.0.0"
   },
   "engines": {
     "bun": ">=1.5.0"

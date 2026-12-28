@@ -5,7 +5,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { SQL } from "bun"
 import { Redacted, Worker } from "bunny-warren/worker"
-import { render } from "ink-testing-library"
 import { generateToken, hashToken } from "../../warren/src/auth.ts"
 import { ensureBootstrapAdmin } from "../../warren/src/bootstrap.ts"
 import { startServer, type WarrenServer } from "../../warren/src/http/server.ts"
@@ -14,13 +13,11 @@ import { WarrenClient, type WorkerView } from "../src/client.ts"
 import { follow, type Status } from "../src/feed.ts"
 import { apply, EMPTY, type ViewState } from "../src/state.ts"
 import { App, type Snapshot, type Store } from "../src/ui.tsx"
+import { terminal } from "./terminal.tsx"
 
 const DB_URL = process.env["WARREN_TEST_DATABASE_URL"]
 if (DB_URL === undefined)
   console.warn("watch integration tests skipped: set WARREN_TEST_DATABASE_URL")
-
-// Strips colour codes from rendered frames.
-const plain = (frame: string | undefined): string => (frame ?? "").replace(/\u001b\[[0-9;]*m/g, "")
 
 describe.skipIf(DB_URL === undefined)("warren-watch", () => {
   let sql: SQL
@@ -306,7 +303,7 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
       )
       const client = new WarrenClient({ baseUrl: base, token: Redacted.make(token) })
       const snap: Snapshot = { view, workers, status: { kind: "live" } }
-      const ui = render(
+      const ui = terminal(
         <App
           store={{ get: () => snap, subscribe: () => () => {} }}
           title="t"
@@ -315,15 +312,15 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
             decide: (id, verdict) => client.decide(projectId, id, verdict),
           }}
         />,
+        100,
+        24,
       )
-      const press = async (key: string): Promise<string> => {
-        ui.stdin.write(key)
-        await Bun.sleep(120)
-        return plain(ui.lastFrame())
-      }
-      const main = plain(ui.lastFrame())
+      const press = (key: string): Promise<string> => ui.press(key, 120)
+      const main = ui.text()
       await press("\t")
-      const detail = await press("\r")
+      await press("\r")
+      await until(async () => ui.text().includes('"command"'))
+      const detail = ui.text()
       return { ui, press, main, detail }
     }
 
@@ -331,8 +328,9 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
     try {
       for (let i = 0; i < 4; i++) await asAgent.press("\u001b[6~")
       await asAgent.press("a")
-      const refused = await asAgent.press("y")
-      expect(refused).toContain("only a person with write access")
+      await asAgent.press("y")
+      // The answer comes from the server; the screen shows it when it arrives.
+      await until(async () => asAgent.ui.text().includes("only a person with write access"))
       expect(await stateNow()).toBe("proposed")
     } finally {
       asAgent.ui.unmount()
@@ -347,8 +345,8 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
       expect(asOwner.detail).toContain("No worker sees it until a person approves it")
       expect(asOwner.detail).toContain('"command": "deploy production"')
       // An escape sequence in the input does not reach the terminal.
-      expect(asOwner.ui.lastFrame()).not.toContain("\u001b[2J")
-      expect(asOwner.detail).toContain("a approve · r reject")
+      expect(asOwner.ui.raw()).not.toContain("\u001b[2J")
+      expect(asOwner.detail).toContain("a approve  r reject")
       // The input is longer than the screen: it must be read to the end first.
       expect(await asOwner.press("a")).toContain("scroll down to read the whole input first")
       for (let i = 0; i < 4; i++) await asOwner.press("\u001b[6~")
@@ -357,7 +355,8 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
       await asOwner.press("n")
       expect(await stateNow()).toBe("proposed")
       await asOwner.press("a")
-      expect(await asOwner.press("y")).toContain("approved")
+      await asOwner.press("y")
+      await until(async () => asOwner.ui.text().includes("✔ approved"))
       await until(async () => (await stateNow()) === "succeeded")
     } finally {
       asOwner.ui.unmount()
@@ -373,20 +372,16 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
     )
     const snap: Snapshot = { view, workers, status: { kind: "live" } }
     const store: Store = { get: () => snap, subscribe: () => () => {} }
-    const ui = render(<App store={store} title="Watch Test (watch-test)" />)
-    const press = async (key: string): Promise<string> => {
-      ui.stdin.write(key)
-      await Bun.sleep(60)
-      return plain(ui.lastFrame())
-    }
+    const ui = terminal(<App store={store} title="Watch Test (watch-test)" />, 100, 24)
+    const press = (key: string): Promise<string> => ui.press(key, 60)
     try {
-      const main = plain(ui.lastFrame())
+      const main = ui.text()
       expect(main).toContain("Bunny Warren · Watch Test (watch-test)")
       expect(main).toContain("● live")
       expect(main).toContain("(1 of 1 online)")
       expect(main).toContain("watch-worker")
-      expect(main).toMatch(/flaky\s+succeeded\s+try 2/)
-      expect(main).toMatch(/broken\s+failed\s+try 1/)
+      expect(main).toMatch(/flaky\s+succeeded .*100% try 2/)
+      expect(main).toMatch(/broken\s+failed .*try 1/)
       expect(main).toContain("exit code 2")
       expect(main).toContain("[warren.task.succeeded]")
       expect(main).toContain("🤖 Workers")
