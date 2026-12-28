@@ -8,14 +8,12 @@ source into your repo. You own the files.
 ## Quickstart
 
 ```bash
-bun add -D @bunnyts/cli
-bunny init my-app --template api
+bun create bunnyts my-app --template api
 cd my-app
-bun install
 bun run dev
 ```
 
-`bunny init` writes:
+The `api` template has:
 
 - `src/app.ts`, `src/bunny/core/*.ts`, `src/bunny/log/*.ts` (auto-installed)
 - `tsconfig.json` patched with `paths: { "@bunnyts/*": [...] }`
@@ -26,11 +24,11 @@ bun run dev
 Then:
 
 ```bash
-bunny add cors auth-jwt           # transitive deps resolved
-bunny diff log                    # inspect drift before pulling updates
-bunny update                      # bump installed components to latest
-bunny add --info session          # show readme/files/deps without installing
-bunny list redis                  # search the catalog
+bunx bunny add cors auth-jwt           # transitive deps resolved
+bunx bunny diff log                    # inspect drift before pulling updates
+bunx bunny update                      # bump installed components to latest
+bunx bunny add --info session          # show readme/files/deps without installing
+bunx bunny list redis                  # search the catalog
 ```
 
 ## Configuration: `bunny.config.json`
@@ -96,7 +94,8 @@ bundled copy.
 
 ### `bunny init [template]`
 
-Templates: `minimal`, `api`. Skips files that already exist; never
+Templates: `minimal`, `api`, `ai`, `production`, `next`, `desktop`, and
+`desktop-next`. Skips files that already exist; never
 clobbers. Auto-runs `bunny add <components>` for the template's
 component set.
 
@@ -119,7 +118,6 @@ Flags:
 - `--force` — overwrite locally-modified files
 - `--dry-run` — show what would change, write nothing
 - `--info` — print readme + files + deps for each component, install nothing
-- `--list` — list the entire registry catalog
 - `--json`
 
 ### `bunny remove <component>...`

@@ -55,6 +55,15 @@ export async function runInit(args: ParsedArgs): Promise<number> {
   const skipInstall = boolFlag(args.flags, "no-install")
   const force = boolFlag(args.flags, "force", "overwrite")
 
+  // `init my-app --template api` would otherwise ignore the name and write into this folder.
+  const extra = args.positional[stringFlag(args.flags, "template", "t") === undefined ? 1 : 0]
+  if (extra !== undefined) {
+    const message = `Unexpected argument "${extra}"`
+    if (isJson(args.flags)) console.log(JSON.stringify({ error: message }))
+    else ui.error(message, { hint: `To choose the folder, use --dir ${extra}` })
+    return 2
+  }
+
   // Validate explicit template early (policy before presentation).
   const choices = { ...TEMPLATES, ...EXAMPLE_TEMPLATES }
   if (explicitTemplate && !Object.hasOwn(choices, explicitTemplate)) {
