@@ -10,21 +10,21 @@ In a terminal, `bunny init` and `bunny add` use a compact picker: each row is a 
 
 ## Core commands
 
-| Command                  | Description                                                                                                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `bunny init [template]`  | Scaffold a project (`minimal`, `api`, `ai`, `production`, `next`, `desktop`, `desktop-next`) in this folder, or in `--dir`. |
-| `bunny dev [entry]`      | Start development server with hot reload and request logging.                                                               |
-| `bunny build [entry]`    | Compile standalone AOT binary with `route-graph.json`.                                                                      |
-| `bunny routes [entry]`   | Print the route graph. `--json` has a [stable shape](/schema/routes.json).                                                  |
-| `bunny test`             | Run tests (`--aot`, `--fuzz`, `--types`).                                                                                   |
-| `bunny check [entry]`    | Run lint, format, types, `bunny security`, and `bunny doctor` together (`--fix`, `--skip`, `--json`).                       |
-| `bunny codemod [name]`   | Rewrite your code for a breaking change (`--dry-run`, `--force`, `--json`). No name lists them.                             |
-| `bunny typecheck`        | Run TypeScript typechecking across the project.                                                                             |
-| `bunny env --check`      | Validate declared `env` schema and print variable names only (pass `--unsafe-print` for resolved values).                   |
-| `bunny security --check` | Audit security baseline settings and misconfigurations.                                                                     |
-| `bunny bench [entry]`    | Measure a route's latency in-process, with 95% intervals.                                                                   |
-| `bunny compress <dir>`   | Write `.zst`, `.br`, and `.gz` files for `staticFiles({ precompressed: true })`.                                            |
-| `bunny version`          | Print CLI and runtime version info.                                                                                         |
+| Command                  | Description                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bunny init [template]`  | Scaffold a project (`minimal`, `api`, `ai`, `production`, `next`, `next-heroui`, `desktop`, `desktop-next`) in this folder, or in `--dir`. |
+| `bunny dev [entry]`      | Start development server with hot reload and request logging.                                                                              |
+| `bunny build [entry]`    | Compile standalone AOT binary with `route-graph.json`.                                                                                     |
+| `bunny routes [entry]`   | Print the route graph. `--json` has a [stable shape](/schema/routes.json).                                                                 |
+| `bunny test`             | Run tests (`--aot`, `--fuzz`, `--types`).                                                                                                  |
+| `bunny check [entry]`    | Run lint, format, types, `bunny security`, and `bunny doctor` together (`--fix`, `--skip`, `--json`).                                      |
+| `bunny codemod [name]`   | Rewrite your code for a breaking change (`--dry-run`, `--force`, `--json`). No name lists them.                                            |
+| `bunny typecheck`        | Run TypeScript typechecking across the project.                                                                                            |
+| `bunny env --check`      | Validate declared `env` schema and print variable names only (pass `--unsafe-print` for resolved values).                                  |
+| `bunny security --check` | Audit security baseline settings and misconfigurations.                                                                                    |
+| `bunny bench [entry]`    | Measure a route's latency in-process, with 95% intervals.                                                                                  |
+| `bunny compress <dir>`   | Write `.zst`, `.br`, and `.gz` files for `staticFiles({ precompressed: true })`.                                                           |
+| `bunny version`          | Print CLI and runtime version info.                                                                                                        |
 
 ## Code generation & introspection
 

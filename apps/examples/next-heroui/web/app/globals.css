@@ -1,0 +1,3 @@
+/* Tailwind comes first: HeroUI's styles build on it. */
+@import "tailwindcss";
+@import "@heroui/styles";

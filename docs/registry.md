@@ -94,8 +94,8 @@ bundled copy.
 
 ### `bunny init [template]`
 
-Templates: `minimal`, `api`, `ai`, `production`, `next`, `desktop`, and
-`desktop-next`. Skips files that already exist; never
+Templates: `minimal`, `api`, `ai`, `production`, `next`, `next-heroui`,
+`desktop`, and `desktop-next`. Skips files that already exist; never
 clobbers. Auto-runs `bunny add <components>` for the template's
 component set.
 
