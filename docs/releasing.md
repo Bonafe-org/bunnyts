@@ -2,7 +2,8 @@
 
 Only the project owner publishes. Pushing a `v*` tag runs
 [`release.yml`](../.github/workflows/release.yml), which publishes
-`create-bunnyts` and `@bunnyts/cli` to npm. A version on npm can't be reused, even
+`create-bunnyts`, `@bunnyts/cli`, and `create-bunny` to npm. `create-bunny` only
+runs `create-bunnyts`, so that `bun create bunny` works too. A version on npm can't be reused, even
 after it is removed.
 
 ## Before the first release
@@ -22,23 +23,25 @@ These steps need the owner's npm account.
    and in `$schema` don't open.
 
 npm's page doesn't say whether step 2 works for a package that was never
-published, which is the case of `@bunnyts/cli`. If it has no settings to open,
-publish its first version by hand from a clean checkout, before pushing the tag,
-then do step 2 for the next one:
+published, which is the case of `@bunnyts/cli` and `create-bunny`. If they have
+no settings to open, publish their first version by hand from a clean checkout,
+before pushing the tag, then do step 2 for the next one:
 
 ```bash
 bun install --frozen-lockfile && bun run build:snapshots
 (cd packages/cli && npm publish --access public)
+(cd packages/create-bunny && npm publish --access public)
 ```
 
 The workflow skips a version that is already on npm, so the tag then publishes
-only `create-bunnyts`.
+only `create-bunnyts`. `bun create bunny` fails until that is done.
 
 ## Every release
 
 1. In `CHANGELOG.md`, move the entries under `[Unreleased]` to the new version.
-2. Set the same version in `packages/cli` and `packages/create-bunnyts`. Raise the
-   version of each component that changed.
+2. Set the same version in `packages/cli`, `packages/create-bunnyts`, and
+   `packages/create-bunny`, and in the `VERSION` of the last two. Raise the version
+   of each component that changed.
 3. Rehearse it. The first command tests the packed CLI in a new app, and the
    second runs the workflow without publishing:
 

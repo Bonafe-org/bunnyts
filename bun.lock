@@ -391,6 +391,16 @@
         "@bunnyts/core": "workspace:*",
       },
     },
+    "packages/create-bunny": {
+      "name": "create-bunny",
+      "version": "0.1.0",
+      "bin": {
+        "create-bunny": "bin/create-bunny.js",
+      },
+      "devDependencies": {
+        "@types/bun": "1.5.0",
+      },
+    },
     "packages/create-bunnyts": {
       "name": "create-bunnyts",
       "version": "0.1.0",
@@ -1838,6 +1848,8 @@
     "comma-separated-tokens": ["comma-separated-tokens@2.0.3", "", {}, "sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg=="],
 
     "convert-to-spaces": ["convert-to-spaces@2.0.1", "", {}, "sha512-rcQ1bsQO9799wq24uE5AM2tAILy4gXGIK/njFWcVQkGNZ96edlpY+A7bjwvzjYvLDyzmG1MmMLZhpcsb+klNMQ=="],
+
+    "create-bunny": ["create-bunny@workspace:packages/create-bunny"],
 
     "create-bunnyts": ["create-bunnyts@workspace:packages/create-bunnyts"],
 

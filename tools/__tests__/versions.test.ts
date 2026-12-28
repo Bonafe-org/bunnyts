@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { join, resolve } from "node:path"
+import { VERSION as CREATE_SHORT_VERSION } from "../../packages/create-bunny/src/index.ts"
 import { VERSION as CREATE_VERSION } from "../../packages/create-bunnyts/src/index.ts"
 import { VERSION as CORE_VERSION } from "../../packages/core/src/index.ts"
 
@@ -13,6 +14,7 @@ describe("versions", () => {
   test("constants in source match their package.json", async () => {
     expect(CORE_VERSION).toBe(await versionOf("packages/core/package.json"))
     expect(CREATE_VERSION).toBe(await versionOf("packages/create-bunnyts/package.json"))
+    expect(CREATE_SHORT_VERSION).toBe(await versionOf("packages/create-bunny/package.json"))
 
     // Printed when the CLI can't read its package.json (a standalone binary).
     const source = await Bun.file(join(ROOT, "packages/cli/src/commands/version.ts")).text()
@@ -20,10 +22,10 @@ describe("versions", () => {
     expect(fallback).toBe(await versionOf("packages/cli/package.json"))
   })
 
-  test("create-bunnyts and the CLI it runs are released together", async () => {
-    expect(await versionOf("packages/create-bunnyts/package.json")).toBe(
-      await versionOf("packages/cli/package.json"),
-    )
+  test("the scaffolders and the CLI they run are released together", async () => {
+    const cli = await versionOf("packages/cli/package.json")
+    expect(await versionOf("packages/create-bunnyts/package.json")).toBe(cli)
+    expect(await versionOf("packages/create-bunny/package.json")).toBe(cli)
   })
 
   test("nothing claims a stable major before ADR 0004's conditions for 1.0 are met", async () => {
