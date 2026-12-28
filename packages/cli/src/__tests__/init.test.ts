@@ -4,6 +4,8 @@ import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
 const BIN = resolve(import.meta.dir, "../bin.ts")
+/** Nothing listens here, so the CLI uses its own copy of the registry and not the live site. */
+const NO_REGISTRY = "http://127.0.0.1:9"
 const root = await mkdtemp(join(tmpdir(), "bunny-init-"))
 afterAll(() => rm(root, { recursive: true, force: true }))
 
@@ -13,11 +15,58 @@ async function init(name: string, pkg?: object): Promise<{ steps: string; pkg: s
   if (pkg) await Bun.write(path, JSON.stringify(pkg))
   const out = Bun.spawnSync(
     [process.execPath, BIN, "init", "minimal", "--dir", dir, "--yes", "--no-install"],
-    { env: { ...process.env, NO_COLOR: "1" } },
+    { env: { ...process.env, NO_COLOR: "1", BUNNY_REGISTRY_URL: NO_REGISTRY } },
   )
   expect(out.exitCode).toBe(0)
   return { steps: out.stderr.toString() + out.stdout.toString(), pkg: await readFile(path, "utf8") }
 }
+
+test("init asks the registry in BUNNY_REGISTRY_URL, and doesn't save it", async () => {
+  const asked: string[] = []
+  using server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(req) {
+      asked.push(new URL(req.url).pathname)
+      return new Response(null, { status: 404 })
+    },
+  })
+  const dir = join(root, "own-registry")
+  const proc = Bun.spawn(
+    [process.execPath, BIN, "init", "minimal", "--dir", dir, "--no-install", "--json"],
+    {
+      env: { ...process.env, BUNNY_REGISTRY_URL: `http://127.0.0.1:${server.port}` },
+      stdout: "ignore",
+    },
+  )
+  expect(await proc.exited).toBe(0)
+  expect(asked).toContain("/r/core.json")
+  const config = (await Bun.file(join(dir, "bunny.config.json")).json()) as { registryUrl: string }
+  expect(config.registryUrl).toBe("https://bunnyts.bonafe.org")
+})
+
+test("init --offline installs from the bundled copy without asking the registry", async () => {
+  const asked: string[] = []
+  using server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch(req) {
+      asked.push(new URL(req.url).pathname)
+      return new Response(null, { status: 404 })
+    },
+  })
+  const dir = join(root, "offline")
+  const proc = Bun.spawn(
+    [process.execPath, BIN, "init", "minimal", "--dir", dir, "--no-install", "--offline", "--json"],
+    {
+      env: { ...process.env, BUNNY_REGISTRY_URL: `http://127.0.0.1:${server.port}` },
+      stdout: "ignore",
+    },
+  )
+  expect(await proc.exited).toBe(0)
+  expect(asked).toEqual([])
+  expect(await Bun.file(join(dir, "bunny.lock.json")).exists()).toBe(true)
+})
 
 test.each([
   ["my-app", "--template", "api"],
@@ -27,7 +76,7 @@ test.each([
   await mkdir(cwd, { recursive: true })
   const out = Bun.spawnSync(
     [process.execPath, BIN, "init", ...args.filter(Boolean), "--yes", "--no-install"],
-    { cwd, env: { ...process.env, NO_COLOR: "1" } },
+    { cwd, env: { ...process.env, NO_COLOR: "1", BUNNY_REGISTRY_URL: NO_REGISTRY } },
   )
   expect(out.exitCode).toBe(2)
   expect(out.stderr.toString()).toContain("--dir my-app")

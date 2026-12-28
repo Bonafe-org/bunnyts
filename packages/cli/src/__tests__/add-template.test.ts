@@ -11,8 +11,11 @@ const CLI = join(import.meta.dir, "../bin.ts")
 const root = await mkdtemp(join(tmpdir(), "bunny-template-"))
 afterAll(() => rm(root, { recursive: true, force: true }))
 
+// Nothing listens here, so the CLI uses its own copy of the registry and not the live site.
+const env = { ...process.env, BUNNY_REGISTRY_URL: "http://127.0.0.1:9" }
+
 function bunny(cwd: string, ...args: string[]) {
-  const { exitCode, stdout } = Bun.spawnSync([process.execPath, CLI, ...args], { cwd })
+  const { exitCode, stdout } = Bun.spawnSync([process.execPath, CLI, ...args], { cwd, env })
   return { exitCode, stdout: stdout.toString() }
 }
 

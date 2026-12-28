@@ -58,6 +58,8 @@ export {
   type BunnyOptions,
   type BunnyPluginExtension,
   type InferSchema,
+  type MountHandler,
+  type MountOptions,
   type PathParams,
   type RouteOpts,
   type UseArg,
@@ -90,6 +92,9 @@ export {
 // HTTP Primitives
 export {
   BODY_RUNTIME,
+  DEFAULT_MAX_FORM_FIELDS,
+  type FormDataToObjectOptions,
+  formDataToObject,
   limitBody,
   parseBodyAuto,
   parseJsonBody,
