@@ -24,7 +24,10 @@ project can watch; a read-only membership is enough.
 
 ## What it shows
 
-- **Workers** of the project: online or not, busy slots, labels, when last seen.
+- **Workers** of the project: online or not, busy slots, labels, when last seen, and
+  when each last connected or left and why.
+- **Pacing** of model calls: each time a call was told to go or to wait, for how long
+  and why, and how it ended. Waits are counted on the attempt that asked.
 - **Tasks**: state, current attempt, worker, progress, tokens used. Unfinished first.
 - **Events**: time, sequence number, who caused it, a one-line summary and the type.
 - **Task details** (`tab` to the task panel, `enter`): every attempt with its worker,
@@ -52,9 +55,11 @@ state of tasks that started earlier correct. Workers are read every three second
 Only what Warren records as project events, plus the worker list. These pass through
 Warren but are not events, so no client of the API can see them:
 
-- worker connections and disconnections, heartbeats and lease renewals (the worker list
-  shows their effect, a few seconds late);
-- pacing decisions for model calls (admissions);
+- heartbeats and lease renewals (the worker list shows their effect, a few seconds
+  late);
+- a worker lost because the server itself stopped: nothing is recorded until it
+  connects again;
+- model calls that never asked Warren for admission;
 - refused logins and rate limiting, which are in the server's log only;
 - activity in other projects, and actors or tokens being created.
 

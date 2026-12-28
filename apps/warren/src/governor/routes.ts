@@ -85,7 +85,8 @@ export async function governorRoute(
         const input = await body(c.req, AdmissionInput)
         const role = await requireRole(c.deps.sql, c.actor, input.projectId)
         if (!canWrite(role)) throw new WarrenError(403, "forbidden", "read-only membership")
-        const outcome = await admit(c.deps.sql, provider.data, c.actor, input)
+        const outcome = await admit(c.deps.sql, provider.data, c.actor, input, c.correlationId)
+        c.deps.onEventAppended?.()
         // 429 with Retry-After, so plain HTTP clients back off correctly too.
         if (!outcome.admitted) {
           const res = json(429, outcome, c.correlationId)
@@ -96,11 +97,15 @@ export async function governorRoute(
       }
       if (e !== undefined && m === "POST") {
         const finish = await body(c.req, AdmissionFinish)
-        return json(
-          200,
-          await finishAdmission(c.deps.sql, uuidParam(e, "admission"), c.actor, finish),
+        const done = await finishAdmission(
+          c.deps.sql,
+          uuidParam(e, "admission"),
+          c.actor,
+          finish,
           c.correlationId,
         )
+        c.deps.onEventAppended?.()
+        return json(200, done, c.correlationId)
       }
     }
   }

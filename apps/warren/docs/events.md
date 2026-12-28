@@ -36,38 +36,44 @@ artifacts, they do not contain them.
 
 All are schema version 1.
 
-| Type                                                       | Payload                                                                      |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `warren.project.created`                                   | `{ slug }`                                                                   |
-| `warren.membership.set`                                    | `{ actorId, role, previousRole }`                                            |
-| `warren.task.created`                                      | `{ kind, requiredLabels }`                                                   |
-| `warren.task.leased`                                       | The attempt and the worker it went to                                        |
-| `warren.task.started`                                      | `{ attempt }`                                                                |
-| `warren.task.progress`                                     | `{ attempt, message, percent }`                                              |
-| `warren.task.succeeded`                                    | `{ attempt }`                                                                |
-| `warren.task.failed`                                       | `{ attempt, error }`                                                         |
-| `warren.task.requeued`                                     | `{ attempt, reason }`                                                        |
-| `warren.task.lease_expired`, `.lease_released` and similar | `{ attempt }`                                                                |
-| `warren.task.cancel_requested`                             | `{}` or the reason, such as `{ reason: "task_budget_exhausted", budgets }`   |
-| `warren.task.cancelled`                                    | `{ by }`                                                                     |
-| `warren.usage.recorded`                                    | The usage record                                                             |
-| `warren.usage.revised`                                     | The usage record after provider numbers replaced an estimate                 |
-| `warren.budget.set`                                        | `{ budget, previous }`                                                       |
-| `warren.reservation.granted`                               | `{ reservation, softLimitsCrossed }`                                         |
-| `warren.reservation.denied`                                | `{ reservationId, denials }`                                                 |
-| `warren.reservation.settled`, `.released`                  | `{ reservation, actualCostMicros, actualTokens }`                            |
-| `warren.knowledge.observed`                                | `{ knowledge }`                                                              |
-| `warren.knowledge.evidence_added`                          | `{ knowledgeId, evidence }`                                                  |
-| `warren.knowledge.proposed`                                | `{ knowledgeId }`                                                            |
-| `warren.knowledge.verified`, `.rejected`                   | `{ knowledgeId, note }`                                                      |
-| `warren.knowledge.superseded`                              | `{ knowledgeId, by }`                                                        |
-| `warren.experiment.planned`                                | `{ experiment }`                                                             |
-| `warren.experiment.started`                                | `{ experimentId }`                                                           |
-| `warren.experiment.completed`                              | `{ experimentId, hypothesisHeld, repetitions, fewerRepetitionsThanPlanned }` |
-| `warren.experiment.abandoned`                              | `{ experimentId, note }`                                                     |
+| Type                                                       | Payload                                                                            |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `warren.project.created`                                   | `{ slug }`                                                                         |
+| `warren.membership.set`                                    | `{ actorId, role, previousRole }`                                                  |
+| `warren.task.created`                                      | `{ kind, requiredLabels }`                                                         |
+| `warren.task.leased`                                       | The attempt and the worker it went to                                              |
+| `warren.task.started`                                      | `{ attempt }`                                                                      |
+| `warren.task.progress`                                     | `{ attempt, message, percent }`                                                    |
+| `warren.task.succeeded`                                    | `{ attempt }`                                                                      |
+| `warren.task.failed`                                       | `{ attempt, error }`                                                               |
+| `warren.task.requeued`                                     | `{ attempt, reason }`                                                              |
+| `warren.task.lease_expired`, `.lease_released` and similar | `{ attempt }`                                                                      |
+| `warren.task.cancel_requested`                             | `{}` or the reason, such as `{ reason: "task_budget_exhausted", budgets }`         |
+| `warren.task.cancelled`                                    | `{ by }`                                                                           |
+| `warren.worker.connected`                                  | `{ sessionId, labels, slots, replacedSessionId }`, in each of its projects         |
+| `warren.worker.disconnected`                               | `{ sessionId, reason }`                                                            |
+| `warren.admission.admitted`                                | The call (provider, model, priority, estimates) and `limited`                      |
+| `warren.admission.deferred`                                | The call, `reason` and `retryAfterMs`; one per time it was asked                   |
+| `warren.admission.finished`                                | `{ admissionId, provider, model, outcome, inputTokens, outputTokens, cooldownMs }` |
+| `warren.usage.recorded`                                    | The usage record                                                                   |
+| `warren.usage.revised`                                     | The usage record after provider numbers replaced an estimate                       |
+| `warren.budget.set`                                        | `{ budget, previous }`                                                             |
+| `warren.reservation.granted`                               | `{ reservation, softLimitsCrossed }`                                               |
+| `warren.reservation.denied`                                | `{ reservationId, denials }`                                                       |
+| `warren.reservation.settled`, `.released`                  | `{ reservation, actualCostMicros, actualTokens }`                                  |
+| `warren.knowledge.observed`                                | `{ knowledge }`                                                                    |
+| `warren.knowledge.evidence_added`                          | `{ knowledgeId, evidence }`                                                        |
+| `warren.knowledge.proposed`                                | `{ knowledgeId }`                                                                  |
+| `warren.knowledge.verified`, `.rejected`                   | `{ knowledgeId, note }`                                                            |
+| `warren.knowledge.superseded`                              | `{ knowledgeId, by }`                                                              |
+| `warren.experiment.planned`                                | `{ experiment }`                                                                   |
+| `warren.experiment.started`                                | `{ experimentId }`                                                                 |
+| `warren.experiment.completed`                              | `{ experimentId, hypothesisHeld, repetitions, fewerRepetitionsThanPlanned }`       |
+| `warren.experiment.abandoned`                              | `{ experimentId, note }`                                                           |
 
-Admissions of model calls (see [governor.md](governor.md)) are not events: there is one
-per model call and they matter for a minute.
+Worker connections and the pacing of model calls are events since
+[ADR 0016](adr/0016-connection-and-pacing-events.md). Heartbeats and lease renewals are
+not, and neither are refused logins or rate limiting, which are in the server log.
 
 ## Subjects
 

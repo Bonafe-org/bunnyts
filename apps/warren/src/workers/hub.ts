@@ -51,9 +51,13 @@ interface Connection {
   pending: number
   tail: Promise<void>
   closed: boolean
+  /** Why the server ended the connection, when it did. */
+  endReason: string | null
   /** When the token that opened the socket stops working, in epoch ms; null for never. */
   readonly expiresAt: number | null
 }
+
+const REPLACED = "replaced by a newer connection"
 
 export class WorkerHub implements AsyncDisposable {
   readonly #sql: SQL
@@ -89,6 +93,7 @@ export class WorkerHub implements AsyncDisposable {
       pending: 0,
       tail: Promise.resolve(),
       closed: false,
+      endReason: null,
       expiresAt: tokenExpiresAt === null ? null : tokenExpiresAt.getTime(),
     }
     this.#open.add(conn)
@@ -141,12 +146,18 @@ export class WorkerHub implements AsyncDisposable {
   }
 
   /** Call when the socket closes. Leases are left to expire so a quick reconnect keeps them. */
-  async close(conn: Connection): Promise<void> {
+  async close(conn: Connection, code?: number): Promise<void> {
     conn.closed = true
     this.#open.delete(conn)
     if (this.#byWorker.get(conn.workerId) === conn) this.#byWorker.delete(conn.workerId)
-    await disconnectWorker(this.#sql, conn)
-    log("info", "worker disconnected", { workerId: conn.workerId })
+    // Only a session that said hello was ever recorded as connected, and one that was
+    // replaced is covered by the event of the connection that replaced it.
+    if (!conn.ready || conn.endReason === REPLACED) return
+    // 1005 is a close without a code, which is how a worker ends normally.
+    const orderly = code === 1000 || code === 1001 || code === 1005
+    const reason = conn.endReason ?? (orderly ? "closed by worker" : "connection lost")
+    if ((await disconnectWorker(this.#sql, conn, reason)) > 0) this.#onEvent()
+    log("info", "worker disconnected", { workerId: conn.workerId, reason })
   }
 
   /** Tells the worker holding a lease to stop. No-op if it is not connected. */
@@ -225,11 +236,16 @@ export class WorkerHub implements AsyncDisposable {
     if (frame.t === "hello") {
       if (conn.ready) return this.#drop(conn, CLOSE.protocol, "hello sent twice")
       const previous = this.#byWorker.get(conn.workerId)
-      if (previous !== undefined)
-        this.#drop(previous, CLOSE.replaced, "replaced by a newer connection")
-      await registerWorker(this.#sql, conn.workerId, conn.sessionId, frame.labels, frame.slots)
+      if (previous !== undefined) this.#drop(previous, CLOSE.replaced, REPLACED)
+      const recorded = await registerWorker(
+        this.#sql,
+        conn.workerId,
+        conn.sessionId,
+        frame.labels,
+        frame.slots,
+      )
       const r = await reconcile(this.#sql, conn.workerId, frame.leases, this.#leaseTtlMs)
-      if (r.released > 0) this.#onEvent()
+      if (recorded > 0 || r.released > 0) this.#onEvent()
       conn.slots = frame.slots
       for (const id of r.keep) conn.active.add(id)
       conn.ready = true
@@ -302,6 +318,7 @@ export class WorkerHub implements AsyncDisposable {
   #drop(conn: Connection, code: number, reason: string): void {
     if (conn.closed) return
     conn.closed = true
+    conn.endReason = reason
     this.#open.delete(conn)
     if (this.#byWorker.get(conn.workerId) === conn) this.#byWorker.delete(conn.workerId)
     conn.socket.close(code, reason)

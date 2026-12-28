@@ -221,6 +221,10 @@ POST /v1/governor/providers/:provider/admissions
 - `429 { "admitted": false, "retryAfterMs": 4200, "reason": "requests_per_minute" }`,
   also as a `Retry-After` header: wait that long and ask again with the same `id`.
 
+Each answer, and the end of the call, is recorded as a project event
+(`warren.admission.admitted`, `.deferred`, `.finished`), so a member can see why a call
+waited.
+
 When the call ends:
 
 ```

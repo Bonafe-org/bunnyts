@@ -54,7 +54,16 @@ const OUTCOME_COLOR: Record<AttemptView["outcome"], string> = {
   lease_released: "yellow",
 }
 
-const FILTERS: readonly (Topic | "all")[] = ["all", "task", "usage", "budget", "knowledge", "other"]
+const FILTERS: readonly (Topic | "all")[] = [
+  "all",
+  "task",
+  "worker",
+  "pacing",
+  "usage",
+  "budget",
+  "knowledge",
+  "other",
+]
 
 /** `color` only when there is one: Ink's props do not accept an explicit undefined. */
 const color = (c: string | null | undefined): { color: string } | Record<string, never> =>
@@ -94,7 +103,20 @@ function StatusLine({ status }: { status: Status }) {
   }
 }
 
-function Workers({ workers, rows }: { workers: readonly WorkerView[]; rows: number }) {
+function Workers({
+  workers,
+  rows,
+  connections,
+}: {
+  workers: readonly WorkerView[]
+  rows: number
+  connections: ViewState["connections"]
+}) {
+  const last = (id: string): string => {
+    const c = connections.get(id)
+    if (c === undefined) return ""
+    return c.online ? ` · connected ${clock(c.at)}` : ` · left ${clock(c.at)} (${c.reason ?? "?"})`
+  }
   const online = workers.filter((w) => w.status === "online").length
   return (
     <Box flexDirection="column">
@@ -106,13 +128,14 @@ function Workers({ workers, rows }: { workers: readonly WorkerView[]; rows: numb
       </Text>
       {workers.length === 0 && <Text dimColor> none in this project</Text>}
       {workers.slice(0, rows).map((w) => (
-        <Text key={w.id}>
+        <Text key={w.id} wrap="truncate-end">
           <Text color={w.status === "online" ? "green" : "gray"}>
             {w.status === "online" ? " ● " : " ○ "}
           </Text>
           <Text dimColor>{tail(w.id)}</Text> {pad(w.name, 22)}{" "}
           <Text dimColor>
             {w.activeLeases}/{w.slots} busy · seen {clock(w.lastSeenAt)} {w.labels.join(",")}
+            {last(w.id)}
           </Text>
         </Text>
       ))}
@@ -236,6 +259,7 @@ function TaskDetail({
                   ? ""
                   : ` (${seconds(a.startedAt ?? a.leasedAt, a.endedAt)})`}{" "}
                 · {a.progressUpdates} updates · {a.inputTokens + a.outputTokens} tok
+                {a.pacingWaits > 0 ? ` · ${a.pacingWaits} pacing waits` : ""}
               </Text>
               {a.detail === null ? "" : ` ${fit(a.detail, Math.max(10, width - 30))}`}
             </Text>
@@ -383,9 +407,12 @@ export function App({ store, title }: { store: Store; title: string }) {
         {t.cachedTokens > 0 ? ` / ${t.cachedTokens} cached` : ""} tokens
         {cost === "" ? "" : ` · est. ${cost}`}
         {t.reservationsDenied > 0 ? ` · ${t.reservationsDenied} budget refusals` : ""}
+        {t.pacingAdmitted + t.pacingWaits > 0
+          ? ` · pacing: ${t.pacingAdmitted} go, ${t.pacingWaits} wait`
+          : ""}
       </Text>
       <Box marginTop={1}>
-        <Workers workers={workers} rows={workerRows} />
+        <Workers workers={workers} rows={workerRows} connections={view.connections} />
       </Box>
       <Box marginTop={1} flexDirection="column">
         <Text bold {...color(panel === "tasks" ? "cyan" : null)}>

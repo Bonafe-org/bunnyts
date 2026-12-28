@@ -128,6 +128,26 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
       type: "build.finished",
       payload: { ok: true, artifact: "s3://bucket/key" },
     })
+    // Two model calls against a provider that allows one a minute: go, then wait.
+    await call("PUT", "/v1/governor/providers/watch-prov", adminToken, { name: "watch-prov" })
+    await call(
+      "PUT",
+      `/v1/governor/providers/watch-prov/limits/${encodeURIComponent("*")}`,
+      adminToken,
+      {
+        confidence: "manual_estimate",
+        sourceNote: "test",
+        requestsPerMinute: 1,
+      },
+    )
+    for (let i = 0; i < 2; i++) {
+      await call("POST", "/v1/governor/providers/watch-prov/admissions", owner.token, {
+        id: Bun.randomUUIDv7(),
+        projectId,
+        model: "m1",
+        priority: "critical",
+      })
+    }
     await until(async () => {
       const states = await Promise.all(
         taskIds.map(
@@ -192,6 +212,12 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
       slots: 2,
       labels: ["linux"],
     })
+    expect(view.connections.get(workerActor.actor.id)).toMatchObject({ online: true, reason: null })
+    expect(view.totals).toMatchObject({ pacingAdmitted: 1, pacingWaits: 1 })
+    expect(view.feed.filter((l) => l.topic === "pacing").map((l) => l.type)).toEqual([
+      "warren.admission.admitted",
+      "warren.admission.deferred",
+    ])
   })
 
   test("picks up what happens while it is watching", async () => {
@@ -273,6 +299,8 @@ describe.skipIf(DB_URL === undefined)("warren-watch", () => {
       expect(main).toMatch(/broken\s+failed\s+try 1/)
       expect(main).toContain("exit code 2")
       expect(main).toContain("[warren.task.failed]")
+      expect(main).toContain("pacing: 1 go, 1 wait")
+      expect(main).toMatch(/watch-worker.*· connected \d\d:\d\d:\d\d/)
 
       // Task panel, first row, details: every attempt with its worker, lease and outcome.
       await press("\t")

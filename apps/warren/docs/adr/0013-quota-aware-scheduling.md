@@ -1,6 +1,6 @@
 # ADR 0013 — Provider-aware admission of model calls
 
-- **Status**: Accepted
+- **Status**: Accepted. Admission decisions are also recorded as events since ADR 0016.
 - **Date**: 2026-12-27
 
 ## Problem

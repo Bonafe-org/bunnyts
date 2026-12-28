@@ -26,6 +26,8 @@ export interface AttemptView {
   readonly progressUpdates: number
   readonly inputTokens: number
   readonly outputTokens: number
+  /** Times a model call of this attempt was told to wait. */
+  readonly pacingWaits: number
 }
 
 /** Events kept per task for its timeline. */
@@ -53,7 +55,7 @@ export interface TaskView {
 }
 
 export type Tone = "info" | "good" | "bad" | "warn" | "dim"
-export type Topic = "task" | "usage" | "budget" | "knowledge" | "other"
+export type Topic = "task" | "worker" | "pacing" | "usage" | "budget" | "knowledge" | "other"
 
 export interface FeedLine {
   readonly seq: string
@@ -78,6 +80,18 @@ export interface Totals {
   /** Estimated cost in millionths, per currency. Never a bill. */
   readonly costMicros: Readonly<Record<string, bigint>>
   readonly reservationsDenied: number
+  /** Model calls told to go, and times one was told to wait. */
+  readonly pacingAdmitted: number
+  readonly pacingWaits: number
+}
+
+/** The last connection event of a worker. */
+export interface Connection {
+  readonly online: boolean
+  readonly at: string
+  readonly sessionId: string | null
+  /** Why it left, when it has. */
+  readonly reason: string | null
 }
 
 export interface ViewState {
@@ -85,6 +99,7 @@ export interface ViewState {
   readonly tasks: ReadonlyMap<string, TaskView>
   readonly feed: readonly FeedLine[]
   readonly totals: Totals
+  readonly connections: ReadonlyMap<string, Connection>
   /** What each usage record contributed, so a revision replaces it instead of adding. */
   readonly usage: ReadonlyMap<string, Usage>
 }
@@ -113,10 +128,14 @@ export const EMPTY: ViewState = {
     cachedTokens: 0,
     costMicros: {},
     reservationsDenied: 0,
+    pacingAdmitted: 0,
+    pacingWaits: 0,
   },
+  connections: new Map(),
   usage: new Map(),
 }
 
+const printableOrNull = (v: string | null): string | null => (v === null ? null : printable(v, 80))
 const short = (id: unknown): string => (typeof id === "string" ? id.slice(-6) : "?")
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0)
 const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null)
@@ -131,6 +150,8 @@ export function printable(text: string, max = 200): string {
 
 function topicOf(type: string): Topic {
   if (type.startsWith("warren.task.")) return "task"
+  if (type.startsWith("warren.worker.")) return "worker"
+  if (type.startsWith("warren.admission.")) return "pacing"
   if (type.startsWith("warren.usage.")) return "usage"
   if (type.startsWith("warren.budget.") || type.startsWith("warren.reservation.")) return "budget"
   if (type.startsWith("warren.knowledge.") || type.startsWith("warren.experiment.")) {
@@ -138,6 +159,10 @@ function topicOf(type: string): Topic {
   }
   return "other"
 }
+
+const call = (payload: Record<string, unknown>): string =>
+  `${str(payload["provider"]) ?? "?"}/${str(payload["model"]) ?? "?"}, ${str(payload["priority"]) ?? "?"}, ` +
+  `about ${num(payload["estimatedInputTokens"])} in / ${num(payload["estimatedOutputTokens"])} out`
 
 function line(e: StoredEvent): FeedLine {
   const { type, payload, context, actor } = e.envelope
@@ -190,6 +215,42 @@ function line(e: StoredEvent): FeedLine {
         `${str(r["model"]) ?? "model"}: ${num(r["inputTokens"])} in, ${num(r["outputTokens"])} out` +
         (cost === null ? "" : `, est. ${money(BigInt(cost), str(r["currency"]) ?? "")}`) +
         (type.endsWith("revised") ? " (revised)" : "")
+      break
+    }
+    case "warren.worker.connected": {
+      const labels = Array.isArray(payload["labels"]) ? payload["labels"].map(String).join(",") : ""
+      text =
+        `worker ${short(context?.["workerId"])} connected, ${num(payload["slots"])} slots` +
+        (labels === "" ? "" : `, ${labels}`) +
+        (str(payload["replacedSessionId"]) === null ? "" : " (replaced its earlier connection)")
+      tone = "good"
+      break
+    }
+    case "warren.worker.disconnected":
+      text = `worker ${short(context?.["workerId"])} disconnected: ${str(payload["reason"]) ?? "?"}`
+      tone = "warn"
+      break
+    case "warren.admission.admitted":
+      text =
+        `${t}model call ${short(payload["admissionId"])} may go: ${call(payload)}` +
+        (payload["limited"] === false ? " (no limits known)" : "")
+      tone = "dim"
+      break
+    case "warren.admission.deferred":
+      text =
+        `${t}model call ${short(payload["admissionId"])} must wait ` +
+        `${(num(payload["retryAfterMs"]) / 1000).toFixed(1)} s (${str(payload["reason"]) ?? "?"}): ${call(payload)}`
+      tone = "warn"
+      break
+    case "warren.admission.finished": {
+      const outcome = str(payload["outcome"]) ?? "?"
+      const cooldown = num(payload["cooldownMs"])
+      text =
+        `${t}model call ${short(payload["admissionId"])} ended ${outcome.replaceAll("_", " ")}: ` +
+        `${str(payload["provider"]) ?? "?"}/${str(payload["model"]) ?? "?"}, ` +
+        `${num(payload["inputTokens"])} in, ${num(payload["outputTokens"])} out` +
+        (cooldown > 0 ? `, provider paused ${(cooldown / 1000).toFixed(1)} s` : "")
+      tone = outcome === "ok" ? "dim" : outcome === "rate_limited" ? "bad" : "warn"
       break
     }
     case "warren.reservation.granted":
@@ -253,6 +314,7 @@ function attemptOf(task: TaskView, number: number, time: string): AttemptView {
       outcome: "assigned",
       detail: null,
       progressUpdates: 0,
+      pacingWaits: 0,
       inputTokens: 0,
       outputTokens: 0,
       // An attempt first seen mid-way (history cut off) still gets a row.
@@ -397,6 +459,7 @@ export function apply(state: ViewState, events: readonly StoredEvent[]): ViewSta
 
   const tasks = new Map(state.tasks)
   const usage = new Map(state.usage)
+  const connections = new Map(state.connections)
   const lines: FeedLine[] = []
   const totals = { ...state.totals, costMicros: { ...state.totals.costMicros } }
   for (const e of fresh) {
@@ -458,6 +521,35 @@ export function apply(state: ViewState, events: readonly StoredEvent[]): ViewSta
       }
     } else if (type === "warren.reservation.denied") {
       totals.reservationsDenied++
+    } else if (type === "warren.worker.connected" || type === "warren.worker.disconnected") {
+      const id = context?.["workerId"]
+      if (id !== undefined) {
+        connections.set(id, {
+          online: type.endsWith(".connected"),
+          at: e.envelope.time,
+          sessionId: str(payload["sessionId"]),
+          reason: type.endsWith(".connected") ? null : printableOrNull(str(payload["reason"])),
+        })
+      }
+    } else if (type.startsWith("warren.admission.")) {
+      const waited = type === "warren.admission.deferred"
+      if (waited) totals.pacingWaits++
+      if (type === "warren.admission.admitted") totals.pacingAdmitted++
+      const id = context?.["taskId"]
+      const task = id === undefined ? undefined : tasks.get(id)
+      if (task !== undefined) {
+        const withLine = {
+          ...task,
+          timeline: [...task.timeline, entry].slice(-TASK_TIMELINE_LIMIT),
+        }
+        const attempt = task.attempts.find((a) => a.leaseId === context?.["leaseId"])
+        tasks.set(
+          task.id,
+          attempt === undefined || !waited
+            ? withLine
+            : withAttempt(withLine, { ...attempt, pacingWaits: attempt.pacingWaits + 1 }),
+        )
+      }
     }
   }
   const feed = [...state.feed, ...lines]
@@ -466,6 +558,7 @@ export function apply(state: ViewState, events: readonly StoredEvent[]): ViewSta
     tasks,
     feed: feed.length > FEED_LIMIT ? feed.slice(feed.length - FEED_LIMIT) : feed,
     totals,
+    connections,
     usage,
   }
 }

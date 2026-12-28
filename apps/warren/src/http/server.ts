@@ -122,8 +122,8 @@ export function startServer(o: ServerOptions): WarrenServer {
           }
           hub.message(ws.data.conn, data)
         },
-        close(ws) {
-          if (ws.data.conn !== undefined) void hub.close(ws.data.conn)
+        close(ws, code) {
+          if (ws.data.conn !== undefined) void hub.close(ws.data.conn, code)
         },
       },
     },

@@ -157,6 +157,107 @@ describe("usage totals", () => {
   })
 })
 
+describe("worker connections and pacing", () => {
+  test("the last connection event of each worker is kept", () => {
+    const ctx = { workerId: WORKER }
+    const up = apply(EMPTY, [
+      ev(
+        "warren.worker.connected",
+        { sessionId: "s1", labels: ["linux", "gpu"], slots: 2, replacedSessionId: null },
+        ctx,
+      ),
+    ])
+    expect(up.connections.get(WORKER)).toMatchObject({
+      online: true,
+      sessionId: "s1",
+      reason: null,
+    })
+    expect(up.feed[0]).toMatchObject({
+      topic: "worker",
+      tone: "good",
+      text: "worker aaaaaa connected, 2 slots, linux,gpu",
+    })
+    const down = apply(up, [
+      ev("warren.worker.disconnected", { sessionId: "s1", reason: "connection lost" }, ctx),
+    ])
+    expect(down.connections.get(WORKER)).toMatchObject({ online: false, reason: "connection lost" })
+    expect(down.feed[1]!.text).toBe("worker aaaaaa disconnected: connection lost")
+    const again = apply(down, [
+      ev(
+        "warren.worker.connected",
+        { sessionId: "s2", labels: [], slots: 1, replacedSessionId: "s1" },
+        ctx,
+      ),
+    ])
+    expect(again.feed[2]!.text).toBe(
+      "worker aaaaaa connected, 1 slots (replaced its earlier connection)",
+    )
+  })
+
+  test("pacing decisions are counted, described and attached to the attempt that asked", () => {
+    const call = {
+      admissionId: "0198f3a2-0000-7000-8000-00000000c0de",
+      provider: "acme",
+      model: "m-1",
+      priority: "normal",
+      estimatedInputTokens: 100,
+      estimatedOutputTokens: 20,
+    }
+    const s = apply(EMPTY, [
+      ev("warren.task.created", { kind: "agent" }),
+      ev("warren.task.leased", { attempt: 1 }, lease(1)),
+      ev(
+        "warren.admission.deferred",
+        { ...call, reason: "requests_per_minute", retryAfterMs: 1500 },
+        lease(1),
+      ),
+      ev(
+        "warren.admission.deferred",
+        { ...call, reason: "provider_cooldown", retryAfterMs: 400 },
+        lease(1),
+      ),
+      ev("warren.admission.admitted", { ...call, limited: true }, lease(1)),
+      ev(
+        "warren.admission.finished",
+        { ...call, outcome: "rate_limited", inputTokens: 90, outputTokens: 0, cooldownMs: 4000 },
+        lease(1),
+      ),
+      ev("warren.admission.admitted", { ...call, limited: false }, {}),
+    ])
+    expect(s.totals).toMatchObject({ pacingAdmitted: 2, pacingWaits: 2 })
+    const t = s.tasks.get(TASK)!
+    expect(t.attempts[0]!.pacingWaits).toBe(2)
+    expect(t.timeline).toHaveLength(6)
+    expect(s.feed.slice(2).map((l) => [l.topic, l.tone, l.text])).toEqual([
+      [
+        "pacing",
+        "warn",
+        "task 9b1d2f model call 00c0de must wait 1.5 s (requests_per_minute): acme/m-1, normal, about 100 in / 20 out",
+      ],
+      [
+        "pacing",
+        "warn",
+        "task 9b1d2f model call 00c0de must wait 0.4 s (provider_cooldown): acme/m-1, normal, about 100 in / 20 out",
+      ],
+      [
+        "pacing",
+        "dim",
+        "task 9b1d2f model call 00c0de may go: acme/m-1, normal, about 100 in / 20 out",
+      ],
+      [
+        "pacing",
+        "bad",
+        "task 9b1d2f model call 00c0de ended rate limited: acme/m-1, 90 in, 0 out, provider paused 4.0 s",
+      ],
+      [
+        "pacing",
+        "dim",
+        "model call 00c0de may go: acme/m-1, normal, about 100 in / 20 out (no limits known)",
+      ],
+    ])
+  })
+})
+
 describe("the feed", () => {
   test("every event keeps its whole envelope", () => {
     const e = ev("build.finished", { ok: true, nested: { n: 1 } }, { commit: "abc" })

@@ -8,7 +8,9 @@
  */
 import type { SQL } from "bun"
 import type { Actor } from "../domain/actor.ts"
+import { buildEnvelope } from "../domain/envelope.ts"
 import { WarrenError } from "../errors.ts"
+import { appendEvent } from "../events/publish.ts"
 import type { AdmissionFinish, AdmissionInput, Priority, ProviderLimitInput } from "./domain.ts"
 
 type Row = Record<string, unknown>
@@ -133,6 +135,33 @@ export async function listCapacity(sql: SQL, provider: string): Promise<Capacity
   })
 }
 
+/** The task a call belongs to, when the caller holds an execution credential. */
+async function taskContext(tx: SQL, actor: Actor): Promise<Record<string, string>> {
+  if (actor.execution === undefined) return {}
+  const rows = (await tx`SELECT task_id FROM lease WHERE id = ${actor.execution.leaseId}`) as Row[]
+  return rows[0] === undefined
+    ? {}
+    : { taskId: String(rows[0]["task_id"]), leaseId: actor.execution.leaseId }
+}
+
+async function emitAdmission(
+  tx: SQL,
+  type: "admitted" | "deferred" | "finished",
+  projectId: string,
+  actor: { id: string; kind: Actor["kind"] },
+  correlationId: string | undefined,
+  context: Record<string, string>,
+  payload: Record<string, unknown>,
+): Promise<void> {
+  await appendEvent(
+    tx,
+    buildEnvelope(
+      { type: `warren.admission.${type}`, schemaVersion: 1, payload, context },
+      { projectId, actor, ...(correlationId !== undefined && { correlationId }) },
+    ),
+  )
+}
+
 export type AdmitOutcome =
   | { readonly admitted: true; readonly limited: boolean }
   | { readonly admitted: false; readonly retryAfterMs: number; readonly reason: string }
@@ -146,8 +175,34 @@ export async function admit(
   provider: string,
   actor: Actor,
   a: AdmissionInput,
+  correlationId?: string,
 ): Promise<AdmitOutcome> {
   return sql.begin(async (tx): Promise<AdmitOutcome> => {
+    const context = await taskContext(tx, actor)
+    const call = {
+      admissionId: a.id,
+      provider,
+      model: a.model,
+      priority: a.priority,
+      estimatedInputTokens: a.estimatedInputTokens,
+      estimatedOutputTokens: a.estimatedOutputTokens,
+    }
+    // Every decision is recorded, so a repeated "wait" is one event per time it was asked.
+    const admitted = async (limited: boolean): Promise<AdmitOutcome> => {
+      await emitAdmission(tx, "admitted", a.projectId, actor, correlationId, context, {
+        ...call,
+        limited,
+      })
+      return { admitted: true, limited }
+    }
+    const deferred = async (retryAfterMs: number, reason: string): Promise<AdmitOutcome> => {
+      await emitAdmission(tx, "deferred", a.projectId, actor, correlationId, context, {
+        ...call,
+        reason,
+        retryAfterMs,
+      })
+      return { admitted: false, retryAfterMs, reason }
+    }
     const prior = (await tx`SELECT actor_id FROM admission WHERE id = ${a.id}`) as Row[]
     if (prior[0] !== undefined) {
       if (prior[0]["actor_id"] !== actor.id) {
@@ -172,13 +227,12 @@ export async function admit(
     if (row === undefined) {
       // Nothing is known about this provider's limits, so nothing is enforced.
       await insert(a.model)
-      return { admitted: true, limited: false }
+      return admitted(false)
     }
     const limit = toLimit(row)
     if (limit.cooldownUntil !== null) {
       const left = new Date(limit.cooldownUntil).getTime() - Date.now()
-      if (left > 0)
-        return { admitted: false, retryAfterMs: jitter(left), reason: "provider_cooldown" }
+      if (left > 0) return deferred(jitter(left), "provider_cooldown")
     }
     const w = await windowOf(tx, provider, limit.model)
     const share = HEADROOM[a.priority]
@@ -199,17 +253,16 @@ export async function admit(
       ],
     ]
     for (const [reason, max, used, asked] of checks) {
-      if (max !== null && used + asked > max * share)
-        return { admitted: false, retryAfterMs: untilRoom, reason }
+      if (max !== null && used + asked > max * share) return deferred(untilRoom, reason)
     }
     if (
       limit.maxConcurrent !== null &&
       w.inFlight + 1 > Math.max(1, Math.floor(limit.maxConcurrent * share))
     ) {
-      return { admitted: false, retryAfterMs: jitter(500), reason: "max_concurrent" }
+      return deferred(jitter(500), "max_concurrent")
     }
     await insert(limit.model)
-    return { admitted: true, limited: true }
+    return admitted(true)
   })
 }
 
@@ -222,6 +275,7 @@ export async function finishAdmission(
   id: string,
   actor: Actor,
   f: AdmissionFinish,
+  correlationId?: string,
 ): Promise<{ cooldownMs: number }> {
   return sql.begin(async (tx) => {
     const rows = (await tx`SELECT * FROM admission WHERE id = ${id} FOR UPDATE`) as Row[]
@@ -235,23 +289,40 @@ export async function finishAdmission(
         output_tokens = ${f.outputTokens ?? n(adm["output_tokens"])}
       WHERE id = ${id}`
     const key = tx`provider_id = ${String(adm["provider_id"])} AND model_id = ${String(adm["limit_model"])}`
+    let cooldownMs = 0
     if (f.outcome === "rate_limited") {
       const cur =
         (await tx`SELECT consecutive_rate_limits FROM provider_limit WHERE ${key} FOR UPDATE`) as Row[]
-      if (cur[0] === undefined) return { cooldownMs: 0 }
-      const cooldownMs = f.retryAfterMs ?? backoffMs(n(cur[0]["consecutive_rate_limits"]))
-      await tx`
-        UPDATE provider_limit SET
-          consecutive_rate_limits = consecutive_rate_limits + 1,
-          cooldown_until = greatest(coalesce(cooldown_until, now()),
-                                    now() + ${cooldownMs} * interval '1 millisecond')
-        WHERE ${key}`
-      return { cooldownMs }
-    }
-    if (f.outcome === "ok") {
+      if (cur[0] !== undefined) {
+        cooldownMs = f.retryAfterMs ?? backoffMs(n(cur[0]["consecutive_rate_limits"]))
+        await tx`
+          UPDATE provider_limit SET
+            consecutive_rate_limits = consecutive_rate_limits + 1,
+            cooldown_until = greatest(coalesce(cooldown_until, now()),
+                                      now() + ${cooldownMs} * interval '1 millisecond')
+          WHERE ${key}`
+      }
+    } else if (f.outcome === "ok") {
       await tx`UPDATE provider_limit SET consecutive_rate_limits = 0 WHERE ${key} AND consecutive_rate_limits > 0`
     }
-    return { cooldownMs: 0 }
+    await emitAdmission(
+      tx,
+      "finished",
+      String(adm["project_id"]),
+      actor,
+      correlationId,
+      await taskContext(tx, actor),
+      {
+        admissionId: id,
+        provider: String(adm["provider_id"]),
+        model: String(adm["model_id"]),
+        outcome: f.outcome,
+        inputTokens: f.inputTokens ?? n(adm["input_tokens"]),
+        outputTokens: f.outputTokens ?? n(adm["output_tokens"]),
+        cooldownMs,
+      },
+    )
+    return { cooldownMs }
   })
 }
 

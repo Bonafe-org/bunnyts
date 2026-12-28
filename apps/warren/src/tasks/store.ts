@@ -177,27 +177,81 @@ export interface WorkerSession {
 }
 
 /** Records a worker connection. The newest session wins; older ones become stale. */
+/**
+ * Records a worker connection event in every project the worker belongs to: a worker
+ * serves all of them, and each project's log only shows what its members may see.
+ */
+async function emitWorker(
+  tx: SQL,
+  workerId: string,
+  type: "connected" | "disconnected",
+  payload: Record<string, unknown>,
+): Promise<number> {
+  const projects = (await tx`
+    SELECT project_id FROM membership WHERE actor_id = ${workerId} ORDER BY project_id`) as Row[]
+  const correlationId = Bun.randomUUIDv7()
+  for (const p of projects) {
+    await appendEvent(
+      tx,
+      buildEnvelope(
+        { type: `warren.worker.${type}`, schemaVersion: 1, payload, context: { workerId } },
+        {
+          projectId: String(p["project_id"]),
+          actor: { id: workerId, kind: "worker" },
+          correlationId,
+        },
+      ),
+    )
+  }
+  return projects.length
+}
+
+/** Marks a worker online. Returns how many events were recorded. */
 export async function registerWorker(
   sql: SQL,
   workerId: string,
   sessionId: string,
   labels: readonly string[],
   slots: number,
-): Promise<void> {
-  await sql`
-    INSERT INTO worker (actor_id, labels, slots, status, session_id, connected_at, last_seen_at)
-    VALUES (${workerId}, ${sql.array([...labels], "TEXT")}, ${slots}, 'online', ${sessionId},
-            now(), now())
-    ON CONFLICT (actor_id) DO UPDATE SET
-      labels = EXCLUDED.labels, slots = EXCLUDED.slots, status = 'online',
-      session_id = EXCLUDED.session_id, connected_at = now(), last_seen_at = now()`
+): Promise<number> {
+  return sql.begin(async (tx) => {
+    const before = (await tx`
+      SELECT status, session_id FROM worker WHERE actor_id = ${workerId} FOR UPDATE`) as Row[]
+    await tx`
+      INSERT INTO worker (actor_id, labels, slots, status, session_id, connected_at, last_seen_at)
+      VALUES (${workerId}, ${tx.array([...labels], "TEXT")}, ${slots}, 'online', ${sessionId},
+              now(), now())
+      ON CONFLICT (actor_id) DO UPDATE SET
+        labels = EXCLUDED.labels, slots = EXCLUDED.slots, status = 'online',
+        session_id = EXCLUDED.session_id, connected_at = now(), last_seen_at = now()`
+    // A session still marked online is being replaced: its own close records nothing.
+    const replaced = before[0]?.["status"] === "online" ? String(before[0]["session_id"]) : null
+    return emitWorker(tx, workerId, "connected", {
+      sessionId,
+      labels: [...labels],
+      slots,
+      replacedSessionId: replaced,
+    })
+  })
 }
 
-/** Marks a worker offline, unless a newer session has already replaced this one. */
-export async function disconnectWorker(sql: SQL, s: WorkerSession): Promise<void> {
-  await sql`
-    UPDATE worker SET status = 'offline', last_seen_at = now()
-    WHERE actor_id = ${s.workerId} AND session_id = ${s.sessionId}`
+/**
+ * Marks a worker offline, unless a newer session has already replaced this one.
+ * Returns how many events were recorded.
+ */
+export async function disconnectWorker(
+  sql: SQL,
+  s: WorkerSession,
+  reason: string,
+): Promise<number> {
+  return sql.begin(async (tx) => {
+    const rows = (await tx`
+      UPDATE worker SET status = 'offline', last_seen_at = now()
+      WHERE actor_id = ${s.workerId} AND session_id = ${s.sessionId} AND status = 'online'
+      RETURNING 1`) as Row[]
+    if (rows.length === 0) return 0
+    return emitWorker(tx, s.workerId, "disconnected", { sessionId: s.sessionId, reason })
+  })
 }
 
 export interface Reconciled {
@@ -474,6 +528,14 @@ export async function expireLeases(sql: SQL): Promise<number> {
       WHERE ended_at IS NULL AND expires_at <= now()
       ORDER BY expires_at LIMIT 100
       FOR UPDATE SKIP LOCKED`) as Row[]
+    // Leases of several projects end here. Their logs are locked in one fixed order,
+    // the same one a connecting worker uses, so the two cannot wait on each other.
+    if (due.length > 0) {
+      await tx`
+        SELECT pg_advisory_xact_lock(hashtextextended(p::text, 0))
+        FROM (SELECT DISTINCT t.project_id AS p FROM lease l JOIN task t ON t.id = l.task_id
+              WHERE l.id IN ${tx(due.map((l) => String(l["id"])))} ORDER BY 1) x`
+    }
     for (const l of due) await endLease(tx, String(l["id"]), "expired", String(l["worker_id"]))
     return due.length
   })

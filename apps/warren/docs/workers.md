@@ -54,6 +54,9 @@ Every transition is one database transaction and writes a `warren.task.*` event.
 
 ### Disconnection
 
+Connecting and disconnecting are recorded as `warren.worker.connected` and
+`warren.worker.disconnected` in every project the worker belongs to, with the reason.
+
 A dropped connection does not end leases. Three outcomes:
 
 | Situation                                              | Result                                                      |

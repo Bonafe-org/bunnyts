@@ -62,7 +62,8 @@ machines, or sustained load.
 5. A rehearsed restore.
 6. Token and actor changes in the audit trail (they are logged, not in the event log).
 7. Retention: event log, admissions and checkpoints grow without bound except for the
-   admission pruning.
+   admission pruning. Since ADR 0016 every model call that asks for admission adds at
+   least two events, which makes this more pressing.
 
 ## Not built
 
