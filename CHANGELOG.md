@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`@bunnyts/core`:** `.mount(prefix, handler)` serves a Fetch handler — a function or an object with `fetch`, such as a Hono app or GraphQL Yoga — under a prefix, behind the app's middleware, `.derive()`, body limit, timeout, error handling and security headers. The handler gets `X-Forwarded-For` rewritten to the address `clientIp()` found, unless you set `trustForwardedHeaders`. `.all(path, handler)` registers one handler on every method.
 - **`bunny init`:** `--offline` installs the template's components from the copy bundled with the CLI and does not ask the registry, as `bunny add --offline` does.
 - **`bunny init` (BREAKING):** refuses a second argument, as in `bunny init my-app --template api`, which used to ignore the name and write into the current folder. Use `--dir my-app`.
 - **`next-heroui` template:** `bunny init next-heroui` (or `bunx create-bunnyts my-app --template next-heroui`) creates the `next` app with its pages built from HeroUI v3 components and Tailwind CSS v4.

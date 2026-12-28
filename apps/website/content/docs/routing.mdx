@@ -24,6 +24,8 @@ Bun can also serve the `Response` itself, without calling BunnyTS at all. That h
 
 Paths match exactly: `/users/` is not `/users`.
 
+`.all(path, handler)` registers the same handler on all seven methods. It takes the same options and static string as the verb methods.
+
 ## Path parameter inference
 
 `:param` tokens are inferred at the type level directly from the path literal:
@@ -64,6 +66,41 @@ export default new Bunny().use("/api/v1/users", users)
 ```
 
 Mounting a sub-app carries over its middleware, `.derive()`, `.decorate()`, plugin `dispose`, and per-route plugin hooks (`request.before`, `request.after`, `request.onError` — such as `authRateLimit()`), scoped to the sub-app's routes. App-wide plugins (`preRoute`, `onResponse`, `onNotFound`, `context`, `build` — such as `cors()`, `csp()`, `webhook({ path })`, `log()`, `staticFiles()`), `env`, and `security` must be registered on the root app; mounting a sub-app that declares them throws at startup rather than silently dropping them.
+
+## Mounting a Fetch handler
+
+`.mount(prefix, handler)` serves anything that answers a `Request` with a `Response`: a function, or an object with a `fetch` method, such as a Hono app, GraphQL Yoga, or another BunnyTS app. For Better Auth, [`@bunnyts/better-auth`](/docs/packages/better-auth) mounts it and adds the typed session.
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+
+const legacy = {
+  fetch: (req: Request) => Response.json({ path: new URL(req.url).pathname }),
+}
+
+const api = new Bunny()
+  .get("/health", "ok")
+  .mount("/legacy", legacy)
+  .mount("/hooks", (req) => new Response(req.method), { bodyLimitBytes: 5_000_000 })
+```
+
+`GET /legacy/users/42` reaches the handler as `/users/42`, with the query string and percent-encoding as they arrived. `/legacy` and `/legacy/` reach it as `/`. A route of your own under the prefix, such as `.get("/legacy/status", ...)`, wins over the mount.
+
+The mount is made of ordinary routes on every method, so what protects your routes protects it: app middleware and `.derive()` run first, the body limit and timeout apply, a thrown error becomes a `500` without its message, and the response gets the security headers and loses any `server` header.
+
+| Option                  | Default                     | What it does                                                                  |
+| ----------------------- | --------------------------- | ----------------------------------------------------------------------------- |
+| `stripPrefix`           | `true`                      | `false` hands the handler the full path.                                      |
+| `use`                   | none                        | Middleware for this mount, after the app's.                                   |
+| `bodyLimitBytes`        | `security.bodyLimitBytes`   | Largest request body.                                                         |
+| `timeoutMs`             | `security.requestTimeoutMs` | Time limit for the handler.                                                   |
+| `meta`                  | `{ internal: true }`        | Route metadata. Mounted routes stay out of OpenAPI and MCP unless you say so. |
+| `clientIp`              | socket address              | How to find the caller's address behind a proxy, as for `clientIp()`.         |
+| `trustForwardedHeaders` | `false`                     | `true` passes the client's forwarding headers through unchanged.              |
+
+The handler never sees the `X-Forwarded-For`, `X-Real-IP` or `Forwarded` headers the client sent. `X-Forwarded-For` is rewritten to the address `clientIp()` found and the other two are removed, because a mounted app that rate limits or logs by them would take any address a client writes. Set `trustForwardedHeaders: true` only when the mounted handler needs the original headers and does its own proxy checks.
+
+BunnyTS doesn't know the mounted handler's routes: they aren't in `bunny routes`, the OpenAPI document, or a typed client. For another BunnyTS app, prefer [`.use(prefix, sub)`](#sub-apps--prefixes), which keeps all of that.
 
 ## Standalone `route.<verb>` builders
 

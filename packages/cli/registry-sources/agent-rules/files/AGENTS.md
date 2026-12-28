@@ -89,6 +89,7 @@ test("GET /health", async () => {
 - Check that the caller may access the record, not only that they are signed in.
 - Throw `createError()` for messages the client should see. Never put a caught error's message in a response.
 - Don't read `X-Forwarded-For` directly. Use `clientIp()` from `@bunnyts/core`, and set `trustedProxies` only to the number of proxies in front of the app.
+- Put another framework's Fetch handler behind the app with `.mount(prefix, handler)`, not a hand-written catch-all route. Leave `trustForwardedHeaders` off.
 - Keep secrets in validated env, never in code, logs, or responses.
 - Run `bunny security --check` after changing routes, auth, or plugins.
 

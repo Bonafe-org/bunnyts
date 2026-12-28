@@ -68,6 +68,8 @@ With `rawBody`, `body` is `undefined`, a `body` schema isn't allowed, and the li
 
 On `GET`, `HEAD` and `OPTIONS`, declare a `rawBody` route on the app, as in `app.options(path, { rawBody: true }, handler)`, so it gets the limit. `route.options(path).rawBody()` and a group's `meta` have no body reader to count the bytes, so the app refuses to start.
 
+A handler mounted with [`.mount()`](/docs/routing#mounting-a-fetch-handler) reads its own body, so its routes are `rawBody` routes on every method and the same limit applies.
+
 The limit counts the bytes that arrive, not the `Content-Length` header: a body longer than its header says is cut off at the limit with `413`, including on a `Request` you pass to `app.fetch()` yourself.
 
 If an edge proxy (Cloudflare, Envoy, nginx) already sets response headers, enforces timeouts, and blocks method overrides, pass `MINIMAL_SECURITY` to strip per-request header overhead while keeping `bodyLimitBytes` and `rejectProtoKeys` active:
