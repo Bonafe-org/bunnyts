@@ -705,7 +705,8 @@ describe.skipIf(DB_URL === undefined)("security", () => {
       } finally {
         await s.server[Symbol.asyncDispose]()
       }
-    })
+      // Longer than the default: the lease has to run out first.
+    }, 60_000)
 
     test("are not printable from the task context, and are stored hashed", async () => {
       const s = listen()
