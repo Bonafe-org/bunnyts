@@ -25,7 +25,11 @@ singleQuote = false
 trailingComma = "all"
 arrowParens = "always"
 endOfLine = "lf"
-ignorePatterns = ["apps/website/content/terminal-session.json", "docs/experiments/results"]
+ignorePatterns = [
+  "apps/website/content/terminal-session.json",
+  "docs/experiments/results",
+  "apps/examples/expo/src/api",
+]
 
 [lint]
 plugins = ["./packages/lint/src/index.ts"]

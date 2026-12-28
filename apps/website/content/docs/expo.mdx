@@ -1,0 +1,129 @@
+---
+title: Expo
+seoTitle: Call a BunnyTS API from Expo and React Native
+description: Use the typed BunnyTS client in an Expo app with tokens in the Keychain or Keystore, renewal of expired tokens, TanStack Query, uploads, and streams.
+---
+
+An Expo app calls a BunnyTS API with the same [typed client](/docs/client) a web app uses. There is no separate package for Expo: the app supplies where tokens are kept and which `fetch` to use.
+
+## What has been tested
+
+| Where                      | Result                                                |
+| -------------------------- | ----------------------------------------------------- |
+| Types, with Expo SDK 58    | Checked in CI.                                        |
+| The self-test on Bun       | Passes, with the client installed from its npm build. |
+| Android (emulator, API 35) | Not run yet.                                          |
+| iOS (simulator)            | Not run yet.                                          |
+
+Until the Android and iOS rows say otherwise, treat Expo as untested on devices. The self-test covers a typed call, sign-in, a restored session, renewal of an expired token, an error's status and code, cancellation, a file upload, a stream, and sign-out.
+
+## The example
+
+[`apps/examples/expo`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/expo) is an Expo SDK 58 app, and [`apps/examples/expo-api`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/expo-api) is its API.
+
+## The client
+
+A mobile app is not a BunnyTS project, so it uses the generated client. Generate it from the API and commit it in the app:
+
+```bash title="Terminal"
+bunny client ../mobile/src/api src/app.ts
+```
+
+`@bunnyts/client` is not on npm yet. The example installs it from a tarball that `bun run build:client` makes.
+
+## Where tokens are kept
+
+Keep tokens in [`expo-secure-store`](https://docs.expo.dev/versions/latest/sdk/securestore/), which is the Keychain on iOS and the Keystore on Android. Don't use AsyncStorage for them: it's a plain file.
+
+```ts title="src/platform.ts" nocheck
+import * as SecureStore from "expo-secure-store"
+
+export const secureStorage = {
+  get: (key: string) => SecureStore.getItemAsync(key),
+  set: (key: string, value: string) => SecureStore.setItemAsync(key, value),
+  remove: (key: string) => SecureStore.deleteItemAsync(key),
+}
+```
+
+On Android, uninstalling the app deletes them. On iOS they can outlive the app, so sign-out must delete them.
+
+## Renewing an expired token
+
+`authTransport()` adds the access token to each request. When the server answers `401`, it calls your `refresh` once, however many requests were refused together, and sends them again.
+
+```ts title="src/session.ts"
+import { authTransport, fetchTransport } from "@bunnyts/client"
+
+const tokens = { access: null as string | null, refresh: null as string | null }
+const plain = fetchTransport({ baseUrl: "https://api.example.com" })
+
+export const transport = authTransport(plain, {
+  getToken: () => tokens.access,
+  refresh: async () => {
+    const res = await plain.request({
+      method: "POST",
+      url: "/auth/refresh",
+      body: { refresh: tokens.refresh },
+    })
+    if (res.status === 401) return null // The session is over.
+    if (res.status !== 200) throw new Error("Could not renew the session")
+    const pair = res.data as { access: string; refresh: string }
+    Object.assign(tokens, pair) // And store both.
+    return pair.access
+  },
+  onSignOut: () => {
+    tokens.access = tokens.refresh = null // And delete both from storage.
+  },
+})
+```
+
+Return `null` from `refresh` only when the server refused the refresh token. For a failure that may pass, such as no network, throw: the request fails and the user stays signed in.
+
+`authTransport()` stores nothing and works in any runtime. A request whose body is a stream isn't sent again.
+
+On the server, the example's refresh tokens work once, and a second use ends the session, since it means the token was copied. BunnyTS has no component that issues tokens yet; the example's `tokens.ts` is the minimum.
+
+## TanStack Query
+
+Pass the query's `signal` to the call, so leaving a screen cancels its request, and clear the cache at sign-out:
+
+```tsx title="Profile.tsx" nocheck
+const me = useQuery({
+  queryKey: ["me"],
+  queryFn: ({ signal }) => api.me({ signal }),
+})
+```
+
+`queryOptions()` from `@bunnyts/client/tanstack-query` infers the result's type with the inferred client, and not yet with the generated one.
+
+## Streams
+
+React Native's built-in `fetch` gives the whole response at once. For [`subscribe()`](/docs/client), pass Expo's:
+
+```ts title="stream.ts" nocheck
+import { subscribe } from "@bunnyts/client"
+import { fetch } from "expo/fetch"
+
+for await (const event of subscribe("/ticks", {
+  baseUrl,
+  fetch: fetch as typeof globalThis.fetch,
+})) {
+  console.log(event.data)
+}
+```
+
+## Secrets and addresses
+
+Anything in an `EXPO_PUBLIC_` variable is compiled into the app and readable by whoever has it. Put the API's address there, and no key. Model providers, payment keys, and the like stay on the server, behind your API.
+
+Use HTTPS. Android refuses plain HTTP by default, and the example allows it only for its own test against a server on the same machine.
+
+## Run the gate
+
+```bash title="Terminal"
+bun run test:expo            # types, and the self-test on Bun
+bun run test:expo --android  # also on a running emulator or device
+bun run test:expo --ios      # also on a simulator, on macOS
+```
+
+`--android` needs JDK 17, the Android SDK, and a device in `adb devices`.

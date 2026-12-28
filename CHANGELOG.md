@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`@bunnyts/client`:** `authTransport()` adds a bearer token to each request and, after a `401`, renews it once for the requests refused together. It stores nothing, so the tokens can live in a phone's Keychain or Keystore.
+- **Expo example:** `apps/examples/expo` and its API, with tokens in `expo-secure-store`, token renewal, TanStack Query, an upload, and a stream. `bun run test:expo` checks its types and runs its self-test on Bun; `--android` and `--ios` run it on a device. No device run has passed yet, so Expo is not a supported platform.
 - **`@bunnyts/langchain`:** `agentRoutes()` serves a LangChain agent, graph, or chain as a JSON route and a streaming one, and stops the model when the client leaves or time runs out. `tokenBudget()` limits tokens (or money, with your prices) per user, agent, or workflow. `routeTools()` gives an agent the routes that have `meta.mcp` as tools, called as the request's user. Tested with fake models only.
 - **`@bunnyts/langgraph`:** `graphRoutes()` serves a LangGraph graph with a thread per user conversation: run, stream, read state, answer an interrupt, delete. `bunSqliteSaver()` keeps threads in SQLite on Bun.
 - **`@bunnyts/langsmith`:** traces LangChain runs in LangSmith where you pass `runConfig()`, with secrets masked, and `content: "none"` to send no prompts. Tested against a local stand-in, not LangSmith itself. `langsmithEnv()` in `@bunnyts/env`.

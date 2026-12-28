@@ -9,6 +9,7 @@
     "apps/*",
     "apps/examples/*",
     "!apps/examples/desktop-next",
+    "!apps/examples/expo",
     "!apps/examples/next-heroui",
     "apps/examples/next/web"
   ],
@@ -22,6 +23,7 @@
     "docs:check": "bun run ./tools/check-docs.ts",
     "test:next": "bun run ./tools/integration-next.ts",
     "test:desktop": "bun run ./tools/integration-desktop.ts",
+    "test:expo": "bun run ./tools/integration-expo.ts",
     "test:node": "bun run ./tools/integration-node.ts",
     "build:client": "bun run ./tools/build-client.ts",
     "api:update": "bun run ./tools/api-surface.ts",
