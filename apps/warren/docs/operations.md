@@ -85,14 +85,28 @@ pg_dump --format=custom "$WARREN_DATABASE_URL" > warren.dump
 pg_restore --clean --if-exists --dbname "$WARREN_DATABASE_URL" warren.dump
 ```
 
-After restoring into an empty broker, events not yet published go out by themselves,
-and already-published history can be replayed with `replay` in `src/events/relay.ts`
-(there is no command-line wrapper for it yet). Consumers skip what they already handled.
+Restore into a new, empty database rather than over the old one, check it, then point
+Warren at it.
+
+If the broker is empty as well, refill it before starting the control plane:
+
+```sh
+bun run replay --all      # or: bun run replay <projectId>
+bun run start
+```
+
+Events that were never published go out by themselves; `replay` queues the ones that
+were. In that order each event is published once. Replaying while the control plane
+runs publishes some events twice: consumers skip what they already handled, but the
+stream keeps both copies (E7).
 
 If an adapter keeps LangGraph checkpoints, back up that schema too; without it,
 unfinished agent runs start over.
 
-Restoring has not been rehearsed end to end.
+Restoring was rehearsed on one machine with a few thousand rows (E7): the copy was
+complete, needed no migration, accepted existing tokens and refilled an empty broker.
+It has not been rehearsed with a database of realistic size, with writes in progress
+during the dump, or with workers reconnecting afterwards.
 
 ## Upgrade
 

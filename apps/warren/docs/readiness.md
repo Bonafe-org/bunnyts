@@ -36,6 +36,7 @@ Each has a file in `docs/experiments/` with method, numbers and limits.
 | E4         | LangGraph.js runs on Bun and resumes after a process kill; it repeats the interrupted step |
 | E5         | Concurrent reservations never exceed a hard limit                                          |
 | E6         | Pacing avoids provider rate-limit responses that uncoordinated clients cause               |
+| E7         | A restored backup is complete and usable, and refills an empty broker (small data only)    |
 
 All on one machine, over loopback. None of it says anything about a network, several
 machines, or sustained load.
@@ -46,7 +47,7 @@ machines, or sustained load.
 - A real model provider: no paid call has been made. Token mapping, rate-limit headers
   and prices are untested against real responses.
 - OpenTelemetry export with a registered SDK.
-- Backup and restore, end to end.
+- Backup and restore beyond a few thousand rows, or with writes during the dump (E7).
 - Sustained load, large event logs, long-running tasks.
 - More than one control-plane process (known not to work).
 
@@ -60,7 +61,8 @@ machines, or sustained load.
    the estimates are off.
 4. Running the control plane as more than one process, or accepting it as a single
    point of failure with a restart policy.
-5. A rehearsed restore.
+5. A restore rehearsed at realistic size, including workers reconnecting (E7 covers a
+   small database only).
 6. Retention: event log, admissions and checkpoints grow without bound except for the
    admission pruning. Since ADR 0016 every model call that asks for admission adds at
    least two events, which makes this more pressing.
