@@ -3,6 +3,8 @@
  * GATE-02: creates an app from the `next` template (which is `apps/examples/next`), builds it, and
  * uses it from plain HTTP and from a real browser. Then checks that `bun run dev` serves both sides.
  *
+ * `--heroui` uses the `next-heroui` template, whose pages are built from HeroUI components.
+ *
  * Needs Chrome, Chromium, or Edge. Run it with `bun run test:next`.
  */
 
@@ -12,6 +14,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { freePort, openBrowser, run, start, step, until } from "./integration.ts"
 
+const TEMPLATE = process.argv.includes("--heroui") ? "next-heroui" : "next"
 const CLI = join(import.meta.dir, "../packages/cli/src/bin.ts")
 const WORK = await mkdtemp(join(tmpdir(), "bunny-next-"))
 const APP = join(WORK, "my-app")
@@ -167,8 +170,8 @@ async function development(): Promise<void> {
 }
 
 async function create(): Promise<void> {
-  await step("bunny init next", async () => {
-    run([CLI, "init", "next", "--dir", APP, "--no-install"], WORK)
+  await step(`bunny init ${TEMPLATE}`, async () => {
+    run([CLI, "init", TEMPLATE, "--dir", APP, "--no-install"], WORK)
     // The CLI may not be on npm at this version; this checkout's is used instead.
     const path = join(APP, "package.json")
     const manifest = (await Bun.file(path).json()) as { devDependencies: Record<string, string> }

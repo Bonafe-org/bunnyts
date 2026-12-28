@@ -13,14 +13,16 @@
 
 import { strict as assert } from "node:assert"
 import { existsSync } from "node:fs"
-import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises"
+import { copyFile, mkdir, mkdtemp, realpath, rm } from "node:fs/promises"
 import { networkInterfaces, tmpdir } from "node:os"
 import { join } from "node:path"
 import { freePort, openBrowser, run, start, step, until, windows } from "./integration.ts"
 
 const TEMPLATE = process.argv.includes("--next") ? "desktop-next" : "desktop"
 const CLI = join(import.meta.dir, "../packages/cli/src/bin.ts")
-const WORK = await mkdtemp(join(tmpdir(), "bunny-desktop-"))
+// The real path: macOS keeps temporary files behind a symlink (`/var`), and Tauri refuses to
+// start a program whose own path goes through one.
+const WORK = await realpath(await mkdtemp(join(tmpdir(), "bunny-desktop-")))
 const APP = join(WORK, "my-app")
 const TARGET = process.env.CARGO_TARGET_DIR ?? join(WORK, "target")
 const EXE = windows ? ".exe" : ""

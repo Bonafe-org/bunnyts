@@ -8,10 +8,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`bunny init` (BREAKING):** refuses a second argument, as in `bunny init my-app --template api`, which used to ignore the name and write into the current folder. Use `--dir my-app`.
+- **`next-heroui` template:** `bunny init next-heroui` (or `bunx create-bunnyts my-app --template next-heroui`) creates the `next` app with its pages built from HeroUI v3 components and Tailwind CSS v4.
 - **`create-bunny`:** `bun create bunny` does the same as `bun create bunnyts`.
 - **`bunny init`:** in a project that already has a `package.json`, the next steps tell you to install `@bunnyts/cli` when it's missing.
 - **`bunny bench`:** reports a 95% interval around p50 and p95, and the status of the measured route. It warns when that route answers with an error.
-- **Desktop:** `bunny init desktop` creates a Tauri app with its API inside, for Windows, Linux, and macOS (not tested yet). The API answers only the app's own window and ends with it. `build:remote` uses an API on your server instead. `bunny init desktop-next` has a page exported from Next.js. [Guide](https://bunnyts.bonafe.org/docs/desktop).
+- **Desktop:** `bunny init desktop` creates a Tauri app with its API inside, for Windows, Linux, and macOS (where only `desktop` has been tested so far). The API answers only the app's own window and ends with it. `build:remote` uses an API on your server instead. `bunny init desktop-next` has a page exported from Next.js. [Guide](https://bunnyts.bonafe.org/docs/desktop).
 - **`bunny/import-boundaries`:** a lint rule for which folders may import which, with exceptions and type-only imports.
 - **`bunny doctor`:** finds peers with a wrong version, installed twice, or with an open range; `tsconfig.json` options that make inferred types unreliable; a `lint` component that `bunfig.toml` doesn't load; and component variables missing from your env schema.
 - **`bunny codemod`:** rewrites your code for a breaking change. The first one, `hyper-to-bunny`, moves a Hyper app over. `--dry-run` previews it, and it refuses to run over uncommitted work.

@@ -90,7 +90,7 @@ bun test
 ## Benchmark it
 
 ```bash
-bunny bench --path /users --method POST --n 5000
+bunny bench --path /users --method POST -n 5000
 ```
 
 Or sweep every route in one go:

@@ -207,7 +207,7 @@ Status on 2026-12-27. "Planned" means designed here and untested.
 | ----------------- | ------------- | ---------------- | --------------- |
 | Browser (Next.js) | Tested in CI  | Not applicable   | Not applicable  |
 | Tauri Windows     | Tested in CI  | Tested in CI     | Planned         |
-| Tauri macOS       | Untested      | Untested         | Planned         |
+| Tauri macOS       | Passed in CI  | Passed in CI     | Planned         |
 | Tauri Linux       | Tested in CI  | Tested in CI     | Planned         |
 | Tauri Android     | Planned       | Not offered      | Planned         |
 | Tauri iOS         | Planned       | Not offered      | Planned         |
@@ -216,7 +216,9 @@ Status on 2026-12-27. "Planned" means designed here and untested.
 | -------------- | ------------- | ------------- | ------------- |
 | Test suite     | Passing in CI | Not run by CI | Passing in CI |
 
-The macOS job exists in CI but has never run: GitHub had no runner for it.
+On macOS, the `desktop` template passed on 2026-12-28, on Apple silicon.
+`desktop-next` hasn't passed there yet. GitHub often has no macOS runner, and then
+the job is cancelled without running.
 
 macOS and iOS builds need Apple hardware, which the lab does not have. Until
 it does, those cells can reach "builds in hosted CI" and no further.

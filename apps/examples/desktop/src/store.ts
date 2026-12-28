@@ -1,6 +1,6 @@
 /** Notes in SQLite. */
 
-import { Database } from "bun:sqlite"
+import { Database, constants } from "bun:sqlite"
 import type { Note } from "./contracts.ts"
 
 export interface Store {
@@ -13,6 +13,8 @@ export interface Store {
 export function openStore(path: string): Store {
   const db = new Database(path, { create: true, strict: true })
   db.run("PRAGMA journal_mode = WAL")
+  // macOS's SQLite keeps the `-wal` file after closing unless told otherwise.
+  db.fileControl(constants.SQLITE_FCNTL_PERSIST_WAL, 0)
   db.run(
     "CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY, title TEXT NOT NULL, createdAt TEXT NOT NULL)",
   )

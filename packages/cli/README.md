@@ -16,7 +16,7 @@ bun x bunny routes              # print the route table
 bun x bunny test                # run .example() contracts
 bun x bunny test --fuzz --types # fuzz schemas + type-level assertions
 bun x bunny security --check    # static security audit
-bun x bunny openapi --out openapi.json
+bun x bunny openapi openapi.json
 bun x bunny bench --tests
 ```
 

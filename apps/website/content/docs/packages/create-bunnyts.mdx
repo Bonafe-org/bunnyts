@@ -20,9 +20,13 @@ bun create bunnyts my-api --template api
 
 ## Templates
 
-| Template  | Contents                                                           |
-| --------- | ------------------------------------------------------------------ |
-| `minimal` | Single `src/app.ts` with `@bunnyts/core` and `bun test` setup.     |
-| `api`     | Routes, structured logging, and tests.                             |
-| `full`    | Auth, sessions, rate limiting, OpenAPI, and Dockerfile.            |
-| `mcp`     | API routes with opt-in `meta.mcp` tools and `@bunnyts/mcp` server. |
+| Template       | Contents                                                               |
+| -------------- | ---------------------------------------------------------------------- |
+| `minimal`      | Only `@bunnyts/core`: `/health` and `/hello/:name`.                    |
+| `api`          | Adds structured logging.                                               |
+| `ai`           | Adds OpenAPI 3.1, a docs page at `/docs`, and MCP tools.               |
+| `production`   | Logging, CORS, rate limits, health checks, and a docs page.            |
+| `next`         | An API with sessions, and a [Next.js](/docs/nextjs) app typed from it. |
+| `next-heroui`  | The same Next.js app, with its pages built from HeroUI components.     |
+| `desktop`      | A [Tauri app](/docs/desktop) with its API inside, or on your server.   |
+| `desktop-next` | The same Tauri app, with its page exported from Next.js.               |
