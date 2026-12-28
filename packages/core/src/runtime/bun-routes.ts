@@ -147,7 +147,13 @@ export function buildBunRoutes(
     }
   }
 
-  const nativeStatic = warm !== null && !rt.hooks.hasLifecycle && rt.hooks.onResponse.length === 0
+  // A static response skips the pipeline, so it is only prebaked when nothing has to run per
+  // request: `derive()` (where auth lives) sends the route through the full dispatch instead.
+  const prebakedStatic =
+    warm !== null &&
+    !rt.hooks.hasLifecycle &&
+    rt.hooks.onResponse.length === 0 &&
+    rt.hooks.derive.length === 0
   const shadowed = shadowedPaths(groups.keys())
 
   for (const [path, list] of groups) {
@@ -159,10 +165,17 @@ export function buildBunRoutes(
     for (const cr of list) {
       const ws = cr.route.capabilities?.ws
       const staticRes = cr.route.staticResponse
-      let entry: Response | BunRouteHandler =
-        nativeStatic && cr.route.kind === "static" && staticRes !== undefined
-          ? prepareStaticResponse(staticRes, rt.useHeaders, cr.headers)
-          : compileVerb(cr, isParam)
+      let entry: Response | BunRouteHandler
+      if (prebakedStatic && cr.route.kind === "static" && staticRes !== undefined) {
+        const prebaked = prepareStaticResponse(staticRes, rt.useHeaders, cr.headers)
+        // Bun serves a `Response` without calling BunnyTS, so it is mounted as one only when
+        // no check reads the URL. Otherwise the checks run first, as they do in `app.fetch()`.
+        entry = rt.checkUrl
+          ? compileStaticHandler(prebaked, rt, compileVerb(cr, isParam))
+          : prebaked
+      } else {
+        entry = compileVerb(cr, isParam)
+      }
       if (ws !== undefined && typeof entry === "function") {
         const inner = entry
         entry = (req, server) => {
@@ -180,6 +193,26 @@ export function buildBunRoutes(
     map[path] = methodMap
   }
   return map
+}
+
+/**
+ * Serves a prebaked static response after the URL checks: method override is refused, and an
+ * HTTPS request goes through the pipeline, which decides whether to add HSTS.
+ */
+function compileStaticHandler(
+  prebaked: Response,
+  rt: RuntimeConfig,
+  viaPipeline: BunRouteHandler,
+): BunRouteHandler {
+  return (req, server) => {
+    const rawUrl = req.url
+    if (rt.hstsEnv !== false && isHttpsUrl(rawUrl)) return viaPipeline(req, server)
+    if (rt.rejectMethodOverride) {
+      const rejection = rejectOverrideIfNeeded(req, rawUrl, rawUrl.indexOf("?"), false, rt)
+      if (rejection !== null) return rejection
+    }
+    return prebaked.clone()
+  }
 }
 
 function prepareStaticResponse(

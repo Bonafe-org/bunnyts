@@ -44,11 +44,91 @@ function jsonSafeReviver(key: string, value: unknown): unknown {
   return value
 }
 
+/** The most fields one `FormData` or URL-encoded form body may carry, unless set otherwise. */
+export const DEFAULT_MAX_FORM_FIELDS = 1_000
+
 export interface ReadBodyOptions {
   readonly maxBytes?: number
   readonly rejectProtoKeys?: boolean
   readonly maxJsonDepth?: number
+  /** Turn `multipart/form-data` into a plain object, as a schema expects. Default: a `FormData`. */
+  readonly coerceFormData?: boolean
+  /** The most fields a form body may carry. Default: `DEFAULT_MAX_FORM_FIELDS` (`1_000`). */
+  readonly maxFormFields?: number
 }
+
+export interface FormDataToObjectOptions {
+  /** Refuse `__proto__`, `constructor`, and `prototype` keys with `400`. Default: `true`. */
+  readonly rejectProtoKeys?: boolean
+  /** The most entries accepted before answering `400`. Default: `DEFAULT_MAX_FORM_FIELDS`. */
+  readonly maxFields?: number
+}
+
+function assertFieldLimit(maxFields: number): void {
+  if (!Number.isInteger(maxFields) || maxFields < 0) {
+    throw new RangeError(`maxFields must be a non-negative integer (got ${maxFields}).`)
+  }
+}
+
+function tooManyFormFields(maxFields: number): BunnyError {
+  return new BunnyError({
+    status: 400,
+    code: "too_many_form_fields",
+    message: `Form body exceeds the ${maxFields}-field limit.`,
+    why: "BunnyTS caps form fields by default, so one request can't hold memory and CPU with them.",
+    fix: "Send fewer fields per request.",
+  })
+}
+
+/** The entries of a form as an object: counted, without prototype keys, repeated keys as arrays. */
+function collectFormEntries<Value>(
+  entries: { forEach(callback: (value: Value, key: string) => void): void },
+  opts: FormDataToObjectOptions,
+): Record<string, Value | Value[]> {
+  const maxFields = opts.maxFields ?? DEFAULT_MAX_FORM_FIELDS
+  assertFieldLimit(maxFields)
+  const rejectProtoKeys = opts.rejectProtoKeys !== false
+  const out: Record<string, Value | Value[]> = {}
+  let count = 0
+  entries.forEach((value, key) => {
+    if (++count > maxFields) throw tooManyFormFields(maxFields)
+    if (isForbiddenJsonKey(key)) {
+      if (!rejectProtoKeys) return
+      throw new BunnyError({
+        status: 400,
+        code: "prototype_pollution_rejected",
+        message: `Forbidden key "${key}" in form body.`,
+        why: "The form contained a prototype-chain key (__proto__, constructor, or prototype).",
+        fix: "Remove forbidden keys from the form payload.",
+      })
+    }
+    if (!Object.hasOwn(out, key)) {
+      out[key] = value
+      return
+    }
+    const previous = out[key]!
+    if (Array.isArray(previous)) previous.push(value)
+    else out[key] = [previous, value]
+  })
+  return out
+}
+
+/**
+ * A `FormData` as a plain object a schema can validate. A key sent once maps to its value
+ * (`string | File`), a repeated key to an array in the order sent. Prototype keys and more than
+ * `maxFields` entries are refused with `400`.
+ */
+export function formDataToObject(
+  form: FormData,
+  opts: FormDataToObjectOptions = {},
+): Record<string, FormDataEntryValue | FormDataEntryValue[]> {
+  return collectFormEntries(form, opts)
+}
+
+const formOptions = (opts: ReadBodyOptions): FormDataToObjectOptions => ({
+  ...(opts.rejectProtoKeys !== undefined && { rejectProtoKeys: opts.rejectProtoKeys }),
+  ...(opts.maxFormFields !== undefined && { maxFields: opts.maxFormFields }),
+})
 
 /** Read a request body as raw bytes, enforcing `maxBytes` across streamed chunks. */
 export async function readBytesBody(
@@ -73,7 +153,11 @@ export async function readBytesBody(
       if (done) break
       if (!value) continue
       total += value.byteLength
-      if (total > max) throw payloadTooLarge(total, max)
+      if (total > max) {
+        // Stop the source too, so nothing keeps producing a body nobody will read.
+        await reader.cancel().catch(() => {})
+        throw payloadTooLarge(total, max)
+      }
       if (first === null) {
         first = value
       } else if (chunks === null) {
@@ -101,23 +185,8 @@ export async function readTextBody(req: Request, opts: ReadBodyOptions = {}): Pr
   const max = opts.maxBytes ?? DEFAULT_BODY_LIMIT_BYTES
   if (!req.body) return ""
 
-  const cl = req.headers.get("content-length")?.trim()
-  if (cl && /^\d+$/.test(cl)) {
-    const declared = Number(cl)
-    if (Number.isSafeInteger(declared)) {
-      if (declared > max) throw payloadTooLarge(declared, max)
-      if (declared > 0) {
-        const text = await req.text()
-        // Worst-case UTF-8 expansion is 3 bytes per UTF-16 code unit; only call byteLength if near cap.
-        if (text.length * 3 > max) {
-          const actual = Buffer.byteLength(text)
-          if (actual > max) throw payloadTooLarge(actual, max)
-        }
-        return text
-      }
-    }
-  }
-
+  // Always counted chunk by chunk: `req.text()` would buffer the whole stream before the
+  // limit is checked, however small the declared `Content-Length`.
   const bytes = await readBytesBody(req, opts)
   return bytes.byteLength === 0 ? "" : decodeUtf8(bytes)
 }
@@ -160,19 +229,21 @@ export function isJsonType(contentType: string): boolean {
 export async function parseBodyAuto(req: Request, opts: ReadBodyOptions = {}): Promise<unknown> {
   const rawCt = req.headers.get("content-type")
   if (!rawCt || isJsonType(rawCt)) return parseJsonBody(req, opts)
-  const ct = rawCt.toLowerCase()
-  if (ct.startsWith("text/")) return readTextBody(req, opts)
-  if (ct.startsWith("application/x-www-form-urlencoded")) {
-    const out: Record<string, string> = {}
-    new URLSearchParams(await readTextBody(req, opts)).forEach((v, k) => {
-      if (!isForbiddenJsonKey(k)) out[k] = v
-    })
-    return out
+  const ct = rawCt.trim().toLowerCase()
+  const semi = ct.indexOf(";")
+  // The media type alone, so `multipart/form-data-x` is not taken for a form.
+  const media = (semi < 0 ? ct : ct.slice(0, semi)).trim()
+  if (media.startsWith("text/")) return readTextBody(req, opts)
+  if (media === "application/x-www-form-urlencoded") {
+    return collectFormEntries(new URLSearchParams(await readTextBody(req, opts)), formOptions(opts))
   }
-  if (ct.startsWith("multipart/form-data")) {
+  if (media === "multipart/form-data") {
+    const maxFields = opts.maxFormFields ?? DEFAULT_MAX_FORM_FIELDS
+    assertFieldLimit(maxFields)
     const bytes = await readBytesBody(req, opts)
+    let form: FormData
     try {
-      return await new Response(bytes, { headers: { "content-type": rawCt } }).formData()
+      form = await new Response(bytes, { headers: { "content-type": rawCt } }).formData()
     } catch (e) {
       throw new BunnyError({
         status: 400,
@@ -182,6 +253,12 @@ export async function parseBodyAuto(req: Request, opts: ReadBodyOptions = {}): P
         cause: e,
       })
     }
+    if (opts.coerceFormData) return collectFormEntries(form, formOptions(opts))
+    let count = 0
+    form.forEach(() => {
+      if (++count > maxFields) throw tooManyFormFields(maxFields)
+    })
+    return form
   }
   return (await readBytesBody(req, opts)).buffer
 }
@@ -246,10 +323,12 @@ async function parseBodyForRuntime(req: Request, opts: ReadBodyOptions): Promise
 function limitRawRequest(req: Request, maxBytes: number): Request {
   const declared = req.headers.get("content-length")
   if (declared !== null) {
-    if (Number(declared) > maxBytes) throw payloadTooLarge(Number(declared), maxBytes)
-    return req
+    const length = parseStrictContentLength(declared)
+    if (length > maxBytes) throw payloadTooLarge(length, maxBytes)
   }
   if (req.body === null) return req
+  // The declared length is the client's word. The stream is counted as well, because a
+  // `Request` passed to `app.fetch()` can carry more bytes than its header says.
   const limited = new Request(req, { body: limitBody(req.body, maxBytes) })
   const ip = clientIp(req)
   if (ip !== null) setClientIp(limited, ip)
@@ -297,8 +376,12 @@ function handleParsedJsonPost(
         const ictx = new RequestContext(req, params, staticCtx, (res as { value: unknown }).value)
         return finishOutput(fn(ictx), https, rt, cr, req, ictx)
       }
+      // `catch` after `then`: a failed validation is thrown by `done`, which the second
+      // argument of `then` would not see.
       return isThenable<StandardSchemaV1Result<unknown>>(r)
-        ? Promise.resolve(r).then(done, (e) => handleErrorSync(e, https, rt))
+        ? Promise.resolve(r)
+            .then(done)
+            .catch((e: unknown) => handleErrorSync(e, https, rt, false, req))
         : done(r)
     }
     const ictx = new RequestContext(req, params, staticCtx, parsed)
@@ -330,13 +413,11 @@ function fastJsonPost(
   if (cl > limit) return handleErrorSync(payloadTooLarge(cl, limit), https, rt)
   const bodyStandard = cr.route.body ? cr.route.body["~standard"] : null
 
-  // In-process `app.fetch()` is not socket-framed, so re-verify actual byte length on text.
-  return req.text().then(
-    (text): Response | Promise<Response> => {
-      if (text.length * 3 > limit) {
-        const actual = Buffer.byteLength(text)
-        if (actual > limit) return handleErrorSync(payloadTooLarge(actual, limit), https, rt)
-      }
+  // `app.fetch()` is not socket-framed: the stream can be longer than the declared length,
+  // so it is counted while it is read and never buffered past the limit.
+  return readBytesBody(req, { maxBytes: limit }).then(
+    (bytes): Response | Promise<Response> => {
+      const text = bytes.byteLength === 0 ? "" : decodeUtf8(bytes)
       if (rt.maxJsonDepth > 0 && text.length > rt.maxJsonDepth * 2) {
         try {
           assertJsonDepthText(text, rt.maxJsonDepth)
@@ -362,7 +443,8 @@ function fastJsonPost(
         bodyStandard,
       )
     },
-    (err: unknown) => handleErrorSync(invalidJsonError(err), https, rt),
+    (err: unknown) =>
+      handleErrorSync(err instanceof BunnyError ? err : invalidJsonError(err), https, rt),
   )
 }
 

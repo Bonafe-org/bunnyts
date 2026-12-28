@@ -87,6 +87,7 @@ const BODY_RUNTIME: BodyRuntime
 const BUNNY_BUILDER_BRAND: "__bunnyBuilder__"
 const BUNNY_PLUGIN_EXTEND: typeof BUNNY_PLUGIN_EXTEND
 const DEFAULT_BODY_LIMIT_BYTES: number
+const DEFAULT_MAX_FORM_FIELDS: 1000
 const DEFAULT_MAX_JSON_DEPTH: number
 const DEFAULT_RESPONSE_HEADERS: Readonly<Record<string, string>>
 const DEFAULT_SECURITY: SecurityDefaults
@@ -122,6 +123,7 @@ function errorWireStatus: (error: unknown) => number
 function etag: (body: string | ArrayBufferView | ArrayBufferLike) => string
 function file: (path: string, opts?: FileOptions) => Bun.BunFile
 function forbidden: <B extends { code?: string; } | undefined = undefined>(body?: B, init?: ResponseInit) => TypedResponse<403, B>
+function formDataToObject: (form: FormData, opts?: FormDataToObjectOptions) => Record<string, FormDataEntryValue | FormDataEntryValue[]>
 function fromPlainRouter: (router: PlainRouterConfig, prefix?: string) => GroupBuilder
 function generateRequestId: () => string
 function getRequestId: (ctx: unknown) => string | undefined
@@ -293,6 +295,9 @@ interface ExampleResult.status: number
 interface FileOptions
 interface FileOptions.allowTraversal?: boolean
 interface FileOptions.type?: string
+interface FormDataToObjectOptions
+interface FormDataToObjectOptions.maxFields?: number
+interface FormDataToObjectOptions.rejectProtoKeys?: boolean
 interface GroupConfigEntry
 interface GroupConfigEntry.toRouteGroup: () => RouteGroup
 interface HandlerCtx

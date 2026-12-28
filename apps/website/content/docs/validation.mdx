@@ -48,6 +48,29 @@ All four input surfaces are supported:
 
 `?tag=a&tag=b` arrives as `["a", "b"]`. For `?tag=a`, `v.array(v.string())` gets `["a"]`: a single value the schema refuses is tried again as a list. A repeated key where the schema wants one value is a `400`.
 
+## Form bodies
+
+A `body` schema also validates forms. Both `application/x-www-form-urlencoded` and `multipart/form-data` reach it as a plain object: a field sent once is its value (a string, or a `File` in a multipart body), and a field sent more than once is an array in the order sent.
+
+```ts
+import { Bunny } from "@bunnyts/core"
+import * as v from "valibot"
+
+const Upload = v.object({
+  title: v.string(),
+  file: v.instance(File),
+})
+
+export default new Bunny().post("/upload", { body: Upload }, ({ body }) => ({
+  title: body.title,
+  size: body.file.size,
+}))
+```
+
+Without a `body` schema, a multipart body is still a `FormData`; `formDataToObject(form)` turns one into the same object.
+
+A form with more than 1,000 fields gets `400 too_many_form_fields`, and one with a `__proto__`, `constructor`, or `prototype` field gets `400 prototype_pollution_rejected`. `bodyLimitBytes` applies to the whole form, files included.
+
 ## Choosing a validator
 
 BunnyTS does not depend on a validator, so you can use any of them, or several in one app. We measured the same small app with each one, compiled with `bun compile --production --trim` on an Apple silicon Mac:

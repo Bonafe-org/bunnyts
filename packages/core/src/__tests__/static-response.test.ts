@@ -10,13 +10,17 @@ describe("route.staticResponse() + Bun.serve native static routes", () => {
     expect(await res.json()).toEqual({ ok: true })
   })
 
-  test("routes map mounts the static Response itself (not a fn)", () => {
+  // Bun serves a mounted `Response` without calling BunnyTS, so that needs both URL checks off.
+  const noUrlChecks = { rejectMethodOverride: false, hstsEnv: false } as const
+
+  test("routes map mounts the static Response itself when no check reads the URL", () => {
     const r = route.get("/robots.txt").staticResponse(
       new Response("User-agent: *\nDisallow:\n", {
         headers: { "content-type": "text/plain" },
       }),
     )
-    const a = app({ routes: [r] })
+    expect(app({ routes: [r] }).routes["/robots.txt"]).toHaveProperty("GET", expect.any(Function))
+    const a = app({ routes: [r], security: noUrlChecks })
     expect(a.routes["/robots.txt"]).toHaveProperty("GET", expect.any(Response))
   })
 
@@ -34,7 +38,7 @@ describe("route.staticResponse() + Bun.serve native static routes", () => {
       .get("/")
       .meta({ headers: { "cache-control": "max-age=60" } })
       .staticResponse(page)
-    const a = app({ routes: [r] })
+    const a = app({ routes: [r], security: noUrlChecks })
     const mounted = (a.routes["/"] as Record<string, Response>).GET!
     expect(mounted).toBeInstanceOf(Response)
     expect(mounted.headers.get("x-frame-options")).toBe("DENY")
@@ -57,7 +61,7 @@ describe("route.staticResponse() + Bun.serve native static routes", () => {
     // Opting out via security.headers: false leaves default headers off.
     const bare = app({
       routes: [route.get("/").staticResponse(new Response("<h1>Hi</h1>"))],
-      security: { headers: false },
+      security: { ...noUrlChecks, headers: false },
     })
     const bareMounted = (bare.routes["/"] as Record<string, Response>).GET!
     expect(bareMounted.headers.get("x-frame-options")).toBeNull()

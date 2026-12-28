@@ -8,8 +8,8 @@
   "coreBaseline": {
     "p50Us": 0.37,
     "rps": 2711840,
-    "minKb": 77.8,
-    "gzipKb": 26.6
+    "minKb": 79.2,
+    "gzipKb": 27
   },
   "packages": {
     "agent-rules": {
@@ -175,8 +175,8 @@
       "scope": "dev",
       "standalone": true,
       "bundle": {
-        "minKb": 1683.1,
-        "gzipKb": 446.9,
+        "minKb": 1688.7,
+        "gzipKb": 448.6,
         "externalDeps": 0
       },
       "runtime": {
@@ -249,8 +249,8 @@
       "scope": "hot-path",
       "standalone": true,
       "bundle": {
-        "minKb": 77.8,
-        "gzipKb": 26.6,
+        "minKb": 79.2,
+        "gzipKb": 27,
         "externalDeps": 0
       },
       "runtime": {

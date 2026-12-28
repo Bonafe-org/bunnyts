@@ -21,6 +21,7 @@ import { printBanner } from "../banner.ts"
 import {
   defaultConfig,
   patchTsConfig,
+  readConfig,
   readLock,
   writeConfig,
   writeLintBunfig,
@@ -231,7 +232,8 @@ export async function runInit(args: ParsedArgs): Promise<number> {
     const sp = ui.spinner()
     sp.start("Adding components…")
     try {
-      const client = createRegistryClient({ url: config.registryUrl })
+      // Read back, because BUNNY_REGISTRY_URL overrides the file.
+      const client = createRegistryClient({ url: (await readConfig(cwd)).registryUrl })
       const lock = await readLock(cwd)
       const outcome = await applyComponents(requested, {
         cwd,
