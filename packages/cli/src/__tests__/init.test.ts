@@ -1,7 +1,5 @@
-/** A `package.json` that `bunny init` didn't write may lack the CLI and the scripts. */
-
 import { afterAll, expect, test } from "bun:test"
-import { mkdtemp, readFile, rm } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
@@ -21,6 +19,22 @@ async function init(name: string, pkg?: object): Promise<{ steps: string; pkg: s
   return { steps: out.stderr.toString() + out.stdout.toString(), pkg: await readFile(path, "utf8") }
 }
 
+test.each([
+  ["my-app", "--template", "api"],
+  ["api", "my-app"],
+])("init %s %s refuses a folder name given without --dir", async (...args) => {
+  const cwd = join(root, "refused")
+  await mkdir(cwd, { recursive: true })
+  const out = Bun.spawnSync(
+    [process.execPath, BIN, "init", ...args.filter(Boolean), "--yes", "--no-install"],
+    { cwd, env: { ...process.env, NO_COLOR: "1" } },
+  )
+  expect(out.exitCode).toBe(2)
+  expect(out.stderr.toString()).toContain("--dir my-app")
+  expect(await readdir(cwd)).toEqual([])
+})
+
+// A `package.json` that `bunny init` didn't write may lack the CLI and the scripts.
 test("a new project already has the CLI and the dev script", async () => {
   const { steps } = await init("new")
   expect(steps).not.toContain("bun add -d @bunnyts/cli")
