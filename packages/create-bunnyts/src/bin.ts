@@ -114,6 +114,7 @@ Templates:
   ai           OpenAPI 3.1 + Scalar /docs + MCP tool annotations
   production   Logging, strict CORS, rate limit, /healthz probes, Scalar /docs
   next         An API with sessions, and a Next.js app typed from it
+  next-heroui  The same Next.js app, with its pages built from HeroUI components
   desktop      A Tauri app with its API inside, or on a server of yours
   desktop-next The same Tauri app, with its page exported from Next.js
 

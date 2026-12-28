@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-27",
+  "date": "2026-12-28",
   "bunVersion": "1.5.0",
   "platform": "darwin/arm64",
   "cpuModel": "Apple M4",
@@ -175,8 +175,8 @@
       "scope": "dev",
       "standalone": true,
       "bundle": {
-        "minKb": 1660.6,
-        "gzipKb": 444.9,
+        "minKb": 1683.1,
+        "gzipKb": 446.9,
         "externalDeps": 0
       },
       "runtime": {
@@ -272,6 +272,21 @@
         "rpsDeltaPct": -34.9
       },
       "tags": ["0 deps", "pre-compiled", "AOT"]
+    },
+    "create-bunny": {
+      "tier": "zero",
+      "scope": "dev",
+      "standalone": true,
+      "bundle": {
+        "minKb": 0,
+        "gzipKb": 0.1,
+        "externalDeps": 0
+      },
+      "runtime": {
+        "overheadUs": 0,
+        "rpsDeltaPct": 0
+      },
+      "tags": ["scaffolder", "short name"]
     },
     "create-bunnyts": {
       "tier": "zero",

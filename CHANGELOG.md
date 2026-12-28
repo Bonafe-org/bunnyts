@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - **`bunny init` (BREAKING):** refuses a second argument, as in `bunny init my-app --template api`, which used to ignore the name and write into the current folder. Use `--dir my-app`.
+- **`next-heroui` template:** `bunny init next-heroui` (or `bunx create-bunnyts my-app --template next-heroui`) creates the `next` app with its pages built from HeroUI v3 components and Tailwind CSS v4.
 - **`create-bunny`:** `bun create bunny` does the same as `bun create bunnyts`.
 - **`bunny init`:** in a project that already has a `package.json`, the next steps tell you to install `@bunnyts/cli` when it's missing.
 - **`bunny bench`:** reports a 95% interval around p50 and p95, and the status of the measured route. It warns when that route answers with an error.

@@ -18,6 +18,8 @@ bun run dev
 
 Open `http://localhost:3000`. `bun run dev` starts the API on port 3001 and Next.js on port 3000.
 
+The pages of `next` use plain HTML and a few lines of CSS. For the same app with its pages built from [HeroUI](https://heroui.com) v3 components and Tailwind CSS v4, use `--template next-heroui`. Only the files under `web/app`, the web app's dependencies, and its PostCSS config differ. HeroUI's theme is light unless an element has the `dark` class, so add it to `<html>` in `web/app/layout.tsx` for a dark page.
+
 To add the same layout to a BunnyTS app you already have:
 
 ```bash title="Terminal"

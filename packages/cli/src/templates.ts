@@ -232,6 +232,13 @@ export const EXAMPLE_TEMPLATES: Record<string, ExampleTemplate> = {
     components: ["core", "log", "session", "client", "lint"],
     ignore: [".next/", "next-env.d.ts", "*.tsbuildinfo"],
   },
+  "next-heroui": {
+    name: "next-heroui",
+    label: "Next.js with HeroUI",
+    description: "The same Next.js app, with its pages built from HeroUI components",
+    components: ["core", "log", "session", "client", "lint"],
+    ignore: [".next/", "next-env.d.ts", "*.tsbuildinfo"],
+  },
   desktop: {
     name: "desktop",
     label: "Desktop",

@@ -26,10 +26,11 @@ const ROOT = resolve(import.meta.dir, "..")
 const CLI_OUT = resolve(ROOT, "packages/cli/src/registry/snapshot.ts")
 const TEMPLATES_OUT = resolve(ROOT, "packages/cli/src/registry/template-snapshot.ts")
 /** The examples in `EXAMPLE_TEMPLATES` (`packages/cli/src/templates.ts`). */
-const EXAMPLES = ["next", "desktop", "desktop-next"]
+const EXAMPLES = ["next", "next-heroui", "desktop", "desktop-next"]
 
 /** Examples that hold only what differs from another one. */
-const VARIANTS: Readonly<Record<string, { readonly of: string; readonly without: RegExp }>> = {
+const VARIANTS: Readonly<Record<string, { readonly of: string; readonly without?: RegExp }>> = {
+  "next-heroui": { of: "next" },
   "desktop-next": { of: "desktop", without: /^(vite\.config\.ts|ui\/(index\.html|main\.tsx))$/ },
 }
 const WEBSITE_OUT = resolve(ROOT, "apps/website/lib/registry-data.ts")
@@ -53,7 +54,7 @@ async function exampleFiles(name: string): Promise<Record<string, string>> {
   const variant = VARIANTS[name]
   if (variant) {
     for (const [path, text] of Object.entries(await exampleFiles(variant.of))) {
-      if (!variant.without.test(path)) files[path] = text
+      if (!variant.without?.test(path)) files[path] = text
     }
   }
   const generated =
