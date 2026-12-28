@@ -153,12 +153,18 @@ function wrapSubDecorate(subStaticCtx: Record<string, unknown>): Middleware {
   return tagMiddleware(mw, "@bunnyts/core:decorate")
 }
 
-function copyOwnProps(target: Record<string, unknown>, source: object): void {
-  const rec = source as Record<string, unknown>
+/** Copies own enumerable properties, Symbol keys included, as `Object.assign` does at the root. */
+function copyOwnProps(target: Record<PropertyKey, unknown>, source: object): void {
+  const rec = source as Record<PropertyKey, unknown>
   const keys = Object.keys(rec)
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i]!
     target[k] = rec[k]
+  }
+  const symbols = Object.getOwnPropertySymbols(rec)
+  for (let i = 0; i < symbols.length; i++) {
+    const s = symbols[i]!
+    if (Object.prototype.propertyIsEnumerable.call(rec, s)) target[s] = rec[s]
   }
 }
 

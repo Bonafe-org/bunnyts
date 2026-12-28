@@ -44,8 +44,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`@bunnyts/cli`:** new terminal banner (block capitals, bone and clover, no gradient).
 - **Website:** new identity — grid-drawn wordmark and rabbit mark, bone/clover palette, static hero, generated social cards at `/og/<slug>`. Removed the upstream project's sponsor lists, author links, and recorded hero video.
 
+### Security
+
+- **`@bunnyts/core` static routes (BREAKING for `app.routes`):** a `staticJson()` / `staticResponse()` route, or `.get(path, "text")`, skipped `.derive()` under `.listen()`, so auth written there didn't run, and it accepted `?_method=` and `X-HTTP-Method-Override`. Both now behave as in `app.fetch()`. With the default security settings `app.routes[path].GET` is a handler and no longer a `Response`; it is a `Response` only with `rejectMethodOverride: false` and `hstsEnv: false`.
+- **`@bunnyts/core` body limit:** `bodyLimitBytes` counts the bytes read. A `Request` given to `app.fetch()` with a `Content-Length` smaller than its stream was buffered whole before the `413` (JSON, text and form bodies), and passed a `rawBody` route unlimited.
+- **`@bunnyts/core`:** `Server` in a route's `meta.headers` is no longer sent.
+
 ### Fixed
 
+- **`@bunnyts/core`:** `decorate()` and `derive()` on a mounted sub-app keep Symbol keys, as they do on the root app.
 - **`bunny init`:** uses the registry in `BUNNY_REGISTRY_URL`, as the other commands do. It always asked the default one.
 - **Templates:** `bun run typecheck` in a new app now runs the type checker. It ran the app's `check` script, and so all of `bunny check`.
 - **Examples:** a fresh `bun install` no longer rewrites the install times in `apps/examples/*/bunny.lock.json`.
