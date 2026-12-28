@@ -18,7 +18,9 @@ const api = new Bunny()
   .delete("/users/:id", () => noContent())
 ```
 
-Passing a string literal as the second argument (like `.get("/health", "ok")`) or calling `route.<verb>(path).staticResponse(res)` registers a static `Response` directly on `Bun.serve({ routes })` with default security headers baked in at build time and zero JS handler execution per request. With middleware or plugin hooks in place, it runs through them like any other route.
+Passing a string literal as the second argument (like `.get("/health", "ok")`) or calling `route.<verb>(path).staticResponse(res)` registers a static `Response` with default security headers baked in at build time. Each request gets a copy of it after the method-override check, without running a handler. With middleware, plugin hooks, or `.derive()` in place, it runs through them like any other route.
+
+Bun can also serve the `Response` itself, without calling BunnyTS at all. That happens only when nothing has to read the request: set `security: { rejectMethodOverride: false, hstsEnv: false }`, and accept that such a route no longer refuses method overrides or adds HSTS.
 
 Paths match exactly: `/users/` is not `/users`.
 

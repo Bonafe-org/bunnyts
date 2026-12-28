@@ -73,7 +73,11 @@ export async function readBytesBody(
       if (done) break
       if (!value) continue
       total += value.byteLength
-      if (total > max) throw payloadTooLarge(total, max)
+      if (total > max) {
+        // Stop the source too, so nothing keeps producing a body nobody will read.
+        await reader.cancel().catch(() => {})
+        throw payloadTooLarge(total, max)
+      }
       if (first === null) {
         first = value
       } else if (chunks === null) {
@@ -101,23 +105,8 @@ export async function readTextBody(req: Request, opts: ReadBodyOptions = {}): Pr
   const max = opts.maxBytes ?? DEFAULT_BODY_LIMIT_BYTES
   if (!req.body) return ""
 
-  const cl = req.headers.get("content-length")?.trim()
-  if (cl && /^\d+$/.test(cl)) {
-    const declared = Number(cl)
-    if (Number.isSafeInteger(declared)) {
-      if (declared > max) throw payloadTooLarge(declared, max)
-      if (declared > 0) {
-        const text = await req.text()
-        // Worst-case UTF-8 expansion is 3 bytes per UTF-16 code unit; only call byteLength if near cap.
-        if (text.length * 3 > max) {
-          const actual = Buffer.byteLength(text)
-          if (actual > max) throw payloadTooLarge(actual, max)
-        }
-        return text
-      }
-    }
-  }
-
+  // Always counted chunk by chunk: `req.text()` would buffer the whole stream before the
+  // limit is checked, however small the declared `Content-Length`.
   const bytes = await readBytesBody(req, opts)
   return bytes.byteLength === 0 ? "" : decodeUtf8(bytes)
 }
@@ -246,10 +235,12 @@ async function parseBodyForRuntime(req: Request, opts: ReadBodyOptions): Promise
 function limitRawRequest(req: Request, maxBytes: number): Request {
   const declared = req.headers.get("content-length")
   if (declared !== null) {
-    if (Number(declared) > maxBytes) throw payloadTooLarge(Number(declared), maxBytes)
-    return req
+    const length = parseStrictContentLength(declared)
+    if (length > maxBytes) throw payloadTooLarge(length, maxBytes)
   }
   if (req.body === null) return req
+  // The declared length is the client's word. The stream is counted as well, because a
+  // `Request` passed to `app.fetch()` can carry more bytes than its header says.
   const limited = new Request(req, { body: limitBody(req.body, maxBytes) })
   const ip = clientIp(req)
   if (ip !== null) setClientIp(limited, ip)
@@ -297,8 +288,12 @@ function handleParsedJsonPost(
         const ictx = new RequestContext(req, params, staticCtx, (res as { value: unknown }).value)
         return finishOutput(fn(ictx), https, rt, cr, req, ictx)
       }
+      // `catch` after `then`: a failed validation is thrown by `done`, which the second
+      // argument of `then` would not see.
       return isThenable<StandardSchemaV1Result<unknown>>(r)
-        ? Promise.resolve(r).then(done, (e) => handleErrorSync(e, https, rt))
+        ? Promise.resolve(r)
+            .then(done)
+            .catch((e: unknown) => handleErrorSync(e, https, rt, false, req))
         : done(r)
     }
     const ictx = new RequestContext(req, params, staticCtx, parsed)
@@ -330,13 +325,11 @@ function fastJsonPost(
   if (cl > limit) return handleErrorSync(payloadTooLarge(cl, limit), https, rt)
   const bodyStandard = cr.route.body ? cr.route.body["~standard"] : null
 
-  // In-process `app.fetch()` is not socket-framed, so re-verify actual byte length on text.
-  return req.text().then(
-    (text): Response | Promise<Response> => {
-      if (text.length * 3 > limit) {
-        const actual = Buffer.byteLength(text)
-        if (actual > limit) return handleErrorSync(payloadTooLarge(actual, limit), https, rt)
-      }
+  // `app.fetch()` is not socket-framed: the stream can be longer than the declared length,
+  // so it is counted while it is read and never buffered past the limit.
+  return readBytesBody(req, { maxBytes: limit }).then(
+    (bytes): Response | Promise<Response> => {
+      const text = bytes.byteLength === 0 ? "" : decodeUtf8(bytes)
       if (rt.maxJsonDepth > 0 && text.length > rt.maxJsonDepth * 2) {
         try {
           assertJsonDepthText(text, rt.maxJsonDepth)
@@ -362,7 +355,8 @@ function fastJsonPost(
         bodyStandard,
       )
     },
-    (err: unknown) => handleErrorSync(invalidJsonError(err), https, rt),
+    (err: unknown) =>
+      handleErrorSync(err instanceof BunnyError ? err : invalidJsonError(err), https, rt),
   )
 }
 

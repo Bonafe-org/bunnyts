@@ -130,7 +130,8 @@ describe("middleware can't be skipped", () => {
       )
     }
     expect(await (await fetch(`${base}/open`)).text()).toBe("public")
-    expect(a.routes["/open"]).toHaveProperty("GET", expect.any(Response))
+    // Still a handler: the default method-override check runs before the prebaked response.
+    expect(a.routes["/open"]).toHaveProperty("GET", expect.any(Function))
   })
 
   test("static responses run plugin hooks", async () => {

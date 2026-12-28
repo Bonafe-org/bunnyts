@@ -66,6 +66,8 @@ export const videos = new Bunny().post(
 
 With `rawBody`, `body` is `undefined`, a `body` schema isn't allowed, and the limit applies while you read.
 
+The limit counts the bytes that arrive, not the `Content-Length` header: a body longer than its header says is cut off at the limit with `413`, including on a `Request` you pass to `app.fetch()` yourself.
+
 If an edge proxy (Cloudflare, Envoy, nginx) already sets response headers, enforces timeouts, and blocks method overrides, pass `MINIMAL_SECURITY` to strip per-request header overhead while keeping `bodyLimitBytes` and `rejectProtoKeys` active:
 
 ```ts title="src/app.ts"
