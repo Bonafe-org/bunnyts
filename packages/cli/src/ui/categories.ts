@@ -52,6 +52,9 @@ const COMPONENT_CATEGORIES: Readonly<Record<string, ComponentCategory>> = {
   posthog: "Integrations",
   flags: "Integrations",
   inngest: "Integrations",
+  langchain: "Integrations",
+  langgraph: "Integrations",
+  langsmith: "Integrations",
   upstash: "Integrations",
   arcjet: "Integrations",
 

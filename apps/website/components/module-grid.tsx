@@ -316,6 +316,24 @@ const modules = [
     path: "M15 2L5 15H14L13 26L23 13H14Z",
   },
   {
+    name: "langchain",
+    category: "Integrations",
+    summary: "Serve a LangChain agent as JSON and SSE routes, with cancellation and token budgets.",
+    path: "M4 10A4 4 0 0 1 8 6H13A4 4 0 0 1 13 14H11M24 18A4 4 0 0 1 20 22H15A4 4 0 0 1 15 14H17",
+  },
+  {
+    name: "langgraph",
+    category: "Integrations",
+    summary: "Serve a LangGraph graph per user thread, with SQLite checkpoints and resume.",
+    path: "M4 4H10V10H4ZM18 4H24V10H18ZM11 18H17V24H11ZM7 10V14H21V10M14 14V18",
+  },
+  {
+    name: "langsmith",
+    category: "Integrations",
+    summary: "Trace LangChain runs in LangSmith, off unless added, with secrets masked.",
+    path: "M3 14H7L10 6L14 22L18 10L20 14H25",
+  },
+  {
     name: "inngest",
     category: "Integrations",
     summary: "Serve durable Inngest functions and background workflows on BunnyTS.",

@@ -1,0 +1,61 @@
+---
+title: AI Agents
+seoTitle: Serve LangChain and LangGraph Agents with BunnyTS
+description: Put a LangChain or LangGraph agent behind a BunnyTS API with streaming, cancellation, per-user threads, token budgets, and optional LangSmith tracing.
+---
+
+BunnyTS has no agent framework of its own. Build the agent with [LangChain](https://docs.langchain.com/oss/javascript/langchain/overview) or [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview), and BunnyTS serves it: validation, auth, streaming, cancellation, budgets, and threads per user.
+
+| Component                               | Adds                                                                 |
+| --------------------------------------- | -------------------------------------------------------------------- |
+| [`langchain`](/docs/packages/langchain) | JSON and streaming routes, cancellation, token budgets, route tools. |
+| [`langgraph`](/docs/packages/langgraph) | Threads per user, SQLite checkpoints, interrupts over HTTP.          |
+| [`langsmith`](/docs/packages/langsmith) | Tracing in LangSmith, with secrets masked. Optional.                 |
+
+None of them is part of `@bunnyts/core`. An API that doesn't add them installs nothing from LangChain.
+
+## A chat route
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { agentRoutes, tokenBudget } from "@bunnyts/langchain"
+import { createAgent } from "langchain"
+import * as z from "zod"
+
+const agent = createAgent({ model: "anthropic:claude-sonnet-5-6", tools: [] })
+
+export default new Bunny().router({
+  chat: agentRoutes("/chat", agent, {
+    body: z.object({ message: z.string().max(4_000) }),
+    input: ({ body }) => ({ messages: [{ role: "user", content: body.message }] }),
+    budget: tokenBudget({
+      limit: 200_000,
+      windowMs: 24 * 60 * 60 * 1000,
+      key: ({ ctx }) => ctx.auth?.current?.user.id ?? "",
+    }),
+  }),
+})
+```
+
+## What the HTTP layer is responsible for
+
+- **Who is calling.** Put auth before the agent, as on any route. Budgets and threads take the user from `ctx`.
+- **What reaches the agent.** `body` is required and validated. Cap message length there.
+- **What the agent may do.** With [`routeTools()`](/docs/packages/langchain#api-routes-as-tools) a tool call is a call to your API as the user, so your existing checks apply. Treat what a model returns as untrusted input: validate tool arguments, and require approval for anything irreversible.
+- **What it may spend.** A [`tokenBudget()`](/docs/packages/langchain#token-budgets) per user, a `timeoutMs`, and LangChain's call limits per run.
+- **What leaves your servers.** Prompts go to your model provider. They go to LangSmith only if you add it.
+
+## Secrets
+
+Model and LangSmith API keys are server-side. A web or mobile app calls your API, and never the provider directly.
+
+## Example
+
+[`apps/examples/agent`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/agent) is a support agent with a tool that reads the caller's orders through the API, a refund that waits for approval, threads in SQLite, and a budget per user. It runs with a scripted model, so it needs no API key.
+
+## Not covered
+
+- Real model providers aren't called in the tests. They use LangChain's fake models.
+- Streaming to React Native and Expo hasn't been tested.
+- A stream can't be resumed after a dropped connection. Read the thread's state and continue from there.
+- Budgets and SQLite threads are for one server. Several servers need a shared store.

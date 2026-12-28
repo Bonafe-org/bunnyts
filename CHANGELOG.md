@@ -8,6 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`@bunnyts/langchain`:** `agentRoutes()` serves a LangChain agent, graph, or chain as a JSON route and a streaming one, and stops the model when the client leaves or time runs out. `tokenBudget()` limits tokens (or money, with your prices) per user, agent, or workflow. `routeTools()` gives an agent the routes that have `meta.mcp` as tools, called as the request's user. Tested with fake models only.
+- **`@bunnyts/langgraph`:** `graphRoutes()` serves a LangGraph graph with a thread per user conversation: run, stream, read state, answer an interrupt, delete. `bunSqliteSaver()` keeps threads in SQLite on Bun.
+- **`@bunnyts/langsmith`:** traces LangChain runs in LangSmith where you pass `runConfig()`, with secrets masked, and `content: "none"` to send no prompts. Tested against a local stand-in, not LangSmith itself. `langsmithEnv()` in `@bunnyts/env`.
+- **`@bunnyts/client`:** `subscribe()` takes `method`, a JSON `body`, and `headers` as a function, so it can read a stream that starts with a `POST`.
+- **Agent example:** `apps/examples/agent`, a support agent with an API route as its tool, a refund that waits for approval, threads in SQLite, and a budget per user. Runs with no API key.
 - **`@bunnyts/client` on Node.js:** `bun run build:client` builds the client into JavaScript and declarations, and `bun run test:node` installs that build with npm into an empty project and runs it on Node.js against a real server: typed calls, headers read per request, errors, cancelling, a file upload, server-sent events, and TanStack Query options. CI runs it on Node.js 22 and 24. `fetchTransport` no longer throws where `ReadableStream` doesn't exist.
 - **`bunny init` (BREAKING):** refuses a second argument, as in `bunny init my-app --template api`, which used to ignore the name and write into the current folder. Use `--dir my-app`.
 - **`next-heroui` template:** `bunny init next-heroui` (or `bunx create-bunnyts my-app --template next-heroui`) creates the `next` app with its pages built from HeroUI v3 components and Tailwind CSS v4.

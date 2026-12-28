@@ -57,9 +57,11 @@ interface RouteCallInput.signal?: AbortSignal
 interface RouteTypes
 interface SubscribeOptions
 interface SubscribeOptions.baseUrl?: string
+interface SubscribeOptions.body?: unknown
 interface SubscribeOptions.fetch?: typeof fetch
-interface SubscribeOptions.headers?: Record<string, string>
+interface SubscribeOptions.headers?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>)
 interface SubscribeOptions.maxEventBytes?: number
+interface SubscribeOptions.method?: string
 interface SubscribeOptions.signal?: AbortSignal
 interface Transport
 interface Transport.request: (input: TransportRequest) => Promise<TransportResponse>

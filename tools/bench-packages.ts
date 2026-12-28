@@ -131,6 +131,17 @@ const PACKAGE_META: Readonly<Record<string, PackageMeta>> = {
   evlog: { scope: "io", tier: "io", tags: ["peer: evlog", "wide-event", "ALS"] },
   flags: { scope: "io", tier: "io", tags: ["OpenFeature", "provider I/O"] },
   inngest: { scope: "io", tier: "io", tags: ["peer: inngest", "webhook route", "I/O"] },
+  langchain: {
+    scope: "route",
+    tier: "route",
+    tags: ["peer: @langchain/core", "SSE stream", "token budget"],
+  },
+  langgraph: {
+    scope: "route",
+    tier: "route",
+    tags: ["peer: @langchain/langgraph", "thread routes", "bun:sqlite"],
+  },
+  langsmith: { scope: "io", tier: "io", tags: ["peer: langsmith", "opt-in", "masked"] },
   polar: { scope: "io", tier: "io", tags: ["peer: @polar-sh/sdk", "billing routes", "I/O"] },
   posthog: { scope: "io", tier: "io", tags: ["peer: posthog-node", "async flush", "I/O"] },
   proxy: { scope: "io", tier: "io", tags: ["0 deps", "zero-copy stream", "upstream I/O"] },

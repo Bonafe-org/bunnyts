@@ -1,0 +1,311 @@
+{
+  "id": "EXP-0010",
+  "title": "Per-event cost of agentRoutes() on a streamed run",
+  "hypothesis": "Serving a run through agentRoutes() costs under 20 µs per streamed event more than iterating the runnable directly.",
+  "unit": "ns/event",
+  "design": "randomized-complete-block",
+  "blocks": 40,
+  "warmupTrials": 3,
+  "seed": 20261228,
+  "parameters": {
+    "eventsPerRun": 500,
+    "streamMode": "messages",
+    "dispatch": "app.fetch(), in-process, one run at a time",
+    "includes": "request validation, usage tracking, SSE framing, response body read",
+    "mode": "JIT"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "c1247ee78d5a2ba75c3c82bad416b5660e9ec237+dirty"
+  },
+  "startedAt": "2026-12-28T13:26:27.961Z",
+  "durationMs": 295,
+  "order": [
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "route",
+      "direct"
+    ],
+    [
+      "direct",
+      "route"
+    ],
+    [
+      "direct",
+      "route"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "direct",
+      "description": "iterate runnable.stream() and JSON.stringify each chunk",
+      "median": 646.6,
+      "medianAbsoluteDeviation": 116.40000000000003,
+      "p05": 494.23999999999995,
+      "p95": 922.1299999999998,
+      "samples": [
+        629.6,
+        716.2,
+        895.4,
+        897.4,
+        566.4,
+        529.4,
+        746.2,
+        617.8,
+        663.6,
+        811.6,
+        730.6,
+        873,
+        863.4,
+        720.8,
+        667.4,
+        747.4,
+        896,
+        1015.8,
+        809.6,
+        799.6,
+        917.2,
+        1176.2,
+        534,
+        531.8,
+        494.4,
+        580.8,
+        678.6,
+        623.8,
+        628.6,
+        576.4,
+        589.6,
+        531,
+        491.2,
+        521.6,
+        497.2,
+        608.6,
+        857.4,
+        527.8,
+        487.4,
+        526.6
+      ]
+    },
+    {
+      "id": "route",
+      "description": "POST /chat/stream through app.fetch(), reading the whole SSE body",
+      "median": 3974,
+      "medianAbsoluteDeviation": 689.0999999999999,
+      "p05": 3054.7,
+      "p95": 6575.099999999997,
+      "samples": [
+        3903.2,
+        3678.8,
+        12681.8,
+        4974,
+        3885,
+        3448,
+        3985,
+        3974,
+        3994.4,
+        3858.8,
+        4358,
+        4509.4,
+        6153,
+        5630,
+        7546,
+        5068.2,
+        5593.2,
+        4343.4,
+        4442.4,
+        4615.4,
+        4831.6,
+        3974,
+        3237.2,
+        3154.6,
+        3058,
+        3180.4,
+        5868,
+        3429,
+        6524,
+        3584,
+        3651.2,
+        3146.4,
+        3233.2,
+        2992,
+        2899.2,
+        3467.8,
+        4465.4,
+        3379,
+        5871.8,
+        3235.8
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "route",
+      "baseline": "direct",
+      "difference": {
+        "estimate": 3296.1,
+        "low": 2940.6000000000004,
+        "high": 3630.1,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 5.097587380142282,
+        "low": 4.547788431797093,
+        "high": 5.614135477884318,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

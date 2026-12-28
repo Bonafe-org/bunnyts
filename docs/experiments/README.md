@@ -15,6 +15,7 @@ method is [ADR 0003](../adr/0003-experiment-method.md); the code is in
 | [EXP-0007](EXP-0007.md) | Does type checking keep up with many routes?                     | 1000 routes and a client: 141 ms                                      |
 | [EXP-0008](EXP-0008.md) | What does each app add to a workspace?                           | Nothing to install; about 23 ms to check                              |
 | [EXP-0009](EXP-0009.md) | What does the API add to a desktop app?                          | 30 ms to start, 18 MB of memory, 76 MB on disk                        |
+| [EXP-0010](EXP-0010.md) | What does `agentRoutes()` add to a streamed run?                 | 3.3 µs per event                                                      |
 
 ## Writing an experiment
 
