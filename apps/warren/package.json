@@ -12,6 +12,7 @@
     "start": "bun src/main.ts",
     "migrate": "bun src/db/migrate.ts",
     "token:new": "bun src/cli/new-token.ts",
+    "replay": "bun src/cli/replay.ts",
     "typecheck": "bun check",
     "test": "bun test"
   },
