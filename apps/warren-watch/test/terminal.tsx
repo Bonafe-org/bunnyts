@@ -56,6 +56,7 @@ export interface Terminal {
   readonly exited: Promise<unknown>
 }
 
+// oxlint-disable-next-line no-control-regex -- strips terminal escape sequences
 const ANSI = /\u001b\[[0-9;?]*[A-Za-z]/g
 
 export function terminal(tree: ReactElement, columns = 100, rows = 30): Terminal {

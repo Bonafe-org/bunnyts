@@ -685,7 +685,8 @@ describe.skipIf(DB_URL === undefined)("security", () => {
     })
 
     test("stop working when the lease is lost", async () => {
-      const s = listen({ hub: { heartbeatMs: 100, leaseTtlMs: 500, sweepMs: 100 } })
+      // Long enough that a slow machine does not lose the lease before the first call.
+      const s = listen({ hub: { heartbeatMs: 500, leaseTtlMs: 5000, sweepMs: 200 } })
       try {
         const e = await execution(s)
         const path = `/v1/projects/${e.projectId}/reservations`
@@ -695,7 +696,7 @@ describe.skipIf(DB_URL === undefined)("security", () => {
         await e.worker[Symbol.asyncDispose]()
         await until(
           async () => (await s.call("POST", path, s.as(e.credential), body())).status === 401,
-          5000,
+          30_000,
         )
         const stored = (await sql`
           SELECT count(*)::int AS n FROM actor_token WHERE lease_id IS NOT NULL

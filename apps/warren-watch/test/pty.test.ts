@@ -188,6 +188,7 @@ describe.skipIf(process.platform === "win32")("in a real terminal", () => {
       const t = await start(100, 30, ["--no-motion"], env)
       try {
         await t.waitFor("● live")
+        // oxlint-disable-next-line no-control-regex -- counts colour escape sequences
         return (t.raw().match(/\u001b\[[0-9;]*m/g) ?? []).length
       } finally {
         t.proc.kill()
