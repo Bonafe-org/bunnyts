@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`create-bunny`:** `bun create bunny` does the same as `bun create bunnyts`.
+- **`bunny init`:** in a project that already has a `package.json`, the next steps tell you to install `@bunnyts/cli` when it's missing.
 - **`bunny bench`:** reports a 95% interval around p50 and p95, and the status of the measured route. It warns when that route answers with an error.
 - **Desktop:** `bunny init desktop` creates a Tauri app with its API inside, for Windows, Linux, and macOS (not tested yet). The API answers only the app's own window and ends with it. `build:remote` uses an API on your server instead. `bunny init desktop-next` has a page exported from Next.js. [Guide](https://bunnyts.bonafe.org/docs/desktop).
 - **`bunny/import-boundaries`:** a lint rule for which folders may import which, with exceptions and type-only imports.
