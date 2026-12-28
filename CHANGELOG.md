@@ -53,6 +53,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **`@bunnyts/core`:** `decorate()` and `derive()` on a mounted sub-app keep Symbol keys, as they do on the root app.
+- **`@bunnyts/core`:** an async `body` schema that fails answers `400 validation_failed`, and an error thrown by the handler after it keeps its status. Both were unhandled rejections.
 - **`bunny init`:** uses the registry in `BUNNY_REGISTRY_URL`, as the other commands do. It always asked the default one.
 - **Templates:** `bun run typecheck` in a new app now runs the type checker. It ran the app's `check` script, and so all of `bunny check`.
 - **Examples:** a fresh `bun install` no longer rewrites the install times in `apps/examples/*/bunny.lock.json`.
