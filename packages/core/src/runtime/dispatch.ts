@@ -229,6 +229,8 @@ async function runRouteBody(
       maxBytes: cr.bodyLimitBytes,
       rejectProtoKeys: rt.rejectProtoKeys,
       maxJsonDepth: rt.maxJsonDepth,
+      // A schema validates objects, so it gets the form's fields and not a `FormData`.
+      coerceFormData: r.body !== undefined,
     })
     ictx.body = r.body ? await parseStandardSync(r.body, raw) : raw
   }
