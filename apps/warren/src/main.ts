@@ -4,6 +4,7 @@ import { openDatabase } from "./db/connect.ts"
 import { loadConfig } from "./config.ts"
 import { type Broker, openBroker } from "./events/broker.ts"
 import { type Relay, startRelay } from "./events/relay.ts"
+import { type Forwarder, startForwarder, type Upstream } from "./governor/federation.ts"
 import { pruneAdmissions } from "./governor/scheduler.ts"
 import { prune } from "./retention.ts"
 import { startServer } from "./http/server.ts"
@@ -18,6 +19,12 @@ if (config.bootstrapTokenSha256 !== undefined) {
 
 let broker: Broker | undefined
 let relay: Relay | undefined
+const upstream: Upstream | undefined =
+  config.upstream === undefined
+    ? undefined
+    : { baseUrl: config.upstream.url, token: config.upstream.token }
+const forwarder: Forwarder | undefined =
+  upstream === undefined ? undefined : startForwarder(sql, upstream)
 
 const server = startServer({
   sql,
@@ -27,6 +34,7 @@ const server = startServer({
   trustedProxy: config.http.trustedProxy,
   rate: { perMinute: config.http.ratePerMinute },
   onEventAppended: () => relay?.wake(),
+  ...(upstream !== undefined && { upstream, onUpstreamQueued: () => forwarder?.wake() }),
   brokerReady: () => broker !== undefined && !broker.nc.isClosed(),
 })
 log("info", "listening", {
@@ -79,6 +87,7 @@ async function shutdown(): Promise<void> {
   clearInterval(pruning)
   clearInterval(retaining)
   await server[Symbol.asyncDispose]()
+  await forwarder?.[Symbol.asyncDispose]()
   await relay?.[Symbol.asyncDispose]()
   await broker?.[Symbol.asyncDispose]()
   await sql.close()
