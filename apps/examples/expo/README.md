@@ -7,7 +7,7 @@ An Expo SDK 58 app that calls [`../expo-api`](../expo-api) with the typed BunnyT
 - The profile is loaded with TanStack Query, and its request is cancelled when the screen goes away.
 - `src/session.ts` and `src/selftest.ts` have nothing specific to a platform. `src/platform.ts` is the Expo part.
 
-Its self-test passes on an Android emulator. It does not pass on iOS yet. See the [Expo guide](https://bunnyts.bonafe.org/docs/expo) for what is tested.
+Its self-test passes on an Android emulator and on an iOS simulator. No physical phone has run it. See the [Expo guide](https://bunnyts.bonafe.org/docs/expo) for what is tested.
 
 ## Run it
 

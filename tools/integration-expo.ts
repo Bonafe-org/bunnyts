@@ -5,7 +5,7 @@
  *
  *   bun run tools/integration-expo.ts              types, and the self-test on Bun
  *   bun run tools/integration-expo.ts --android    also on a running Android emulator or device
- *   bun run tools/integration-expo.ts --ios        also on an iOS simulator (macOS; never run yet)
+ *   bun run tools/integration-expo.ts --ios        also on an iOS simulator (macOS)
  *
  * Copies the app to a short path, installs the packed client and the app's dependencies with
  * `bun install`, type-checks it, and runs its self-test against the example API in this process. On a
