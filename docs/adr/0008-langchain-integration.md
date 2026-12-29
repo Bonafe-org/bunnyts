@@ -1,7 +1,8 @@
 # ADR 0008 — How BunnyTS works with LangChain, LangGraph, and LangSmith
 
 - **Status**: Accepted. Implemented. Tested with fake models, and once by hand with a local model
-  (Ollama, `qwen3:4b-instruct`); no hosted provider or LangSmith run
+  (Ollama, `qwen3:4b-instruct`), with its traces read back from a self-hosted Langfuse; no hosted
+  provider or LangSmith run
 - **Date**: 2026-12-28
 - **Supersedes**: n/a
 
@@ -71,8 +72,8 @@ Rules that follow:
 ## Known debt
 
 - The agent example has a test with a real model on a local Ollama server. It
-  runs only when asked, not in CI. No test calls a hosted provider or LangSmith
-  itself.
+  runs only when asked, not in CI. So does the test that sends that run's traces
+  to a self-hosted Langfuse. No test calls a hosted provider or LangSmith itself.
 - No shared budget store (Redis or Postgres) and no test with LangGraph's
   Postgres checkpointer.
 - A dropped stream can't be resumed (`Last-Event-ID`).

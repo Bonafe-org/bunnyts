@@ -77,6 +77,8 @@ export async function* subscribe(
           throw new Error(`sse: event exceeded maxEventBytes (${maxEventBytes})`)
         }
         buf = buf.slice(idx + 2)
+        // Events that arrived together are not handed over after the caller has left.
+        opts.signal?.throwIfAborted()
         const event = parseSseEvent(raw)
         if (event !== null) yield event
         idx = buf.indexOf("\n\n")

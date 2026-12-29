@@ -150,6 +150,33 @@ export const chat = agentRoutes("/chat", chain, {
 
 With `tracer`, each model call also becomes an OpenTelemetry span with `gen_ai.*` attributes and no message content. Pass the tracer you already have, such as `trace.getTracer("agents")` from `@opentelemetry/api`. To see prompts and answers, use [`@bunnyts/langsmith`](/docs/packages/langsmith).
 
+### A tracing server you host
+
+The spans go wherever your OpenTelemetry exporter sends them, so a server you run yourself works with no extra package. This sends them to a self-hosted [Langfuse](https://langfuse.com), which reads `gen_ai.*` spans as model calls with their token counts:
+
+```ts
+import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http"
+import { BasicTracerProvider, BatchSpanProcessor } from "@opentelemetry/sdk-trace-base"
+
+const provider = new BasicTracerProvider({
+  spanProcessors: [
+    new BatchSpanProcessor(
+      new OTLPTraceExporter({
+        url: `${env.LANGFUSE_BASE_URL}/api/public/otel/v1/traces`,
+        headers: {
+          authorization: `Basic ${btoa(`${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`)}`,
+        },
+      }),
+    ),
+  ],
+})
+const tracer = provider.getTracer("agents")
+```
+
+To send prompts and answers there as well, pass Langfuse's own LangChain handler in `config`, as `callbacks: [new CallbackHandler()]` from `@langfuse/langchain`. That handler sends message content as it is: masking is its job, not this package's.
+
+Both ways are tested in the [agent example](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/agent) against Langfuse 4 in Docker Compose with a local model. The test runs only when asked, not in CI.
+
 ## API routes as tools
 
 `routeTools()` turns the routes that have [`meta.mcp`](/docs/mcp) into LangChain tools. A tool call goes through the route's validation and auth, as the user whose request started the run: their `Authorization` and `Cookie` headers are passed on, and nothing else is.
