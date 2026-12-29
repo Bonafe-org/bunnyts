@@ -49,6 +49,10 @@ Create the first admin with the bootstrap hash, then use that token to create ac
   without such a proxy. All requests are capped as well, at
   `WARREN_RATE_LIMIT_PER_MINUTE` per address (default 1200). Both limits are per process
   and in memory (ADR 0015).
+- **Agents cannot read the repository index unless you allow it.**
+  `WARREN_EXECUTION_REPOSITORY_READ=true` lets the code of a running task read paths,
+  symbol names and imports of its own project's repositories, and nothing else. Leave
+  it off where those names are themselves sensitive (ADR 0021).
 - **Never expose NATS or PostgreSQL** beyond the control plane and trusted consumers.
   NATS must keep authentication on, even on loopback. If either is on another machine,
   Warren requires verified TLS to it: `WARREN_DATABASE_CA_FILE` (or

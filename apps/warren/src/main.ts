@@ -25,6 +25,7 @@ const server = startServer({
   ...(config.http.tls !== undefined && { tls: config.http.tls }),
   trustedProxy: config.http.trustedProxy,
   rate: { perMinute: config.http.ratePerMinute },
+  executionRepositoryRead: config.http.executionRepositoryRead,
   onEventAppended: () => relay?.wake(),
   brokerReady: () => broker !== undefined && !broker.nc.isClosed(),
 })

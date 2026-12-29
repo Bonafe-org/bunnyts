@@ -1,5 +1,6 @@
 /** What the parser reads from a source file, and how imports become paths. */
 import { describe, expect, test } from "bun:test"
+import { IndexClient } from "../src/index/client.ts"
 import { isSensitive, isSource, languageOf } from "../src/index/languages.ts"
 import { parseSource } from "../src/index/parse.ts"
 import { readManifest, Resolver } from "../src/index/resolve.ts"
@@ -183,6 +184,23 @@ describe("Resolver", () => {
     expect(readManifest("package.json", "{}")).toBeNull()
     expect(readManifest("package.json", "not json")).toBeNull()
     expect(readManifest("package.json", "[1]")).toBeNull()
+  })
+})
+
+describe("IndexClient", () => {
+  const options = { token: "t", projectId: "01a2c32b-73b3-75e8-a654-508cf3de5545" }
+
+  test("refuses to send a token over plain HTTP to another machine", () => {
+    expect(() => new IndexClient({ ...options, url: "http://warren.example.com" })).toThrow()
+    expect(() => new IndexClient({ ...options, url: "ftp://127.0.0.1" })).toThrow()
+    expect(() => new IndexClient({ ...options, url: "http://127.0.0.1:7500" })).not.toThrow()
+    expect(() => new IndexClient({ ...options, url: "https://warren.example.com" })).not.toThrow()
+  })
+
+  test("refuses a project id that could change the request path", () => {
+    expect(
+      () => new IndexClient({ ...options, url: "http://127.0.0.1", projectId: "../../actors" }),
+    ).toThrow()
   })
 })
 

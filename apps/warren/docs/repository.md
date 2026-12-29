@@ -7,8 +7,8 @@ this file?" and get an answer from a query, without reading files with model tok
 ## Status
 
 Implemented: storage, the ingest protocol, the read routes below, and an indexer for
-TypeScript and JavaScript ([The indexer](#the-indexer)). Not implemented: reading with
-an agent's execution credential, search by meaning, edges between repositories,
+TypeScript and JavaScript ([The indexer](#the-indexer)). Agents read it through the tools of the LangGraph adapter when the operator
+allows it (ADR 0021). Not implemented: search by meaning, edges between repositories,
 languages other than TypeScript and JavaScript.
 
 **No file contents are stored.** The index holds paths, content hashes, sizes,
@@ -122,6 +122,13 @@ WARREN_INDEX_NAME=bunnyts WARREN_INDEX_ROOT=/srv/repos/bunnyts \
 bun run --cwd apps/warren-compute index        # add --full to send every file again
 ```
 
+The same run can be a task: a compute worker started with `WARREN_URL` registers the
+label `repository-index` and runs tasks of kind `repository.index`, whose input is
+`{ "root": "/srv/repos/bunnyts", "name": "bunnyts" }` (optionally `full` and `exclude`).
+The root must be inside the worker's `WARREN_COMPUTE_ROOTS`, the worker must be a member
+of the project, and the task's result is the report. A task an agent creates waits for
+a human, like any other (ADR 0017).
+
 `WARREN_INDEX_EXCLUDE` takes globs separated by commas. `WARREN_COMPUTE_NATIVE` names a
 native compute program to hash with ([compute](compute.md)). The command prints a
 report as JSON: how many files were listed, skipped, sent, read by the parser, and what
@@ -223,13 +230,13 @@ file on disk.
 
 ## Access
 
-| Caller                                      | Read  | Write |
-| ------------------------------------------- | ----- | ----- |
-| Owner or member: human, service, worker     | yes   | yes   |
-| Owner or member: agent                      | yes   | no    |
-| Reader                                      | yes   | no    |
-| Not a member                                | `403` | `403` |
-| Execution credential (the token of a lease) | no    | no    |
+| Caller                                      | Read                                                                             | Write |
+| ------------------------------------------- | -------------------------------------------------------------------------------- | ----- |
+| Owner or member: human, service, worker     | yes                                                                              | yes   |
+| Owner or member: agent                      | yes                                                                              | no    |
+| Reader                                      | yes                                                                              | no    |
+| Not a member                                | `403`                                                                            | `403` |
+| Execution credential (the token of a lease) | only with `WARREN_EXECUTION_REPOSITORY_READ=true`, in its own project (ADR 0021) | no    |
 
 A repository id that belongs to another project is `404`, as is a snapshot id that
 belongs to another repository.

@@ -86,19 +86,38 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
   }
 }
 
+export interface ExecutionScope {
+  /**
+   * Also allow reading the repository index of the lease's project (ADR 0021). Off by
+   * default: it lets the code a worker runs for a task see what the index holds.
+   */
+  readonly repositoryRead?: boolean
+}
+
 /**
  * What an execution credential may call: reporting usage, holding and settling budget,
  * and pacing model calls. Nothing that reads the project, creates work or manages
- * identity. The project in the path must be the lease's own.
+ * identity, unless the operator opened the repository index to it. The project in the
+ * path must be the lease's own.
  */
 export function executionAllows(
   method: string,
   pathname: string,
   execution: NonNullable<Actor["execution"]>,
+  scope: ExecutionScope = {},
 ): boolean {
-  if (method !== "POST") return false
   const [, v, a, b, c, d, e, extra] = pathname.split("/")
   if (v !== "v1" || extra !== undefined) return false
+  if (method === "GET") {
+    // Reads only: every route that changes the index is a POST.
+    return (
+      scope.repositoryRead === true &&
+      a === "projects" &&
+      b === execution.projectId &&
+      c === "repositories"
+    )
+  }
+  if (method !== "POST") return false
   if (a === "projects" && b === execution.projectId) {
     if (c === "usage") return d === undefined
     if (c === "reservations") {

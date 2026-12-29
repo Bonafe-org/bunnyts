@@ -155,6 +155,7 @@
         "@langchain/langgraph": "1.8.2",
         "@langchain/langgraph-checkpoint-postgres": "1.2.0",
         "bunny-warren": "workspace:*",
+        "zod": "4.6.7",
       },
       "devDependencies": {
         "@types/bun": "1.5.0",
