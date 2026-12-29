@@ -15,6 +15,15 @@ It runs with a scripted model in [`src/model.ts`](src/model.ts), so it needs no 
 AGENT_LIVE_OLLAMA_MODEL=qwen3:4b-instruct bun test test/live.test.ts
 ```
 
+[`test/langfuse.test.ts`](test/langfuse.test.ts) sends the traces of a run with that model to a [Langfuse](https://langfuse.com) server you host, in two ways: the routes' `tracer` over OTLP, which sends each model call's name and token counts and no prompt, and Langfuse's LangChain handler in `config`, which sends the prompts too. It's skipped unless you set all four, and it passed against Langfuse 4 in Docker Compose:
+
+```bash
+AGENT_LIVE_OLLAMA_MODEL=qwen3:4b-instruct \
+LANGFUSE_BASE_URL=http://localhost:3000 \
+LANGFUSE_PUBLIC_KEY=pk-lf-... LANGFUSE_SECRET_KEY=sk-lf-... \
+bun test test/langfuse.test.ts
+```
+
 The bearer token is the user's name, which anyone can send. Use real auth in an app.
 
 ```bash
