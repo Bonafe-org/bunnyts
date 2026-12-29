@@ -112,6 +112,25 @@ jobs:
           set -o pipefail
           bun --env-file=../warren/.env test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      # Pinned by version and by digest: Blood is pre-alpha and changes between releases.
+      - name: install Blood
+        run: |
+          set -euo pipefail
+          ver=0.0.26
+          archive="blood-$ver-linux-x86_64.tar.gz"
+          curl -fsSL "https://github.com/anomalyco/blood/releases/download/v$ver/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$HOME/.local/blood"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$HOME/.local/blood"
+          echo "$HOME/.local/blood" >> "$GITHUB_PATH"
+      - name: build the Blood compute program
+        working-directory: apps/warren-compute/blood
+        run: |
+          blood --version
+          blood check
+          blood lint
+          blood test
+          blood build -o warren_compute
       - name: warren-compute tests
         working-directory: apps/warren-compute
         run: |
