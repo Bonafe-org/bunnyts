@@ -21,9 +21,10 @@ tests. Blood itself is pre-alpha.
 | `code.search`     | Yes        | No    |
 | `repository.diff` | Yes        | No    |
 
-The TypeScript backend has been timed on one machine
-([E8](../warren/docs/experiments/E8-compute-backends.md)). The Blood backend has not
-been measured, so nothing is known about how the two compare.
+Timed on one machine ([E8](../warren/docs/experiments/E8-compute-backends.md),
+[E10](../warren/docs/experiments/E10-native-integration.md)): Blood hashes 1000 files
+about a third faster than TypeScript and is slower below about 100 files, because
+starting it costs about 6 ms. The other capabilities are not planned in Blood.
 
 `filesystem.scan` and `repository.diff` use `git` when it is on `PATH`. Without it,
 scans read the directories and `repository.diff` is `unsupported`.

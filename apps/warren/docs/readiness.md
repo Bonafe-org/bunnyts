@@ -48,8 +48,8 @@ machines, or sustained load.
 ## Not verified
 
 - Anything across machines or a real network: latency, partitions, TLS, proxies.
-- The Blood compute backend beyond one capability and one Windows machine, and any
-  comparison of speed between backends.
+- The Blood compute backend beyond one capability and one Windows machine. Its speed
+  was compared with TypeScript on that machine only (E8, E10).
 - The repository indexer on anything but this repository (about 1300 files) and small
   fixtures, or on Linux and macOS. Search and impact have not been timed at any size.
 - A real model provider: no paid call has been made. Token mapping, rate-limit headers
