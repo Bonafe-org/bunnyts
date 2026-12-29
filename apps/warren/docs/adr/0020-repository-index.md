@@ -73,6 +73,23 @@ text_pattern_ops)` serves exact and prefix search. A substring search reads the
   repository that was first looked up inside the caller's project, so another
   project's repository id is not found.
 
+### The indexer (added with it)
+
+The indexer lives in `apps/warren-compute`, not in Warren: it reads files and loads the
+TypeScript compiler, and Warren's process must do neither.
+
+- **TypeScript's own parser, not tree-sitter.** Only TypeScript and JavaScript are
+  indexed now, the parser is already a dependency of the repository, and it needs no
+  native build. tree-sitter would add a grammar per language and a native or WASM
+  module for no language we index today. It is the likely choice when a second language
+  is needed.
+- **Parse only, no type checker.** One file at a time, with no program: fast, and it
+  cannot be made to load other files. The price is that imports are resolved by the
+  indexer's own rules (relative paths and the repository's packages), not by
+  `tsconfig.json`, and that a symbol's type is unknown.
+- **Changes are found by hash.** Listing and hashing go through the compute contract
+  (ADR 0019), so a native backend can do them; parsing stays in TypeScript.
+
 ## Trade-offs
 
 - After an interrupted run the index mixes newer facts for the files that were sent

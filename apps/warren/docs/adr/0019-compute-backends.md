@@ -83,6 +83,16 @@ What it does **not** give:
   replaced with the system directory; the others cannot be withheld.
 - Killing the program does not kill processes it started itself.
 
+Two capabilities added later bring their own limits:
+
+- `filesystem.scan` and `repository.diff` start `git`, without the user's or the
+  system's configuration and with literal pathspecs. The repository's own
+  `.git/config` is still read, so a filter configured there can run. Index only
+  repositories you trust, or run the worker in a container.
+- `code.search` with `mode: "regex"` runs the pattern in the worker's thread. A pattern
+  that backtracks badly on one long line holds that thread until the task's lease
+  expires; the deadline cannot interrupt it.
+
 File contents never appear in an error message, and a backend's unexpected error is
 replaced with a fixed text before it leaves the worker.
 

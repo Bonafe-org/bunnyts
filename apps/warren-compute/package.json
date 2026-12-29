@@ -6,12 +6,14 @@
   "description": "A Bunny Warren worker for deterministic compute work, with a TypeScript backend and an optional native one. Warren itself does not depend on it.",
   "scripts": {
     "start": "bun src/main.ts",
+    "index": "bun src/index/main.ts",
     "typecheck": "bun check",
     "test": "bun test"
   },
   "dependencies": {
     "@opentelemetry/api": "1.10.0",
     "bunny-warren": "workspace:*",
+    "typescript": "5.9.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

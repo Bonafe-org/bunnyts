@@ -24,7 +24,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Knowledge records and experiments                                          | Implemented, tested                                   |
 | LangGraph.js adapter                                                       | Implemented, tested with a scripted model only        |
 | Compute contract and worker (ADR 0019), one capability                     | Implemented, tested; Blood backend for one capability |
-| Repository index: storage, ingest protocol, read routes (ADR 0020)         | Implemented, tested with hand-written data only       |
+| Repository index: storage, ingest protocol, read routes (ADR 0020)         | Implemented, tested                                   |
 
 ## Measured
 
@@ -48,9 +48,8 @@ machines, or sustained load.
 - Anything across machines or a real network: latency, partitions, TLS, proxies.
 - The Blood compute backend beyond one capability and one Windows machine, and any
   comparison of speed between backends.
-- The repository index with a real indexer or a real repository: no indexer exists
-  yet, and the tests use a few dozen hand-written files. Search and impact have not
-  been timed at any size.
+- The repository indexer on anything but this repository (about 1300 files) and small
+  fixtures, or on Linux and macOS. Search and impact have not been timed at any size.
 - A real model provider: no paid call has been made. Token mapping, rate-limit headers
   and prices are untested against real responses.
 - OpenTelemetry export with a registered SDK.

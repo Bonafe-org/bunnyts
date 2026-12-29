@@ -140,6 +140,7 @@
       "dependencies": {
         "@opentelemetry/api": "1.10.0",
         "bunny-warren": "workspace:*",
+        "typescript": "5.9.2",
         "zod": "4.6.7",
       },
       "devDependencies": {

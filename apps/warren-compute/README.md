@@ -49,6 +49,13 @@ bun src/main.ts
 Without `WARREN_COMPUTE_NATIVE`, or when the program cannot be started or does not
 answer the probe, the worker logs why and runs everything in TypeScript.
 
+## Indexing a repository
+
+`bun run index` fills Warren's repository index from a work tree: it lists and hashes
+the files through the compute backends, reads the declarations and imports of the
+TypeScript and JavaScript files that changed, and sends only those. Configuration and
+behaviour are in [warren/docs/repository.md](../warren/docs/repository.md#the-indexer).
+
 ## The Blood backend
 
 Optional. Without it everything runs in TypeScript.
