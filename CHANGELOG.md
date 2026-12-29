@@ -63,6 +63,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`@bunnyts/client`:** `subscribe()` stops at once when its `signal` aborts. It used to hand over the events that had arrived together with the last one.
 - **`bunny test`:** tests that call `.listen()` no longer find it switched off. Loading your app left `BUNNY_SKIP_LISTEN` set, and the `bun test` process inherited it. The same applied to any command that loads the app.
 - **`@bunnyts/core`:** `decorate()` and `derive()` on a mounted sub-app keep Symbol keys, as they do on the root app.
 - **`@bunnyts/core`:** an async `body` schema that fails answers `400 validation_failed`, and an error thrown by the handler after it keeps its status. Both were unhandled rejections.
