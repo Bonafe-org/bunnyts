@@ -42,10 +42,10 @@ export function BunnyLogo() {
       onContextMenu={openAssets}
     >
       <svg viewBox={`0 0 ${ICON_SIZE} ${ICON_SIZE}`} aria-hidden="true" className="size-5">
-        <path d={ICON_PATH} className="fill-clover" />
+        <path d={ICON_PATH} className="fill-blood" />
       </svg>
       <span>
-        BUNNY<span className="text-clover">TS</span>
+        BUNNY<span className="text-blood">TS</span>
       </span>
     </Link>
   )

@@ -2,7 +2,9 @@ import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
 import { loadManifests } from "@/lib/manifests"
 import { packageTitle } from "@/lib/package-titles"
-import { MetallicButton } from "./metallic-button"
+import { Chapter } from "./landing/chapter"
+import { type CollapseItem, Collapses } from "./landing/collapses"
+import { PillLink } from "./landing/pill-link"
 
 const featured = [
   {
@@ -409,36 +411,56 @@ export function ModuleCard({
   )
 }
 
+/** The landing page's ecosystem chapter: the featured packages, grouped by what they are for. */
 export async function ModuleGrid() {
   const { byName } = await loadManifests()
 
+  const groups: { category: string; packages: (typeof featured)[number][] }[] = []
+  for (const pkg of featured) {
+    if (!byName.has(pkg.name)) continue
+    let group = groups.find((g) => g.category === pkg.category)
+    if (!group) {
+      group = { category: pkg.category, packages: [] }
+      groups.push(group)
+    }
+    group.packages.push(pkg)
+  }
+
+  const items: CollapseItem[] = groups.map(({ category, packages }) => ({
+    key: category,
+    label: category,
+    body: (
+      <ul className="landing-packages">
+        {packages.map(({ name, summary }) => (
+          <li key={name}>
+            <Link href={`/docs/packages/${name}`} className="landing-package">
+              <span className="landing-package-title">{packageTitle(name)}</span>
+              <span className="landing-package-summary">{summary}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    ),
+  }))
+
   return (
-    <section id="modules" className="wide-shell scroll-mt-24">
-      <div className="home-heading">
-        <h2>Batteries included.</h2>
-        <Link
-          href="/docs/packages"
-          className="group inline-flex items-center gap-1 py-1 text-sm text-zinc-400 transition-colors hover:text-white"
-        >
-          Browse packages <ArrowUpRight className="link-arrow size-3.5" />
-        </Link>
+    <Chapter id="modules" scene="ecosystem" circles={7} screens={groups.length} label="Ecosystem">
+      <div data-panel="left" className="landing-panel landing-panel-left" />
+      <div className="landing-container landing-sphere landing-sphere-mirrored">
+        <div className="landing-sphere-list">
+          <Collapses items={items} variant="cols" />
+        </div>
+        <div className="landing-sphere-aside">
+          <h2 data-split="words" className="landing-sphere-title">
+            Batteries included
+          </h2>
+          <div data-fade="">
+            <PillLink href="/docs/packages" dot>
+              Explore all {PACKAGES_CATALOG.length} packages
+            </PillLink>
+          </div>
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-px bg-white/6 md:grid-cols-4">
-        {featured
-          .filter(({ name }) => byName.has(name))
-          .map(({ name, path }) => (
-            <ModuleCard key={name} name={name} label={packageTitle(name)} path={path} />
-          ))}
-      </div>
-      <div className="mt-8 flex justify-center">
-        <MetallicButton
-          href="/docs/packages"
-          variant="primary"
-          className="h-10 px-6 font-mono text-xs tracking-[0.04em]"
-        >
-          Explore all {PACKAGES_CATALOG.length} packages
-        </MetallicButton>
-      </div>
-    </section>
+    </Chapter>
   )
 }

@@ -25,7 +25,7 @@ function IntegrationLogoLink({
         aria-hidden="true"
         fill="currentColor"
         style={{ height: wordmark.height }}
-        className="w-auto transition-[color,filter] duration-200 group-hover:drop-shadow-[0_0_12px_rgba(79,143,255,0.35)]"
+        className="w-auto transition-[color,filter] duration-200 group-hover:drop-shadow-[0_0_12px_rgba(255,26,43,0.45)]"
       >
         {wordmark.paths.map((p, idx) => (
           <path key={idx} d={p.d} fillRule={p.fillRule} />
@@ -39,7 +39,7 @@ export function IntegrationStrip() {
   return (
     <section
       aria-label="Official integrations"
-      className="w-full border-b border-white/6 bg-black py-5 sm:py-6"
+      className="relative w-full border-y border-white/10 bg-black/45 py-5 backdrop-blur-xl sm:py-6"
     >
       <div className="integration-marquee relative w-full overflow-hidden">
         <div className="integration-marquee-track flex w-max items-center">

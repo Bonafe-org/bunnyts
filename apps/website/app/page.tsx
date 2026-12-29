@@ -1,11 +1,16 @@
 import type { Metadata } from "next"
 import { Benchmark } from "@/components/benchmark"
-import { StarterExamples } from "@/components/feature-sections"
+import { Community, GetStarted } from "@/components/community"
+import { DeveloperExperience } from "@/components/developer-experience"
+import { GettingStarted, StarterExamples } from "@/components/feature-sections"
 import { Footer } from "@/components/footer"
 import { Hero } from "@/components/hero"
-import { IntegrationStrip } from "@/components/integration-strip"
 import { JsonLd } from "@/components/json-ld"
+import { OrbitOverlay } from "@/components/landing/orbit-overlay"
+import { SceneCanvas } from "@/components/landing/scene-canvas"
+import { SmoothScroll } from "@/components/landing/smooth-scroll"
 import { Letterhead } from "@/components/letterhead"
+import { Manifesto, Mission } from "@/components/manifesto"
 import { ModuleGrid } from "@/components/module-grid"
 import { DESCRIPTION, HOME_TITLE, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site"
 import { homeJsonLd } from "@/lib/structured-data"
@@ -26,17 +31,25 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen bg-black text-white">
+    <main className="landing">
       <JsonLd data={homeJsonLd()} />
+      <SmoothScroll />
+      <SceneCanvas />
+      <OrbitOverlay />
       <Letterhead />
-      <Hero />
-      <IntegrationStrip />
-      <div className="home-sections">
+      <div className="landing-content">
+        <Hero />
+        <Mission />
+        <Manifesto />
         <Benchmark />
+        <GettingStarted />
         <StarterExamples />
         <ModuleGrid />
+        <DeveloperExperience />
+        <Community />
+        <GetStarted />
+        <Footer immersive />
       </div>
-      <Footer />
     </main>
   )
 }

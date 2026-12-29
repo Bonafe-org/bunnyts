@@ -48,11 +48,16 @@ export const metadata: Metadata = {
 
 const THEME_INIT_SCRIPT = `(() => {
   try {
-    const t = localStorage.getItem("bunny:theme") === "light" ? "light" : "dark";
+    // The landing page is dark by design, whatever theme the docs are read in.
+    const t = location.pathname !== "/" && localStorage.getItem("bunny:theme") === "light" ? "light" : "dark";
     const r = document.documentElement;
     r.dataset.theme = t;
     r.classList.toggle("dark", t === "dark");
     r.classList.toggle("light", t === "light");
+    // Scroll choreography follows the OS setting; "bunny:motion" (full | reduce) overrides it.
+    const m = localStorage.getItem("bunny:motion");
+    r.dataset.motion = m === "full" || m === "reduce" ? m
+      : matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduce" : "full";
   } catch {}
 })();`
 

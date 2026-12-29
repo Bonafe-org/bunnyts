@@ -28,17 +28,22 @@ reads at 16px. Use it alone wherever the wordmark does not fit.
 
 ## Color
 
-| Token        | Value     | Use                                               |
-| ------------ | --------- | ------------------------------------------------- |
-| `ink`        | `#0b0b0c` | Dark surfaces, the favicon tile                   |
-| `bone`       | `#f3efe6` | The name, primary text on dark                    |
-| `clover`     | `#c2f53a` | The accent: `TS`, the mark, selection, highlights |
-| `clover-ink` | `#3f6212` | The accent on light surfaces                      |
-| `carrot`     | `#ff7a1a` | Rare signals only; never decoration               |
+| Token        | Value     | Use                                                                               |
+| ------------ | --------- | --------------------------------------------------------------------------------- |
+| `ink`        | `#0b0b0c` | Dark surfaces, the favicon tile                                                   |
+| `bone`       | `#f3efe6` | The name, primary text on dark                                                    |
+| `clover`     | `#c2f53a` | The accent: `TS`, the mark, selection, highlights                                 |
+| `clover-ink` | `#3f6212` | The accent on light surfaces                                                      |
+| `carrot`     | `#ff7a1a` | Rare signals only; never decoration                                               |
+| `blood`      | `#ff1a2b` | The website's accent: the header mark, calls to action, the leading benchmark bar |
 
 Colors are flat. No gradients, glows, or metallic effects on brand elements.
 Clover on paper fails contrast, which is why the light theme swaps it for
 `clover-ink`; do not use raw clover on a light background.
+
+The website's landing page and header use `blood` on black where the rest of the
+identity uses clover. The terminal banner, the favicon, the social cards, and
+code highlighting are still clover; moving them is a separate change.
 
 In the terminal: exact colors at 24-bit, `230`/`155` at 256 colors, bold white
 and bold green at 16 colors, and plain text under `NO_COLOR`.
@@ -49,6 +54,19 @@ and bold green at 16 colors, and plain text under `NO_COLOR`.
 - **Geist** for display headings, **Inter** for body text.
 
 The wordmark is not typeset in any of these.
+
+## Landing page
+
+The landing page is one scroll narrative over a full-screen image canvas, and
+it is always dark. The images are listed in
+[`apps/website/lib/landing-scenes.ts`](../apps/website/lib/landing-scenes.ts),
+one per chapter; the files in `apps/website/public/landing/` are placeholders
+until the brand photography exists. Images may be photographic and may carry
+their own light and color: the "flat colors" rule above is about the wordmark,
+the mark, and interface elements, not the canvas.
+
+Motion follows the reader's reduced-motion setting: with it on, chapters are
+ordinary sections and nothing is pinned or animated.
 
 ## Assets
 

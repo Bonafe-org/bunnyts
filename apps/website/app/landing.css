@@ -1,0 +1,1246 @@
+/* The landing page's scroll narrative and the site chrome it shares with the docs. */
+
+/* ---------- Stage ---------- */
+
+.landing {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  background: #000;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+}
+
+.landing-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* The docs chrome keeps its own gutters; the landing page uses the wider container below. */
+.landing-shell {
+  width: 100%;
+  padding-inline: clamp(1.25rem, 3.1vw, 3.5rem);
+}
+
+.landing-container {
+  width: 100%;
+  max-width: 93.75vw;
+  margin-inline: auto;
+}
+
+.landing-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #000;
+}
+
+.landing-scene-canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s ease-out;
+}
+
+.landing-scene-canvas[data-ready] {
+  opacity: 1;
+}
+
+.landing-scene-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.2s ease-in-out;
+}
+
+.landing-scene-still[data-active] {
+  opacity: 0.72;
+}
+
+/* A chapter is several viewports tall; its stage stays pinned while the scroll plays its steps. */
+.landing-chapter {
+  position: relative;
+  height: calc(var(--chapter-screens, 2) * 100svh);
+}
+
+.landing-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+
+/* ---------- Type ---------- */
+
+.landing-st1,
+.landing-hero-title,
+.landing-sphere-title {
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.landing-st1 {
+  font-size: clamp(100px, 5.5svh + 6svw, 200px);
+}
+
+.landing-hero-title {
+  display: grid;
+  font-size: clamp(80px, 7.35svw, 160px);
+}
+
+.landing-sphere-title {
+  font-size: clamp(70px, 5.5svw, 110px);
+}
+
+.landing-st2 {
+  font-size: clamp(40px, 2.4svh + 1.75svw, 85px);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.landing-st3 {
+  display: block;
+  font-size: clamp(20px, 1.35svw, 30px);
+  font-weight: 300;
+  line-height: 1.154;
+}
+
+.landing-st4 {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: clamp(16px, 0.95svw, 20px);
+  font-weight: 400;
+  line-height: 1.22;
+}
+
+.landing-footnote {
+  margin-top: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  opacity: 0.6;
+}
+
+/* Each word rises from below its own line, which clips it until it arrives. */
+[data-split] .split-word {
+  display: inline-block;
+  clip-path: inset(-0.12em -0.5em -0.1em -0.12em);
+}
+
+.split-word,
+.split-piece {
+  display: inline-block;
+}
+
+.split-piece {
+  transform-origin: left center;
+  will-change: transform, opacity;
+}
+
+/*
+ * Until the scripts take over, text that will be animated in waits out of sight.
+ * `data-motion` is set by the head script, so without scripts nothing is hidden.
+ */
+html[data-motion="full"] .landing :is([data-split], [data-fade], [data-scrub]):not([data-ready]) {
+  opacity: 0;
+}
+
+/* A line of a headline that is swapped by React: it rises in the same way, in CSS. */
+.landing-line {
+  display: block;
+  overflow: clip;
+}
+
+.landing-line > span {
+  display: inline-block;
+  transform-origin: left center;
+  animation: landing-line-in 1.1s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.landing-line + .landing-line > span {
+  animation-delay: 0.08s;
+}
+
+@keyframes landing-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(110%) rotate(3deg);
+  }
+}
+
+/* ---------- Controls ---------- */
+
+.landing-pill {
+  height: 2.25rem;
+  padding-inline: 1.125rem;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+}
+
+.landing-pill[data-variant="outline"] {
+  border: 1px solid color-mix(in srgb, currentColor 65%, transparent);
+  background: transparent;
+  color: inherit;
+}
+
+.landing-pill[data-variant="outline"]:hover {
+  border-color: var(--color-fg);
+  background: var(--color-fg);
+  color: var(--color-bg);
+}
+
+.landing-pill[data-variant="primary"] {
+  border: 1px solid var(--color-blood);
+  background: var(--color-blood);
+  color: #fff;
+}
+
+.landing-pill[data-variant="primary"]:hover {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+
+.landing-pill-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.landing-command {
+  max-width: 22rem;
+  height: 2.75rem;
+}
+
+/* The underlined link that leads to the next section. */
+.landing-discover {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.landing-discover-label {
+  position: relative;
+  display: block;
+  height: calc(1em + 20px);
+  overflow: hidden;
+  line-height: 1;
+}
+
+.landing-discover-label > span,
+.landing-discover-label::after {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  white-space: nowrap;
+  transition: transform 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.landing-discover-label::after {
+  content: attr(data-label);
+  transform: translateY(-30px);
+}
+
+.landing-discover:is(:hover, :focus-visible) .landing-discover-label > span {
+  transform: translateY(30px);
+}
+
+.landing-discover:is(:hover, :focus-visible) .landing-discover-label::after {
+  transform: none;
+}
+
+.landing-discover-border {
+  position: absolute;
+  right: 30px;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+}
+
+.landing-discover-arrow {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 15px;
+  height: 25px;
+}
+
+/* ---------- Section header (and the hero, which shares its layout) ---------- */
+
+.landing-header {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 30px;
+}
+
+.landing-header-content,
+.landing-header-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.landing-header-footer {
+  min-height: 2.75rem;
+  margin-top: 7svh;
+}
+
+.landing-header-title,
+.landing-header-actions {
+  width: 58.0078vw;
+}
+
+.landing-header-additional,
+.landing-header-discover {
+  width: 34.1797vw;
+}
+
+/* Both beats of the hero headline sit in one cell, so they trade places without moving the layout. */
+.landing-hero-beat {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+
+.landing-scroll-cue {
+  position: absolute;
+  right: 0;
+  bottom: 3.125vw;
+  display: grid;
+  width: 100px;
+  height: 100px;
+  place-items: center;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  text-transform: uppercase;
+  transition: transform 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.landing-scroll-cue:hover {
+  transform: scale(1.1);
+}
+
+/* ---------- Manifesto ---------- */
+
+.landing-manifesto {
+  display: flex;
+  height: 100%;
+  align-items: center;
+}
+
+.landing-manifesto-content {
+  width: 37.5%;
+  margin-left: 62.5%;
+}
+
+[data-scrub] .split-piece {
+  opacity: 0.4;
+  filter: blur(15px);
+  transform: scale(0.85);
+  transition:
+    opacity 0.2s linear,
+    filter 0.3s linear,
+    transform 0.6s cubic-bezier(0.075, 0.82, 0.165, 1);
+}
+
+[data-scrub] .split-piece[data-active] {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+}
+
+/* ---------- Performance: one headline per step, the steps listed underneath ---------- */
+
+.landing-recognition {
+  display: flex;
+  width: 93.75vw;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-inline: auto;
+  padding-bottom: 60px;
+}
+
+.landing-recognition-title {
+  min-height: 3.9em;
+  line-height: 1.3;
+}
+
+.landing-recognition-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5625vw;
+  margin-top: 60px;
+}
+
+.landing-recognition-item {
+  flex: 1;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.5;
+  text-align: left;
+  text-transform: uppercase;
+  transition: opacity 0.3s;
+}
+
+.landing-recognition-item:is(:hover, :focus-visible, [data-active]) {
+  opacity: 1;
+}
+
+.landing-recognition-num,
+.landing-recognition-label {
+  display: block;
+  transition: transform 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.landing-recognition-label {
+  letter-spacing: 0.05em;
+  transition-delay: 0.15s;
+}
+
+.landing-recognition-item[data-active] :is(.landing-recognition-num, .landing-recognition-label) {
+  transform: translateX(15px);
+}
+
+.landing-recognition-item[data-active] .landing-recognition-label {
+  font-weight: 700;
+}
+
+.landing-recognition-progress {
+  position: relative;
+  display: block;
+  height: 1px;
+  margin: 20px 0;
+  background: currentColor;
+}
+
+.landing-recognition-bar {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: currentColor;
+  opacity: 0;
+  transform: scaleX(var(--step-progress, 0));
+  transform-origin: left center;
+}
+
+.landing-recognition-item[data-active] .landing-recognition-bar {
+  opacity: 1;
+}
+
+/* ---------- Blur panel: half the screen, wiped in from its own edge ---------- */
+
+.landing-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44.043vw;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(20px);
+}
+
+.landing-panel-right {
+  right: 0;
+}
+
+.landing-panel-left {
+  left: 0;
+}
+
+/* ---------- Title on one side, the numbered list on the other ---------- */
+
+.landing-sphere {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 4vh;
+}
+
+.landing-sphere > .landing-sphere-title {
+  width: 50%;
+  margin-bottom: 7svh;
+}
+
+.landing-sphere-list {
+  width: 37.5%;
+}
+
+.landing-sphere-aside {
+  display: flex;
+  width: 37.5%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2rem;
+  margin-bottom: 7svh;
+}
+
+.landing-collapses {
+  --collapse-row: 60px;
+  --collapse-indent: max(4.39453vw, 2.75rem);
+
+  display: flex;
+  height: calc(100svh - 110px - 4vh);
+  flex-direction: column;
+}
+
+.landing-collapses[data-variant="media"] {
+  --collapse-row: 44px;
+}
+
+.landing-collapse {
+  position: relative;
+  height: var(--collapse-row);
+  flex: 0 0 auto;
+  overflow: hidden;
+  transition: flex 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.landing-collapse[data-active] {
+  flex: 1 1 0%;
+}
+
+.landing-collapse:not(:first-child)::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: #fff;
+  content: "";
+}
+
+.landing-collapse-title {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: var(--collapse-row);
+  align-items: center;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.landing-collapse[data-active] .landing-collapse-title {
+  cursor: default;
+}
+
+.landing-collapse-num {
+  position: absolute;
+  left: 0;
+  font-size: 0.75rem;
+}
+
+.landing-collapse-label {
+  padding-left: var(--collapse-indent);
+  font-size: 1.125rem;
+  line-height: 1.11;
+  transition: opacity 0.3s linear;
+}
+
+.landing-collapse[data-active] .landing-collapse-label {
+  opacity: 0;
+}
+
+.landing-collapse-content {
+  position: absolute;
+  inset: calc(var(--collapse-row) / 2 - 0.5rem) 0 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s linear;
+}
+
+.landing-collapse[data-active] .landing-collapse-content {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.5s linear 0.3s;
+}
+
+.landing-collapse-heading {
+  margin-left: var(--collapse-indent);
+}
+
+.landing-collapse-body {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  margin-top: 4vh;
+  padding-left: var(--collapse-indent);
+}
+
+.landing-collapses[data-variant="media"] .landing-collapse-body {
+  margin-top: 3vh;
+  margin-bottom: 20px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+.landing-packages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1.5rem;
+}
+
+.landing-package {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.landing-package-title {
+  font-size: 1rem;
+}
+
+.landing-package:is(:hover, :focus-visible) .landing-package-title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.landing-package-summary {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  opacity: 0.65;
+}
+
+/* ---------- Closing link ---------- */
+
+.landing-contact {
+  padding-top: 40svh;
+  padding-bottom: 25svh;
+}
+
+.landing-contact-link {
+  position: relative;
+  display: inline-block;
+  font-size: clamp(100px, 4svh + 6.5svw, 200px);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-transform: uppercase;
+  transition: opacity 0.3s;
+}
+
+.landing-contact-link > span:first-child {
+  display: inline-block;
+  padding-bottom: 0.15em;
+}
+
+.landing-contact-link:is(:hover, :focus-visible) {
+  opacity: 0.6;
+  outline: none;
+}
+
+.landing-contact-border {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: currentColor;
+}
+
+/* ---------- Circles ---------- */
+
+.landing-orbits {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  height: 100dvh;
+  overflow: hidden;
+  color: #fff;
+  pointer-events: none;
+}
+
+.landing-orbit {
+  position: absolute;
+  top: 53svh;
+  left: 50vw;
+  width: 66svh;
+  height: 66svh;
+  margin-top: -33svh;
+  margin-left: -33svh;
+  opacity: 0;
+}
+
+.landing-orbit-inner {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.6s cubic-bezier(0.075, 0.82, 0.165, 1);
+  will-change: transform;
+}
+
+.landing-orbit-1 .landing-orbit-inner {
+  transform: rotate(var(--orbit-turn, 0deg)) scale(var(--orbit-scale, 1));
+}
+
+.landing-orbit-2 .landing-orbit-inner {
+  transform: rotate(var(--orbit-counter-turn, 0deg)) scale(var(--orbit-scale, 1));
+}
+
+.landing-orbit-3 .landing-orbit-inner {
+  transform: scale(var(--orbit-scale, 1));
+}
+
+.landing-orbit-border {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+}
+
+.landing-orbit-1 .landing-orbit-border {
+  animation: landing-orbit-spin 90s linear infinite;
+}
+
+.landing-orbit-2 .landing-orbit-border {
+  animation: landing-orbit-spin 120s linear infinite reverse;
+}
+
+@keyframes landing-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* A small cross on the rim, at each of the four compass points. */
+.landing-orbit-plus {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+}
+
+.landing-orbit-plus::before,
+.landing-orbit-plus::after {
+  position: absolute;
+  top: 5px;
+  width: 100%;
+  height: 1px;
+  background: #fff;
+  content: "";
+}
+
+.landing-orbit-plus::after {
+  transform: rotate(90deg);
+}
+
+.landing-orbit-plus:nth-child(1) {
+  bottom: calc(100% - 5px);
+  left: 50%;
+  margin-left: -5px;
+}
+
+.landing-orbit-plus:nth-child(2) {
+  top: calc(100% - 5px);
+  left: 50%;
+  margin-left: -5px;
+}
+
+.landing-orbit-plus:nth-child(3) {
+  top: 50%;
+  left: calc(100% - 5px);
+  margin-left: -5px;
+  transform: rotate(-90deg);
+  transform-origin: center top;
+}
+
+.landing-orbit-plus:nth-child(4) {
+  top: 50%;
+  right: calc(100% - 5px);
+  margin-right: -5px;
+  transform: rotate(90deg);
+  transform-origin: center top;
+}
+
+.landing-orbit-value {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 80px;
+  margin-left: -40px;
+  padding-top: 15px;
+  font-size: 0.75rem;
+  line-height: 1.14;
+  text-align: center;
+  transform-origin: center top;
+}
+
+.landing-orbit-plus:nth-child(1) .landing-orbit-value {
+  top: 0;
+  transform: rotate(180deg);
+}
+
+/* ---------- Site chrome ---------- */
+
+.site-nav.navbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  background: transparent;
+  color: var(--color-fg);
+  font-family: var(--font-display);
+}
+
+.site-nav.navbar[data-bordered] {
+  border-bottom: 0.5px solid var(--color-line-strong);
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.site-nav .site-nav-header {
+  max-width: none;
+  gap: 0;
+  padding-inline: clamp(1.25rem, 3.1vw, 3.5rem);
+}
+
+.site-nav-progress {
+  position: absolute;
+  inset: 0.625rem clamp(1.25rem, 3.1vw, 3.5rem) auto;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.site-nav-progress-fill {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: 0 50%;
+}
+
+.site-nav .site-nav-links {
+  gap: clamp(1rem, 2.4vw, 2.5rem);
+  margin-left: clamp(1.5rem, 4vw, 4.5rem);
+}
+
+.site-nav .site-nav-link {
+  padding: 0.375rem 0;
+  border-radius: 0;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  opacity: 0.45;
+  text-transform: uppercase;
+  transition: opacity 0.3s;
+}
+
+.site-nav .site-nav-link:is(:hover, [data-hovered="true"], [data-current="true"]) {
+  color: inherit;
+  opacity: 1;
+}
+
+.site-nav .site-nav-toggle {
+  display: none;
+  color: inherit;
+}
+
+.site-nav .site-nav-menu {
+  gap: 0.25rem;
+  padding: 1.5rem clamp(1.25rem, 3.1vw, 3.5rem) 3rem;
+  background: color-mix(in srgb, var(--color-bg) 86%, transparent);
+  backdrop-filter: blur(20px);
+}
+
+.site-nav .site-nav-menu-item {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--color-line-strong);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: clamp(2rem, 9vw, 3rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.site-footer {
+  position: relative;
+  z-index: 1;
+  padding: 12svh 0 0;
+  border-top: 0.5px solid var(--color-line-strong);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.site-footer:not([data-immersive]) {
+  margin-top: 5rem;
+}
+
+.site-footer[data-immersive] {
+  border-top: 0;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(20px);
+}
+
+.site-footer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 3rem 0;
+}
+
+.site-footer-brand {
+  display: flex;
+  width: 37.5%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.site-footer-tagline {
+  max-width: 16rem;
+  opacity: 0.6;
+}
+
+.site-footer-nav {
+  display: grid;
+  width: 37.5%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5625vw;
+}
+
+.site-footer-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.site-footer-heading {
+  margin-bottom: 20px;
+  font-weight: 700;
+  line-height: 1.14;
+  text-transform: uppercase;
+}
+
+.site-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.site-footer-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 8svh 2rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+/* ---------- Narrower screens ---------- */
+
+@media (max-width: 1199px) {
+  .landing-st1 {
+    font-size: 75px;
+  }
+
+  .landing-hero-title,
+  .landing-sphere-title {
+    font-size: 58px;
+  }
+
+  .landing-st2 {
+    font-size: 36px;
+    line-height: 1.11;
+  }
+
+  .landing-st3 {
+    font-size: 18px;
+  }
+
+  .landing-panel {
+    width: 55.957vw;
+  }
+
+  .landing-sphere-list {
+    width: 50%;
+  }
+
+  .site-footer-nav {
+    width: 62.5%;
+  }
+}
+
+@media (max-width: 979px) {
+  .landing-manifesto-content {
+    width: 50%;
+    margin-left: 50%;
+  }
+
+  .landing-sphere > .landing-sphere-title {
+    display: none;
+  }
+
+  .landing-sphere:not(.landing-sphere-mirrored) .landing-sphere-list {
+    width: 100%;
+  }
+
+  .landing-chapter:has(.landing-sphere:not(.landing-sphere-mirrored)) .landing-panel {
+    width: 100%;
+  }
+}
+
+@media (max-width: 899px) {
+  .site-nav .site-nav-links,
+  .site-nav .site-nav-actions {
+    display: none;
+  }
+
+  .site-nav .site-nav-toggle {
+    display: flex;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing-container {
+    max-width: calc(100vw - 60px);
+  }
+
+  .landing-st1,
+  .landing-hero-title,
+  .landing-sphere-title {
+    font-size: 40px;
+  }
+
+  .landing-st2 {
+    font-size: 32px;
+    line-height: 1.125;
+  }
+
+  .landing-st3 {
+    font-size: 16px;
+  }
+
+  .landing-st4 {
+    font-size: 14px;
+  }
+
+  .landing-header-content {
+    display: block;
+  }
+
+  .landing-header-title,
+  .landing-header-additional {
+    width: 100%;
+  }
+
+  .landing-header-additional {
+    margin-top: 30px;
+  }
+
+  .landing-header-footer {
+    margin-top: 30px;
+  }
+
+  .landing-header-actions {
+    width: auto;
+    flex: 1;
+  }
+
+  /* The "Discover" link shrinks to a round arrow button. */
+  .landing-header-discover {
+    width: 36px;
+    margin-left: 1rem;
+  }
+
+  .landing-discover {
+    width: 36px;
+    height: 36px;
+    border: 1px solid;
+    border-radius: 50%;
+  }
+
+  .landing-discover-label,
+  .landing-discover-border {
+    display: none;
+  }
+
+  .landing-discover-arrow {
+    right: 10px;
+    bottom: 5px;
+  }
+
+  .landing-scroll-cue {
+    right: -10px;
+    bottom: 20px;
+    width: 60px;
+    height: 60px;
+    font-size: 0.6875rem;
+  }
+
+  .landing-manifesto {
+    align-items: flex-end;
+    padding-bottom: 12svh;
+  }
+
+  .landing-manifesto-content {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .landing-recognition {
+    width: calc(100vw - 60px);
+    padding-bottom: 30px;
+  }
+
+  .landing-recognition-title {
+    min-height: 5.2em;
+  }
+
+  .landing-recognition-nav {
+    gap: 8px;
+    margin-top: 30px;
+  }
+
+  .landing-recognition-num {
+    display: none;
+  }
+
+  .landing-recognition-progress {
+    margin: 0 0 12px;
+  }
+
+  .landing-recognition-label {
+    font-size: 0.625rem;
+    letter-spacing: 0;
+  }
+
+  .landing-recognition-item[data-active] .landing-recognition-label {
+    transform: none;
+  }
+
+  .landing-panel {
+    width: 100%;
+  }
+
+  .landing-sphere {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 1rem;
+  }
+
+  .landing-sphere-list {
+    width: 100%;
+  }
+
+  .landing-sphere-aside {
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  .landing-sphere-aside .landing-sphere-title {
+    display: none;
+  }
+
+  .landing-sphere-mirrored .landing-collapses {
+    height: calc(100svh - 110px - 4vh - 3.25rem);
+  }
+
+  .landing-package-summary {
+    font-size: 0.75rem;
+  }
+
+  .landing-contact {
+    padding-top: 25svh;
+    padding-bottom: 20svh;
+  }
+
+  .landing-contact-link {
+    font-size: 32px;
+  }
+
+  .landing-contact-border {
+    height: 2px;
+  }
+
+  .landing-orbits {
+    opacity: 0.5;
+  }
+
+  .site-footer {
+    padding-top: 8svh;
+  }
+
+  .site-footer-brand,
+  .site-footer-nav {
+    width: 100%;
+  }
+
+  .site-footer-nav {
+    gap: 1.5rem;
+  }
+}
+
+/* ---------- Reduced motion: no pinning, every chapter is an ordinary section ---------- */
+
+html[data-motion="reduce"] .landing-chapter {
+  height: auto;
+  min-height: 100svh;
+}
+
+html[data-motion="reduce"] .landing-stage {
+  position: relative;
+  height: auto;
+  min-height: 100svh;
+}
+
+html[data-motion="reduce"]
+  :is(.landing-header, .landing-manifesto, .landing-recognition, .landing-sphere) {
+  height: auto;
+  min-height: 100svh;
+  padding-top: 110px;
+}
+
+html[data-motion="reduce"] .landing-line > span,
+html[data-motion="reduce"] .landing-orbit-border {
+  animation: none;
+}
+
+html[data-motion="reduce"] .landing-scroll-cue {
+  display: none;
+}

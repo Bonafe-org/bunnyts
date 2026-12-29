@@ -1,8 +1,10 @@
-"use client"
+// The getting-started section: its opening header, then the path from an empty folder to a compiled binary, one step per scroll.
 
-import { useState } from "react"
 import { CodePanel } from "./code-panel"
 import { CreateCommand } from "./create-command"
+import { Chapter } from "./landing/chapter"
+import { type CollapseItem, Collapses } from "./landing/collapses"
+import { SectionHeader } from "./landing/section-header"
 import { Terminal } from "./terminal"
 
 const EXAMPLES = {
@@ -108,37 +110,50 @@ bunx bunny build --bundle --minify`,
   },
 } as const
 
-type TabName = "Setup" | keyof typeof EXAMPLES
+const STEPS: readonly CollapseItem[] = [
+  { key: "Setup", label: "Setup", body: <Terminal /> },
+  ...Object.entries(EXAMPLES).map(([name, example]) => ({
+    key: name,
+    label: name,
+    body: <CodePanel {...example} />,
+  })),
+]
 
-const TABS = ["Setup", ...Object.keys(EXAMPLES)] as TabName[]
+export function GettingStarted() {
+  return (
+    <SectionHeader
+      id="get-started"
+      scene="build"
+      circles={4}
+      eyebrow="Getting started"
+      title="Your first API"
+      action={<CreateCommand location="terminal" className="landing-command" />}
+      discover={{ label: "The steps", href: "#examples" }}
+    >
+      Create a project, define its routes and test them. The same route table then gives you a typed
+      client, an OpenAPI spec and an MCP server, and the build compiles it all to a native binary.
+    </SectionHeader>
+  )
+}
 
 export function StarterExamples() {
-  const [tab, setTab] = useState<TabName>("Setup")
-
   return (
-    <section id="examples" className="home-section">
-      <div className="home-heading">
-        <h2>Your first API.</h2>
-        <div className="home-tabs" role="tablist" aria-label="Starter project">
-          {TABS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={name === tab}
-              onClick={() => setTab(name)}
-            >
-              {name}
-            </button>
-          ))}
+    <Chapter
+      id="examples"
+      scene="build"
+      circles={5}
+      screens={STEPS.length - 1}
+      label="From setup to build"
+    >
+      <div data-panel="right" className="landing-panel landing-panel-right" />
+      <div className="landing-container landing-sphere">
+        <h2 data-split="words" className="landing-sphere-title">
+          From setup to build
+        </h2>
+        <div className="landing-sphere-list">
+          <Collapses items={STEPS} variant="media" />
         </div>
       </div>
-      <div role="tabpanel" aria-label={tab}>
-        {tab === "Setup" ? <Terminal /> : <CodePanel key={tab} {...EXAMPLES[tab]} />}
-      </div>
-      <div className="mt-8 flex justify-center">
-        <CreateCommand location="terminal" className="max-w-sm sm:text-sm" />
-      </div>
-    </section>
+    </Chapter>
   )
 }

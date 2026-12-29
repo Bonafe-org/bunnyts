@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <title>Placeholder scene</title>
+  <defs>
+    <radialGradient id="g" cx="62%" cy="38%" r="80%"><stop offset="0" stop-color="#ff4a3d"/><stop offset="0.55" stop-color="#d81f24"/><stop offset="1" stop-color="#6d0a10"/></radialGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0508"/><stop offset="1" stop-color="#000"/></linearGradient>
+    <filter id="b"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#g)"/>
+  <g transform="translate(520 60) scale(9.6)" filter="url(#b)"><path d="M20 4H38V44H50V16H68V44H88V96H12V44H20ZM62 58V70H74V58Z" fill="url(#s)" fill-rule="evenodd"/></g>
+  <rect x="1115" y="617" width="115" height="115" fill="#ff2b2b" opacity="0.55"/>
+</svg>

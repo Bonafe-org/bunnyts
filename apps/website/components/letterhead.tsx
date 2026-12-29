@@ -1,50 +1,138 @@
-import Link from "next/link"
-import { BunnyLogo } from "./brand-assets"
+"use client"
 
-function GitHubIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4">
-      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
-    </svg>
-  )
+// The site header: logo, section links, a scroll progress line on the landing page, and a full-screen menu on small screens.
+
+import { Navbar } from "@heroui-pro/react/navbar"
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
+import { scrollToElement } from "@/lib/landing-motion"
+import { REPO_URL } from "@/lib/site"
+import { BunnyLogo } from "./brand-assets"
+import { PillLink } from "./landing/pill-link"
+
+interface NavLink {
+  readonly label: string
+  readonly href: string
+}
+
+/** Chapters of the landing page, in scroll order. */
+const SECTION_LINKS: readonly NavLink[] = [
+  { label: "Performance", href: "#benchmarks" },
+  { label: "Get started", href: "#get-started" },
+  { label: "Ecosystem", href: "#modules" },
+]
+
+const SITE_LINKS: readonly NavLink[] = [
+  { label: "Docs", href: "/docs" },
+  { label: "Packages", href: "/docs/packages" },
+]
+
+/** The id of the landing chapter currently under the middle of the viewport. */
+function useActiveSection(enabled: boolean): string | null {
+  const [active, setActive] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!enabled) return
+    const sections = SECTION_LINKS.flatMap(
+      ({ href }) => document.getElementById(href.slice(1)) ?? [],
+    )
+    const visible = new Set<string>()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target.id)
+          else visible.delete(entry.target.id)
+        }
+        setActive(sections.find((section) => visible.has(section.id))?.id ?? null)
+      },
+      { rootMargin: "-50% 0px -50% 0px" },
+    )
+    for (const section of sections) observer.observe(section)
+    return () => observer.disconnect()
+  }, [enabled])
+
+  return active
 }
 
 export function Letterhead({ bordered = false }: { readonly bordered?: boolean } = {}) {
-  return (
-    <header
-      className={
-        bordered
-          ? "fixed inset-x-0 top-0 z-50 border-b border-white/6 bg-black/92 backdrop-blur-md"
-          : "fixed inset-x-0 top-0 z-50"
-      }
-    >
-      {bordered ? null : (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-20 mask-b-from-50% bg-black/85 backdrop-blur-md"
-        />
-      )}
-      <div className="flex h-16 w-full items-center justify-between px-6 sm:px-8">
-        <BunnyLogo />
+  const router = useRouter()
+  const landing = !bordered
+  const active = useActiveSection(landing)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const links = landing ? [...SECTION_LINKS, ...SITE_LINKS] : SITE_LINKS
 
-        <nav className="flex items-center gap-4 text-zinc-400">
-          <Link href="/docs" className="py-2 text-sm transition-colors hover:text-white">
-            Docs
-          </Link>
-          <Link href="/docs/packages" className="py-2 text-sm transition-colors hover:text-white">
-            Packages
-          </Link>
-          <a
-            href="https://github.com/Bonafe-org/bunnyts"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="GitHub"
-            className="inline-flex items-center justify-center p-1 transition-colors hover:text-white"
-          >
-            <GitHubIcon />
-          </a>
-        </nav>
-      </div>
-    </header>
+  const navigate = (href: string) => {
+    setMenuOpen(false)
+    const target = href.startsWith("#") ? document.getElementById(href.slice(1)) : null
+    if (target) {
+      scrollToElement(target)
+      history.replaceState(null, "", href)
+    } else {
+      router.push(href)
+    }
+  }
+
+  return (
+    <Navbar
+      position="static"
+      maxWidth="full"
+      height="4rem"
+      navigate={navigate}
+      isMenuOpen={menuOpen}
+      onMenuOpenChange={setMenuOpen}
+      data-rounded=""
+      data-bordered={bordered ? "" : undefined}
+      className="site-nav"
+    >
+      {landing ? (
+        <span className="site-nav-progress" aria-hidden="true">
+          <span className="site-nav-progress-fill" />
+        </span>
+      ) : null}
+      <Navbar.Header className="site-nav-header">
+        <Navbar.Brand>
+          <BunnyLogo />
+        </Navbar.Brand>
+
+        <Navbar.Content className="site-nav-links">
+          {links.map(({ label, href }) => (
+            <Navbar.Item
+              key={href}
+              href={href}
+              isCurrent={href === `#${active}`}
+              className="site-nav-link"
+            >
+              {label}
+            </Navbar.Item>
+          ))}
+        </Navbar.Content>
+
+        <Navbar.Spacer />
+
+        <Navbar.Content className="site-nav-actions">
+          <PillLink href={REPO_URL} size="sm" dot>
+            GitHub
+          </PillLink>
+        </Navbar.Content>
+        <Navbar.MenuToggle className="site-nav-toggle" srLabel="Menu" />
+      </Navbar.Header>
+
+      <Navbar.Menu className="site-nav-menu">
+        <p className="landing-eyebrow">Menu</p>
+        {links.map(({ label, href }) => (
+          <Navbar.MenuItem key={href} href={href} className="site-nav-menu-item">
+            {label}
+          </Navbar.MenuItem>
+        ))}
+        <Navbar.MenuItem
+          href={REPO_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="site-nav-menu-item"
+        >
+          GitHub
+        </Navbar.MenuItem>
+      </Navbar.Menu>
+    </Navbar>
   )
 }

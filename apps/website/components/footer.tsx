@@ -1,7 +1,6 @@
 import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
-import { BrandAssetsButton } from "./brand-assets"
-import { CreateCommand } from "./create-command"
+import { BrandAssetsButton, BunnyLogo } from "./brand-assets"
 import { UPSTREAM_NAME, UPSTREAM_URL } from "@/lib/site"
 import { ThemeToggle } from "./theme-toggle"
 
@@ -35,34 +34,30 @@ const groups = [
   },
 ] as const
 
-export function Footer() {
+/** Shared by the landing page and the docs. `immersive` lets the landing canvas show through. */
+export function Footer({ immersive = false }: { readonly immersive?: boolean } = {}) {
   return (
-    <footer className="mt-6 border-t-[1px] border-white/5 bg-linear-to-b from-bg-deep to-black sm:mt-10">
-      <div className="wide-shell grid gap-16 py-20 sm:py-28 lg:grid-cols-[2fr_3fr] lg:py-36">
-        <div>
-          <h2 className="font-display text-4xl leading-none font-medium tracking-[-0.045em] sm:text-5xl">
-            Get started.
-          </h2>
-          <CreateCommand location="footer" className="mt-7 h-14 max-w-sm sm:text-sm" />
+    <footer className="site-footer" data-immersive={immersive ? "" : undefined}>
+      <div className="landing-shell site-footer-grid">
+        <div className="site-footer-brand">
+          <BunnyLogo />
+          <p className="site-footer-tagline">Build high-performance APIs with code you own.</p>
         </div>
-        <nav
-          aria-label="Footer"
-          className="grid grid-cols-3 gap-2 text-[clamp(0.75rem,3.5vw,1rem)] sm:gap-8 lg:text-lg"
-        >
+        <nav aria-label="Footer" className="site-footer-nav">
           {groups.map(({ title, links }) => (
-            <div key={title} className="flex flex-col items-start gap-4">
-              <h2 className="mb-2 font-medium text-white">{title}</h2>
+            <div key={title} className="site-footer-group">
+              <h2 className="site-footer-heading">{title}</h2>
               {links.map(([label, href]) => (
                 <Link
                   key={href}
                   href={href}
                   target={href.startsWith("https:") ? "_blank" : undefined}
                   rel={href.startsWith("https:") ? "noreferrer" : undefined}
-                  className="group inline-flex items-center gap-1 text-zinc-400 transition-colors hover:text-white"
+                  className="site-footer-link group"
                 >
                   {label}
                   {href.startsWith("https:") && (
-                    <ArrowUpRight className="link-arrow size-3.5 text-zinc-600" />
+                    <ArrowUpRight className="link-arrow size-3.5 opacity-50" />
                   )}
                 </Link>
               ))}
@@ -71,14 +66,14 @@ export function Footer() {
           ))}
         </nav>
       </div>
-      <div className="wide-shell flex flex-wrap items-center justify-between gap-4 pb-10 text-left font-mono text-xs text-zinc-400 sm:pb-14 sm:text-sm">
+      <div className="landing-shell site-footer-legal">
         <span>
           © {new Date().getFullYear()} BunnyTS · MIT · a fork of{" "}
           <a href={UPSTREAM_URL} target="_blank" rel="noreferrer" className="underline">
             {UPSTREAM_NAME}
           </a>
         </span>
-        <ThemeToggle />
+        {immersive ? null : <ThemeToggle />}
       </div>
     </footer>
   )
