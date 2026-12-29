@@ -9,9 +9,9 @@ in [ADR 0019](../warren/docs/adr/0019-compute-backends.md).
 
 ## Status
 
-Implemented and tested against a real Warren control plane and PostgreSQL. The native
-runner is tested against a stand-in program only: **no Blood backend exists yet**, and
-nothing here has been benchmarked.
+Implemented and tested against a real Warren control plane and PostgreSQL. A Blood
+backend exists for `content.hash` and gives the same output as the TypeScript one in
+tests. **Nothing here has been benchmarked**, and Blood itself is pre-alpha.
 
 ## Run
 
@@ -33,6 +33,22 @@ bun src/main.ts
 
 Without `WARREN_COMPUTE_NATIVE`, or when the program cannot be started or does not
 answer the probe, the worker logs why and runs everything in TypeScript.
+
+## The Blood backend
+
+Optional. Without it everything runs in TypeScript.
+
+```sh
+# Blood 0.0.26 and Clang 16+ (on Windows also the MSVC build tools and a Windows SDK)
+cd blood
+blood test                      # the program's own tests, on an in-memory file system
+blood build -o warren_compute   # warren_compute.exe on Windows
+```
+
+Then start the worker with `WARREN_COMPUTE_NATIVE` set to the built program. The worker
+registers `compute-backend:blood`, tries it first for what it offers, and falls back to
+TypeScript, visibly, when it fails. `bun test` runs the parity tests whenever the built
+program is present; in CI a skipped parity test fails the job.
 
 ## Isolation
 

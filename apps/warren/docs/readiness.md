@@ -10,20 +10,20 @@ has had no security review, and has no users.**
 Tested means automated tests against real PostgreSQL and NATS on one laptop, including
 failure cases (duplicates, restarts, disconnections, concurrency).
 
-| Area                                                                       | State                                              |
-| -------------------------------------------------------------------------- | -------------------------------------------------- |
-| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                |
-| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                |
-| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                 |
-| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                |
-| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                |
-| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                |
-| Usage ledger and cost estimates                                            | Implemented, tested                                |
-| Budgets and reservations                                                   | Implemented, tested                                |
-| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only |
-| Knowledge records and experiments                                          | Implemented, tested                                |
-| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only     |
-| Compute contract and worker (ADR 0019), one capability                     | Implemented, tested; native side with a stand-in   |
+| Area                                                                       | State                                               |
+| -------------------------------------------------------------------------- | --------------------------------------------------- |
+| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                 |
+| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                 |
+| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                  |
+| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                 |
+| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                 |
+| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                 |
+| Usage ledger and cost estimates                                            | Implemented, tested                                 |
+| Budgets and reservations                                                   | Implemented, tested                                 |
+| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only  |
+| Knowledge records and experiments                                          | Implemented, tested                                 |
+| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only      |
+| Compute contract and worker (ADR 0019), one capability                     | Implemented, tested; Blood backend matches in tests |
 
 ## Measured
 
@@ -45,8 +45,8 @@ machines, or sustained load.
 ## Not verified
 
 - Anything across machines or a real network: latency, partitions, TLS, proxies.
-- A real native compute backend: the runner has only met a stand-in program, and no
-  backend has been benchmarked.
+- The Blood compute backend beyond one capability and one Windows machine, and any
+  comparison of speed between backends.
 - A real model provider: no paid call has been made. Token mapping, rate-limit headers
   and prices are untested against real responses.
 - OpenTelemetry export with a registered SDK.
