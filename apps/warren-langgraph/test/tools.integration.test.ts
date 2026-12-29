@@ -240,6 +240,7 @@ describe.skipIf(DB_URL === undefined)("repository tools", () => {
       { name: "file_dependents", args: { path: "src/util.ts" } },
       { name: "change_impact", args: { path: "src/util.ts" } },
       { name: "list_files", args: { prefix: "src/" } },
+      { name: "find_relevant_files", args: { question: "what calls the helper function?" } },
     ])
     await using _ = s.worker
     expect(await s.run()).toEqual([
@@ -249,6 +250,13 @@ describe.skipIf(DB_URL === undefined)("repository tools", () => {
       "src/app.ts",
       "1 src/app.ts\n2 src/main.ts",
       "src/app.ts\nsrc/main.ts\nsrc/util.ts",
+      [
+        "## src/util.ts (100 bytes): declares helper",
+        "3-9 export function helper",
+        "",
+        "## src/app.ts (100 bytes): imports src/util.ts",
+        "12-40 export function createApp",
+      ].join("\n"),
     ])
   })
 

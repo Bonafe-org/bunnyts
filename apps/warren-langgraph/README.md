@@ -128,6 +128,31 @@ const model = chatModel.bindTools(tools)
 - Names and paths come from the repository and reach the model as written. Treat a
   repository you do not trust as untrusted input.
 
+## Choosing context
+
+`selectContext` picks the files that matter for a question and describes them as
+outlines, inside a token budget, without calling a model (ADR 0022).
+
+```ts nocheck
+import { selectContext } from "bunny-warren-langgraph/context"
+import { indexReader } from "bunny-warren-langgraph/index-reader"
+
+const reader = indexReader({ warren: { baseUrl: WARREN_URL }, repository: "bunnyts", access })
+const context = await selectContext(reader, {
+  query: "How does submitBatch replace the symbols of a file?",
+  changed: ["apps/warren/src/repository/store.ts"],
+  budget: { maxInputTokens: 8000, reservedTokens: 6000 },
+})
+// context.text goes in the prompt; context.files says what was chosen and why.
+```
+
+The agent tool `find_relevant_files` does the same from inside a task.
+
+What to expect, from [E9](../warren/docs/experiments/E9-context-selection.md): a
+question that names a function or class finds its file (10 of 10); a question in plain
+words often does not (6 of 10). The result says where to read, not what is there, and
+costs about as much as reading the one right file. Token counts are estimates.
+
 ## Pacing
 
 With `pacing: { priority: "normal" }` the adapter asks Warren's admission endpoint before

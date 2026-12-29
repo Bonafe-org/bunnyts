@@ -154,6 +154,7 @@
         "@langchain/core": "1.5.7",
         "@langchain/langgraph": "1.8.2",
         "@langchain/langgraph-checkpoint-postgres": "1.2.0",
+        "@opentelemetry/api": "1.10.0",
         "bunny-warren": "workspace:*",
         "zod": "4.6.7",
       },
