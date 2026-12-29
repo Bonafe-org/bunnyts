@@ -108,6 +108,7 @@ workers, tasks with every attempt, and each event in full. It uses this API only
 - [Workers, tasks and leases](docs/workers.md)
 - [Resource Governor](docs/governor.md)
 - [Knowledge and experiments](docs/knowledge.md)
+- [Compute: deterministic work without a model](docs/compute.md)
 - [LangGraph adapter](../warren-langgraph/README.md): runs agent workflows as tasks, outside this app
 - [Decision records](docs/adr/)
 - [Experiments](docs/experiments/README.md)
