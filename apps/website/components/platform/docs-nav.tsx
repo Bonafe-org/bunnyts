@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { DocNavGroup, DocNavItem } from "@/lib/docs"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { PACKAGE_ICON_PATHS } from "@/lib/package-icons"
+import { REPO_URL } from "@/lib/site"
 
 type Section = DocNavGroup["section"]
 
@@ -20,10 +21,11 @@ const SECTIONS: readonly { readonly id: Section; readonly label: string; readonl
     { id: "packages", label: "Packages", href: "/docs/packages" },
   ]
 
-const AGENT_RESOURCES = [
+const RESOURCES = [
   { label: "llms.txt", href: "/llms.txt" },
   { label: "llms-full.txt", href: "/llms-full.txt" },
   { label: "/mcp", href: "/mcp" },
+  { label: "GitHub", href: REPO_URL },
 ] as const
 
 function sectionOf(pathname: string): Section {
@@ -150,9 +152,9 @@ function NavContent({
       </nav>
 
       <div className="p-nav-footer">
-        <div className="p-nav-heading">Agent resources</div>
+        <div className="p-nav-heading">Resources</div>
         <div className="flex flex-wrap gap-1.5 px-3">
-          {AGENT_RESOURCES.map((resource) => (
+          {RESOURCES.map((resource) => (
             <a
               key={resource.href}
               href={resource.href}

@@ -100,6 +100,13 @@ html[data-theme="light"] .platform {
   color: var(--p-text);
 }
 
+/* On a phone the header keeps the mark, the tabs and search; the repository link moves out. */
+@media (max-width: 479.98px) {
+  .p-header .p-icon-link {
+    display: none;
+  }
+}
+
 /* Reading progress: a scroll-driven hairline on the header's bottom edge, no script. */
 .p-progress {
   display: none;
@@ -514,4 +521,97 @@ html[data-theme="light"] .code-block {
 .p-related a:hover {
   border-color: var(--p-accent);
   color: var(--p-text);
+}
+
+/* Search trigger and command palette */
+.p-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2rem;
+  padding-inline: 0.625rem;
+  border: 0.5px solid var(--p-line-strong);
+  font-size: 13px;
+  color: var(--p-muted);
+  cursor: pointer;
+  transition:
+    color 150ms,
+    border-color 150ms;
+}
+.p-search-trigger:hover {
+  border-color: var(--p-text);
+  color: var(--p-text);
+}
+.p-search-trigger kbd {
+  margin-left: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--p-subtle);
+}
+@media (max-width: 767.98px) {
+  .p-search-trigger kbd,
+  .p-search-trigger-label {
+    display: none;
+  }
+}
+
+.p-cmd-row {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 1rem;
+}
+.p-cmd-row-main {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.125rem;
+}
+.p-cmd-row-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+.p-cmd-row-title code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.p-cmd-row-sep {
+  opacity: 0.45;
+}
+.p-cmd-row-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  opacity: 0.6;
+}
+.p-cmd-row-tag {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.p-cmd-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.65;
+}
+.p-cmd-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.6;
+}
+@media (max-width: 639.98px) {
+  .p-cmd-row-tag {
+    display: none;
+  }
 }

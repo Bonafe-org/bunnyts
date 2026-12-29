@@ -85,6 +85,7 @@ apps/website/
 │   ├── docs/packages/page.tsx  Package catalog
 │   ├── api/docs-md/            Markdown twin of each page (`/docs/<slug>.md`)
 │   ├── llms.txt, llms-full.txt Index and full bundle for agents
+│   ├── search-index.json/      Search records for the command palette
 │   ├── r/index.json/route.ts   Registry index
 │   ├── r/[file]/route.ts       <name>.json + <name>@<version>.json
 │   ├── schema.json/route.ts    Alias for bunny-config schema
@@ -105,10 +106,13 @@ apps/website/
 │   ├── docs.ts                 Navigation, frontmatter, table of contents, MDX compile
 │   ├── docs-raw.ts             MDX → clean Markdown, llms.txt builders
 │   ├── highlight.ts            Shiki highlighter (server only)
+│   ├── content/                Content registry: one description of every page
+│   ├── search.ts, commands.ts  Client search index; the palette's `bunny …` grammar
 │   ├── cache.ts                Cache-Control TTLs + jsonResponse helper
 │   └── registry-data.ts        Generated snapshot (gitignored)
 └── test/
     ├── registry.test.ts        Smoke tests for every route
     ├── seo.test.ts             Sitemap, metadata, canonical links
-    └── docs-platform.test.ts   Navigation groups, related links, highlighting
+    ├── docs-platform.test.ts   Navigation groups, related links, highlighting
+    └── search.test.ts          Content registry, search ranking, command grammar
 ```
