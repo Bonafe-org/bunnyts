@@ -20,6 +20,22 @@ describe("config", () => {
     })
     expect(c.nats.stream).toBe("WARREN_EVENTS")
     expect(c.bootstrapTokenSha256).toBeUndefined()
+    expect(c.retention).toEqual({ eventDays: 30, auditDays: 30 })
+  })
+
+  test("retention limits are whole days, and 0 means forever", () => {
+    const c = loadConfig({
+      ...valid,
+      WARREN_EVENT_RETENTION_DAYS: "0",
+      WARREN_AUDIT_RETENTION_DAYS: "365",
+    })
+    expect(c.retention).toEqual({ eventDays: 0, auditDays: 365 })
+    expect(() => loadConfig({ ...valid, WARREN_EVENT_RETENTION_DAYS: "-1" })).toThrow(
+      /WARREN_EVENT_RETENTION_DAYS/,
+    )
+    expect(() => loadConfig({ ...valid, WARREN_AUDIT_RETENTION_DAYS: "1.5" })).toThrow(
+      /WARREN_AUDIT_RETENTION_DAYS/,
+    )
   })
 
   test("fails closed when something required is missing", () => {

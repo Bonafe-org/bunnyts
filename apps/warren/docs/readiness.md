@@ -63,9 +63,10 @@ machines, or sustained load.
    point of failure with a restart policy.
 5. A restore rehearsed at realistic size, including workers reconnecting (E7 covers a
    small database only).
-6. Retention: event log, admissions and checkpoints grow without bound except for the
-   admission pruning. Since ADR 0016 every model call that asks for admission adds at
-   least two events, which makes this more pressing.
+6. Retention at realistic size. Events, audit records and the stream are now removed
+   after 30 days by default (ADR 0019), tested with a few thousand rows. How long the
+   deletes take, and how the tables bloat, on a large log is not measured. Checkpoints
+   kept by an agent adapter are outside Warren and have no retention.
 
 ## Not built
 

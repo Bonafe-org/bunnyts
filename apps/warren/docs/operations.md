@@ -108,11 +108,25 @@ complete, needed no migration, accepted existing tokens and refilled an empty br
 It has not been rehearsed with a database of realistic size, with writes in progress
 during the dump, or with workers reconnecting afterwards.
 
+## Retention
+
+Events and identity audit records are removed after 30 days. Change that with
+`WARREN_EVENT_RETENTION_DAYS` and `WARREN_AUDIT_RETENTION_DAYS`; 0 keeps them forever.
+The control plane applies it at start and every hour, and gives the stream the same
+maximum age. See ADR 0019 for what is kept regardless of age.
+
+- The first start after setting a limit removes everything already older than it. Take
+  a backup first if that history matters.
+- `replay` and the events endpoint reach back only as far as the limit.
+- Thirty days is short for an audit trail; raise the audit limit if you need to
+  investigate older changes.
+- Tasks, budgets, usage records and knowledge are state and are never removed.
+
 ## Upgrade
 
 1. Stop the control plane. Workers reconnect by themselves and keep their running
    tasks if they are back within the lease time (see workers.md).
-2. `bun run migrate`. Migrations so far only add things. The runner refuses to continue
+2. `bun run migrate`. Migrations so far only add things and delete no rows. The runner refuses to continue
    if an applied migration file has changed.
 3. Start the control plane.
 
