@@ -8,6 +8,8 @@ import { FEATURED_SPONSORS } from "@/lib/sponsors"
 import { CREATE_CMD, trackCommandCopied } from "./create-command"
 
 const DISMISS_KEY = "bunny:get-started-banner:dismissed"
+/** Full-screen tools where a floating card would sit on top of the working area. */
+const HIDDEN_ON = ["/explorer"]
 
 export function GetStartedBanner() {
   const pathname = usePathname()
@@ -15,7 +17,9 @@ export function GetStartedBanner() {
   const [visible, setVisible] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  const isHome = pathname === "/"
+  const isHome =
+    pathname === "/" ||
+    HIDDEN_ON.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
   const featuredSponsor = FEATURED_SPONSORS[0]
   const featuredWordmark = featuredSponsor ? SPONSOR_WORDMARKS[featuredSponsor.slug] : undefined
 

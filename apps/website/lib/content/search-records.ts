@@ -1,9 +1,13 @@
 /** Flattens the content registry into the records the client-side search index is built from. */
+import { LIFECYCLE_STAGES } from "../architecture-meta"
 import type { ContentEntry, ContentKind } from "./index"
+
+/** What a record points at: a page of content, or a stage in the Architecture Explorer. */
+export type SearchKind = ContentKind | "stage"
 
 export interface SearchRecord {
   readonly id: string
-  readonly kind: ContentKind
+  readonly kind: SearchKind
   /** Page title. */
   readonly title: string
   /** Section heading; absent on the record for the page itself. */
@@ -44,4 +48,22 @@ export function toSearchRecords(entries: readonly ContentEntry[]): readonly Sear
       })),
     ]
   })
+}
+
+/** Where the Architecture Explorer shows a lifecycle stage. */
+export function lifecycleStageHref(id: string): string {
+  return `/explorer?view=lifecycle&node=${id}`
+}
+
+/** One record per request-lifecycle stage, so the function that implements it is findable. */
+export function lifecycleSearchRecords(): readonly SearchRecord[] {
+  return LIFECYCLE_STAGES.map((stage) => ({
+    id: lifecycleStageHref(stage.id),
+    kind: "stage" as const,
+    title: stage.title,
+    href: lifecycleStageHref(stage.id),
+    category: "Request lifecycle",
+    keywords: stage.symbol,
+    text: stage.summary.replaceAll("`", ""),
+  }))
 }
