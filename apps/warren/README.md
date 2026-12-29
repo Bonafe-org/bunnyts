@@ -15,6 +15,7 @@ Implemented:
 - Projects and per-project roles (owner, member, reader).
 - A versioned event envelope, an append-only event log in PostgreSQL, and a
   transactional outbox relayed to NATS JetStream.
+- Retention: events and audit records are removed after 30 days by default (ADR 0019).
 - Durable consumers that handle each event once per consumer.
 - Tasks, workers and leases: workers connect outward over WebSocket, receive tasks,
   report progress and results, honour cancellation, and recover after disconnects.

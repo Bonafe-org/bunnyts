@@ -43,6 +43,10 @@ const Env = z.object({
   WARREN_TRUSTED_PROXY: Flag,
   /** Requests accepted from one client address per minute, authenticated or not. */
   WARREN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(1200),
+  /** Days events are kept, in the database and on the broker. 0 keeps them forever. */
+  WARREN_EVENT_RETENTION_DAYS: z.coerce.number().int().min(0).max(36_500).default(30),
+  /** Days identity audit records are kept. 0 keeps them forever. */
+  WARREN_AUDIT_RETENTION_DAYS: z.coerce.number().int().min(0).max(36_500).default(30),
 })
 
 function hostAndMode(url: string): { host: string; sslmode: string | null } | null {
@@ -80,6 +84,8 @@ export interface Config {
     readonly trustedProxy: boolean
     readonly ratePerMinute: number
   }
+  /** Days of history kept; 0 means forever. */
+  readonly retention: { readonly eventDays: number; readonly auditDays: number }
   readonly bootstrapTokenSha256: string | undefined
 }
 
@@ -153,6 +159,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       tls,
       trustedProxy: e.WARREN_TRUSTED_PROXY,
       ratePerMinute: e.WARREN_RATE_LIMIT_PER_MINUTE,
+    },
+    retention: {
+      eventDays: e.WARREN_EVENT_RETENTION_DAYS,
+      auditDays: e.WARREN_AUDIT_RETENTION_DAYS,
     },
     bootstrapTokenSha256: e.WARREN_BOOTSTRAP_TOKEN_SHA256,
   }

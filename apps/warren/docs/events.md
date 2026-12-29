@@ -95,7 +95,8 @@ handler receives.
   `retryDeadEvents(sql, consumer)` queues those events again once the cause is fixed.
 - **Undecodable messages** are terminated at once.
 - **Replay.** `replay(sql, { projectId, afterSeq })` queues stored events for publication
-  again, for example after a stream was lost. PostgreSQL keeps the full history.
+  again, for example after a stream was lost. PostgreSQL keeps events for the
+  retention period, 30 days by default (ADR 0019); replay reaches back that far.
 
 ## Measurements
 
