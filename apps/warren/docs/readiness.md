@@ -28,15 +28,16 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 
 Each has a file in `docs/experiments/` with method, numbers and limits.
 
-| Experiment | Finding                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| E1         | Republished events cause no duplicate effects                                              |
-| E2         | A broker restart or outage under load loses nothing; backlog clears in 6 to 10 s           |
-| E3         | gRPC and WebSocket both work for workers on Bun; WebSocket chosen                          |
-| E4         | LangGraph.js runs on Bun and resumes after a process kill; it repeats the interrupted step |
-| E5         | Concurrent reservations never exceed a hard limit                                          |
-| E6         | Pacing avoids provider rate-limit responses that uncoordinated clients cause               |
-| E7         | A restored backup is complete and usable, and refills an empty broker (small data only)    |
+| Experiment | Finding                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------- |
+| E1         | Republished events cause no duplicate effects                                               |
+| E2         | A broker restart or outage under load loses nothing; backlog clears in 6 to 10 s            |
+| E3         | gRPC and WebSocket both work for workers on Bun; WebSocket chosen                           |
+| E4         | LangGraph.js runs on Bun and resumes after a process kill; it repeats the interrupted step  |
+| E5         | Concurrent reservations never exceed a hard limit                                           |
+| E6         | Pacing avoids provider rate-limit responses that uncoordinated clients cause                |
+| E7         | A restored backup is complete and usable, and refills an empty broker (small data only)     |
+| E8         | Two nodes sharing a third node's budget never exceed it; the owner ends with what was spent |
 
 All on one machine, over loopback. None of it says anything about a network, several
 machines, or sustained load.
@@ -49,7 +50,9 @@ machines, or sustained load.
 - OpenTelemetry export with a registered SDK.
 - Backup and restore beyond a few thousand rows, or with writes during the dump (E7).
 - Sustained load, large event logs, long-running tasks.
-- More than one control-plane process (known not to work).
+- More than one control-plane process on one database (known not to work). Separate
+  nodes sharing a budget work on one machine (E8); not tried across machines.
+- A node stopping in the middle of federated work, measured rather than simulated.
 
 ## Missing before production use
 
