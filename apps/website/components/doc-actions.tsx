@@ -5,18 +5,23 @@ import { ArrowUpRight, Check, Copy } from "lucide-react"
 import { useState } from "react"
 import { AudienceToggle } from "./audience-context"
 
-export function DocActions({
-  markdown,
-  mdHref,
-}: {
-  readonly markdown: string
-  readonly mdHref: string
-}) {
+/** Copies the page's Markdown twin, fetched on demand so the page itself does not carry it. */
+export function DocActions({ mdHref }: { readonly mdHref: string }) {
   const [copied, setCopied] = useState(false)
 
   const copyMarkdown = async () => {
     try {
-      await navigator.clipboard.writeText(markdown)
+      const markdown = fetch(mdHref).then((res) => {
+        if (!res.ok) throw new Error(`${mdHref} answered ${res.status}`)
+        return res.text()
+      })
+      // Safari only allows a clipboard write inside the click, so hand it the pending text.
+      if (typeof ClipboardItem === "undefined") {
+        await navigator.clipboard.writeText(await markdown)
+      } else {
+        const blob = markdown.then((text) => new Blob([text], { type: "text/plain" }))
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })])
+      }
       track("copy_markdown", {
         mdHref,
         path: window.location.pathname,
@@ -24,7 +29,7 @@ export function DocActions({
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1600)
     } catch {
-      // Clipboard unavailable
+      // Clipboard or network unavailable
     }
   }
 

@@ -3,6 +3,7 @@ import { Benchmark } from "@/components/benchmark"
 import { StarterExamples } from "@/components/feature-sections"
 import { Footer } from "@/components/footer"
 import { Hero } from "@/components/hero"
+import { HighlightFont } from "@/components/highlight-font"
 import { IntegrationStrip } from "@/components/integration-strip"
 import { JsonLd } from "@/components/json-ld"
 import { Letterhead } from "@/components/letterhead"
@@ -28,6 +29,7 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-black text-white">
       <JsonLd data={homeJsonLd()} />
+      <HighlightFont />
       <Letterhead />
       <Hero />
       <IntegrationStrip />

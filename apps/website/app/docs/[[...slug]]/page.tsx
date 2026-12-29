@@ -4,11 +4,11 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { PackageSetupCard } from "@/components/audience-blocks"
 import { DocActions } from "@/components/doc-actions"
-import { DocsToc } from "@/components/docs-toc"
+import { DocsToc, DocsTocDisclosure } from "@/components/docs-toc"
 import { JsonLd } from "@/components/json-ld"
 import { PackagePerfPopover } from "@/components/package-perf-popover"
 import { compileDoc, FLAT_DOCS } from "@/lib/docs"
-import { docMarkdownHref, readDocMarkdown } from "@/lib/docs-raw"
+import { docMarkdownHref } from "@/lib/docs-raw"
 import { getOfficialIntegration } from "@/lib/integrations"
 import { getPackagePerf, PACKAGE_PERF_META } from "@/lib/package-perf"
 import { pageMetadata } from "@/lib/site"
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function DocPage({ params }: PageProps) {
   const { slug } = await params
-  const [doc, rawMarkdown] = await Promise.all([compileDoc(slug), readDocMarkdown(slug)])
+  const doc = await compileDoc(slug)
   if (!doc) notFound()
 
   const pkgName = doc.slug.startsWith("packages/") ? doc.slug.slice("packages/".length) : null
@@ -67,9 +67,17 @@ export default async function DocPage({ params }: PageProps) {
       />
       <article className="min-w-0 w-full max-w-3xl pb-20">
         <header className="mb-8 border-b border-white/6 pb-6">
-          <div className="mb-2.5 font-mono text-[11px] font-medium tracking-[0.1em] text-zinc-400 uppercase">
-            {doc.group}
-          </div>
+          <nav aria-label="Breadcrumb" className="p-breadcrumb">
+            <ol>
+              <li>
+                <Link href={doc.section === "packages" ? "/docs/packages" : "/docs"}>
+                  {doc.section === "packages" ? "Packages" : "Docs"}
+                </Link>
+              </li>
+              <li>{doc.group}</li>
+              <li aria-current="page">{doc.frontmatter.title}</li>
+            </ol>
+          </nav>
           <h1 className="font-display text-3xl font-medium tracking-[-0.035em] text-white sm:text-4xl">
             {doc.frontmatter.title}
           </h1>
@@ -86,8 +94,10 @@ export default async function DocPage({ params }: PageProps) {
               {doc.frontmatter.description}
             </p>
           ) : null}
-          <DocActions markdown={rawMarkdown ?? ""} mdHref={mdHref} />
+          <DocActions mdHref={mdHref} />
         </header>
+
+        <DocsTocDisclosure headings={doc.toc} />
 
         {pkgName ? (
           <PackageSetupCard
@@ -99,6 +109,19 @@ export default async function DocPage({ params }: PageProps) {
 
         <div className="docs-prose">{doc.content}</div>
 
+        {doc.related.length > 0 ? (
+          <nav aria-label="Related pages" className="p-related">
+            <div className="p-nav-heading !px-0">Related</div>
+            <ul>
+              {doc.related.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href}>{item.title}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
+
         <nav
           aria-label="Pagination"
           className="mt-14 grid grid-cols-1 gap-3 border-t border-white/6 pt-8 sm:grid-cols-2"
@@ -106,7 +129,7 @@ export default async function DocPage({ params }: PageProps) {
           {doc.prev ? (
             <Link
               href={doc.prev.href}
-              className="group flex flex-col gap-1 border border-white/6 bg-bg-deep px-4 py-3.5 transition-colors hover:border-white/15 hover:bg-surface"
+              className="group flex flex-col gap-1 border border-white/6 bg-bg-deep px-4 py-3.5 transition-colors hover:border-white/15 hover:bg-surface p-pager"
             >
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.06em] text-zinc-500 uppercase">
                 <ArrowLeft className="h-3 w-3 transition-transform group-hover:-translate-x-0.5" />
@@ -121,7 +144,7 @@ export default async function DocPage({ params }: PageProps) {
           {doc.next ? (
             <Link
               href={doc.next.href}
-              className="group flex flex-col items-end gap-1 border border-white/6 bg-bg-deep px-4 py-3.5 text-right transition-colors hover:border-white/15 hover:bg-surface"
+              className="group flex flex-col items-end gap-1 border border-white/6 bg-bg-deep px-4 py-3.5 text-right transition-colors hover:border-white/15 hover:bg-surface p-pager"
             >
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.06em] text-zinc-500 uppercase">
                 Next

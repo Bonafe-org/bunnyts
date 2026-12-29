@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { benchmarkMarkdown } from "./benchmark-table"
-import { DOCS_NAV, type DocNavItem, FLAT_DOCS, normalizeSlug } from "./docs"
+import { DOCS_NAV, type DocNavItem, FLAT_DOCS, normalizeSlug, relatedDocs } from "./docs"
 import { DESCRIPTION, HOME_HEADLINE, SITE_URL } from "./site"
 
 const DOCS_DIR = join(process.cwd(), "content", "docs")
@@ -9,22 +9,24 @@ const DOCS_DIR = join(process.cwd(), "content", "docs")
 interface ParsedMdx {
   readonly title: string
   readonly description: string
+  readonly related: readonly string[]
   readonly body: string
 }
 
 function parseFrontmatter(source: string): ParsedMdx {
   const normalized = source.replace(/\r\n?/g, "\n")
   if (!normalized.startsWith("---\n")) {
-    return { title: "", description: "", body: normalized.trim() }
+    return { title: "", description: "", related: [], body: normalized.trim() }
   }
   const endIdx = normalized.indexOf("\n---\n", 4)
   if (endIdx === -1) {
-    return { title: "", description: "", body: normalized.trim() }
+    return { title: "", description: "", related: [], body: normalized.trim() }
   }
   const fm = normalized.slice(4, endIdx)
   const body = normalized.slice(endIdx + 5).trim()
   let title = ""
   let description = ""
+  let related: readonly string[] = []
   for (const line of fm.split("\n")) {
     const colon = line.indexOf(":")
     if (colon === -1) continue
@@ -35,8 +37,15 @@ function parseFrontmatter(source: string): ParsedMdx {
       .replace(/^["']|["']$/g, "")
     if (key === "title") title = val
     else if (key === "description") description = val
+    else if (key === "related") {
+      related = val
+        .replace(/^\[|\]$/g, "")
+        .split(",")
+        .map((slug) => slug.trim())
+        .filter(Boolean)
+    }
   }
-  return { title, description, body }
+  return { title, description, related, body }
 }
 
 /**
@@ -44,7 +53,7 @@ function parseFrontmatter(source: string): ParsedMdx {
  * suitable for LLM ingestion and clipboard copying.
  */
 function mdxToCleanMarkdown(source: string, heading?: string): string {
-  const { title: ownTitle, description, body } = parseFrontmatter(source)
+  const { title: ownTitle, description, related, body } = parseFrontmatter(source)
   const title = heading ?? ownTitle
 
   let cleaned = body
@@ -86,6 +95,7 @@ function mdxToCleanMarkdown(source: string, heading?: string): string {
     )
     // Strip code fence title="..." metadata attributes for clean raw Markdown.
     .replace(/```(\w+)\s+title="[^"]+"/g, "```$1")
+    .replace(/```(\w+)\s+\{[\d,\s-]+\}/g, "```$1")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
 
@@ -95,6 +105,10 @@ function mdxToCleanMarkdown(source: string, heading?: string): string {
   if (header.length > 0) {
     cleaned = `${header.join("\n")}\n\n${cleaned}`
   }
+  const links = relatedDocs(related).map(
+    (item) => `- [${item.title}](${SITE_URL}${docMarkdownHref(item.slug)})`,
+  )
+  if (links.length > 0) cleaned = `${cleaned}\n\n## Related\n\n${links.join("\n")}`
   return `${cleaned}\n`
 }
 
@@ -147,7 +161,9 @@ export async function buildLlmsTxt(): Promise<string> {
   ]
 
   for (const group of DOCS_NAV) {
-    lines.push("", `## ${group.title}`, "")
+    // Package categories reuse two guide group names ("Core", "Integrations").
+    const heading = group.section === "packages" ? `Packages: ${group.title}` : group.title
+    lines.push("", `## ${heading}`, "")
     for (const item of group.items) {
       const mdPath = docMarkdownHref(item.slug)
       const file = item.slug === "" ? "index.mdx" : `${item.slug}.mdx`

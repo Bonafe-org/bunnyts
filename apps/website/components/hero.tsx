@@ -15,8 +15,8 @@ function BunnyWordmark() {
       data-hero-wordmark=""
       className="block h-full w-full"
     >
-      <path d={NAME_PATH} className="fill-bone" />
-      <path d={SUFFIX_PATH} className="fill-clover" />
+      <path d={NAME_PATH} className="fill-fg" />
+      <path d={SUFFIX_PATH} className="fill-blood" />
     </svg>
   )
 }
