@@ -71,6 +71,7 @@ All are schema version 1.
 | `warren.experiment.started`                                | `{ experimentId }`                                                                 |
 | `warren.experiment.completed`                              | `{ experimentId, hypothesisHeld, repetitions, fewerRepetitionsThanPlanned }`       |
 | `warren.experiment.abandoned`                              | `{ experimentId, note }`                                                           |
+| `warren.repository.indexed`                                | `{ repositoryId, snapshotId, commit, files }`; `files` is a count per change       |
 
 Worker connections and the pacing of model calls are events since
 [ADR 0016](adr/0016-connection-and-pacing-events.md). Heartbeats and lease renewals are
