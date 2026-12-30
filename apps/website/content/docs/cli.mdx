@@ -48,6 +48,8 @@ In a terminal, `bunny init` and `bunny add` use a compact picker: each row is a 
 
 `bunny add`, `bunny update`, and `bunny remove` reconcile files against `bunny.lock.json` before touching disk. Unmodified files that a newer component version no longer ships are removed automatically (and empty subdirectories under `baseDir` are pruned). If any file you edited locally would be overwritten or removed, the command stops without modifying files or `bunny.lock.json`, lists the conflicting paths, and tells you how to inspect them with `bunny diff` or proceed with `--force`. `--dry-run` (including `--dry-run --json`) runs the same preflight and previews planned writes, removals, and conflicts.
 
+When an update brings a new dependency component, a peer package or an environment variable, `bunny update` says so. It lists components pulled in or bumped as dependencies, adds new keys to `.env.local` without touching the values you have, and offers to install the peer packages `package.json` doesn't list yet. `--install` installs them without asking; without a terminal it prints the `bun add` command. `bunny add` skips peers you already have in the same way. `bunny update <name>` for a component that isn't installed exits with `2`.
+
 If an earlier upgrade left untracked files inside `src/bunny/<component>/` that are no longer listed in `bunny.lock.json`, `bunny doctor` surfaces them as a non-fatal warning so you can review and delete them safely.
 
 If the registry can't be reached, the CLI uses the copy it came with. `--offline` on `init`, `add`, `diff` or `update` uses that copy without asking the registry. It never replaces a component with an older version. To go back, remove it first.
