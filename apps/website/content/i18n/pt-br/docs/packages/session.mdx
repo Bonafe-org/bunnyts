@@ -1,6 +1,6 @@
 ---
-sourceHash: c37bdb8cc000
-title: "@bunnyts/session"
+sourceHash: 0358674fde66
+title: '@bunnyts/session'
 seoTitle: Sessões por cookie e CSRF para Bun
 description: Sessões em cookies HttpOnly assinados, com persistência em SQLite e proteção contra CSRF por double-submit.
 ---
@@ -18,30 +18,30 @@ bunny add session
 O `bunny add` também grava um `SESSION_SECRET` aleatório em `.env.local`. Defina outro em produção.
 
 ```ts title="src/app.ts"
-import { Bunny, noContent, ok } from "@bunnyts/core"
-import { csrfGuard, session } from "@bunnyts/session"
-import { sqliteSessions } from "@bunnyts/session/sqlite"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
 
 export default new Bunny()
   .use(
     session({
       secret: process.env.SESSION_SECRET!, // >= 32 bytes
-      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
-      cookieName: "sid",
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
       ttlMs: 7 * 24 * 60 * 60 * 1000,
-      rolling: true,
-    }),
+      rolling: true
+    })
   )
   .use(csrfGuard())
-  .post("/login", async ({ ctx }) => {
-    await ctx.session.regenerate()
-    ctx.session.set("userId", "u_1")
-    return ok({ signedIn: true })
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
   })
-  .post("/logout", async ({ ctx }) => {
-    await ctx.session.destroy()
-    return noContent()
-  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
 ```
 
 ## Mais de um servidor
@@ -49,13 +49,13 @@ export default new Bunny()
 Os armazenamentos em memória e em SQLite pertencem a uma única máquina. Atrás de um load balancer, mantenha as sessões no Redis:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { session } from "@bunnyts/session"
-import { redisSessions } from "@bunnyts/session/redis"
+import {Bunny} from '@bunnyts/core';
+import {session} from '@bunnyts/session';
+import {redisSessions} from '@bunnyts/session/redis';
 
 export default new Bunny().use(
-  session({ secret: process.env.SESSION_SECRET!, store: redisSessions() }),
-)
+  session({secret: process.env.SESSION_SECRET!, store: redisSessions()})
+);
 ```
 
 Ele usa o cliente embutido do Bun e lê `REDIS_URL`. Passe `client` para usar outra conexão, e `prefix` para mudar o início das chaves. Se o Redis estiver fora do ar, as requisições que precisam dele falham com um `500`.
@@ -65,8 +65,8 @@ Ele usa o cliente embutido do Bun e lê `REDIS_URL`. Passe `client` para usar ou
 Apenas o que você passa para `ctx.session.set()` é salvo, por cima do que está armazenado naquele momento, então duas requisições que alteram chaves diferentes preservam ambas. Alterar um objeto que você obteve da sessão não basta; defina-o de novo:
 
 ```ts
-const cart = ctx.session.get<string[]>("cart") ?? []
-ctx.session.set("cart", [...cart, "sku_1"])
+const cart = ctx.session.get<string[]>('cart') ?? [];
+ctx.session.set('cart', [...cart, 'sku_1']);
 ```
 
 Nada é salvo quando o handler lança um erro, exceto que `destroy()` ainda encerra a sessão do usuário.

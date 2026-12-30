@@ -1,6 +1,6 @@
 ---
-sourceHash: a5ff6a9178de
-title: "@bunnyts/auth"
+sourceHash: d32b4b8bc85f
+title: '@bunnyts/auth'
 seoTitle: Contexto de sessão e proteção de rotas para APIs BunnyTS
 description: A sessão compartilhada em ctx.auth e a proteção de rotas que servem de base para o suporte a Better Auth e Clerk.
 ---
@@ -16,20 +16,20 @@ bunny add auth
 ## Uso
 
 ```ts title="src/app.ts"
-import { authContext, requireSession } from "@bunnyts/auth"
-import { Bunny } from "@bunnyts/core"
+import {authContext, requireSession} from '@bunnyts/auth';
+import {Bunny} from '@bunnyts/core';
 
-const sessions = {}
+const sessions = {};
 
-const auth = authContext<{ userId: string }>({
+const auth = authContext<{userId: string}>({
   key: sessions,
-  lookup: async (req) => findSession(req.headers.get("cookie")), // null when signed out
-})
+  lookup: async (req) => findSession(req.headers.get('cookie')) // null when signed out
+});
 
 export default new Bunny()
   .use(auth)
   .use(requireSession())
-  .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
+  .get('/me', async ({ctx}) => ({id: (await ctx.auth.require()).userId}));
 ```
 
 A sessão é buscada na primeira vez que uma requisição a pede, e no máximo uma vez. Uma busca que lança um erro resulta em `500`, nunca em um usuário autenticado.

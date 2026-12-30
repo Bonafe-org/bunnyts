@@ -1,5 +1,5 @@
 ---
-sourceHash: 08f027544c33
+sourceHash: e582907196ff
 title: Contexto e respostas
 seoTitle: Contexto do pedido e helpers de resposta
 description: Argumentos do handler, coerção do valor de retorno, helpers de resposta, cookies, streaming, SSE e ficheiros zero-copy.
@@ -11,10 +11,10 @@ related: [routing, validation, errors]
 Cada handler recebe um único objeto tipado:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
-new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cookies, ctx }) => {
-  const session = cookies().get("sid")
+new Bunny().get('/inspect/:id', ({req, url, params, query, body, headers, cookies, ctx}) => {
+  const session = cookies().get('sid');
   return ok({
     method: req.method,
     pathname: url.pathname,
@@ -23,9 +23,9 @@ new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cooki
     query,
     body,
     headers,
-    requestId: ctx.requestId,
-  })
-})
+    requestId: ctx.requestId
+  });
+});
 ```
 
 | Propriedade       | Tipo              | Descrição                                                                                                                             |
@@ -48,18 +48,18 @@ Um cabeçalho que a rota declara em `meta.headers` prevalece sobre o mesmo cabe�
 `defer(task)` põe em fila trabalho pelo qual o cliente não deve esperar, como um registo de auditoria, um webhook ou uma métrica:
 
 ```ts
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
-export default new Bunny().post("/orders", async ({ body, defer }) => {
-  const order = { id: crypto.randomUUID(), items: body }
+export default new Bunny().post('/orders', async ({body, defer}) => {
+  const order = {id: crypto.randomUUID(), items: body};
   defer(async () => {
-    await fetch("https://hooks.example.com/orders", {
-      method: "POST",
-      body: JSON.stringify(order),
-    })
-  })
-  return order
-})
+    await fetch('https://hooks.example.com/orders', {
+      method: 'POST',
+      body: JSON.stringify(order)
+    });
+  });
+  return order;
+});
 ```
 
 - As tarefas começam assim que a resposta é produzida e são executadas uma após a outra, pela ordem em que foram postas em fila.
@@ -99,8 +99,8 @@ import {
   text,
   tooManyRequests,
   unauthorized,
-  unprocessable,
-} from "@bunnyts/core"
+  unprocessable
+} from '@bunnyts/core';
 ```
 
 | Helper                   | Estado | Content-Type predefinido          |
@@ -123,28 +123,28 @@ import {
 ## Streaming, SSE e ficheiros estáticos
 
 ```ts title="src/routes/media.ts"
-import { Bunny, file, sse, stream } from "@bunnyts/core"
+import {Bunny, file, sse, stream} from '@bunnyts/core';
 
 export const media = new Bunny()
-  .get("/events", () =>
+  .get('/events', () =>
     sse(
       (async function* () {
         for (let i = 0; i < 3; i++) {
-          yield { event: "tick", data: JSON.stringify({ step: i }) }
+          yield {event: 'tick', data: JSON.stringify({step: i})};
         }
-      })(),
-    ),
+      })()
+    )
   )
-  .get("/export", () =>
+  .get('/export', () =>
     stream(
       (async function* () {
-        yield "id,name\n"
-        yield "1,alice\n"
+        yield 'id,name\n';
+        yield '1,alice\n';
       })(),
-      { headers: { "content-type": "text/csv; charset=utf-8" } },
-    ),
+      {headers: {'content-type': 'text/csv; charset=utf-8'}}
+    )
   )
-  .get("/logo.png", () => file("./public/logo.png"))
+  .get('/logo.png', () => file('./public/logo.png'));
 ```
 
 Enquanto `sse()` não tem nada para enviar, envia um comentário a cada 5 segundos, para que o Bun e os proxies não fechem a ligação por inatividade. `sse(events, { keepAliveMs })` altera esse intervalo, e `0` desativa-o. Um evento também pode ter um `id`, que os browsers devolvem como `Last-Event-ID` quando voltam a ligar-se, e `retry`, os milissegundos a esperar antes disso. Com [`@bunnyts/subscribe`](/docs/packages/subscribe), esse ID é passado ao seu handler.

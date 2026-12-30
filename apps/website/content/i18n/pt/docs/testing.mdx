@@ -1,5 +1,5 @@
 ---
-sourceHash: 677c6e5a4412
+sourceHash: 0c22945c4530
 title: Testes
 seoTitle: Testar APIs BunnyTS dentro do processo
 description: Teste aplicações BunnyTS dentro do processo com app.fetch(), os helpers de @bunnyts/testing, relógios falsos e clones de teste com âmbito próprio.
@@ -11,18 +11,18 @@ As rotas do BunnyTS são executadas inteiramente dentro do processo com `bun tes
 ## Testes diretos com `app.fetch()`
 
 ```ts title="test/app.test.ts"
-import { describe, expect, test } from "bun:test"
-import { Bunny, ok } from "@bunnyts/core"
+import {describe, expect, test} from 'bun:test';
+import {Bunny, ok} from '@bunnyts/core';
 
-const api = new Bunny().get("/users/:id", ({ params }) => ok({ id: params.id }))
+const api = new Bunny().get('/users/:id', ({params}) => ok({id: params.id}));
 
-describe("users", () => {
-  test("GET /users/:id returns 200", async () => {
-    const res = await api.fetch(new Request("http://test/users/42"))
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ id: "42" })
-  })
-})
+describe('users', () => {
+  test('GET /users/:id returns 200', async () => {
+    const res = await api.fetch(new Request('http://test/users/42'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({id: '42'});
+  });
+});
 ```
 
 ## Helpers de `@bunnyts/testing`
@@ -30,26 +30,26 @@ describe("users", () => {
 Instale `@bunnyts/testing` como dependência de desenvolvimento (ou adicione-o através de `bunny add testing`):
 
 ```ts title="test/orders.test.ts"
-import { describe, expect, test } from "bun:test"
-import { assertResponse, call, testClock, useTestClock } from "@bunnyts/testing"
-import api from "../src/app"
+import {describe, expect, test} from 'bun:test';
+import {assertResponse, call, testClock, useTestClock} from '@bunnyts/testing';
+import api from '../src/app';
 
-describe("orders", () => {
-  test("creates an order for an authenticated user", async () => {
-    const res = await call(api, "POST", "/orders", {
-      json: { sku: "pro-seat", qty: 2 },
-      auth: "Bearer test-token",
-    })
+describe('orders', () => {
+  test('creates an order for an authenticated user', async () => {
+    const res = await call(api, 'POST', '/orders', {
+      json: {sku: 'pro-seat', qty: 2},
+      auth: 'Bearer test-token'
+    });
 
-    await assertResponse(res).hasStatus(201).hasJson({ sku: "pro-seat", qty: 2 })
-  })
+    await assertResponse(res).hasStatus(201).hasJson({sku: 'pro-seat', qty: 2});
+  });
 
-  test("expires tokens deterministically", () => {
-    const clock = useTestClock(testClock(Date.parse("2026-01-01T00:00:00Z")))
-    clock.advance(60_000)
-    expect(clock.now()).toBe(Date.parse("2026-01-01T00:01:00Z"))
-  })
-})
+  test('expires tokens deterministically', () => {
+    const clock = useTestClock(testClock(Date.parse('2026-01-01T00:00:00Z')));
+    clock.advance(60_000);
+    expect(clock.now()).toBe(Date.parse('2026-01-01T00:01:00Z'));
+  });
+});
 ```
 
 | Helper                                                | Finalidade                                                                                                             |
@@ -69,21 +69,21 @@ describe("orders", () => {
 Crie um clone isolado da sua aplicação com variáveis de ambiente substituídas, decoradores ou plugins trocados, sem alterar o singleton de produção:
 
 ```ts title="test/billing.test.ts"
-import { test, expect } from "bun:test"
-import { testApp } from "@bunnyts/core"
-import { memoryDb } from "@bunnyts/testing"
-import api from "../src/app"
+import {test, expect} from 'bun:test';
+import {testApp} from '@bunnyts/core';
+import {memoryDb} from '@bunnyts/testing';
+import api from '../src/app';
 
-test("uses in-memory db override", async () => {
+test('uses in-memory db override', async () => {
   await using clone = testApp(api, {
-    env: { NODE_ENV: "test" },
-    decorate: [() => ({ db: memoryDb() })],
-    plugins: { skip: ["otel"] },
-  })
+    env: {NODE_ENV: 'test'},
+    decorate: [() => ({db: memoryDb()})],
+    plugins: {skip: ['otel']}
+  });
 
-  const res = await clone.fetch(new Request("http://test/health"))
-  expect(res.status).toBe(200)
-})
+  const res = await clone.fetch(new Request('http://test/health'));
+  expect(res.status).toBe(200);
+});
 ```
 
 ## Modos de teste da CLI

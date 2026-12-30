@@ -1,51 +1,51 @@
 /** Exercise: per-request context with `derive()`, and two middleware. */
 import type { Exercise } from "../types"
 
-const starter = `import { Bunny, type Middleware, ok, unauthorized } from "@bunnyts/core"
+const starter = `import {Bunny, type Middleware, ok, unauthorized} from '@bunnyts/core';
 
 // 2. Copy ctx.requestId to an x-request-id header on the response.
-const echoRequestId: Middleware = async ({ next }) => {
-  return next()
-}
+const echoRequestId: Middleware = async ({next}) => {
+  return next();
+};
 
 // 3. Paths under /admin answer 401 with code "missing_token"
 //    unless the Authorization header is "Bearer demo-token".
-const requireToken: Middleware = async ({ next }) => {
-  return next()
-}
+const requireToken: Middleware = async ({next}) => {
+  return next();
+};
 
 export default new Bunny()
   // 1. requestId is the x-request-id request header, or a new crypto.randomUUID().
-  .derive(() => ({ requestId: "todo" }))
+  .derive(() => ({requestId: 'todo'}))
   .use(echoRequestId)
   .use(requireToken)
-  .get("/ping", ({ ctx }) => ok({ requestId: ctx.requestId }))
-  .get("/admin/stats", () => ok({ users: 42 }))
+  .get('/ping', ({ctx}) => ok({requestId: ctx.requestId}))
+  .get('/admin/stats', () => ok({users: 42}));
 `
 
-const solution = `import { Bunny, type Middleware, ok, unauthorized } from "@bunnyts/core"
+const solution = `import {Bunny, type Middleware, ok, unauthorized} from '@bunnyts/core';
 
-const echoRequestId: Middleware<{ requestId: string }> = async ({ ctx, next }) => {
-  const res = await next()
-  if (res instanceof Response) res.headers.set("x-request-id", ctx.requestId)
-  return res
-}
+const echoRequestId: Middleware<{requestId: string}> = async ({ctx, next}) => {
+  const res = await next();
+  if (res instanceof Response) res.headers.set('x-request-id', ctx.requestId);
+  return res;
+};
 
-const requireToken: Middleware = async ({ req, path, next }) => {
-  if (path.startsWith("/admin") && req.headers.get("authorization") !== "Bearer demo-token") {
-    return unauthorized({ code: "missing_token" })
+const requireToken: Middleware = async ({req, path, next}) => {
+  if (path.startsWith('/admin') && req.headers.get('authorization') !== 'Bearer demo-token') {
+    return unauthorized({code: 'missing_token'});
   }
-  return next()
-}
+  return next();
+};
 
 export default new Bunny()
-  .derive(({ req }) => ({
-    requestId: req.headers.get("x-request-id") ?? crypto.randomUUID(),
+  .derive(({req}) => ({
+    requestId: req.headers.get('x-request-id') ?? crypto.randomUUID()
   }))
   .use(echoRequestId)
   .use(requireToken)
-  .get("/ping", ({ ctx }) => ok({ requestId: ctx.requestId }))
-  .get("/admin/stats", () => ok({ users: 42 }))
+  .get('/ping', ({ctx}) => ok({requestId: ctx.requestId}))
+  .get('/admin/stats', () => ok({users: 42}));
 `
 
 export const middleware: Exercise = {

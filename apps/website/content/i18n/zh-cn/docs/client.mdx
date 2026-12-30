@@ -1,5 +1,5 @@
 ---
-sourceHash: 2683346251bd
+sourceHash: 5aa9d0ebe4f8
 title: 类型安全的客户端
 seoTitle: 生成类型安全的 TypeScript API 客户端
 description: 根据 BunnyTS 的路由图生成没有多余运行时负担的类型安全 TypeScript 客户端，或者直接使用 fetchTransport。
@@ -20,14 +20,14 @@ bunny client ./src/generated src/app.ts --baseUrl https://api.example.com
 第一个参数是一个目录。可以直接使用 `api`，也可以用 `build` 设置基础 URL 和请求头：
 
 ```ts title="src/api.ts"
-import { build } from "./generated/client.js"
+import {build} from './generated/client.js';
 
 export const api = build({
-  baseUrl: "https://api.example.com",
-  headers: () => ({ authorization: `Bearer ${getToken()}` }),
-})
+  baseUrl: 'https://api.example.com',
+  headers: () => ({authorization: `Bearer ${getToken()}`})
+});
 
-const user = await api.users.get<User>({ params: { id: "u_1" } })
+const user = await api.users.get<User>({params: {id: 'u_1'}});
 ```
 
 `headers` 可以是一个函数，每次请求都会执行。
@@ -37,7 +37,7 @@ const user = await api.users.get<User>({ params: { id: "u_1" } })
 输入的类型来自每个路由的 `params`、`query` 和 `body` schema。结果的类型来自路由的 `responses`：
 
 ```ts
-new Bunny().get("/users/:id", { responses: { 200: User } }, ({ params }) => ok(find(params.id)))
+new Bunny().get('/users/:id', {responses: {200: User}}, ({params}) => ok(find(params.id)));
 ```
 
 没有 `responses` 时，结果是 `unknown`，直到你像上面的 `get<User>` 那样指明它的类型，因为处理函数的返回类型无法从运行中的应用里读出来。
@@ -47,9 +47,7 @@ new Bunny().get("/users/:id", { responses: { 200: User } }, ({ params }) => ok(f
 给路由起一个名字，就能决定它在客户端上的位置。点号会创建分组：
 
 ```ts
-new Bunny().get("/users/:id", { meta: { name: "users.get" } }, ({ params }) =>
-  ok({ id: params.id }),
-)
+new Bunny().get('/users/:id', {meta: {name: 'users.get'}}, ({params}) => ok({id: params.id}));
 ```
 
 来自 router 对象的路由按它的键命名，所以 `.router({ users: { get } })` 得到 `api.users.get`。两者都没有时，使用方法和路径：`GET /users/:id` 变成 `api.getUsersById`。两个路由最终得到相同的名字会报错。
@@ -63,12 +61,12 @@ bunny client ./src/generated src/app.ts --result-types
 ```
 
 ```ts title="src/users.ts"
-const result = await api.users.create<User>({ body: { email: "ada@example.com" } })
+const result = await api.users.create<User>({body: {email: 'ada@example.com'}});
 
 if (!result.ok) {
-  console.error(result.error.status, result.error.code, result.error.fix)
+  console.error(result.error.status, result.error.code, result.error.fix);
 } else {
-  console.log(result.data.id)
+  console.log(result.data.id);
 }
 ```
 
@@ -77,20 +75,20 @@ if (!result.ok) {
 当你需要自定义重试、请求头，或者注入一个 `fetch` 实现（例如测试中的 `app.fetch`）时，请把 `createClient` 与 `fetchTransport` 搭配使用：
 
 ```ts title="src/client.ts"
-import { createClient, fetchTransport } from "@bunnyts/client"
+import {createClient, fetchTransport} from '@bunnyts/client';
 
 const client = createClient(
   fetchTransport({
-    baseUrl: "http://localhost:3000",
-    headers: { "x-api-version": "2026-01" },
-  }),
-)
+    baseUrl: 'http://localhost:3000',
+    headers: {'x-api-version': '2026-01'}
+  })
+);
 
 const res = await client.call({
-  method: "GET",
-  path: "/users/:id",
-  params: { id: "42" },
-})
+  method: 'GET',
+  path: '/users/:id',
+  params: {id: '42'}
+});
 ```
 
 ## 实际发送的内容

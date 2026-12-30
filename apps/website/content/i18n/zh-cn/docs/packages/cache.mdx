@@ -1,6 +1,6 @@
 ---
-sourceHash: 82b0c4c66fd5
-title: "@bunnyts/cache"
+sourceHash: 24bf1fd08a95
+title: '@bunnyts/cache'
 seoTitle: 适用于 Bun 的响应缓存中间件
 description: stale-while-revalidate 响应缓存，带自动弱 ETag、304 响应、single-flight 防缓存击穿和 SQLite 持久化。
 ---
@@ -16,24 +16,24 @@ bunny add cache
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { cache } from "@bunnyts/cache"
-import { sqliteCache } from "@bunnyts/cache/sqlite"
+import {Bunny, ok} from '@bunnyts/core';
+import {cache} from '@bunnyts/cache';
+import {sqliteCache} from '@bunnyts/cache/sqlite';
 
 const store = sqliteCache({
-  path: "./.bunny/cache.sqlite",
-  maxEntries: 50_000,
-})
+  path: './.bunny/cache.sqlite',
+  maxEntries: 50_000
+});
 
 export default new Bunny()
   .use(
     cache({
       maxAge: 60,
       staleWhileRevalidate: 300,
-      store,
-    }),
+      store
+    })
   )
-  .get("/catalog", () => ok({ generatedAt: Date.now() }))
+  .get('/catalog', () => ok({generatedAt: Date.now()}));
 ```
 
 ## 已登录用户
@@ -41,7 +41,7 @@ export default new Bunny()
 带有 `Authorization`、`Cookie` 或 `x-api-key` 请求头的请求，或者 `ctx` 上有用户或会话的请求，会跳过缓存，这样一个用户就不会收到另一个用户的响应。要为已登录的调用方缓存，请从 `key` 返回响应所依赖的内容：
 
 ```ts
-cache({ maxAge: 60, key: ({ ctx }) => ctx.session?.get<string>("tenantId") ?? null })
+cache({maxAge: 60, key: ({ctx}) => ctx.session?.get<string>('tenantId') ?? null});
 ```
 
 这些响应会以 `Cache-Control: private` 发送，防止 CDN 共享它们。返回 `null` 则跳过缓存。
@@ -53,11 +53,11 @@ cache({ maxAge: 60, key: ({ ctx }) => ctx.session?.get<string>("tenantId") ?? nu
 内存存储和 SQLite 存储都只属于单台机器。要在多台服务器之间共用一份缓存，请把它放在 Redis 中：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { cache } from "@bunnyts/cache"
-import { redisCache } from "@bunnyts/cache/redis"
+import {Bunny} from '@bunnyts/core';
+import {cache} from '@bunnyts/cache';
+import {redisCache} from '@bunnyts/cache/redis';
 
-export default new Bunny().use(cache({ maxAge: 60, store: redisCache() }))
+export default new Bunny().use(cache({maxAge: 60, store: redisCache()}));
 ```
 
 它使用 Bun 内置的客户端并读取 `REDIS_URL`。传入 `client` 可使用其他连接，传入 `prefix` 可更改键的前缀。如果 Redis 不可用，需要它的请求会以 `500` 失败。

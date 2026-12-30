@@ -1,5 +1,5 @@
 ---
-sourceHash: 6f654a044702
+sourceHash: bac99da93c74
 title: Провайдеры аутентификации
 seoTitle: Better Auth или Clerk для API на BunnyTS
 description: Выберите между Better Auth, Clerk и обычными JWT для API на BunnyTS и защищайте маршруты одинаково с каждым из них.
@@ -20,22 +20,22 @@ description: Выберите между Better Auth, Clerk и обычными 
 Better Auth, Clerk, Supabase и WorkOS используют общие `ctx.auth` и `requireSession()`. Публичные маршруты размещайте в корневом приложении, а приватные — во вложенном:
 
 ```ts title="src/app.ts"
-import { betterAuth, requireSession, withAuth } from "@bunnyts/better-auth"
-import { Bunny } from "@bunnyts/core"
-import { auth } from "./auth"
+import {betterAuth, requireSession, withAuth} from '@bunnyts/better-auth';
+import {Bunny} from '@bunnyts/core';
+import {auth} from './auth';
 
 const account = new Bunny()
   .use(withAuth(auth))
   .use(requireSession())
-  .get("/projects", async ({ ctx }) => {
-    const { user } = await ctx.auth.require()
-    return db.projects.findMany({ ownerId: user.id })
-  })
+  .get('/projects', async ({ctx}) => {
+    const {user} = await ctx.auth.require();
+    return db.projects.findMany({ownerId: user.id});
+  });
 
 export default new Bunny()
   .use(betterAuth(auth))
-  .get("/health", () => ({ ok: true }))
-  .use(account)
+  .get('/health', () => ({ok: true}))
+  .use(account);
 ```
 
 `withAuth(auth)` типизирует `ctx.auth` во подприложении. С Clerk добавьте один и тот же `clerk(client, config)` в оба. Сессия при этом всё равно ищется один раз.

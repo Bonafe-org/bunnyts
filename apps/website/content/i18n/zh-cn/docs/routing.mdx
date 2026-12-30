@@ -1,5 +1,5 @@
 ---
-sourceHash: 3bfcaf49db8e
+sourceHash: 6fa709dd29b9
 title: 路由
 seoTitle: Bun 中的路由与带类型的路径参数
 description: 可链式调用的动词方法、带类型的路径参数、静态响应、路由构建器，以及子应用组合。
@@ -11,13 +11,13 @@ related: [context, validation, middleware, errors]
 `new Bunny()` 提供 `.get()`、`.post()`、`.put()`、`.patch()`、`.delete()`、`.head()` 和 `.options()`。每个方法都会修改构建器并返回 `this`。
 
 ```ts title="src/app.ts"
-import { Bunny, created, noContent, ok } from "@bunnyts/core"
+import {Bunny, created, noContent, ok} from '@bunnyts/core';
 
 const api = new Bunny()
-  .get("/health", "ok")
-  .get("/users/:id", ({ params }) => ok({ id: params.id }))
-  .post("/users", () => created({ id: "u_1" }))
-  .delete("/users/:id", () => noContent())
+  .get('/health', 'ok')
+  .get('/users/:id', ({params}) => ok({id: params.id}))
+  .post('/users', () => created({id: 'u_1'}))
+  .delete('/users/:id', () => noContent());
 ```
 
 把字符串字面量作为第二个参数传入（如 `.get("/health", "ok")`），或者调用 `route.<verb>(path).staticResponse(res)`，会注册一个静态的 `Response`，默认的安全头在构建时就已经写入其中。每个请求在通过方法覆盖检查之后会得到它的一份副本，不会运行处理函数。如果配置了中间件、插件钩子或 `.derive()`，它会像其他任何路由一样经过它们。
@@ -33,17 +33,17 @@ Bun 也可以自己直接提供这个 `Response`，完全不调用 BunnyTS。这
 `:param` 标记会直接从路径字面量在类型层面推断出来：
 
 ```ts title="src/routes/registry.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 const api = new Bunny()
   // params: { org: string; repo: string }
-  .get("/orgs/:org/repos/:repo", ({ params }) => ({
+  .get('/orgs/:org/repos/:repo', ({params}) => ({
     org: params.org,
-    repo: params.repo,
+    repo: params.repo
   }))
   // Delimiters like `@` and `.` terminate param names:
   // params: { name: string; version: string }
-  .get("/r/:name@:version.json", ({ params }) => params)
+  .get('/r/:name@:version.json', ({params}) => params);
 ```
 
 要对参数进行类型转换或校验（例如数字 ID 或 UUID），请在选项对象中传入一个 `params` Standard Schema，参见[校验](/docs/validation)。
@@ -53,18 +53,18 @@ const api = new Bunny()
 通过构造函数的 `prefix`，或带两个参数的 `.use(prefix, sub)`，可以挂载模块化的 `Bunny` 实例：
 
 ```ts title="src/routes/users.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export const users = new Bunny()
-  .get("/", () => ok([]))
-  .get("/:id", ({ params }) => ok({ id: params.id }))
+  .get('/', () => ok([]))
+  .get('/:id', ({params}) => ok({id: params.id}));
 ```
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { users } from "./routes/users"
+import {Bunny} from '@bunnyts/core';
+import {users} from './routes/users';
 
-export default new Bunny().use("/api/v1/users", users)
+export default new Bunny().use('/api/v1/users', users);
 ```
 
 挂载子应用时，会带上它的中间件、`.derive()`、`.decorate()`、插件的 `dispose`，以及按路由生效的插件钩子（`request.before`、`request.after`、`request.onError`，例如 `authRateLimit()`），它们的作用范围限定在该子应用的路由内。应用级的插件（`preRoute`、`onResponse`、`onNotFound`、`context`、`build`，例如 `cors()`、`csp()`、`webhook({ path })`、`log()`、`staticFiles()`）、`env` 和 `security` 必须注册在根应用上；挂载一个声明了它们的子应用会在启动时抛出错误，而不是悄悄地丢弃它们。
@@ -74,16 +74,16 @@ export default new Bunny().use("/api/v1/users", users)
 `.mount(prefix, handler)` 可以为任何用 `Response` 应答 `Request` 的东西提供服务：一个函数，或一个带有 `fetch` 方法的对象，例如 Hono 应用、GraphQL Yoga 或另一个 BunnyTS 应用。对于 Better Auth，[`@bunnyts/better-auth`](/docs/packages/better-auth) 会挂载它并添加带类型的会话。
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 const legacy = {
-  fetch: (req: Request) => Response.json({ path: new URL(req.url).pathname }),
-}
+  fetch: (req: Request) => Response.json({path: new URL(req.url).pathname})
+};
 
 const api = new Bunny()
-  .get("/health", "ok")
-  .mount("/legacy", legacy)
-  .mount("/hooks", (req) => new Response(req.method), { bodyLimitBytes: 5_000_000 })
+  .get('/health', 'ok')
+  .mount('/legacy', legacy)
+  .mount('/hooks', (req) => new Response(req.method), {bodyLimitBytes: 5_000_000});
 ```
 
 `GET /legacy/users/42` 到达处理函数时路径为 `/users/42`，查询字符串和百分号编码保持收到时的原样。`/legacy` 和 `/legacy/` 到达时路径为 `/`。你自己在该前缀下定义的路由，例如 `.get("/legacy/status", ...)`，优先于挂载。
@@ -109,28 +109,28 @@ BunnyTS 不了解被挂载处理函数的路由：它们不在 `bunny routes`、
 对于较大的代码库或普通对象形式的 RPC 路由器，可以用 `route` 把路由声明为不可变的值，再通过 `.use()` 或 `.router()` 组合它们：
 
 ```ts title="src/routes/posts.ts"
-import { ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const listPosts = route
-  .get("/posts")
-  .query(v.object({ limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20) }))
-  .meta({ name: "posts.list", summary: "List recent posts" })
-  .handle(({ query }) => ok({ limit: query.limit, items: [] }))
+  .get('/posts')
+  .query(v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}))
+  .meta({name: 'posts.list', summary: 'List recent posts'})
+  .handle(({query}) => ok({limit: query.limit, items: []}));
 
 export const getPost = route
-  .get("/posts/:id")
-  .params(v.object({ id: v.pipe(v.string(), v.uuid()) }))
-  .handle(({ params }) => ok({ id: params.id }))
+  .get('/posts/:id')
+  .params(v.object({id: v.pipe(v.string(), v.uuid())}))
+  .handle(({params}) => ok({id: params.id}));
 ```
 
 可以挂载单个路由、路由数组、`group("/prefix")`，或整个 ESM 命名空间：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import * as posts from "./routes/posts"
+import {Bunny} from '@bunnyts/core';
+import * as posts from './routes/posts';
 
-export default new Bunny().use(posts)
+export default new Bunny().use(posts);
 ```
 
 ## 多态的 `.use()`
@@ -150,24 +150,24 @@ export default new Bunny().use(posts)
 用 `.ws(path, opts)` 注册 Bun 原生的 WebSocket 路由。BunnyTS 会在调用 `server.upgrade()` **之前**运行中间件、`.derive()` 和 schema 校验，并自动为 `.listen()` 和 Bun 的默认导出服务器暴露 `app.websocket`：
 
 ```ts title="src/routes/chat.ts"
-import { Bunny } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const ChatMessage = v.object({ text: v.pipe(v.string(), v.minLength(1)) })
+const ChatMessage = v.object({text: v.pipe(v.string(), v.minLength(1))});
 
-export default new Bunny().ws("/chat/:room", {
+export default new Bunny().ws('/chat/:room', {
   message: ChatMessage,
-  open({ ws, params }) {
-    ws.subscribe(params.room)
+  open({ws, params}) {
+    ws.subscribe(params.room);
   },
-  onMessage({ ws, params, message }) {
-    ws.publish(params.room, JSON.stringify({ text: message.text }))
-    return { ack: true }
+  onMessage({ws, params, message}) {
+    ws.publish(params.room, JSON.stringify({text: message.text}));
+    return {ack: true};
   },
-  close({ ws, params }) {
-    ws.unsubscribe(params.room)
-  },
-})
+  close({ws, params}) {
+    ws.unsubscribe(params.room);
+  }
+});
 ```
 
 `.ws()` 内置的安全默认值：
@@ -181,14 +181,14 @@ export default new Bunny().ws("/chat/:room", {
 Bun 原生就能在 `process.env.PORT ?? 3000` 上为 `export default new Bunny(...)` 提供服务，完全不需要调用 `.listen()`。直接把服务器选项传给 `new Bunny({ ... })`（或者在以编程方式启动时调用 `.listen(...)`）：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   port: 3000,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0',
   idleTimeout: 10,
-  reusePort: true,
-}).get("/health", "ok")
+  reusePort: true
+}).get('/health', 'ok');
 ```
 
 | 选项                      | 默认值                                           | 说明                                                                                                                                       |

@@ -1,5 +1,5 @@
 ---
-sourceHash: 1f75a47d5762
+sourceHash: 6a68db639c69
 ---
 
 这节课在你的机器上运行。你需要 [Bun](https://bun.sh) 1.5 或更新版本；除此之外什么都不需要。
@@ -48,11 +48,11 @@ bun test
 ## 你现在拥有的
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .get("/health", () => ok({ ok: true }))
-  .get("/hello/:name", ({ params }) => ok({ hello: params.name }))
+  .get('/health', () => ok({ok: true}))
+  .get('/hello/:name', ({params}) => ok({hello: params.name}));
 ```
 
 下一节课会在你的浏览器中从零开始构建那第二个路由。

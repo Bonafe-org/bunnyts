@@ -1,49 +1,53 @@
 /** Exercise: describe a route and serve the OpenAPI document generated from it. */
 import type { Exercise } from "../types"
 
-const head = `import { Bunny, created } from "@bunnyts/core"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { valibotConverter } from "@bunnyts/openapi-valibot"
-import * as v from "valibot"
+const starter = `import {Bunny, created} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+import * as v from 'valibot';
 
-const createUserBody = v.object({ email: v.pipe(v.string(), v.email()) })
-`
+const createUserBody = v.object({email: v.pipe(v.string(), v.email())});
 
-const starter = `${head}
-// 1. Give the route a summary: add meta: { summary: "Create user" } next to body.
-const api = new Bunny().post("/users", { body: createUserBody }, ({ body }) =>
-  created({ id: "u_1", email: body.email }),
-)
+// 1. Give the route a summary: add meta: {summary: 'Create user'} next to body.
+const api = new Bunny().post('/users', {body: createUserBody}, ({body}) =>
+  created({id: 'u_1', email: body.email})
+);
 
 const oa = openapiHandlers(api.build(), {
-  title: "Learn API",
-  version: "1.0.0",
-  specUrl: "/openapi.json",
-  converters: [valibotConverter],
-})
+  title: 'Learn API',
+  version: '1.0.0',
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
 
 // 2. Serve the document: add GET /openapi.json that answers oa.spec(req).
 
-export default api
+export default api;
 `
 
-const solution = `${head}
+const solution = `import {Bunny, created} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+import * as v from 'valibot';
+
+const createUserBody = v.object({email: v.pipe(v.string(), v.email())});
+
 const api = new Bunny().post(
-  "/users",
-  { body: createUserBody, meta: { summary: "Create user" } },
-  ({ body }) => created({ id: "u_1", email: body.email }),
-)
+  '/users',
+  {body: createUserBody, meta: {summary: 'Create user'}},
+  ({body}) => created({id: 'u_1', email: body.email})
+);
 
 const oa = openapiHandlers(api.build(), {
-  title: "Learn API",
-  version: "1.0.0",
-  specUrl: "/openapi.json",
-  converters: [valibotConverter],
-})
+  title: 'Learn API',
+  version: '1.0.0',
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
 
-api.get("/openapi.json", ({ req }) => oa.spec(req))
+api.get('/openapi.json', ({req}) => oa.spec(req));
 
-export default api
+export default api;
 `
 
 export const openapi: Exercise = {

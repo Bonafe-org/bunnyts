@@ -1,6 +1,6 @@
 ---
-sourceHash: 55b6849c17b6
-title: "@bunnyts/basic-auth"
+sourceHash: 8804de321bdc
+title: '@bunnyts/basic-auth'
 seoTitle: 适用于 Bun 的 HTTP Basic 认证中间件
 description: 恒定时间的 HTTP Basic 认证中间件，不受针对用户名的计时侧信道影响。
 ---
@@ -16,18 +16,18 @@ bunny add basic-auth
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { basicAuth } from "@bunnyts/basic-auth"
+import {Bunny, ok} from '@bunnyts/core';
+import {basicAuth} from '@bunnyts/basic-auth';
 
 export default new Bunny()
   .use(
     basicAuth({
-      username: "admin",
+      username: 'admin',
       password: process.env.ADMIN_PASSWORD!,
-      realm: "Internal Dashboard",
-    }),
+      realm: 'Internal Dashboard'
+    })
   )
-  .get("/metrics", ({ ctx }) => ok({ user: ctx.basicUser }))
+  .get('/metrics', ({ctx}) => ok({user: ctx.basicUser}));
 ```
 
 ## 选项

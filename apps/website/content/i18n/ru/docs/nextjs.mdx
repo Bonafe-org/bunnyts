@@ -1,5 +1,5 @@
 ---
-sourceHash: b6ee2bad07d4
+sourceHash: 56403f1ac4ae
 title: Next.js
 seoTitle: API на Bun из Next.js со сквозной типизацией
 description: Поставьте фронтенд на Next.js App Router перед API на BunnyTS — с типизированными вызовами с сервера и из браузера, first-party сессиями и общими схемами.
@@ -40,17 +40,17 @@ bun install
 В обоих случаях используется [клиент с выведенными типами](/docs/packages/client), поэтому вызов выглядит одинаково в любом месте:
 
 ```tsx title="web/app/notes/page.tsx"
-import { api } from "../../lib/api/server.ts"
+import {api} from '../../lib/api/server.ts';
 
 export default async function NotesPage() {
-  const notes = await api.notes.list()
+  const notes = await api.notes.list();
   return (
     <ul>
       {notes.map((note) => (
         <li key={note.id}>{note.title}</li>
       ))}
     </ul>
-  )
+  );
 }
 ```
 

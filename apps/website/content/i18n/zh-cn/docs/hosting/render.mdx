@@ -1,5 +1,5 @@
 ---
-sourceHash: 3e8e3feec3c8
+sourceHash: 55034283b788
 title: Render
 seoTitle: 将 BunnyTS API 部署到 Render
 description: 在 Render 上原生部署 BunnyTS，使用 Bun 1.5、render.yaml Blueprint、/readyz 健康检查和 render() 环境变量预设。
@@ -10,15 +10,15 @@ Render 原生支持 Bun，默认运行时为 **Bun 1.5**，除非你需要自定
 ## 1. 使用 `render()` 校验环境变量
 
 ```ts title="src/env.ts"
-import { createEnv, e, render, secret } from "@bunnyts/env"
+import {createEnv, e, render, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   extends: [render()],
   server: {
-    PORT: e.port({ default: 10000 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-  },
-})
+    PORT: e.port({default: 10000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
 ```
 
 `render()` 预设为 `RENDER`、`RENDER_EXTERNAL_URL`、`RENDER_EXTERNAL_HOSTNAME`、`RENDER_SERVICE_ID`、`RENDER_SERVICE_NAME`、`RENDER_GIT_COMMIT` 和 `RENDER_INSTANCE_ID` 提供类型。
@@ -28,27 +28,27 @@ export const env = createEnv({
 Render 把 Web 服务绑定到 `PORT`（在 Render 上默认为 `10000`），并在其边缘代理处终止 TLS（`trustedProxies: 1`）：
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
-  .use(health({ cacheMs: 2_000 }))
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () =>
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () =>
     ok({
       ok: true,
-      service: env.RENDER_SERVICE_NAME ?? "local",
-    }),
-  )
+      service: env.RENDER_SERVICE_NAME ?? 'local'
+    })
+  );
 ```
 
 ## 3. 添加 `render.yaml` Blueprint

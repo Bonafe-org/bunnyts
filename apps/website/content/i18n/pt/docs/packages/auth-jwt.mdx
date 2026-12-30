@@ -1,6 +1,6 @@
 ---
-sourceHash: 6eb7214e529e
-title: "@bunnyts/auth-jwt"
+sourceHash: 31486f67e3e4
+title: '@bunnyts/auth-jwt'
 seoTitle: Middleware de autenticação JWT para Bun
 description: Middleware e plugin de verificação de JWT HS256/RS256 com imposição rigorosa de um tamanho mínimo do segredo.
 ---
@@ -16,18 +16,18 @@ bunny add auth-jwt
 ## Utilização
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
       secret: process.env.JWT_SECRET!,
-      issuer: "https://auth.example.com",
-      audience: "api",
-    }),
+      issuer: 'https://auth.example.com',
+      audience: 'api'
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 O middleware protege as rotas registadas **depois** dele, por isso coloque primeiro as rotas públicas, como a de login. Para proteger todas as rotas seja qual for a ordem, use `authJwtPlugin({ secret })` e abra rotas individuais, incluindo as de texto estático como `/health`, com `meta: { auth: false }`.
@@ -39,8 +39,8 @@ Passe `loadUser(payload)` para procurar o utilizador por detrás do token. Devol
 Use uma destas opções em vez de `secret` quando é outra entidade a assinar os tokens:
 
 ```ts
-authJwt({ jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json", issuer, audience })
-authJwt({ publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience })
+authJwt({jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json', issuer, audience});
+authJwt({publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience});
 ```
 
 | Opção          | Predefinição      | Descrição                                                                                              |

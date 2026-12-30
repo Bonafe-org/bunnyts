@@ -1,5 +1,5 @@
 ---
-sourceHash: 677c6e5a4412
+sourceHash: 0c22945c4530
 title: Testing
 seoTitle: BunnyTS APIs की In-Process Testing
 description: BunnyTS apps को in-process test करें, app.fetch(), @bunnyts/testing helpers, fake clocks और scoped test clones के साथ।
@@ -11,18 +11,18 @@ BunnyTS routes `bun test` के साथ पूरी तरह in-process च
 ## सीधे `app.fetch()` वाले tests
 
 ```ts title="test/app.test.ts"
-import { describe, expect, test } from "bun:test"
-import { Bunny, ok } from "@bunnyts/core"
+import {describe, expect, test} from 'bun:test';
+import {Bunny, ok} from '@bunnyts/core';
 
-const api = new Bunny().get("/users/:id", ({ params }) => ok({ id: params.id }))
+const api = new Bunny().get('/users/:id', ({params}) => ok({id: params.id}));
 
-describe("users", () => {
-  test("GET /users/:id returns 200", async () => {
-    const res = await api.fetch(new Request("http://test/users/42"))
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ id: "42" })
-  })
-})
+describe('users', () => {
+  test('GET /users/:id returns 200', async () => {
+    const res = await api.fetch(new Request('http://test/users/42'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({id: '42'});
+  });
+});
 ```
 
 ## `@bunnyts/testing` helpers
@@ -30,26 +30,26 @@ describe("users", () => {
 `@bunnyts/testing` को dev dependency के रूप में install करें (या `bunny add testing` से जोड़ें):
 
 ```ts title="test/orders.test.ts"
-import { describe, expect, test } from "bun:test"
-import { assertResponse, call, testClock, useTestClock } from "@bunnyts/testing"
-import api from "../src/app"
+import {describe, expect, test} from 'bun:test';
+import {assertResponse, call, testClock, useTestClock} from '@bunnyts/testing';
+import api from '../src/app';
 
-describe("orders", () => {
-  test("creates an order for an authenticated user", async () => {
-    const res = await call(api, "POST", "/orders", {
-      json: { sku: "pro-seat", qty: 2 },
-      auth: "Bearer test-token",
-    })
+describe('orders', () => {
+  test('creates an order for an authenticated user', async () => {
+    const res = await call(api, 'POST', '/orders', {
+      json: {sku: 'pro-seat', qty: 2},
+      auth: 'Bearer test-token'
+    });
 
-    await assertResponse(res).hasStatus(201).hasJson({ sku: "pro-seat", qty: 2 })
-  })
+    await assertResponse(res).hasStatus(201).hasJson({sku: 'pro-seat', qty: 2});
+  });
 
-  test("expires tokens deterministically", () => {
-    const clock = useTestClock(testClock(Date.parse("2026-01-01T00:00:00Z")))
-    clock.advance(60_000)
-    expect(clock.now()).toBe(Date.parse("2026-01-01T00:01:00Z"))
-  })
-})
+  test('expires tokens deterministically', () => {
+    const clock = useTestClock(testClock(Date.parse('2026-01-01T00:00:00Z')));
+    clock.advance(60_000);
+    expect(clock.now()).toBe(Date.parse('2026-01-01T00:01:00Z'));
+  });
+});
 ```
 
 | Helper                                                | उद्देश्य                                                                                                             |
@@ -69,21 +69,21 @@ describe("orders", () => {
 Production singleton को mutate किए बिना अपने app का एक isolated clone बनाएँ, जिसमें env vars या decorators override किए गए हों या plugins बदले गए हों:
 
 ```ts title="test/billing.test.ts"
-import { test, expect } from "bun:test"
-import { testApp } from "@bunnyts/core"
-import { memoryDb } from "@bunnyts/testing"
-import api from "../src/app"
+import {test, expect} from 'bun:test';
+import {testApp} from '@bunnyts/core';
+import {memoryDb} from '@bunnyts/testing';
+import api from '../src/app';
 
-test("uses in-memory db override", async () => {
+test('uses in-memory db override', async () => {
   await using clone = testApp(api, {
-    env: { NODE_ENV: "test" },
-    decorate: [() => ({ db: memoryDb() })],
-    plugins: { skip: ["otel"] },
-  })
+    env: {NODE_ENV: 'test'},
+    decorate: [() => ({db: memoryDb()})],
+    plugins: {skip: ['otel']}
+  });
 
-  const res = await clone.fetch(new Request("http://test/health"))
-  expect(res.status).toBe(200)
-})
+  const res = await clone.fetch(new Request('http://test/health'));
+  expect(res.status).toBe(200);
+});
 ```
 
 ## CLI के test modes

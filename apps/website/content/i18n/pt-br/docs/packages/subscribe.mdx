@@ -1,6 +1,6 @@
 ---
-sourceHash: 1455e83cc8af
-title: "@bunnyts/subscribe"
+sourceHash: bfb770180eb4
+title: '@bunnyts/subscribe'
 seoTitle: Assinaturas SSE para APIs BunnyTS
 description: Rotas de assinatura unificadas baseadas em async generators, projetadas para Server-Sent Events (SSE), MCP e tRPC.
 ---
@@ -16,22 +16,22 @@ bunny add subscribe
 ## Uso
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { subscribe } from "@bunnyts/subscribe"
+import {Bunny} from '@bunnyts/core';
+import {subscribe} from '@bunnyts/subscribe';
 
 const ticker = subscribe(
-  "/events/ticks",
-  async function* ({ signal }) {
-    let i = 0
+  '/events/ticks',
+  async function* ({signal}) {
+    let i = 0;
     while (!signal.aborted && i < 10) {
-      yield { event: "tick", id: String(i), data: { step: i++ } }
-      await Bun.sleep(1000)
+      yield {event: 'tick', id: String(i), data: {step: i++}};
+      await Bun.sleep(1000);
     }
   },
-  { name: "events.ticks", description: "Stream periodic heartbeat events" },
-)
+  {name: 'events.ticks', description: 'Stream periodic heartbeat events'}
+);
 
-export default new Bunny().use(ticker)
+export default new Bunny().use(ticker);
 ```
 
 `signal` é abortado quando o cliente se desconecta. Passe-o para aquilo que você estiver aguardando, como `fetch` ou uma fila, para que o generator pare. Os eventos são produzidos aproximadamente na velocidade em que o cliente os lê, com no máximo cerca de 1 KB pronto com antecedência.
@@ -41,11 +41,11 @@ export default new Bunny().use(ticker)
 Os navegadores se reconectam sozinhos e enviam o `id` do último evento que receberam. Ele é passado ao handler como `lastEventId`, para que o stream possa continuar dali:
 
 ```ts
-const orders = subscribe("/events/orders", async function* ({ signal, lastEventId }) {
+const orders = subscribe('/events/orders', async function* ({signal, lastEventId}) {
   for await (const order of ordersAfter(lastEventId, signal)) {
-    yield { id: order.id, data: order, retry: 2000 }
+    yield {id: order.id, data: order, retry: 2000};
   }
-})
+});
 ```
 
 `retry` diz ao navegador quantos milissegundos esperar antes. Enquanto não há nada para enviar, um comentário é emitido a cada 5 segundos para que a conexão não seja fechada por inatividade; altere isso com `keepAliveMs`.
@@ -53,16 +53,16 @@ const orders = subscribe("/events/orders", async function* ({ signal, lastEventI
 ## Testando assinaturas com `collect()`
 
 ```ts title="test/subscribe.test.ts"
-import { expect, test } from "bun:test"
-import { collect } from "@bunnyts/subscribe"
+import {expect, test} from 'bun:test';
+import {collect} from '@bunnyts/subscribe';
 
-test("collects bounded events", async () => {
+test('collects bounded events', async () => {
   const events = await collect(async function* () {
-    yield { data: 1 }
-    yield { data: 2 }
-    yield { data: 3 }
-  }, 2)
+    yield {data: 1};
+    yield {data: 2};
+    yield {data: 3};
+  }, 2);
 
-  expect(events).toHaveLength(2)
-})
+  expect(events).toHaveLength(2);
+});
 ```

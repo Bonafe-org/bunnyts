@@ -1,6 +1,6 @@
 ---
-sourceHash: b943183db5e9
-title: "@bunnyts/webhook"
+sourceHash: c6e4a2647bda
+title: '@bunnyts/webhook'
 seoTitle: 适用于 Bun 的 Webhook 签名验证
 description: 零依赖的 HMAC webhook 签名验证，支持 Stripe、GitHub、Slack、Standard Webhooks（Svix）和自定义提供方。
 ---
@@ -16,22 +16,22 @@ bunny add webhook
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { webhook } from "@bunnyts/webhook"
+import {Bunny, ok} from '@bunnyts/core';
+import {webhook} from '@bunnyts/webhook';
 
 export default new Bunny()
   .use(
     webhook({
-      path: "/webhooks/stripe",
-      provider: "stripe",
+      path: '/webhooks/stripe',
+      provider: 'stripe',
       secret: [process.env.STRIPE_WEBHOOK_SECRET!, process.env.STRIPE_WEBHOOK_SECRET_PREV!],
-      toleranceSec: 300,
-    }),
+      toleranceSec: 300
+    })
   )
-  .post("/webhooks/stripe", ({ ctx }) => {
-    const event = ctx.webhook?.json<{ type: string }>()
-    return ok({ received: event?.type })
-  })
+  .post('/webhooks/stripe', ({ctx}) => {
+    const event = ctx.webhook?.json<{type: string}>();
+    return ok({received: event?.type});
+  });
 ```
 
 如果想为每种事件类型提供一个带类型的处理函数，请使用 `webhookEvents()`。它接受任何 Standard Webhooks 发送方，例如 Resend、Clerk 或 Supabase。参见 [Webhooks](/docs/integrations/webhooks)。

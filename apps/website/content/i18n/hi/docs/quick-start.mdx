@@ -1,7 +1,7 @@
 ---
-sourceHash: bc47802426c4
+sourceHash: 533effe4a7bb
 title: Quick Start
-seoTitle: "Quick Start: BunnyTS API बनाएँ"
+seoTitle: 'Quick Start: BunnyTS API बनाएँ'
 description: एक ही command में BunnyTS project scaffold करें, dev server चलाएँ या अपना coding agent set up करें।
 related: [cli, routing, registry]
 ---
@@ -54,23 +54,23 @@ bun add valibot
 `src/app.ts` में sample को बदलें:
 
 ```ts title="src/app.ts"
-import { Bunny, created, notFound, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, created, notFound, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const items = new Map<string, { id: string; name: string }>()
+const items = new Map<string, {id: string; name: string}>();
 
 export default new Bunny()
-  .get("/health", "ok")
-  .get("/items/:id", ({ params }) => {
-    const item = items.get(params.id)
-    return item ? ok(item) : notFound({ code: "item_not_found" })
+  .get('/health', 'ok')
+  .get('/items/:id', ({params}) => {
+    const item = items.get(params.id);
+    return item ? ok(item) : notFound({code: 'item_not_found'});
   })
-  .post("/items", { body: v.object({ name: v.pipe(v.string(), v.minLength(1)) }) }, ({ body }) => {
-    const id = crypto.randomUUID()
-    const item = { id, name: body.name }
-    items.set(id, item)
-    return created(item)
-  })
+  .post('/items', {body: v.object({name: v.pipe(v.string(), v.minLength(1))})}, ({body}) => {
+    const id = crypto.randomUUID();
+    const item = {id, name: body.name};
+    items.set(id, item);
+    return created(item);
+  });
 ```
 
 इसे सीधे Bun से चलाएँ (Bun, `export default new Bunny()` को `PORT ?? 3000` पर natively serve करता है):

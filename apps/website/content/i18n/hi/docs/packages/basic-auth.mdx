@@ -1,6 +1,6 @@
 ---
-sourceHash: 55b6849c17b6
-title: "@bunnyts/basic-auth"
+sourceHash: 8804de321bdc
+title: '@bunnyts/basic-auth'
 seoTitle: Bun के लिए HTTP Basic Auth Middleware
 description: Constant-time HTTP Basic Authentication middleware, जिस पर username के timing side-channels का असर नहीं होता।
 ---
@@ -16,18 +16,18 @@ bunny add basic-auth
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { basicAuth } from "@bunnyts/basic-auth"
+import {Bunny, ok} from '@bunnyts/core';
+import {basicAuth} from '@bunnyts/basic-auth';
 
 export default new Bunny()
   .use(
     basicAuth({
-      username: "admin",
+      username: 'admin',
       password: process.env.ADMIN_PASSWORD!,
-      realm: "Internal Dashboard",
-    }),
+      realm: 'Internal Dashboard'
+    })
   )
-  .get("/metrics", ({ ctx }) => ok({ user: ctx.basicUser }))
+  .get('/metrics', ({ctx}) => ok({user: ctx.basicUser}));
 ```
 
 ## विकल्प

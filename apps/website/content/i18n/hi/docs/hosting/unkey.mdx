@@ -1,5 +1,5 @@
 ---
-sourceHash: 22780035968b
+sourceHash: 59ff3656ec47
 title: Unkey
 seoTitle: BunnyTS API को Unkey पर Deploy करें
 description: Automatic Bun builds, /livez health checks, trustedProxies, और API keys, rate limits व OpenAPI के लिए gateway policies के साथ BunnyTS को GitHub से Unkey पर deploy करें।
@@ -10,15 +10,15 @@ Unkey आपकी GitHub repository को build करता है और Bun
 ## 1. Env validate करें
 
 ```ts title="src/env.ts"
-import { createEnv, e, secret } from "@bunnyts/env"
+import {createEnv, e, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   server: {
-    PORT: e.port({ default: 8080 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-    UNKEY_REGION: e.string({ default: "local" }),
-  },
-})
+    PORT: e.port({default: 8080}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']})),
+    UNKEY_REGION: e.string({default: 'local'})
+  }
+});
 ```
 
 Unkey `PORT` set करता है (default रूप से `8080`) और `UNKEY_REGION`, `UNKEY_DEPLOYMENT_ID`, `UNKEY_ENVIRONMENT_SLUG`, `UNKEY_INSTANCE_ID` और `UNKEY_GIT_COMMIT_SHA` समेत कई और variables inject करता है। जिन्हें आप पढ़ते हैं उन्हें declare करें।
@@ -28,22 +28,22 @@ Unkey `PORT` set करता है (default रूप से `8080`) और `U
 Unkey का gateway TLS terminate करता है और `X-Forwarded-For` को client के IP से बदल देता है (`trustedProxies: 1`):
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
   .use(health())
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () => ok({ ok: true, region: env.UNKEY_REGION }))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true, region: env.UNKEY_REGION}));
 ```
 
 <Callout title="Health check के लिए /livez इस्तेमाल करें">

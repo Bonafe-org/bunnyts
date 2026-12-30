@@ -1,6 +1,6 @@
 ---
-sourceHash: a5ff6a9178de
-title: "@bunnyts/auth"
+sourceHash: d32b4b8bc85f
+title: '@bunnyts/auth'
 seoTitle: BunnyTS API 的会话上下文与路由守卫
 description: ctx.auth 上的共享会话，以及 Better Auth 和 Clerk 支持所依托的路由守卫。
 ---
@@ -16,20 +16,20 @@ bunny add auth
 ## 用法
 
 ```ts title="src/app.ts"
-import { authContext, requireSession } from "@bunnyts/auth"
-import { Bunny } from "@bunnyts/core"
+import {authContext, requireSession} from '@bunnyts/auth';
+import {Bunny} from '@bunnyts/core';
 
-const sessions = {}
+const sessions = {};
 
-const auth = authContext<{ userId: string }>({
+const auth = authContext<{userId: string}>({
   key: sessions,
-  lookup: async (req) => findSession(req.headers.get("cookie")), // null when signed out
-})
+  lookup: async (req) => findSession(req.headers.get('cookie')) // null when signed out
+});
 
 export default new Bunny()
   .use(auth)
   .use(requireSession())
-  .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
+  .get('/me', async ({ctx}) => ({id: (await ctx.auth.require()).userId}));
 ```
 
 会话在请求第一次需要它时才查找，并且最多查找一次。查找时抛出错误会得到 `500`，绝不会被当作已登录的用户。

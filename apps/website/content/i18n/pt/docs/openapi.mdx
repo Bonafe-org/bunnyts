@@ -1,5 +1,5 @@
 ---
-sourceHash: 959814e4793d
+sourceHash: adad3a2cf147
 title: OpenAPI
 seoTitle: Gerar especificações OpenAPI a partir de rotas TypeScript
 description: Emita especificações JSON OpenAPI 3.1 / 3.2 e sirva a Scalar API Reference diretamente a partir das rotas declaradas e dos validadores Standard Schema.
@@ -25,32 +25,32 @@ bunny add openapi openapi-valibot
 Use `openapiHandlers(app, config)` para montar a especificação JSON e a [Scalar](https://github.com/scalar/scalar) API Reference interativa (a predefinição; passe `ui: "swagger"` para usar o Swagger UI em vez dela):
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { valibotConverter } from "@bunnyts/openapi-valibot"
-import * as v from "valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+import * as v from 'valibot';
 
 const api = new Bunny().post(
-  "/users",
+  '/users',
   {
-    body: v.object({ email: v.pipe(v.string(), v.email()) }),
-    meta: { summary: "Create user", tags: ["users"] },
+    body: v.object({email: v.pipe(v.string(), v.email())}),
+    meta: {summary: 'Create user', tags: ['users']}
   },
-  ({ body }) => ok({ id: crypto.randomUUID(), email: body.email }),
-)
+  ({body}) => ok({id: crypto.randomUUID(), email: body.email})
+);
 
 const oa = openapiHandlers(api.build(), {
-  title: "Acme API",
-  version: "1.0.0",
-  openapiVersion: "3.2.0", // or "3.1.0" (default) / "3.1.1"
-  specUrl: "/openapi.json",
-  converters: [valibotConverter],
-})
+  title: 'Acme API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0', // or "3.1.0" (default) / "3.1.1"
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
 
-api.get("/openapi.json", ({ req }) => oa.spec(req))
-api.get("/docs", ({ req }) => oa.docs(req))
+api.get('/openapi.json', ({req}) => oa.spec(req));
+api.get('/docs', ({req}) => oa.docs(req));
 
-export default api
+export default api;
 ```
 
 ## Descrever as respostas
@@ -58,17 +58,17 @@ export default api
 O tipo de retorno de um handler não é conhecido em runtime, por isso declare o que ele envia com `responses`:
 
 ```ts title="src/users.ts"
-import { Bunny, created } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, created} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const User = v.object({ id: v.string(), email: v.string() })
-const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
+const User = v.object({id: v.string(), email: v.string()});
+const CreateUser = v.object({email: v.pipe(v.string(), v.email())});
 
 export const users = new Bunny().post(
-  "/users",
-  { body: CreateUser, responses: { 201: User } },
-  ({ body }) => created({ id: crypto.randomUUID(), email: body.email }),
-)
+  '/users',
+  {body: CreateUser, responses: {201: User}},
+  ({body}) => created({id: crypto.randomUUID(), email: body.email})
+);
 ```
 
 Substituem o `200` predefinido na especificação, e os [clientes gerados](/docs/client) usam-nas como tipo do resultado. Nos builders `route.<verb>`, o método é `.responses({ 201: User })`. Os esquemas são documentação: as respostas não são verificadas contra eles, a não ser que adicione o plugin `validateResponses()` de `@bunnyts/core`.

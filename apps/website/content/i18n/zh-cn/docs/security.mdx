@@ -1,5 +1,5 @@
 ---
-sourceHash: 137eb18547ab
+sourceHash: 3983d9736f61
 title: 安全默认值
 seoTitle: API 安全默认值与响应头
 description: 六个默认安全响应头、1 MB 请求体上限、原型污染防护、拒绝方法覆盖，以及审计检查。
@@ -39,14 +39,14 @@ related: [middleware, auth, packages/csp, packages/cors, packages/rate-limit]
 使用 `.security(...)` 或构造函数选项覆盖单个字段：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   security: {
     bodyLimitBytes: 256 * 1024, // 256 KB
-    requestTimeoutMs: 60_000,
-  },
-}).get("/health", "ok")
+    requestTimeoutMs: 60_000
+  }
+}).get('/health', 'ok');
 ```
 
 ### 位于受信任的边缘代理之后（`MINIMAL_SECURITY`）
@@ -54,16 +54,16 @@ export default new Bunny({
 为整个应用调高上限，也就调高了登录和其他公开路由的上限。对于上传，请改为在路由上设置。加上 `rawBody: true` 可以流式读取请求体，而不是把它保存在内存中：
 
 ```ts title="src/videos.ts"
-import { Bunny, created } from "@bunnyts/core"
+import {Bunny, created} from '@bunnyts/core';
 
 export const videos = new Bunny().post(
-  "/videos",
-  { bodyLimitBytes: 50_000_000, rawBody: true },
-  async ({ req }) => {
-    await Bun.write("./video.mp4", new Response(req.body))
-    return created({ stored: true })
-  },
-)
+  '/videos',
+  {bodyLimitBytes: 50_000_000, rawBody: true},
+  async ({req}) => {
+    await Bun.write('./video.mp4', new Response(req.body));
+    return created({stored: true});
+  }
+);
 ```
 
 使用 `rawBody` 时，`body` 是 `undefined`，不允许使用 `body` schema，上限在你读取的过程中生效。在你的处理函数读取 `req.body` 之前，不会从客户端读取任何内容，所以先以 `401` 应答的路由不会接收上传内容的任何部分。
@@ -77,9 +77,9 @@ export const videos = new Bunny().post(
 如果边缘代理（Cloudflare、Envoy、nginx）已经设置了响应头、强制执行超时并阻止方法覆盖，可以传入 `MINIMAL_SECURITY` 来去掉每个请求的响应头开销，同时保持 `bodyLimitBytes` 和 `rejectProtoKeys` 生效：
 
 ```ts title="src/app.ts"
-import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
+import {Bunny, MINIMAL_SECURITY} from '@bunnyts/core';
 
-export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
+export default new Bunny({security: MINIMAL_SECURITY}).get('/health', 'ok');
 ```
 
 ## 静态安全审计

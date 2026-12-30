@@ -1,6 +1,6 @@
 ---
-sourceHash: 27bdc64f0b83
-title: "@bunnyts/idempotency"
+sourceHash: a4f03f639e37
+title: '@bunnyts/idempotency'
 seoTitle: 适用于 Bun 的 Idempotency-Key 中间件
 description: 遵循 RFC 的 Idempotency-Key 中间件，支持处理中加锁、响应重放和 SQLite 持久化。
 ---
@@ -16,18 +16,18 @@ bunny add idempotency
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, created } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { sqliteIdempotency } from "@bunnyts/idempotency/sqlite"
+import {Bunny, created} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {sqliteIdempotency} from '@bunnyts/idempotency/sqlite';
 
 export default new Bunny()
   .use(
     idempotency({
-      store: sqliteIdempotency({ path: "./.bunny/idempotency.sqlite" }),
-      ttlMs: 24 * 60 * 60 * 1000,
-    }),
+      store: sqliteIdempotency({path: './.bunny/idempotency.sqlite'}),
+      ttlMs: 24 * 60 * 60 * 1000
+    })
   )
-  .post("/charges", () => created({ chargeId: crypto.randomUUID() }))
+  .post('/charges', () => created({chargeId: crypto.randomUUID()}));
 ```
 
 一个键属于使用它的调用方和 URL：
@@ -45,11 +45,11 @@ Cookie 不会被存储或重放。
 内存存储和 SQLite 存储都属于单台机器。重试可能到达另一台服务器，因此有多台服务器时，键应当存放在 Redis 中：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { redisIdempotency } from "@bunnyts/idempotency/redis"
+import {Bunny} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {redisIdempotency} from '@bunnyts/idempotency/redis';
 
-export default new Bunny().use(idempotency({ store: redisIdempotency() }))
+export default new Bunny().use(idempotency({store: redisIdempotency()}));
 ```
 
 它使用 Bun 内置的客户端并读取 `REDIS_URL`。传入 `client` 可以使用另一个连接，传入 `prefix` 可以更改键的开头。如果 Redis 不可用，需要它的请求会以 `500` 失败。

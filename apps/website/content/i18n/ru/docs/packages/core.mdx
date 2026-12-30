@@ -1,7 +1,7 @@
 ---
-sourceHash: 5f536b44dc77
-title: "@bunnyts/core"
-seoTitle: "Справочник API @bunnyts/core"
+sourceHash: 44615eb3471e
+title: '@bunnyts/core'
+seoTitle: 'Справочник API @bunnyts/core'
 description: Базовая среда выполнения HTTP, компилятор в Bun.serve({ routes }), валидация по Standard Schema, безопасные настройки по умолчанию и хелперы ответов.
 ---
 
@@ -16,19 +16,19 @@ bunny add core
 ## Использование
 
 ```ts title="src/app.ts"
-import { Bunny, created, notFound, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, created, notFound, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
+const CreateUser = v.object({email: v.pipe(v.string(), v.email())});
 
 export default new Bunny()
-  .get("/health", "ok")
-  .get("/users/:id", ({ params }) =>
-    params.id === "1" ? ok({ id: "1" }) : notFound({ code: "user_not_found" }),
+  .get('/health', 'ok')
+  .get('/users/:id', ({params}) =>
+    params.id === '1' ? ok({id: '1'}) : notFound({code: 'user_not_found'})
   )
-  .post("/users", { body: CreateUser }, ({ body }) =>
-    created({ id: crypto.randomUUID(), email: body.email }),
-  )
+  .post('/users', {body: CreateUser}, ({body}) =>
+    created({id: crypto.randomUUID(), email: body.email})
+  );
 ```
 
 ## Основные экспорты

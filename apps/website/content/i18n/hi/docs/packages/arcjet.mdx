@@ -1,6 +1,6 @@
 ---
-sourceHash: b9db348ca573
-title: "@bunnyts/arcjet"
+sourceHash: c31211edc265
+title: '@bunnyts/arcjet'
 seoTitle: BunnyTS APIs के लिए Arcjet Bot Detection और Shield WAF
 description: BunnyTS routes को Arcjet bot detection, shield WAF, email validation और rate limiting से सुरक्षित करें, जो clientIp() से सुरक्षित तरीके से जुड़े हैं।
 ---
@@ -16,22 +16,22 @@ bunny add arcjet
 ## उपयोग
 
 ```ts title="src/app.ts"
-import arcjetBun, { detectBot, shield, tokenBucket } from "@arcjet/bun"
-import { arcjet } from "@bunnyts/arcjet"
-import { Bunny } from "@bunnyts/core"
+import arcjetBun, {detectBot, shield, tokenBucket} from '@arcjet/bun';
+import {arcjet} from '@bunnyts/arcjet';
+import {Bunny} from '@bunnyts/core';
 
 const aj = arcjetBun({
   key: process.env.ARCJET_KEY!,
   rules: [
-    shield({ mode: "LIVE" }),
-    detectBot({ mode: "LIVE", allow: ["CATEGORY:SEARCH_ENGINE"] }),
-    tokenBucket({ mode: "LIVE", refillRate: 5, interval: 10, capacity: 10 }),
-  ],
-})
+    shield({mode: 'LIVE'}),
+    detectBot({mode: 'LIVE', allow: ['CATEGORY:SEARCH_ENGINE']}),
+    tokenBucket({mode: 'LIVE', refillRate: 5, interval: 10, capacity: 10})
+  ]
+});
 
 export default new Bunny()
-  .use(arcjet(aj, { props: () => ({ requested: 1 }) }))
-  .get("/api/data", () => ({ ok: true }))
+  .use(arcjet(aj, {props: () => ({requested: 1})}))
+  .get('/api/data', () => ({ok: true}));
 ```
 
 Rate limit की वजह से मना किए गए requests `Retry-After` के साथ `429` लौटाते हैं; bot, shield और email की वजह से मना किए गए requests `403` लौटाते हैं। Requests की जाँच बिना body वाली copy पर होती है, ताकि आगे के JSON/form handlers body को सामान्य रूप से पढ़ते रहें।

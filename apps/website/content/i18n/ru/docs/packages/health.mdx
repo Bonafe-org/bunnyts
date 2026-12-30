@@ -1,6 +1,6 @@
 ---
-sourceHash: f2914400002b
-title: "@bunnyts/health"
+sourceHash: 80e24cea4ca9
+title: '@bunnyts/health'
 seoTitle: Проверки работоспособности Kubernetes для Bun
 description: Пробы /healthz, /livez и /readyz уровня Kubernetes с параллельными проверками зависимостей, тайм-аутами, кешированием и режимом плавного вывода из работы.
 ---
@@ -16,8 +16,8 @@ bunny add health
 ## Использование
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { health } from "@bunnyts/health"
+import {Bunny, ok} from '@bunnyts/core';
+import {health} from '@bunnyts/health';
 
 export default new Bunny()
   .use(
@@ -26,18 +26,18 @@ export default new Bunny()
       timeoutMs: 3_000,
       checks: {
         postgres: async () => {
-          await db`SELECT 1`
+          await db`SELECT 1`;
         },
         redis: async () => {
-          await redis.ping()
-        },
-      },
-    }),
+          await redis.ping();
+        }
+      }
+    })
   )
-  .post("/admin/drain", ({ ctx }) => {
-    ctx.health?.setDraining(true)
-    return ok({ draining: true })
-  })
+  .post('/admin/drain', ({ctx}) => {
+    ctx.health?.setDraining(true);
+    return ok({draining: true});
+  });
 ```
 
 Закройте маршрут вроде `/admin/drain` аутентификацией, поскольку любой, кто может его вызвать, выводит экземпляр из ротации.
@@ -47,7 +47,7 @@ export default new Bunny()
 Проверку, которая не должна выводить экземпляр из ротации, например проверку кеша, можно сделать необязательной. Она попадает в отчёт, но `/readyz` остаётся `200`, когда она не проходит:
 
 ```ts
-health({ checks: { redis: { check: () => redis.ping(), required: false } } })
+health({checks: {redis: {check: () => redis.ping(), required: false}}});
 ```
 
 ## Параметры

@@ -1,6 +1,6 @@
 ---
-sourceHash: c471405b44b6
-title: "@bunnyts/effect"
+sourceHash: 2ea810814caf
+title: '@bunnyts/effect'
 seoTitle: Bun पर Effect v4 HTTP APIs
 description: BunnyTS के लिए opt-in Effect v4 plugin — सीधे function* handlers, bottom-up service और error inference, zero-generic effectProvide middleware, Effect Schema से OpenAPI 3.2 projection, streaming और fiber interruption।
 ---
@@ -19,54 +19,54 @@ bun add effect
 Route handlers को सीधे `function*` generators के रूप में लिखें (या `Effect` values, सादे BunnyTS handlers, या static string shortcuts को साथ-साथ पास करें)। Services (`RMissing`) और typed errors (`E`) ठीक Effect की तरह bottom-up बहते हैं:
 
 ```ts title="src/app.ts"
-import { created, ok } from "@bunnyts/core"
-import { bunnyEffect } from "@bunnyts/effect"
-import { Context, Effect, Layer, Schema } from "effect"
+import {created, ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {Context, Effect, Layer, Schema} from 'effect';
 
-class UserNotFound extends Schema.TaggedError<UserNotFound>()("UserNotFound", {
-  id: Schema.String,
+class UserNotFound extends Schema.TaggedError<UserNotFound>()('UserNotFound', {
+  id: Schema.String
 }) {}
 
-class UserRepo extends Context.Service<UserRepo>()("UserRepo", {
+class UserRepo extends Context.Service<UserRepo>()('UserRepo', {
   make: Effect.succeed({
-    findById: Effect.fn("UserRepo.findById")(function* (id: string) {
-      if (id !== "1") return yield* new UserNotFound({ id })
-      return { id: "1", name: "Ada" }
+    findById: Effect.fn('UserRepo.findById')(function* (id: string) {
+      if (id !== '1') return yield* new UserNotFound({id});
+      return {id: '1', name: 'Ada'};
     }),
-    create: (name: string) => Effect.succeed({ id: "2", name }),
-  }),
+    create: (name: string) => Effect.succeed({id: '2', name})
+  })
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layer = Layer.effect(this, this.make);
 }
 
 const CreateUser = Schema.Struct({
-  name: Schema.NonEmptyString,
-})
+  name: Schema.NonEmptyString
+});
 
 export default bunnyEffect()
   // Static and plain routes stay on BunnyTS's zero-overhead fast paths
-  .get("/health", "OK")
-  .get("/users/:id", function* ({ params }) {
-    const repo = yield* UserRepo
-    return ok(yield* repo.findById(params.id))
+  .get('/health', 'OK')
+  .get('/users/:id', function* ({params}) {
+    const repo = yield* UserRepo;
+    return ok(yield* repo.findById(params.id));
   })
-  .post("/users", { body: CreateUser }, function* ({ body }) {
-    const repo = yield* UserRepo
-    return created(yield* repo.create(body.name))
+  .post('/users', {body: CreateUser}, function* ({body}) {
+    const repo = yield* UserRepo;
+    return created(yield* repo.create(body.name));
   })
   // Autocompletes `UserNotFound` and infers `e` automatically
   .catchTags({
     UserNotFound: (e) => ({
       status: 404,
-      code: "user_not_found",
+      code: 'user_not_found',
       message: `User ${e.id} was not found.`,
-      why: "No user record matches the requested identifier.",
-      fix: "Verify the user id and try again.",
-    }),
+      why: 'No user record matches the requested identifier.',
+      fix: 'Verify the user id and try again.'
+    })
   })
   // Satisfies `UserRepo` — `.build()`, `.listen()`, and `serveEffect()` fail at
   // compile time if any service yielded by any route or sub-app is missing!
-  .provide(UserRepo.layer)
+  .provide(UserRepo.layer);
 ```
 
 किसी मौजूदा BunnyTS app में धीरे-धीरे अपनाने के लिए, `effectPlugin()` को `new Bunny().use(effectPlugin({ layer }))` में लगाएँ या अलग-अलग routes को `effectHandler(function* (...) { ... })` / `effectRoute` से wrap करें।
@@ -76,16 +76,16 @@ export default bunnyEffect()
 `.provide(layer)` (जो `Layer.provideMerge` के ज़रिए independent और dependent, दोनों तरह के layers को support करता है) या `.provideService(tag, impl)` को chain करें, चाहे routes register करने से पहले या app chain के अंत में:
 
 ```ts title="src/app.ts"
-import { bunnyEffect } from "@bunnyts/effect"
+import {bunnyEffect} from '@bunnyts/effect';
 
 export const api = bunnyEffect()
-  .get("/users/:id", function* ({ params }) {
-    const repo = yield* UserRepo
-    return yield* repo.findById(params.id)
+  .get('/users/:id', function* ({params}) {
+    const repo = yield* UserRepo;
+    return yield* repo.findById(params.id);
   })
   .provide(Config.layer)
   .provide(Database.layer) // can depend on Config
-  .provide(UserRepo.layer) // can depend on Database
+  .provide(UserRepo.layer); // can depend on Database
 ```
 
 Scoped resources (`Layer.effect` के भीतर `Effect.acquireRelease`) अपने आप finalize हो जाते हैं जब `app.close()` चलता है या जब `serveEffect` / `serverLayer` shut down होता है। Route handlers के भीतर per-request `Effect.acquireRelease` को, response या client abort पर automatic cleanup के साथ, unlock करने के लिए `bunnyEffect({ scoped: true })` को `scoped: true` पास करें।
@@ -95,13 +95,13 @@ Scoped resources (`Layer.effect` के भीतर `Effect.acquireRelease`) �
 हर request के लिए एक `Context.Service` derive करने के लिए `effectProvide(Tag, fn)` इस्तेमाल करें, बिना हाथ से कोई generic annotation लिखे — ज़रूरी services (`RReq`) और typed errors (`E`), दोनों अपने आप infer होते हैं:
 
 ```ts title="src/middleware.ts"
-import { effectProvide } from "@bunnyts/effect"
-import { AuthService, CurrentUser } from "./services.ts"
+import {effectProvide} from '@bunnyts/effect';
+import {AuthService, CurrentUser} from './services.ts';
 
-export const requireAuth = effectProvide(CurrentUser, function* ({ req }) {
-  const auth = yield* AuthService
-  return yield* auth.verify(req.headers.get("authorization"))
-})
+export const requireAuth = effectProvide(CurrentUser, function* ({req}) {
+  const auth = yield* AuthService;
+  return yield* auth.verify(req.headers.get('authorization'));
+});
 ```
 
 `evlog()` जैसा context extension, सादे app की तरह ही `.use()` से होकर जाता है, और अपने fields `ctx` में जोड़ता है।
@@ -134,31 +134,31 @@ Effect के `E` channel की failures साफ़ तरीके से HT
 Handler का error channel सिर्फ़ type system में मौजूद होता है, इसलिए route जिन errors के साथ fail हो सकता है उनके नाम `fails` में देता है। हर `TaggedHttpError` class अपना default status और code बताती है, और `fails` उन्हें route के `throws` और `errors` में जोड़ देता है: OpenAPI को हर status के लिए एक response मिलता है, और client manifest और `bunny client` statuses और codes की सूची देते हैं।
 
 ```ts title="src/routes/users.ts"
-import { ok } from "@bunnyts/core"
-import { TaggedHttpError, bunnyEffect, effectRoute } from "@bunnyts/effect"
-import { Effect } from "effect"
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, bunnyEffect, effectRoute} from '@bunnyts/effect';
+import {Effect} from 'effect';
 
-class UserNotFound extends TaggedHttpError("UserNotFound", {
+class UserNotFound extends TaggedHttpError('UserNotFound', {
   status: 404,
-  code: "user_not_found",
-})<{ readonly id: string }> {}
+  code: 'user_not_found'
+})<{readonly id: string}> {}
 
-class Forbidden extends TaggedHttpError("Forbidden", { status: 403 }) {}
+class Forbidden extends TaggedHttpError('Forbidden', {status: 403}) {}
 
 export const users = bunnyEffect().get(
-  "/users/:id",
-  { fails: [UserNotFound, Forbidden] },
-  function* ({ params }) {
-    if (params.id === "missing") return yield* new UserNotFound({ id: params.id })
-    return ok({ id: params.id })
-  },
-)
+  '/users/:id',
+  {fails: [UserNotFound, Forbidden]},
+  function* ({params}) {
+    if (params.id === 'missing') return yield* new UserNotFound({id: params.id});
+    return ok({id: params.id});
+  }
+);
 
 // The per-route builder takes the same classes.
 export const report = effectRoute
-  .get("/reports/:id")
+  .get('/reports/:id')
   .fails(UserNotFound)
-  .handle(() => Effect.succeed(ok({ ready: true })))
+  .handle(() => Effect.succeed(ok({ready: true})));
 ```
 
 - Document की गई body वही है जो route भेजता है: `{ error: { status, code, message, why?, fix?, links?, details? } }`। जिन errors का status एक ही है, वे उसके नीचे एक `anyOf` बन जाते हैं।
@@ -171,14 +171,14 @@ export const report = effectRoute
 Raw Effect `Schema` values को सीधे `params`, `query`, `body`, `headers`, `env`, `throws` या `errors` में पास करें। `effectSchema()` Standard JSON Schema v1 (`~standard.jsonSchema`) को lazily जोड़ता है, इसलिए `@bunnyts/openapi` बिना किसी अतिरिक्त converter के OpenAPI 3.1 / 3.2 generate करता है (जिसमें recursive `Schema.suspend` `$defs` को `components.schemas` में hoist करना भी शामिल है):
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@bunnyts/openapi"
+import {openapiHandlers} from '@bunnyts/openapi';
 
 const docs = openapiHandlers(api.build(), {
-  title: "My Effect API",
-  version: "1.0.0",
-  openapiVersion: "3.2.0",
-})
-api.get("/openapi.json", ({ req }) => docs.spec(req)).get("/docs", ({ req }) => docs.docs(req))
+  title: 'My Effect API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0'
+});
+api.get('/openapi.json', ({req}) => docs.spec(req)).get('/docs', ({req}) => docs.docs(req));
 ```
 
 ## पूरा उदाहरण: Task API (Modular Sub-Apps, Auth, Live SSE, OpenAPI 3.2 और Tests)
@@ -186,84 +186,84 @@ api.get("/openapi.json", ({ req }) => docs.spec(req)).get("/docs", ({ req }) => 
 एक पूरा, चलाया जा सकने वाला उदाहरण [`apps/examples/effect`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/effect) में है:
 
 ```ts title="src/routes/tasks.ts"
-import { created, ok } from "@bunnyts/core"
-import { effectSse, bunnyEffect } from "@bunnyts/effect"
-import { Effect, Stream } from "effect"
-import { ForbiddenAction } from "../errors.ts"
-import { requireAuth } from "../middleware.ts"
-import { CreateTaskBody, ListTasksQuery, TaskParams } from "../schemas.ts"
-import { CurrentUser, TaskRepo } from "../services.ts"
+import {created, ok} from '@bunnyts/core';
+import {effectSse, bunnyEffect} from '@bunnyts/effect';
+import {Effect, Stream} from 'effect';
+import {ForbiddenAction} from '../errors.ts';
+import {requireAuth} from '../middleware.ts';
+import {CreateTaskBody, ListTasksQuery, TaskParams} from '../schemas.ts';
+import {CurrentUser, TaskRepo} from '../services.ts';
 
 // Zero manual service or error annotations — inferred bottom-up!
 export const tasks = bunnyEffect()
-  .get("/events", function* () {
-    const repo = yield* TaskRepo
-    return yield* effectSse(repo.events.pipe(Stream.map((ev) => ({ event: ev.type, data: ev }))))
+  .get('/events', function* () {
+    const repo = yield* TaskRepo;
+    return yield* effectSse(repo.events.pipe(Stream.map((ev) => ({event: ev.type, data: ev}))));
   })
-  .get("/", { query: ListTasksQuery }, function* ({ query }) {
-    const repo = yield* TaskRepo
+  .get('/', {query: ListTasksQuery}, function* ({query}) {
+    const repo = yield* TaskRepo;
     const [items, stats] = yield* Effect.all([repo.list(query), repo.stats()], {
-      concurrency: "unbounded",
-    })
-    return ok({ items, stats })
+      concurrency: 'unbounded'
+    });
+    return ok({items, stats});
   })
-  .get("/:id", { params: TaskParams }, function* ({ params }) {
-    const repo = yield* TaskRepo
-    return ok(yield* repo.findById(params.id))
+  .get('/:id', {params: TaskParams}, function* ({params}) {
+    const repo = yield* TaskRepo;
+    return ok(yield* repo.findById(params.id));
   })
   // Scopes auth + provides `CurrentUser` for all routes registered below
   .use(requireAuth)
-  .post("/", { body: CreateTaskBody }, function* ({ body }) {
-    const repo = yield* TaskRepo
-    const user = yield* CurrentUser
-    return created(yield* repo.create({ ...body, ownerId: user.id }))
+  .post('/', {body: CreateTaskBody}, function* ({body}) {
+    const repo = yield* TaskRepo;
+    const user = yield* CurrentUser;
+    return created(yield* repo.create({...body, ownerId: user.id}));
   })
-  .delete("/:id", { params: TaskParams }, function* ({ params }) {
-    const repo = yield* TaskRepo
-    const user = yield* CurrentUser
-    if (user.role !== "admin") {
-      return yield* new ForbiddenAction({ role: user.role, action: "tasks.delete" })
+  .delete('/:id', {params: TaskParams}, function* ({params}) {
+    const repo = yield* TaskRepo;
+    const user = yield* CurrentUser;
+    if (user.role !== 'admin') {
+      return yield* new ForbiddenAction({role: user.role, action: 'tasks.delete'});
     }
-    return ok(yield* repo.remove(params.id))
-  })
+    return ok(yield* repo.remove(params.id));
+  });
 ```
 
 ```ts title="src/app.ts"
-import { ok } from "@bunnyts/core"
-import { bunnyEffect } from "@bunnyts/effect"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { tasks } from "./routes/tasks.ts"
-import { AppLive, TaskRepo } from "./services.ts"
+import {ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {tasks} from './routes/tasks.ts';
+import {AppLive, TaskRepo} from './services.ts';
 
-export const api = bunnyEffect({ trace: true })
-  .get("/health", "OK")
-  .get("/stats", function* () {
-    const repo = yield* TaskRepo
-    return ok(yield* repo.stats())
+export const api = bunnyEffect({trace: true})
+  .get('/health', 'OK')
+  .get('/stats', function* () {
+    const repo = yield* TaskRepo;
+    return ok(yield* repo.stats());
   })
-  .use("/tasks", tasks)
+  .use('/tasks', tasks)
   .catchTags({
     TaskNotFound: (e) => ({
       status: 404,
-      code: "task_not_found",
-      message: `Task '${e.id}' not found.`,
+      code: 'task_not_found',
+      message: `Task '${e.id}' not found.`
     }),
     DuplicateTask: (e) => ({
       status: 409,
-      code: "duplicate_task",
-      message: `'${e.title}' already exists.`,
-    }),
+      code: 'duplicate_task',
+      message: `'${e.title}' already exists.`
+    })
   })
-  .provide(AppLive)
+  .provide(AppLive);
 
 const docs = openapiHandlers(api.build(), {
-  title: "BunnyTS + Effect Task API",
-  version: "1.0.0",
-  openapiVersion: "3.2.0",
-})
-api.get("/openapi.json", ({ req }) => docs.spec(req)).get("/docs", ({ req }) => docs.docs(req))
+  title: 'BunnyTS + Effect Task API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0'
+});
+api.get('/openapi.json', ({req}) => docs.spec(req)).get('/docs', ({req}) => docs.docs(req));
 
-export default api
+export default api;
 ```
 
 ## Streaming, Server Lifecycle और Testing
@@ -277,28 +277,28 @@ export default api
 `routePolicy()` एक middleware है जो बताता है कि जब किसी route का handler fail हो या अटक जाए तो route कैसे व्यवहार करे: Effect `Schedule` से चलने वाले retries, हर attempt के लिए एक time limit, और पूरे request के लिए एक time limit।
 
 ```ts title="src/routes/quotes.ts"
-import { ok } from "@bunnyts/core"
-import { TaggedHttpError, effectRoute, routePolicy } from "@bunnyts/effect"
-import { Effect, Schedule } from "effect"
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, effectRoute, routePolicy} from '@bunnyts/effect';
+import {Effect, Schedule} from 'effect';
 
-class PricingDown extends TaggedHttpError("PricingDown", { status: 503 }) {}
+class PricingDown extends TaggedHttpError('PricingDown', {status: 503}) {}
 
-const fetchQuote = (id: string): Effect.Effect<{ id: string; price: number }, PricingDown> =>
-  id === "down" ? Effect.fail(new PricingDown({})) : Effect.succeed({ id, price: 42 })
+const fetchQuote = (id: string): Effect.Effect<{id: string; price: number}, PricingDown> =>
+  id === 'down' ? Effect.fail(new PricingDown({})) : Effect.succeed({id, price: 42});
 
 export const getQuote = effectRoute
-  .get("/quotes/:id")
+  .get('/quotes/:id')
   .fails(PricingDown)
   .use(
     routePolicy({
-      retry: { schedule: Schedule.exponential("50 millis"), times: 2 },
-      attemptTimeout: "2 seconds",
-      timeout: "5 seconds",
-    }),
+      retry: {schedule: Schedule.exponential('50 millis'), times: 2},
+      attemptTimeout: '2 seconds',
+      timeout: '5 seconds'
+    })
   )
-  .handle(function* ({ params }) {
-    return ok(yield* fetchQuote(params.id))
-  })
+  .handle(function* ({params}) {
+    return ok(yield* fetchQuote(params.id));
+  });
 ```
 
 यह वहीं लगता है जहाँ कोई भी middleware लगता है: किसी `effectRoute` पर `.use()`, किसी verb पर `{ use: [...] }`, या हर route को cover करने के लिए app पर `.use()`। जो इसके बाद register होता है, वह हर attempt पर दोबारा चलता है।

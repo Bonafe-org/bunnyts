@@ -1,6 +1,6 @@
 ---
-sourceHash: 7b3d6025b242
-title: "@bunnyts/cors"
+sourceHash: b4d8c77921fe
+title: '@bunnyts/cors'
 seoTitle: Middleware CORS para Bun
 description: Plugin CORS rigoroso e seguro sem configuração, com listas de permissões pré-compiladas em O(1) e resposta imediata a pedidos preflight.
 ---
@@ -16,18 +16,18 @@ bunny add cors
 ## Utilização
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { cors } from "@bunnyts/cors"
+import {Bunny, ok} from '@bunnyts/core';
+import {cors} from '@bunnyts/cors';
 
 export default new Bunny()
   .use(
     cors({
-      origin: ["https://app.example.com", "https://admin.example.com"],
+      origin: ['https://app.example.com', 'https://admin.example.com'],
       credentials: true,
-      maxAge: 600,
-    }),
+      maxAge: 600
+    })
   )
-  .get("/health", () => ok({ ok: true }))
+  .get('/health', () => ok({ok: true}));
 ```
 
 ## Opções

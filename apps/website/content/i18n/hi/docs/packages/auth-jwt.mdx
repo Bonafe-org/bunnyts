@@ -1,6 +1,6 @@
 ---
-sourceHash: 6eb7214e529e
-title: "@bunnyts/auth-jwt"
+sourceHash: 31486f67e3e4
+title: '@bunnyts/auth-jwt'
 seoTitle: Bun के लिए JWT Auth Middleware
 description: HS256/RS256 JWT verification middleware और plugin, जो secret की न्यूनतम लंबाई को सख़्ती से लागू करता है।
 ---
@@ -16,18 +16,18 @@ bunny add auth-jwt
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
       secret: process.env.JWT_SECRET!,
-      issuer: "https://auth.example.com",
-      audience: "api",
-    }),
+      issuer: 'https://auth.example.com',
+      audience: 'api'
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 Middleware उन routes की सुरक्षा करता है जो उसके **बाद** register हुए हैं, इसलिए login जैसे public routes पहले रखें। क्रम चाहे जो हो, हर route की सुरक्षा के लिए `authJwtPlugin({ secret })` इस्तेमाल करें और अलग-अलग routes को, जिनमें `/health` जैसे static text वाले routes भी शामिल हैं, `meta: { auth: false }` से खोलें।
@@ -39,8 +39,8 @@ Token के पीछे के user को खोजने के लिए `l
 जब tokens पर कोई और sign करता हो, तब `secret` की जगह इनमें से कोई एक इस्तेमाल करें:
 
 ```ts
-authJwt({ jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json", issuer, audience })
-authJwt({ publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience })
+authJwt({jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json', issuer, audience});
+authJwt({publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience});
 ```
 
 | Option         | Default          | विवरण                                                                                          |

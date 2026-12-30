@@ -1,5 +1,5 @@
 ---
-sourceHash: 771b869bd439
+sourceHash: 4cf574bfb982
 ---
 
 Ваши маршруты уже сообщают, что принимает API: пути, методы, схемы. `@bunnyts/openapi` превращает это в документ OpenAPI, так что описание не может разойтись с кодом.
@@ -9,17 +9,17 @@ sourceHash: 771b869bd439
 В `meta` хранится то, что схема выразить не может, например краткое описание в одну строку:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const api = new Bunny().get(
-  "/users",
+  '/users',
   {
-    query: v.object({ limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20) }),
-    meta: { summary: "List users" },
+    query: v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}),
+    meta: {summary: 'List users'}
   },
-  ({ query }) => ok({ limit: query.limit, items: [] }),
-)
+  ({query}) => ok({limit: query.limit, items: []})
+);
 ```
 
 ## Сборка документа
@@ -27,22 +27,22 @@ export const api = new Bunny().get(
 `openapiHandlers()` читает собранное приложение. Конвертер сообщает ему, как превращать схемы вашего валидатора в JSON Schema:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { valibotConverter } from "@bunnyts/openapi-valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
 
-const api = new Bunny().get("/health", () => ok({ ok: true }))
+const api = new Bunny().get('/health', () => ok({ok: true}));
 
 const oa = openapiHandlers(api.build(), {
-  title: "My API",
-  version: "1.0.0",
-  specUrl: "/openapi.json",
-  converters: [valibotConverter],
-})
+  title: 'My API',
+  version: '1.0.0',
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
 
-api.get("/openapi.json", ({ req }) => oa.spec(req))
+api.get('/openapi.json', ({req}) => oa.spec(req));
 
-export default api
+export default api;
 ```
 
 `oa.spec(req)` отвечает документом. В [руководстве по OpenAPI](/docs/openapi) также описаны страница `/docs` для просмотра в браузере, схемы ответов и запись файла из CLI.

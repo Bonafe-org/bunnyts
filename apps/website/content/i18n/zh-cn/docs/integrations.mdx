@@ -1,5 +1,5 @@
 ---
-sourceHash: 1c60098c0e10
+sourceHash: 7d1e3363fac7
 title: 集成
 seoTitle: 为 BunnyTS API 接入 Stripe、Clerk、Sentry 等服务
 description: 将 BunnyTS API 连接到 Better Auth、Clerk、Stripe、Polar、Sentry、PostHog、LaunchDarkly，以及任何提供 webhook 的服务。
@@ -43,19 +43,19 @@ CLI 会把源码复制到 `src/bunny/` 中，并询问是否安装该服务的 S
 如果某个服务你只是去调用它，比如用于发邮件的 Resend 或 OpenAI，就不需要组件。创建它的客户端，然后在路由中使用即可：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { Resend } from "resend"
+import {Bunny} from '@bunnyts/core';
+import {Resend} from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY!)
+const resend = new Resend(process.env.RESEND_API_KEY!);
 
-export default new Bunny().post("/invites", async () => {
-  const { error } = await resend.emails.send({
-    from: "Acme <hi@example.com>",
-    to: "ada@example.com",
+export default new Bunny().post('/invites', async () => {
+  const {error} = await resend.emails.send({
+    from: 'Acme <hi@example.com>',
+    to: 'ada@example.com',
     subject: "You're invited",
-    text: "Welcome!",
-  })
-  if (error) throw new Error(error.message)
-  return { sent: true }
-})
+    text: 'Welcome!'
+  });
+  if (error) throw new Error(error.message);
+  return {sent: true};
+});
 ```

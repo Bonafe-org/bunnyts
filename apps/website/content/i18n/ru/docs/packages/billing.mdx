@@ -1,6 +1,6 @@
 ---
-sourceHash: 87cdac5d1919
-title: "@bunnyts/billing"
+sourceHash: f99bbf544818
+title: '@bunnyts/billing'
 seoTitle: Маршруты checkout и клиентского портала для Bun
 description: Общие маршруты checkout и клиентского портала, на которых построена поддержка Stripe и Polar.
 ---
@@ -16,24 +16,24 @@ bunny add billing
 ## Использование
 
 ```ts title="src/app.ts"
-import { billing } from "@bunnyts/billing"
-import { Bunny } from "@bunnyts/core"
+import {billing} from '@bunnyts/billing';
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny().use(
   billing(
     {
       checkout: async (priceId: string, customer) => createCheckout(priceId, customer?.id),
-      portal: async (customer) => findPortalUrl(customer.id), // null without an account
+      portal: async (customer) => findPortalUrl(customer.id) // null without an account
     },
     {
-      products: { pro: "price_1" },
-      customer: async ({ ctx }) => {
-        const session = await ctx.auth.session()
-        return session && { id: session.user.id, email: session.user.email }
-      },
-    },
-  ),
-)
+      products: {pro: 'price_1'},
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, email: session.user.email};
+      }
+    }
+  )
+);
 ```
 
 ## Маршруты

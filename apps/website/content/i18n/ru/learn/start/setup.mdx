@@ -1,5 +1,5 @@
 ---
-sourceHash: 1f75a47d5762
+sourceHash: 6a68db639c69
 ---
 
 Этот урок выполняется на вашем компьютере. Вам понадобится [Bun](https://bun.sh) версии 1.5 или новее; больше ничего.
@@ -48,11 +48,11 @@ bun test
 ## Что у вас есть
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .get("/health", () => ok({ ok: true }))
-  .get("/hello/:name", ({ params }) => ok({ hello: params.name }))
+  .get('/health', () => ok({ok: true}))
+  .get('/hello/:name', ({params}) => ok({hello: params.name}));
 ```
 
 В следующем уроке вы создадите этот второй маршрут с нуля, в браузере.

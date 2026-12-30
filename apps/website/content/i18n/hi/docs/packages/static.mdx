@@ -1,6 +1,6 @@
 ---
-sourceHash: d05f7fee0606
-title: "@bunnyts/static"
+sourceHash: 2033947f9a6e
+title: '@bunnyts/static'
 seoTitle: Bun के लिए Static File Server
 description: Zero-copy static file और SPA server plugin, जो Bun.file() पर चलता है और Range, ETag 304 और precompressed sidecars को support करता है।
 ---
@@ -16,20 +16,20 @@ bunny add static
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { staticFiles } from "@bunnyts/static"
+import {Bunny, ok} from '@bunnyts/core';
+import {staticFiles} from '@bunnyts/static';
 
 export default new Bunny()
   .use(
     staticFiles({
-      root: "./public",
-      prefix: "/assets",
+      root: './public',
+      prefix: '/assets',
       maxAge: 31536000,
       immutable: true,
-      precompressed: true,
-    }),
+      precompressed: true
+    })
   )
-  .get("/api/health", () => ok({ ok: true }))
+  .get('/api/health', () => ok({ok: true}));
 ```
 
 Single-page applications के लिए `spa: true` चालू करें, ताकि बिना file extension वाले जो paths न किसी file से match करते हैं न किसी route से, उन्हें `index.html` मिले:
@@ -37,10 +37,10 @@ Single-page applications के लिए `spa: true` चालू करें,
 ```ts title="src/app.ts"
 export default new Bunny().use(
   staticFiles({
-    root: "./dist",
-    spa: true,
-  }),
-)
+    root: './dist',
+    spa: true
+  })
+);
 ```
 
 `/api` के नीचे के किसी अनजान path को भी `index.html` मिलता है। वहाँ `404` चाहिए तो `/api/*` के लिए एक route जोड़ें।

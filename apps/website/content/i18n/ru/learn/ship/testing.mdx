@@ -1,5 +1,5 @@
 ---
-sourceHash: 2cee4a3128c1
+sourceHash: 1f69dd13deae
 ---
 
 Этот урок выполняется на вашем компьютере, в проекте из урока [Создание проекта](/learn/start/setup).
@@ -11,21 +11,21 @@ sourceHash: 2cee4a3128c1
 Создайте файл рядом с тем, который создал генератор проекта:
 
 ```ts title="test/hello.test.ts"
-import { describe, expect, test } from "bun:test"
-import app from "../src/app"
+import {describe, expect, test} from 'bun:test';
+import app from '../src/app';
 
-describe("hello", () => {
-  test("greets by name", async () => {
-    const res = await app.fetch(new Request("http://test/hello/ada"))
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ hello: "ada" })
-  })
+describe('hello', () => {
+  test('greets by name', async () => {
+    const res = await app.fetch(new Request('http://test/hello/ada'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({hello: 'ada'});
+  });
 
-  test("an unknown path is a 404", async () => {
-    const res = await app.fetch(new Request("http://test/nope"))
-    expect(res.status).toBe(404)
-  })
-})
+  test('an unknown path is a 404', async () => {
+    const res = await app.fetch(new Request('http://test/nope'));
+    expect(res.status).toBe(404);
+  });
+});
 ```
 
 К хосту из URL никто никогда не обращается. Для поиска маршрута используются только путь и query.

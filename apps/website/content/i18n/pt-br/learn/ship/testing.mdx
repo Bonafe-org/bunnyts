@@ -1,5 +1,5 @@
 ---
-sourceHash: 2cee4a3128c1
+sourceHash: 1f69dd13deae
 ---
 
 Esta lição roda na sua máquina, no projeto de [Crie um projeto](/learn/start/setup).
@@ -11,21 +11,21 @@ Um app BunnyTS é uma função de uma `Request` para uma `Response`. `app.fetch(
 Crie um arquivo ao lado do que o scaffold gerou:
 
 ```ts title="test/hello.test.ts"
-import { describe, expect, test } from "bun:test"
-import app from "../src/app"
+import {describe, expect, test} from 'bun:test';
+import app from '../src/app';
 
-describe("hello", () => {
-  test("greets by name", async () => {
-    const res = await app.fetch(new Request("http://test/hello/ada"))
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ hello: "ada" })
-  })
+describe('hello', () => {
+  test('greets by name', async () => {
+    const res = await app.fetch(new Request('http://test/hello/ada'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({hello: 'ada'});
+  });
 
-  test("an unknown path is a 404", async () => {
-    const res = await app.fetch(new Request("http://test/nope"))
-    expect(res.status).toBe(404)
-  })
-})
+  test('an unknown path is a 404', async () => {
+    const res = await app.fetch(new Request('http://test/nope'));
+    expect(res.status).toBe(404);
+  });
+});
 ```
 
 O host na URL nunca é contatado. Só o caminho e a query são usados para encontrar a rota.

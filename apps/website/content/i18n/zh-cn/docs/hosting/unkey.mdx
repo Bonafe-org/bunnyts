@@ -1,5 +1,5 @@
 ---
-sourceHash: 22780035968b
+sourceHash: 59ff3656ec47
 title: Unkey
 seoTitle: 将 BunnyTS API 部署到 Unkey
 description: 从 GitHub 将 BunnyTS 部署到 Unkey：自动的 Bun 构建、/livez 健康检查、trustedProxies，以及用于 API 密钥、限流和 OpenAPI 的网关策略。
@@ -10,15 +10,15 @@ Unkey 会构建你的 GitHub 仓库，并把 BunnyTS 作为长期运行的 Bun �
 ## 1. 校验环境变量
 
 ```ts title="src/env.ts"
-import { createEnv, e, secret } from "@bunnyts/env"
+import {createEnv, e, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   server: {
-    PORT: e.port({ default: 8080 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-    UNKEY_REGION: e.string({ default: "local" }),
-  },
-})
+    PORT: e.port({default: 8080}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']})),
+    UNKEY_REGION: e.string({default: 'local'})
+  }
+});
 ```
 
 Unkey 会设置 `PORT`（默认为 `8080`），并注入 `UNKEY_REGION`、`UNKEY_DEPLOYMENT_ID`、`UNKEY_ENVIRONMENT_SLUG`、`UNKEY_INSTANCE_ID` 和 `UNKEY_GIT_COMMIT_SHA` 等变量。请声明你要读取的那些。
@@ -28,22 +28,22 @@ Unkey 会设置 `PORT`（默认为 `8080`），并注入 `UNKEY_REGION`、`UNKEY
 Unkey 的网关负责终止 TLS，并把 `X-Forwarded-For` 替换为客户端的 IP（`trustedProxies: 1`）：
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
   .use(health())
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () => ok({ ok: true, region: env.UNKEY_REGION }))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true, region: env.UNKEY_REGION}));
 ```
 
 <Callout title="健康检查请使用 /livez">

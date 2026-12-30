@@ -1,5 +1,5 @@
 ---
-sourceHash: b848487cb24a
+sourceHash: e0fcb47c0512
 title: Аутентификация и сессии
 seoTitle: JWT-аутентификация и cookie-сессии в Bun
 description: Проверяйте JWT, управляйте cookie-сессиями с хранилищем в SQLite или в памяти, требуйте CSRF-токены и ограничивайте частоту запросов к маршрутам аутентификации.
@@ -14,16 +14,16 @@ BunnyTS поставляет компонуемые модули аутенти�
 Проверяйте заголовки `Authorization: Bearer <token>` и заполняйте `ctx.user` (или собственный тип claims):
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
-      secret: process.env.JWT_SECRET!, // minimum 32 bytes
-    }),
+      secret: process.env.JWT_SECRET! // minimum 32 bytes
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 Middleware защищает маршруты, зарегистрированные **после** него, поэтому публичные маршруты, например вход, размещайте первыми. Чтобы защитить все маршруты независимо от порядка, используйте `authJwtPlugin({ secret })` и открывайте отдельные маршруты, включая статические текстовые вроде `/health`, через `meta: { auth: false }`.
@@ -39,18 +39,18 @@ Middleware защищает маршруты, зарегистрированны
 Auth0, Clerk, Cognito, Entra ID и подобные сервисы подписывают токены закрытым ключом и публикуют открытые. Вместо секрета передайте адрес их JWKS:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
-      jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json",
-      issuer: "https://acme.eu.auth0.com/",
-      audience: "https://api.example.com",
-    }),
+      jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json',
+      issuer: 'https://acme.eu.auth0.com/',
+      audience: 'https://api.example.com'
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 Всегда задавайте `issuer` и `audience`: без них будет принят и токен, который провайдер выпустил для другого приложения. Для одного фиксированного ключа используйте `publicKey` со строкой PEM или JWK. Поддерживаемые алгоритмы перечислены на странице [`@bunnyts/auth-jwt`](/docs/packages/auth-jwt).
@@ -60,37 +60,37 @@ export default new Bunny()
 Компонента для ролей нет, потому что смысл роли зависит от ваших данных. Проверка — это несколько строк middleware:
 
 ```ts title="src/middleware/roles.ts"
-import { type Middleware, createError } from "@bunnyts/core"
+import {type Middleware, createError} from '@bunnyts/core';
 
 export function requireRole(...allowed: readonly string[]): Middleware {
-  return ({ ctx, next }) => {
-    const role = (ctx.user as { role?: string } | undefined)?.role
+  return ({ctx, next}) => {
+    const role = (ctx.user as {role?: string} | undefined)?.role;
     if (!role || !allowed.includes(role)) {
       throw createError({
         status: 403,
-        code: "forbidden",
+        code: 'forbidden',
         message: "You don't have access to this.",
-        fix: `Use an account with one of these roles: ${allowed.join(", ")}.`,
-      })
+        fix: `Use an account with one of these roles: ${allowed.join(', ')}.`
+      });
     }
-    return next()
-  }
+    return next();
+  };
 }
 ```
 
 Добавьте её после аутентификации — к маршруту или к целому подприложению:
 
 ```ts title="src/app.ts"
-import { authJwt } from "@bunnyts/auth-jwt"
-import { Bunny, noContent, route } from "@bunnyts/core"
-import { requireRole } from "./middleware/roles"
+import {authJwt} from '@bunnyts/auth-jwt';
+import {Bunny, noContent, route} from '@bunnyts/core';
+import {requireRole} from './middleware/roles';
 
 const removeUser = route
-  .delete("/users/:id")
-  .use(requireRole("admin"))
-  .handle(() => noContent())
+  .delete('/users/:id')
+  .use(requireRole('admin'))
+  .handle(() => noContent());
 
-export default new Bunny().use(authJwt({ secret: process.env.JWT_SECRET! })).use(removeUser)
+export default new Bunny().use(authJwt({secret: process.env.JWT_SECRET!})).use(removeUser);
 ```
 
 Роль в токене остаётся действительной, пока не истечёт сам токен. Если снятие роли должно вступать в силу немедленно, загружайте пользователя через `loadUser`, а не доверяйте claim. Доступ к отдельной записи, например «участники этого проекта», проверяется в обработчике, где эта запись загружается. В [примере workspace-api](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/workspace-api) сделано и то, и другое.
@@ -100,31 +100,31 @@ export default new Bunny().use(authJwt({ secret: process.env.JWT_SECRET! })).use
 Используйте `session()` с `sqliteSessions({ path })` (на основе `bun:sqlite`) или `memorySessions()` вместе с `csrfGuard()` для изменяющих запросов, аутентифицированных по cookie:
 
 ```ts title="src/app.ts"
-import { Bunny, noContent, ok } from "@bunnyts/core"
-import { csrfGuard, session } from "@bunnyts/session"
-import { sqliteSessions } from "@bunnyts/session/sqlite"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
 
 export default new Bunny()
   .use(
     session({
       secret: process.env.SESSION_SECRET!,
-      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
-      cookieName: "sid",
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
       ttlMs: 7 * 24 * 60 * 60 * 1000,
       rolling: true,
-      sameSite: "Lax",
-    }),
+      sameSite: 'Lax'
+    })
   )
   .use(csrfGuard())
-  .post("/login", async ({ ctx }) => {
-    await ctx.session.regenerate()
-    ctx.session.set("userId", "u_1")
-    return ok({ signedIn: true })
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
   })
-  .post("/logout", async ({ ctx }) => {
-    await ctx.session.destroy()
-    return noContent()
-  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
 ```
 
 | Параметр сессии | По умолчанию           | Описание                                                                              |
@@ -142,20 +142,20 @@ export default new Bunny()
 Защитите публичные эндпоинты и маршруты входа с помощью `rateLimit()` или `authRateLimit()`:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
-import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
+import {Bunny, ok} from '@bunnyts/core';
+import {authRateLimit, rateLimit} from '@bunnyts/rate-limit';
+import {sqliteRateLimit} from '@bunnyts/rate-limit/sqlite';
 
 export default new Bunny()
   .use(
     rateLimit({
-      window: "1m",
+      window: '1m',
       limit: 120,
-      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
-    }),
+      store: sqliteRateLimit({path: './.bunny/ratelimit.sqlite'})
+    })
   )
-  .use(authRateLimit({ window: "1m", limit: 5 }))
-  .post("/login", { meta: { authEndpoint: true } }, () => ok({ ok: true }))
+  .use(authRateLimit({window: '1m', limit: 5}))
+  .post('/login', {meta: {authEndpoint: true}}, () => ok({ok: true}));
 ```
 
 `authRateLimit()` действует только на маршруты, помеченные `meta: { authEndpoint: true }`.
@@ -163,7 +163,7 @@ export default new Bunny()
 Чтобы считать запросы по пользователю, а не по адресу, передайте `key`. `rateLimit()` видит `ctx.user`, если добавлен после middleware аутентификации:
 
 ```ts
-rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
+rateLimit({window: '1m', limit: 600, key: (req, ctx) => String(ctx.user?.id)});
 ```
 
 `authRateLimit()` выполняется раньше всех middleware, поэтому его `key` видит значения из `.derive()`, но не `ctx.user`.

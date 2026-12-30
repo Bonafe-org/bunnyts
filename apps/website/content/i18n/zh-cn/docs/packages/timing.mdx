@@ -1,6 +1,6 @@
 ---
-sourceHash: 6774b355f05d
-title: "@bunnyts/timing"
+sourceHash: 429a3b1df828
+title: '@bunnyts/timing'
 seoTitle: 适用于 Bun 的 Server-Timing 中间件
 description: 高精度的 Server-Timing 响应头插件与中间件，基于 Bun.nanoseconds()。
 ---
@@ -16,17 +16,17 @@ bunny add timing
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { timing } from "@bunnyts/timing"
+import {Bunny, ok} from '@bunnyts/core';
+import {timing} from '@bunnyts/timing';
 
-export default new Bunny().use(timing({ crossOrigin: true })).get("/users", async ({ ctx }) => {
-  ctx.timing?.start("auth", "Verify session")
+export default new Bunny().use(timing({crossOrigin: true})).get('/users', async ({ctx}) => {
+  ctx.timing?.start('auth', 'Verify session');
   // ...
-  ctx.timing?.end("auth")
+  ctx.timing?.end('auth');
 
-  const users = await ctx.timing?.measure("db", () => queryUsers(), "Postgres query")
-  return ok({ users })
-})
+  const users = await ctx.timing?.measure('db', () => queryUsers(), 'Postgres query');
+  return ok({users});
+});
 ```
 
 请最先注册 `timing()`，这样它才能测量在它之后的中间件。它也可以用在子应用或单个路由上。

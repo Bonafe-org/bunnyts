@@ -1,6 +1,6 @@
 ---
-sourceHash: f68d8a13b4fb
-title: "@bunnyts/effect-otel"
+sourceHash: 374724fda864
+title: '@bunnyts/effect-otel'
 seoTitle: Пакет Effect OpenTelemetry
 description: Экспортируйте спаны Effect через свой трассировщик OpenTelemetry — вложенными в спан запроса, который открывает @bunnyts/otel.
 ---
@@ -21,27 +21,27 @@ bun add effect @opentelemetry/api
 Зарегистрируйте `effectOtel()` после `otel()`, с тем же трассировщиком:
 
 ```ts title="src/app.ts"
-import { ok } from "@bunnyts/core"
-import { bunnyEffect } from "@bunnyts/effect"
-import { effectOtel } from "@bunnyts/effect-otel"
-import { otel } from "@bunnyts/otel"
-import { trace } from "@opentelemetry/api"
-import { Effect } from "effect"
+import {ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {effectOtel} from '@bunnyts/effect-otel';
+import {otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
 
-const tracer = trace.getTracer("billing-api")
+const tracer = trace.getTracer('billing-api');
 
 const loadInvoice = (id: string) =>
-  Effect.succeed({ id, total: 4200 }).pipe(
-    Effect.tap(() => Effect.annotateCurrentSpan("invoice.id", id)),
-    Effect.withSpan("db.loadInvoice"),
-  )
+  Effect.succeed({id, total: 4200}).pipe(
+    Effect.tap(() => Effect.annotateCurrentSpan('invoice.id', id)),
+    Effect.withSpan('db.loadInvoice')
+  );
 
 export default bunnyEffect()
-  .use(otel({ tracer }))
-  .use(effectOtel({ tracer }))
-  .get("/invoices/:id", function* ({ params }) {
-    return ok(yield* loadInvoice(params.id))
-  })
+  .use(otel({tracer}))
+  .use(effectOtel({tracer}))
+  .get('/invoices/:id', function* ({params}) {
+    return ok(yield* loadInvoice(params.id));
+  });
 ```
 
 Запрос к `/invoices/inv_1` экспортирует два спана в одной трассировке: `GET /invoices/:id` и `db.loadInvoice` как его дочерний спан с атрибутом `invoice.id`.
@@ -55,15 +55,15 @@ export default bunnyEffect()
 У фоновой задачи нет спана запроса, к которому можно прикрепиться. Передайте трассировщик в Effect напрямую — через `otelTracerLayer(tracer)` или `Effect.withTracer(otelTracer(tracer))`:
 
 ```ts title="src/jobs/reconcile.ts"
-import { otelTracerLayer } from "@bunnyts/effect-otel"
-import { trace } from "@opentelemetry/api"
-import { Effect } from "effect"
+import {otelTracerLayer} from '@bunnyts/effect-otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
 
-const reconcile = Effect.log("reconciling").pipe(Effect.withSpan("jobs.reconcile"))
+const reconcile = Effect.log('reconciling').pipe(Effect.withSpan('jobs.reconcile'));
 
 await Effect.runPromise(
-  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer("billing-jobs")))),
-)
+  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer('billing-jobs'))))
+);
 ```
 
 ## Доверие

@@ -1,5 +1,5 @@
 ---
-sourceHash: 137eb18547ab
+sourceHash: 3983d9736f61
 title: Predefinições de segurança
 seoTitle: Predefinições e cabeçalhos de segurança da API
 description: Seis cabeçalhos de segurança predefinidos, limite de 1 MB para o corpo, proteção contra prototype pollution, rejeição de method override e verificações de auditoria.
@@ -39,14 +39,14 @@ O cabeçalho `server` é suprimido por omissão (`serverHeader: false`).
 Substitua campos individuais com `.security(...)` ou com as opções do construtor:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   security: {
     bodyLimitBytes: 256 * 1024, // 256 KB
-    requestTimeoutMs: 60_000,
-  },
-}).get("/health", "ok")
+    requestTimeoutMs: 60_000
+  }
+}).get('/health', 'ok');
 ```
 
 ### Atrás de um edge proxy de confiança (`MINIMAL_SECURITY`)
@@ -54,16 +54,16 @@ export default new Bunny({
 Aumentar o limite para toda a aplicação também o aumenta para o login e para outras rotas públicas. Para uploads, defina-o antes na rota. Adicione `rawBody: true` para receber o corpo em stream em vez de o manter em memória:
 
 ```ts title="src/videos.ts"
-import { Bunny, created } from "@bunnyts/core"
+import {Bunny, created} from '@bunnyts/core';
 
 export const videos = new Bunny().post(
-  "/videos",
-  { bodyLimitBytes: 50_000_000, rawBody: true },
-  async ({ req }) => {
-    await Bun.write("./video.mp4", new Response(req.body))
-    return created({ stored: true })
-  },
-)
+  '/videos',
+  {bodyLimitBytes: 50_000_000, rawBody: true},
+  async ({req}) => {
+    await Bun.write('./video.mp4', new Response(req.body));
+    return created({stored: true});
+  }
+);
 ```
 
 Com `rawBody`, `body` é `undefined`, não é permitido um esquema `body`, e o limite aplica-se enquanto lê. Nada é lido do cliente até o seu handler ler `req.body`, pelo que uma rota que responde primeiro com `401` não recebe nenhuma parte do upload.
@@ -77,9 +77,9 @@ O limite conta os bytes que chegam, não o cabeçalho `Content-Length`: um corpo
 Se um edge proxy (Cloudflare, Envoy, nginx) já definir os cabeçalhos de resposta, impuser timeouts e bloquear method overrides, passe `MINIMAL_SECURITY` para eliminar a sobrecarga de cabeçalhos por pedido, mantendo `bodyLimitBytes` e `rejectProtoKeys` ativos:
 
 ```ts title="src/app.ts"
-import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
+import {Bunny, MINIMAL_SECURITY} from '@bunnyts/core';
 
-export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
+export default new Bunny({security: MINIMAL_SECURITY}).get('/health', 'ok');
 ```
 
 ## Auditoria de segurança estática

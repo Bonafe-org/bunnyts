@@ -44,11 +44,11 @@ The test imports the same `src/app.ts`. Because the file only exports the app, i
 ## What you have
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .get("/health", () => ok({ ok: true }))
-  .get("/hello/:name", ({ params }) => ok({ hello: params.name }))
+  .get('/health', () => ok({ok: true}))
+  .get('/hello/:name', ({params}) => ok({hello: params.name}));
 ```
 
 The next lesson builds that second route from scratch, in your browser.

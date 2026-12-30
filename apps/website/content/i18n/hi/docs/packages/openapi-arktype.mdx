@@ -1,8 +1,8 @@
 ---
-sourceHash: 49c3d4075607
-title: "@bunnyts/openapi-arktype"
+sourceHash: 1292d6837bc4
+title: '@bunnyts/openapi-arktype'
 seoTitle: ArkType से OpenAPI Converter
-description: "@bunnyts/openapi के लिए zero-dependency ArkType v2 SchemaConverter plugin।"
+description: '@bunnyts/openapi के लिए zero-dependency ArkType v2 SchemaConverter plugin।'
 ---
 
 `@bunnyts/openapi-arktype` ArkType v2 schemas को उनकी संरचना से पहचानता है और उनके native `.toJsonSchema()` method को काम सौंप देता है, ArkType को runtime dependency बनाए बिना।
@@ -16,15 +16,15 @@ bunny add openapi-arktype
 ## उपयोग
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { arktypeConverter } from "@bunnyts/openapi-arktype"
-import { api } from "./app"
+import {openapiHandlers} from '@bunnyts/openapi';
+import {arktypeConverter} from '@bunnyts/openapi-arktype';
+import {api} from './app';
 
 export const oa = openapiHandlers(api.build(), {
-  title: "Inventory API",
-  version: "1.0.0",
-  converters: [arktypeConverter],
-})
+  title: 'Inventory API',
+  version: '1.0.0',
+  converters: [arktypeConverter]
+});
 ```
 
 | Export             | Type              | विवरण                                                                         |

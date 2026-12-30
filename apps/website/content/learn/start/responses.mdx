@@ -11,14 +11,14 @@ The status is part of your API. BunnyTS has a helper for each common one, so a h
 Give error helpers a `code`: a stable string a client can branch on, where a message is only for people.
 
 ```ts title="src/app.ts"
-import { Bunny, notFound, ok } from "@bunnyts/core"
+import {Bunny, notFound, ok} from '@bunnyts/core';
 
-const items = new Map<string, { id: string; name: string }>()
+const items = new Map<string, {id: string; name: string}>();
 
-export default new Bunny().get("/items/:id", ({ params }) => {
-  const item = items.get(params.id)
-  return item ? ok(item) : notFound({ code: "item_not_found" })
-})
+export default new Bunny().get('/items/:id', ({params}) => {
+  const item = items.get(params.id);
+  return item ? ok(item) : notFound({code: 'item_not_found'});
+});
 ```
 
 ## 404 or 405

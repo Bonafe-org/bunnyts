@@ -1,5 +1,5 @@
 ---
-sourceHash: b6ee2bad07d4
+sourceHash: 56403f1ac4ae
 title: Next.js
 seoTitle: 在 Next.js 中以端到端类型使用 Bun API
 description: 在 BunnyTS API 前面放一个 Next.js App Router 前端，在服务端和浏览器中都能进行带类型的调用，并使用第一方会话和共享的 schema。
@@ -40,17 +40,17 @@ bun install
 两者都使用[推断出的客户端](/docs/packages/client)，所以在两处的调用写法相同：
 
 ```tsx title="web/app/notes/page.tsx"
-import { api } from "../../lib/api/server.ts"
+import {api} from '../../lib/api/server.ts';
 
 export default async function NotesPage() {
-  const notes = await api.notes.list()
+  const notes = await api.notes.list();
   return (
     <ul>
       {notes.map((note) => (
         <li key={note.id}>{note.title}</li>
       ))}
     </ul>
-  )
+  );
 }
 ```
 

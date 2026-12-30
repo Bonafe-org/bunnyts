@@ -1,6 +1,6 @@
 ---
-sourceHash: 02d46fafe4ab
-title: "@bunnyts/evlog"
+sourceHash: 2cc20046e67a
+title: '@bunnyts/evlog'
 seoTitle: Наблюдаемость на wide-событиях evlog для API на BunnyTS
 description: Нативная интеграция evlog для BunnyTS — настройка одной строкой, типизированный ctx.log, useLogger() на AsyncLocalStorage, структурированные ошибки, отложенная отправка для потоков и drain-приёмники.
 ---
@@ -18,47 +18,47 @@ bunny add evlog
 Опишите конфигурацию один раз в `evlog.config.ts` и передайте её напрямую в `evlog()`. Не нужны ни `initLogger()`, ни `toLoggerConfig()`, ни `toMiddlewareOptions()`, ни шаблонный код с дженериком контекста:
 
 ```ts title="evlog.config.ts"
-import { defineEvlog } from "evlog"
-import { createAxiomDrain } from "evlog/axiom"
+import {defineEvlog} from 'evlog';
+import {createAxiomDrain} from 'evlog/axiom';
 
 export default defineEvlog({
-  service: "orders-api",
+  service: 'orders-api',
   drain: createAxiomDrain(),
   sampling: {
-    rates: { info: 10 },
-    keep: [{ status: 400 }, { duration: 1000 }],
-  },
-})
+    rates: {info: 10},
+    keep: [{status: 400}, {duration: 1000}]
+  }
+});
 ```
 
 ```ts title="src/app.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog, useLogger } from "@bunnyts/evlog"
-import config from "./evlog.config.ts"
+import {bunny} from '@bunnyts/core';
+import {evlog, useLogger} from '@bunnyts/evlog';
+import config from './evlog.config.ts';
 
 async function loadOrder(id: string) {
-  useLogger().set({ order: { id, status: "paid" } })
-  return { id, status: "paid" }
+  useLogger().set({order: {id, status: 'paid'}});
+  return {id, status: 'paid'};
 }
 
 export default bunny()
   .use(evlog(config))
-  .get("/orders/:id", async ({ params, ctx }) => {
-    ctx.log.set({ actor: { role: "member" } })
-    return loadOrder(params.id)
-  })
+  .get('/orders/:id', async ({params, ctx}) => {
+    ctx.log.set({actor: {role: 'member'}});
+    return loadOrder(params.id);
+  });
 ```
 
 Можно настроить и прямо в коде, без файла конфигурации:
 
 ```ts title="src/app.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog } from "@bunnyts/evlog"
-import { createFsDrain } from "evlog/fs"
+import {bunny} from '@bunnyts/core';
+import {evlog} from '@bunnyts/evlog';
+import {createFsDrain} from 'evlog/fs';
 
 export default bunny()
-  .use(evlog({ service: "orders-api", drain: createFsDrain() }))
-  .get("/health", "ok")
+  .use(evlog({service: 'orders-api', drain: createFsDrain()}))
+  .get('/health', 'ok');
 ```
 
 ## Доступ к логгеру
@@ -73,23 +73,23 @@ export default bunny()
 И `createError()` из `@bunnyts/core` (`BunnyError`), и `createError()` из `evlog` (`EvlogError`) работают без дополнительной настройки. У обоих есть `status`, `code`, `message`, `why` и `fix`:
 
 ```ts title="src/routes/tickets.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog } from "@bunnyts/evlog"
-import { createError } from "evlog"
+import {bunny} from '@bunnyts/core';
+import {evlog} from '@bunnyts/evlog';
+import {createError} from 'evlog';
 
 export default bunny()
-  .use(evlog({ service: "tickets" }))
-  .post("/tickets", ({ ctx }) => {
-    ctx.log.set({ actor: { id: "bot_7", role: "viewer" } })
+  .use(evlog({service: 'tickets'}))
+  .post('/tickets', ({ctx}) => {
+    ctx.log.set({actor: {id: 'bot_7', role: 'viewer'}});
     throw createError({
       status: 403,
-      code: "TICKET_DENIED",
-      message: "Ticket creation denied",
-      why: "Viewers cannot open tickets",
-      fix: "Ask a workspace admin to review the role",
-      internal: { policyVersion: "2026-q4" },
-    })
-  })
+      code: 'TICKET_DENIED',
+      message: 'Ticket creation denied',
+      why: 'Viewers cannot open tickets',
+      fix: 'Ask a workspace admin to review the role',
+      internal: {policyVersion: '2026-q4'}
+    });
+  });
 ```
 
 `EvlogError` преобразуется в ответ `BunnyError` на уровне протокола (совместимый с `formatError: problemJson()` для RFC 9457), а `internal` удаляется из HTTP-ответа и остаётся только в отправленном wide-событии. `EvlogError`, который приходит обёрнутым как причина `500 internal_error`, как это бывает при неудавшемся Effect, разворачивается и отвечает со своим собственным статусом. Исключения, которые не являются ни `EvlogError`, ни `BunnyError`, по-прежнему скрываются в ответе под `500 Internal Server Error`.

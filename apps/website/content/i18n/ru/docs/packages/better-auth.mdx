@@ -1,6 +1,6 @@
 ---
-sourceHash: b28716d38379
-title: "@bunnyts/better-auth"
+sourceHash: 97597d492102
+title: '@bunnyts/better-auth'
 seoTitle: Better Auth с Bun и TypeScript
 description: Обслуживайте Better Auth из API на BunnyTS, читайте его типизированную сессию в ctx.auth и защищайте приватные маршруты.
 ---
@@ -16,26 +16,26 @@ bunny add better-auth
 ## Использование
 
 ```ts title="src/app.ts"
-import { betterAuth, requireSession, withAuth } from "@bunnyts/better-auth"
-import { Bunny } from "@bunnyts/core"
-import { auth } from "./auth"
+import {betterAuth, requireSession, withAuth} from '@bunnyts/better-auth';
+import {Bunny} from '@bunnyts/core';
+import {auth} from './auth';
 
 const account = new Bunny()
   .use(withAuth(auth))
   .use(requireSession())
-  .get("/me", async ({ ctx }) => ({ user: (await ctx.auth.require()).user }))
+  .get('/me', async ({ctx}) => ({user: (await ctx.auth.require()).user}));
 
-export default new Bunny().use(betterAuth(auth)).use(account)
+export default new Bunny().use(betterAuth(auth)).use(account);
 ```
 
 ```ts title="src/auth.ts"
-import { Database } from "bun:sqlite"
-import { betterAuth } from "better-auth"
+import {Database} from 'bun:sqlite';
+import {betterAuth} from 'better-auth';
 
 export const auth = betterAuth({
-  database: new Database("auth.sqlite"),
-  emailAndPassword: { enabled: true },
-})
+  database: new Database('auth.sqlite'),
+  emailAndPassword: {enabled: true}
+});
 ```
 
 Задайте `BETTER_AUTH_SECRET` и `BETTER_AUTH_URL`, затем создайте таблицы командой `bunx --bun auth@latest migrate`.

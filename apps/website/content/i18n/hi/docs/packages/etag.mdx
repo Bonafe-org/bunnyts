@@ -1,6 +1,6 @@
 ---
-sourceHash: d2448562cd77
-title: "@bunnyts/etag"
+sourceHash: dd84e0b71ccf
+title: '@bunnyts/etag'
 seoTitle: Bun के लिए ETag और 304 Middleware
 description: बेहद तेज़ xxHash3 ETag generation और RFC 9110 conditional 304 Not Modified middleware।
 ---
@@ -16,12 +16,10 @@ bunny add etag
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { etag } from "@bunnyts/etag"
+import {Bunny, ok} from '@bunnyts/core';
+import {etag} from '@bunnyts/etag';
 
-export default new Bunny()
-  .use(etag())
-  .get("/config", () => ok({ version: 1, region: "eu-north-1" }))
+export default new Bunny().use(etag()).get('/config', () => ok({version: 1, region: 'eu-north-1'}));
 ```
 
 ## Exports और विकल्प

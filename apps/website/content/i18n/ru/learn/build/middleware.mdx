@@ -1,5 +1,5 @@
 ---
-sourceHash: ab3ef32e0f6f
+sourceHash: 710e44b34771
 ---
 
 Обработчики не должны каждый раз заново разбирать один и тот же заголовок или повторять одну и ту же проверку. BunnyTS даёт два инструмента для работы, общей для нескольких маршрутов.
@@ -9,13 +9,13 @@ sourceHash: ab3ef32e0f6f
 `.derive()` выполняется один раз на запрос и добавляет то, что возвращает, в `ctx` — с типами — для каждого маршрута, зарегистрированного после него:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .derive(({ req }) => ({
-    locale: req.headers.get("accept-language") ?? "en",
+  .derive(({req}) => ({
+    locale: req.headers.get('accept-language') ?? 'en'
   }))
-  .get("/greeting", ({ ctx }) => ok({ locale: ctx.locale }))
+  .get('/greeting', ({ctx}) => ok({locale: ctx.locale}));
 ```
 
 Для того, что создаётся один раз при запуске приложения, например клиента базы данных, используйте `.decorate()`.
@@ -25,27 +25,27 @@ export default new Bunny()
 Middleware получает `{ ctx, input, req, path, params, next }`. Вызов `next()` выполняет остальную часть цепочки и возвращает ответ, который можно изменить, прежде чем вернуть его:
 
 ```ts title="src/middleware/timing.ts"
-import { type Middleware } from "@bunnyts/core"
+import {type Middleware} from '@bunnyts/core';
 
-export const serverTiming: Middleware = async ({ next }) => {
-  const start = performance.now()
-  const res = await next()
+export const serverTiming: Middleware = async ({next}) => {
+  const start = performance.now();
+  const res = await next();
   if (res instanceof Response) {
-    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+    res.headers.set('server-timing', `app;dur=${(performance.now() - start).toFixed(2)}`);
   }
-  return res
-}
+  return res;
+};
 ```
 
 Если вернуть ответ, не вызывая `next()`, запрос на этом останавливается. Обработчик не запускается вовсе:
 
 ```ts title="src/middleware/reports-off.ts"
-import { type Middleware, forbidden } from "@bunnyts/core"
+import {type Middleware, forbidden} from '@bunnyts/core';
 
-export const reportsOff: Middleware = async ({ path, next }) => {
-  if (path.startsWith("/reports")) return forbidden({ code: "reports_disabled" })
-  return next()
-}
+export const reportsOff: Middleware = async ({path, next}) => {
+  if (path.startsWith('/reports')) return forbidden({code: 'reports_disabled'});
+  return next();
+};
 ```
 
 Подключайте middleware через `.use()`. Он применяется к маршрутам, зарегистрированным в этом приложении, в том порядке, в котором был добавлен.

@@ -1,6 +1,6 @@
 ---
-sourceHash: 555a9df834cb
-title: "@bunnyts/dev-mcp"
+sourceHash: 2e952a3997c5
+title: '@bunnyts/dev-mcp'
 seoTitle: 面向编程智能体的 MCP 开发服务器
 description: 仅用于开发的 MCP 服务器，挂载在 /.bunny/mcp，用于实时查看路由、请求历史和进程内重放。
 ---
@@ -18,10 +18,10 @@ bun add -d @bunnyts/dev-mcp
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { devMcp } from "@bunnyts/dev-mcp"
+import {Bunny, ok} from '@bunnyts/core';
+import {devMcp} from '@bunnyts/dev-mcp';
 
-export default new Bunny().use(devMcp()).get("/users/:id", ({ params }) => ok({ id: params.id }))
+export default new Bunny().use(devMcp()).get('/users/:id', ({params}) => ok({id: params.id}));
 ```
 
 ## 内置开发工具

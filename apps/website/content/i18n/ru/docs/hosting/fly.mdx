@@ -1,5 +1,5 @@
 ---
-sourceHash: a80c5f3a6d0a
+sourceHash: 65b7b18500ed
 title: Fly.io
 seoTitle: Деплой API на BunnyTS в Fly.io
 description: Запускайте BunnyTS на Fly.io Machines с oven/bun:1.5-alpine, проверками работоспособности /readyz, доверием к Fly-Client-IP, многоядерным reusePort и пресетом окружения fly().
@@ -10,15 +10,15 @@ Fly.io запускает долгоживущие Firecracker MicroVM рядо�
 ## 1. Валидация окружения с `fly()`
 
 ```ts title="src/env.ts"
-import { createEnv, e, fly, secret } from "@bunnyts/env"
+import {createEnv, e, fly, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   extends: [fly()],
   server: {
-    PORT: e.port({ default: 3000 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-  },
-})
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
 ```
 
 Все переменные `FLY_*` (`FLY_APP_NAME`, `FLY_REGION`, `FLY_MACHINE_ID`, `FLY_ALLOC_ID`, `FLY_PUBLIC_IP`, `FLY_IMAGE_REF`) локально необязательны, так что `bun dev` работает без заглушек для них.
@@ -28,28 +28,28 @@ export const env = createEnv({
 Fly Proxy всегда перезаписывает заголовок `Fly-Client-IP` во внешних запросах. Передайте `trustedHeader: "fly-client-ip"` в `@bunnyts/rate-limit`, `@bunnyts/ip-filter` или `clientIp()`, если ваше приложение доступно только через Fly Proxy:
 
 ```ts title="src/app.ts"
-import { Bunny, clientIp, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, clientIp, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
-  reusePort: process.env.BUNNY_REUSE_PORT === "1",
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
 })
   .env(bunnyEnv(env))
   .use(log())
-  .use(health({ cacheMs: 2_000 }))
-  .use(rateLimit({ limit: 120, window: "1m", trustedHeader: "fly-client-ip" }))
-  .get("/whoami", ({ req }) =>
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedHeader: 'fly-client-ip'}))
+  .get('/whoami', ({req}) =>
     ok({
-      ip: clientIp(req, { trustedHeader: "fly-client-ip" }),
-      region: env.FLY_REGION ?? "local",
-    }),
-  )
+      ip: clientIp(req, {trustedHeader: 'fly-client-ip'}),
+      region: env.FLY_REGION ?? 'local'
+    })
+  );
 ```
 
 ## 3. Добавьте `Dockerfile` и `fly.toml`

@@ -1,5 +1,5 @@
 ---
-sourceHash: e049bceb9e56
+sourceHash: 68ad0df1ddc5
 title: Railway
 seoTitle: Fazer deploy de uma API BunnyTS no Railway
 description: Faça deploy do BunnyTS no Railway com deteção de Bun pelo Railpack sem configuração, verificações de saúde em /readyz no railway.json, trustedProxies e o preset de env railway().
@@ -10,15 +10,15 @@ O builder Railpack do Railway deteta `bun.lock` automaticamente e executa o seu 
 ## 1. Validar o env com `railway()`
 
 ```ts title="src/env.ts"
-import { createEnv, e, railway, secret } from "@bunnyts/env"
+import {createEnv, e, railway, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   extends: [railway()],
   server: {
-    PORT: e.port({ default: 3000 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-  },
-})
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
 ```
 
 O preset `railway()` tipa `RAILWAY_ENVIRONMENT`, `RAILWAY_ENVIRONMENT_NAME`, `RAILWAY_SERVICE_NAME`, `RAILWAY_PROJECT_ID`, `RAILWAY_PUBLIC_DOMAIN`, `RAILWAY_PRIVATE_DOMAIN` e `RAILWAY_GIT_COMMIT_SHA`.
@@ -28,27 +28,27 @@ O preset `railway()` tipa `RAILWAY_ENVIRONMENT`, `RAILWAY_ENVIRONMENT_NAME`, `RA
 O Railway injeta `PORT` em runtime e encaminha o tráfego através do seu proxy de edge (1 salto):
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
-  .use(health({ cacheMs: 2_000 }))
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () =>
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () =>
     ok({
       ok: true,
-      service: env.RAILWAY_SERVICE_NAME ?? "local",
-    }),
-  )
+      service: env.RAILWAY_SERVICE_NAME ?? 'local'
+    })
+  );
 ```
 
 ## 3. Configurar `railway.json` e `package.json`

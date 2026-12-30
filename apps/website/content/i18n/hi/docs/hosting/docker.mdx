@@ -1,5 +1,5 @@
 ---
-sourceHash: 5537c89ed7bf
+sourceHash: 0630412c5b4f
 title: Docker और VPS
 seoTitle: Docker या VPS पर BunnyTS API को Self-Host करें
 description: BunnyTS को छोटे oven/bun:1.5-alpine containers में या किसी भी Linux VPS पर ship करें, multi-core reusePort, graceful SIGTERM draining और Caddy या Nginx proxy trust के साथ।
@@ -34,36 +34,36 @@ CMD ["bun", "run", "dist/app.js"]
 Multi-core Linux hosts पर हर CPU core के लिए एक Bun worker चलाएँ, जो `SO_REUSEPORT` के ज़रिए एक ही socket साझा करें:
 
 ```ts title="src/cluster.ts"
-import { availableParallelism } from "node:os"
+import {availableParallelism} from 'node:os';
 
-const workers = Math.max(1, availableParallelism())
+const workers = Math.max(1, availableParallelism());
 
 for (let i = 0; i < workers; i++) {
-  Bun.spawn(["bun", "run", "dist/app.js"], {
-    env: { ...process.env, BUNNY_REUSE_PORT: "1" },
-    stdout: "inherit",
-    stderr: "inherit",
-  })
+  Bun.spawn(['bun', 'run', 'dist/app.js'], {
+    env: {...process.env, BUNNY_REUSE_PORT: '1'},
+    stdout: 'inherit',
+    stderr: 'inherit'
+  });
 }
 ```
 
 अपने app पर `reusePort` enable करें:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
+import {Bunny, ok} from '@bunnyts/core';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
 
 export default new Bunny({
   port: Number(process.env.PORT ?? 3000),
-  hostname: "0.0.0.0",
-  reusePort: process.env.BUNNY_REUSE_PORT === "1",
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
 })
   .use(log())
-  .use(health({ cacheMs: 2_000 }))
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () => ok({ ok: true }))
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true}));
 ```
 
 ## 3. Reverse proxy trust (Caddy / Nginx)
@@ -84,11 +84,11 @@ api.example.com {
 Docker containers को `SIGKILL` से पहले 10 सेकंड देता है (Kubernetes 30 सेकंड देता है)। BunnyTS default रूप से खुले connections को 9 सेकंड तक drain करता है और फिर plugins और decorate किए गए resources (`[Symbol.asyncDispose]()`) को dispose करता है। लंबे streaming endpoints के लिए अपने orchestrator का stop grace period और BunnyTS की drain window, दोनों बढ़ाएँ:
 
 ```ts title="src/server.ts"
-import app from "./app"
+import app from './app';
 
 app.listen({
   port: Number(process.env.PORT ?? 3000),
-  hostname: "0.0.0.0",
-  drainTimeoutMs: 25_000,
-})
+  hostname: '0.0.0.0',
+  drainTimeoutMs: 25_000
+});
 ```

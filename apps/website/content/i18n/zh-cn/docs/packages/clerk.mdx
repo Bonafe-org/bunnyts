@@ -1,6 +1,6 @@
 ---
-sourceHash: 90ce3e90ab44
-title: "@bunnyts/clerk"
+sourceHash: 0c71b0979215
+title: '@bunnyts/clerk'
 seoTitle: 适用于 BunnyTS API 的 Clerk 认证
 description: 在 BunnyTS API 中校验 Clerk 会话，通过 ctx.auth 读取用户和组织，并保护私有路由。
 ---
@@ -16,22 +16,22 @@ bunny add clerk
 ## 用法
 
 ```ts title="src/app.ts"
-import { createClerkClient } from "@clerk/backend"
-import { clerk, requireSession } from "@bunnyts/clerk"
-import { Bunny } from "@bunnyts/core"
+import {createClerkClient} from '@clerk/backend';
+import {clerk, requireSession} from '@bunnyts/clerk';
+import {Bunny} from '@bunnyts/core';
 
 const client = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY!,
-  publishableKey: process.env.CLERK_PUBLISHABLE_KEY!,
-})
+  publishableKey: process.env.CLERK_PUBLISHABLE_KEY!
+});
 
 export default new Bunny()
-  .use(clerk(client, { authorizedParties: ["https://example.com"] }))
+  .use(clerk(client, {authorizedParties: ['https://example.com']}))
   .use(requireSession())
-  .get("/me", async ({ ctx }) => {
-    const { userId, orgId } = await ctx.auth.require()
-    return { userId, orgId }
-  })
+  .get('/me', async ({ctx}) => {
+    const {userId, orgId} = await ctx.auth.require();
+    return {userId, orgId};
+  });
 ```
 
 在前端，把 Clerk 的 `getToken()` 返回的令牌作为 `Authorization: Bearer <token>` 发送。在同一域名下，Clerk 的 cookie 也可以使用。
@@ -41,12 +41,12 @@ export default new Bunny()
 会话带有 Clerk 的 `has()`：
 
 ```ts
-app.delete("/projects/:id", async ({ ctx, params }) => {
-  const session = await ctx.auth.require()
-  if (!session.has({ role: "org:admin" })) return forbidden()
-  await deleteProject(params.id, session.orgId)
-  return noContent()
-})
+app.delete('/projects/:id', async ({ctx, params}) => {
+  const session = await ctx.auth.require();
+  if (!session.has({role: 'org:admin'})) return forbidden();
+  await deleteProject(params.id, session.orgId);
+  return noContent();
+});
 ```
 
 只接受会话令牌，不接受 OAuth 令牌或机器令牌。如果会话还有必需的步骤未完成（例如设置双因素认证），则视为未登录。直接在浏览器中打开的页面如果带着过期的 cookie，会收到 `401` 而不是 Clerk 的重定向，因此请从你的前端加载页面。

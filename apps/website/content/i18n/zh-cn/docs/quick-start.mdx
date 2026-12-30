@@ -1,7 +1,7 @@
 ---
-sourceHash: bc47802426c4
+sourceHash: 533effe4a7bb
 title: 快速开始
-seoTitle: "快速开始：构建 BunnyTS API"
+seoTitle: '快速开始：构建 BunnyTS API'
 description: 用一条命令搭建 BunnyTS 项目、运行开发服务器，或配置你的编码智能体。
 related: [cli, routing, registry]
 ---
@@ -54,23 +54,23 @@ bun add valibot
 替换 `src/app.ts` 中的示例：
 
 ```ts title="src/app.ts"
-import { Bunny, created, notFound, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, created, notFound, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const items = new Map<string, { id: string; name: string }>()
+const items = new Map<string, {id: string; name: string}>();
 
 export default new Bunny()
-  .get("/health", "ok")
-  .get("/items/:id", ({ params }) => {
-    const item = items.get(params.id)
-    return item ? ok(item) : notFound({ code: "item_not_found" })
+  .get('/health', 'ok')
+  .get('/items/:id', ({params}) => {
+    const item = items.get(params.id);
+    return item ? ok(item) : notFound({code: 'item_not_found'});
   })
-  .post("/items", { body: v.object({ name: v.pipe(v.string(), v.minLength(1)) }) }, ({ body }) => {
-    const id = crypto.randomUUID()
-    const item = { id, name: body.name }
-    items.set(id, item)
-    return created(item)
-  })
+  .post('/items', {body: v.object({name: v.pipe(v.string(), v.minLength(1))})}, ({body}) => {
+    const id = crypto.randomUUID();
+    const item = {id, name: body.name};
+    items.set(id, item);
+    return created(item);
+  });
 ```
 
 直接用 Bun 运行它（Bun 会在 `PORT ?? 3000` 上原生提供 `export default new Bunny()` 的服务）：

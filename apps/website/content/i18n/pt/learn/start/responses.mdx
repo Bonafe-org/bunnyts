@@ -1,5 +1,5 @@
 ---
-sourceHash: 34f2988697b9
+sourceHash: e3e2c4064bc9
 ---
 
 O código de estado faz parte da sua API. O BunnyTS tem um helper para cada um dos mais comuns, para que um handler diga o que pretende dizer:
@@ -15,14 +15,14 @@ O código de estado faz parte da sua API. O BunnyTS tem um helper para cada um d
 Dê aos helpers de erro um `code`: uma string estável com base na qual um cliente pode decidir o que fazer, ao passo que uma mensagem é só para pessoas.
 
 ```ts title="src/app.ts"
-import { Bunny, notFound, ok } from "@bunnyts/core"
+import {Bunny, notFound, ok} from '@bunnyts/core';
 
-const items = new Map<string, { id: string; name: string }>()
+const items = new Map<string, {id: string; name: string}>();
 
-export default new Bunny().get("/items/:id", ({ params }) => {
-  const item = items.get(params.id)
-  return item ? ok(item) : notFound({ code: "item_not_found" })
-})
+export default new Bunny().get('/items/:id', ({params}) => {
+  const item = items.get(params.id);
+  return item ? ok(item) : notFound({code: 'item_not_found'});
+});
 ```
 
 ## 404 ou 405

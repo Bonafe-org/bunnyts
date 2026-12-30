@@ -1,5 +1,5 @@
 ---
-sourceHash: a80c5f3a6d0a
+sourceHash: 65b7b18500ed
 title: Fly.io
 seoTitle: BunnyTS API को Fly.io पर Deploy करें
 description: BunnyTS को Fly.io Machines पर चलाएँ, oven/bun:1.5-alpine, /readyz health checks, Fly-Client-IP trust, multi-core reusePort और fly() env preset के साथ।
@@ -10,15 +10,15 @@ Fly.io लंबे समय तक चलने वाली Firecracker Micro
 ## 1. `fly()` से env validate करें
 
 ```ts title="src/env.ts"
-import { createEnv, e, fly, secret } from "@bunnyts/env"
+import {createEnv, e, fly, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   extends: [fly()],
   server: {
-    PORT: e.port({ default: 3000 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-  },
-})
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
 ```
 
 सभी `FLY_*` variables (`FLY_APP_NAME`, `FLY_REGION`, `FLY_MACHINE_ID`, `FLY_ALLOC_ID`, `FLY_PUBLIC_IP`, `FLY_IMAGE_REF`) local में optional हैं, इसलिए `bun dev` उन्हें stub किए बिना चलता है।
@@ -28,28 +28,28 @@ export const env = createEnv({
 Fly Proxy बाहरी requests पर `Fly-Client-IP` header को हमेशा overwrite करता है। जब आपका app केवल Fly Proxy के ज़रिए ही पहुँच में हो, तब `@bunnyts/rate-limit`, `@bunnyts/ip-filter` या `clientIp()` को `trustedHeader: "fly-client-ip"` दें:
 
 ```ts title="src/app.ts"
-import { Bunny, clientIp, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, clientIp, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
-  reusePort: process.env.BUNNY_REUSE_PORT === "1",
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
 })
   .env(bunnyEnv(env))
   .use(log())
-  .use(health({ cacheMs: 2_000 }))
-  .use(rateLimit({ limit: 120, window: "1m", trustedHeader: "fly-client-ip" }))
-  .get("/whoami", ({ req }) =>
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedHeader: 'fly-client-ip'}))
+  .get('/whoami', ({req}) =>
     ok({
-      ip: clientIp(req, { trustedHeader: "fly-client-ip" }),
-      region: env.FLY_REGION ?? "local",
-    }),
-  )
+      ip: clientIp(req, {trustedHeader: 'fly-client-ip'}),
+      region: env.FLY_REGION ?? 'local'
+    })
+  );
 ```
 
 ## 3. `Dockerfile` और `fly.toml` जोड़ें

@@ -1,6 +1,6 @@
 ---
-sourceHash: fae879f74672
-title: "@bunnyts/csp"
+sourceHash: 01df90497fd9
+title: '@bunnyts/csp'
 seoTitle: Middleware de Content-Security-Policy para Bun
 description: Plugin de Content-Security-Policy estrita com padrões para APIs JSON, nonces por resposta e suporte a rollout em modo report-only.
 ---
@@ -16,21 +16,21 @@ bunny add csp
 ## Uso
 
 ```ts title="src/app.ts"
-import { Bunny, html } from "@bunnyts/core"
-import { csp } from "@bunnyts/csp"
+import {Bunny, html} from '@bunnyts/core';
+import {csp} from '@bunnyts/csp';
 
 export default new Bunny()
   .use(
     csp({
       nonce: true,
       directives: {
-        "default-src": ["'self'"],
-        "script-src": ["'self'"],
+        'default-src': ["'self'"],
+        'script-src': ["'self'"]
       },
-      reportUri: "/csp-report",
-    }),
+      reportUri: '/csp-report'
+    })
   )
-  .get("/", ({ ctx }) => html(`<script nonce="${ctx.cspNonce}">console.log("ok")</script>`))
+  .get('/', ({ctx}) => html(`<script nonce="${ctx.cspNonce}">console.log("ok")</script>`));
 ```
 
 Os cabeçalhos estão em todas as respostas, inclusive erros e `404`s.

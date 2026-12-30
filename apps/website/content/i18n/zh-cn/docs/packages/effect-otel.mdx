@@ -1,6 +1,6 @@
 ---
-sourceHash: f68d8a13b4fb
-title: "@bunnyts/effect-otel"
+sourceHash: 374724fda864
+title: '@bunnyts/effect-otel'
 seoTitle: Effect OpenTelemetry 包
 description: 通过你的 OpenTelemetry tracer 导出 Effect span，并嵌套在 @bunnyts/otel 打开的请求 span 之下。
 ---
@@ -21,27 +21,27 @@ bun add effect @opentelemetry/api
 在 `otel()` 之后注册 `effectOtel()`，并使用同一个 tracer：
 
 ```ts title="src/app.ts"
-import { ok } from "@bunnyts/core"
-import { bunnyEffect } from "@bunnyts/effect"
-import { effectOtel } from "@bunnyts/effect-otel"
-import { otel } from "@bunnyts/otel"
-import { trace } from "@opentelemetry/api"
-import { Effect } from "effect"
+import {ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {effectOtel} from '@bunnyts/effect-otel';
+import {otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
 
-const tracer = trace.getTracer("billing-api")
+const tracer = trace.getTracer('billing-api');
 
 const loadInvoice = (id: string) =>
-  Effect.succeed({ id, total: 4200 }).pipe(
-    Effect.tap(() => Effect.annotateCurrentSpan("invoice.id", id)),
-    Effect.withSpan("db.loadInvoice"),
-  )
+  Effect.succeed({id, total: 4200}).pipe(
+    Effect.tap(() => Effect.annotateCurrentSpan('invoice.id', id)),
+    Effect.withSpan('db.loadInvoice')
+  );
 
 export default bunnyEffect()
-  .use(otel({ tracer }))
-  .use(effectOtel({ tracer }))
-  .get("/invoices/:id", function* ({ params }) {
-    return ok(yield* loadInvoice(params.id))
-  })
+  .use(otel({tracer}))
+  .use(effectOtel({tracer}))
+  .get('/invoices/:id', function* ({params}) {
+    return ok(yield* loadInvoice(params.id));
+  });
 ```
 
 对 `/invoices/inv_1` 的一次请求会在同一个 trace 中导出两个 span：`GET /invoices/:id`，以及作为其子 span、带有 `invoice.id` 属性的 `db.loadInvoice`。
@@ -55,15 +55,15 @@ export default bunnyEffect()
 后台任务没有可以挂靠的请求 span。请直接把 tracer 交给 Effect，使用 `otelTracerLayer(tracer)` 或 `Effect.withTracer(otelTracer(tracer))`：
 
 ```ts title="src/jobs/reconcile.ts"
-import { otelTracerLayer } from "@bunnyts/effect-otel"
-import { trace } from "@opentelemetry/api"
-import { Effect } from "effect"
+import {otelTracerLayer} from '@bunnyts/effect-otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
 
-const reconcile = Effect.log("reconciling").pipe(Effect.withSpan("jobs.reconcile"))
+const reconcile = Effect.log('reconciling').pipe(Effect.withSpan('jobs.reconcile'));
 
 await Effect.runPromise(
-  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer("billing-jobs")))),
-)
+  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer('billing-jobs'))))
+);
 ```
 
 ## 信任

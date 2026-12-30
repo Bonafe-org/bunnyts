@@ -1,6 +1,6 @@
 ---
-sourceHash: a5ff6a9178de
-title: "@bunnyts/auth"
+sourceHash: d32b4b8bc85f
+title: '@bunnyts/auth'
 seoTitle: Контекст сессии и защита маршрутов для API на BunnyTS
 description: Общая сессия в ctx.auth и защита маршрутов, на которых построена поддержка Better Auth и Clerk.
 ---
@@ -16,20 +16,20 @@ bunny add auth
 ## Использование
 
 ```ts title="src/app.ts"
-import { authContext, requireSession } from "@bunnyts/auth"
-import { Bunny } from "@bunnyts/core"
+import {authContext, requireSession} from '@bunnyts/auth';
+import {Bunny} from '@bunnyts/core';
 
-const sessions = {}
+const sessions = {};
 
-const auth = authContext<{ userId: string }>({
+const auth = authContext<{userId: string}>({
   key: sessions,
-  lookup: async (req) => findSession(req.headers.get("cookie")), // null when signed out
-})
+  lookup: async (req) => findSession(req.headers.get('cookie')) // null when signed out
+});
 
 export default new Bunny()
   .use(auth)
   .use(requireSession())
-  .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
+  .get('/me', async ({ctx}) => ({id: (await ctx.auth.require()).userId}));
 ```
 
 Сессия ищется, когда запрос обращается к ней впервые, и не более одного раза. Поиск, который выбросил исключение, — это `500`, но никогда не вошедший в систему пользователь.

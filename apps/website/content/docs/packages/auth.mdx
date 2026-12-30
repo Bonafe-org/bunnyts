@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/auth"
+title: '@bunnyts/auth'
 seoTitle: Session Context and Route Guards for BunnyTS APIs
 description: The shared session on ctx.auth and the route guard that Better Auth and Clerk support build on.
 ---
@@ -15,20 +15,20 @@ bunny add auth
 ## Usage
 
 ```ts title="src/app.ts"
-import { authContext, requireSession } from "@bunnyts/auth"
-import { Bunny } from "@bunnyts/core"
+import {authContext, requireSession} from '@bunnyts/auth';
+import {Bunny} from '@bunnyts/core';
 
-const sessions = {}
+const sessions = {};
 
-const auth = authContext<{ userId: string }>({
+const auth = authContext<{userId: string}>({
   key: sessions,
-  lookup: async (req) => findSession(req.headers.get("cookie")), // null when signed out
-})
+  lookup: async (req) => findSession(req.headers.get('cookie')) // null when signed out
+});
 
 export default new Bunny()
   .use(auth)
   .use(requireSession())
-  .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
+  .get('/me', async ({ctx}) => ({id: (await ctx.auth.require()).userId}));
 ```
 
 The session is looked up the first time a request asks for it, and once at most. A lookup that throws is a `500`, never a signed-in user.

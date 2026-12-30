@@ -1,6 +1,6 @@
 ---
-sourceHash: 02d46fafe4ab
-title: "@bunnyts/evlog"
+sourceHash: 2cc20046e67a
+title: '@bunnyts/evlog'
 seoTitle: 为 BunnyTS API 提供 evlog 宽事件可观测性
 description: BunnyTS 的原生 evlog 集成，支持一行配置、带类型的 ctx.log、基于 AsyncLocalStorage 的 useLogger()、结构化错误、流式响应延迟发出以及 drain。
 ---
@@ -18,47 +18,47 @@ bunny add evlog
 在 `evlog.config.ts` 中定义一次配置，然后直接传给 `evlog()`。不需要 `initLogger()`、`toLoggerConfig()`、`toMiddlewareOptions()`，也不需要上下文泛型的样板代码：
 
 ```ts title="evlog.config.ts"
-import { defineEvlog } from "evlog"
-import { createAxiomDrain } from "evlog/axiom"
+import {defineEvlog} from 'evlog';
+import {createAxiomDrain} from 'evlog/axiom';
 
 export default defineEvlog({
-  service: "orders-api",
+  service: 'orders-api',
   drain: createAxiomDrain(),
   sampling: {
-    rates: { info: 10 },
-    keep: [{ status: 400 }, { duration: 1000 }],
-  },
-})
+    rates: {info: 10},
+    keep: [{status: 400}, {duration: 1000}]
+  }
+});
 ```
 
 ```ts title="src/app.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog, useLogger } from "@bunnyts/evlog"
-import config from "./evlog.config.ts"
+import {bunny} from '@bunnyts/core';
+import {evlog, useLogger} from '@bunnyts/evlog';
+import config from './evlog.config.ts';
 
 async function loadOrder(id: string) {
-  useLogger().set({ order: { id, status: "paid" } })
-  return { id, status: "paid" }
+  useLogger().set({order: {id, status: 'paid'}});
+  return {id, status: 'paid'};
 }
 
 export default bunny()
   .use(evlog(config))
-  .get("/orders/:id", async ({ params, ctx }) => {
-    ctx.log.set({ actor: { role: "member" } })
-    return loadOrder(params.id)
-  })
+  .get('/orders/:id', async ({params, ctx}) => {
+    ctx.log.set({actor: {role: 'member'}});
+    return loadOrder(params.id);
+  });
 ```
 
 你也可以不用配置文件，直接内联配置：
 
 ```ts title="src/app.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog } from "@bunnyts/evlog"
-import { createFsDrain } from "evlog/fs"
+import {bunny} from '@bunnyts/core';
+import {evlog} from '@bunnyts/evlog';
+import {createFsDrain} from 'evlog/fs';
 
 export default bunny()
-  .use(evlog({ service: "orders-api", drain: createFsDrain() }))
-  .get("/health", "ok")
+  .use(evlog({service: 'orders-api', drain: createFsDrain()}))
+  .get('/health', 'ok');
 ```
 
 ## 访问日志记录器
@@ -73,23 +73,23 @@ export default bunny()
 `@bunnyts/core` 的 `createError()`（`BunnyError`）和 `evlog` 的 `createError()`（`EvlogError`）都可以无缝使用。两者共有 `status`、`code`、`message`、`why` 和 `fix`：
 
 ```ts title="src/routes/tickets.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog } from "@bunnyts/evlog"
-import { createError } from "evlog"
+import {bunny} from '@bunnyts/core';
+import {evlog} from '@bunnyts/evlog';
+import {createError} from 'evlog';
 
 export default bunny()
-  .use(evlog({ service: "tickets" }))
-  .post("/tickets", ({ ctx }) => {
-    ctx.log.set({ actor: { id: "bot_7", role: "viewer" } })
+  .use(evlog({service: 'tickets'}))
+  .post('/tickets', ({ctx}) => {
+    ctx.log.set({actor: {id: 'bot_7', role: 'viewer'}});
     throw createError({
       status: 403,
-      code: "TICKET_DENIED",
-      message: "Ticket creation denied",
-      why: "Viewers cannot open tickets",
-      fix: "Ask a workspace admin to review the role",
-      internal: { policyVersion: "2026-q4" },
-    })
-  })
+      code: 'TICKET_DENIED',
+      message: 'Ticket creation denied',
+      why: 'Viewers cannot open tickets',
+      fix: 'Ask a workspace admin to review the role',
+      internal: {policyVersion: '2026-q4'}
+    });
+  });
 ```
 
 `EvlogError` 会被桥接为 `BunnyError` 的线上响应（兼容用于 RFC 9457 的 `formatError: problemJson()`），而 `internal` 会从 HTTP 响应中剥离，只保留在发出的宽事件中。如果一个 `EvlogError` 被包装成 `500 internal_error` 的 cause 到达（失败的 Effect 就是这样），它会被解包，并以它自己的状态码应答。既不是 `EvlogError` 也不是 `BunnyError` 的异常，在线上仍然被掩盖为 `500 Internal Server Error`。

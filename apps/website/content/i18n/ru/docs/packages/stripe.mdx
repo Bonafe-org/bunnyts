@@ -1,6 +1,6 @@
 ---
-sourceHash: 8e2edfcdfac7
-title: "@bunnyts/stripe"
+sourceHash: 260a0fd5f33b
+title: '@bunnyts/stripe'
 seoTitle: Stripe Checkout и вебхуки для Bun
 description: Добавьте в API на BunnyTS Stripe checkout, клиентский портал и проверенные типизированные вебхуки.
 ---
@@ -16,38 +16,38 @@ bunny add stripe
 ## Использование
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { stripe } from "@bunnyts/stripe"
-import Stripe from "stripe"
+import {Bunny} from '@bunnyts/core';
+import {stripe} from '@bunnyts/stripe';
+import Stripe from 'stripe';
 
-const client = new Stripe(process.env.STRIPE_SECRET_KEY!)
+const client = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export default new Bunny()
   // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
   .use(
     stripe(client, {
-      products: { pro: { price: "price_123", mode: "subscription" } },
-      successUrl: "https://example.com/welcome",
-      returnUrl: "https://example.com/settings",
-      customer: async ({ ctx }) => {
-        const session = await ctx.auth.session()
-        return session && { id: session.user.id, stripeId: session.user.stripeId }
+      products: {pro: {price: 'price_123', mode: 'subscription'}},
+      successUrl: 'https://example.com/welcome',
+      returnUrl: 'https://example.com/settings',
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, stripeId: session.user.stripeId};
       },
       webhook: {
         secret: process.env.STRIPE_WEBHOOK_SECRET!,
         on: {
-          "checkout.session.completed": async (event) => {
-            const { client_reference_id: userId, customer } = event.data.object
-            await saveStripeId(userId, customer)
+          'checkout.session.completed': async (event) => {
+            const {client_reference_id: userId, customer} = event.data.object;
+            await saveStripeId(userId, customer);
           },
-          "customer.subscription.updated": async (event) => {
-            const { metadata, status } = event.data.object
-            await setPlan(metadata.user_id, status)
-          },
-        },
-      },
-    }),
-  )
+          'customer.subscription.updated': async (event) => {
+            const {metadata, status} = event.data.object;
+            await setPlan(metadata.user_id, status);
+          }
+        }
+      }
+    })
+  );
 ```
 
 Ставьте ссылку на `/checkout/pro`, чтобы продавать тариф, и на `/portal`, чтобы им управлять. В Stripe добавьте эндпоинт вебхука на `/webhooks/stripe` или пересылайте события во время разработки:

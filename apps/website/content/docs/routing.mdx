@@ -10,13 +10,13 @@ related: [context, validation, middleware, errors]
 `new Bunny()` exposes `.get()`, `.post()`, `.put()`, `.patch()`, `.delete()`, `.head()`, and `.options()`. Every method mutates the builder and returns `this`.
 
 ```ts title="src/app.ts"
-import { Bunny, created, noContent, ok } from "@bunnyts/core"
+import {Bunny, created, noContent, ok} from '@bunnyts/core';
 
 const api = new Bunny()
-  .get("/health", "ok")
-  .get("/users/:id", ({ params }) => ok({ id: params.id }))
-  .post("/users", () => created({ id: "u_1" }))
-  .delete("/users/:id", () => noContent())
+  .get('/health', 'ok')
+  .get('/users/:id', ({params}) => ok({id: params.id}))
+  .post('/users', () => created({id: 'u_1'}))
+  .delete('/users/:id', () => noContent());
 ```
 
 Passing a string literal as the second argument (like `.get("/health", "ok")`) or calling `route.<verb>(path).staticResponse(res)` registers a static `Response` with default security headers baked in at build time. Each request gets a copy of it after the method-override check, without running a handler. With middleware, plugin hooks, or `.derive()` in place, it runs through them like any other route.
@@ -32,17 +32,17 @@ Paths match exactly: `/users/` is not `/users`.
 `:param` tokens are inferred at the type level directly from the path literal:
 
 ```ts title="src/routes/registry.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 const api = new Bunny()
   // params: { org: string; repo: string }
-  .get("/orgs/:org/repos/:repo", ({ params }) => ({
+  .get('/orgs/:org/repos/:repo', ({params}) => ({
     org: params.org,
-    repo: params.repo,
+    repo: params.repo
   }))
   // Delimiters like `@` and `.` terminate param names:
   // params: { name: string; version: string }
-  .get("/r/:name@:version.json", ({ params }) => params)
+  .get('/r/:name@:version.json', ({params}) => params);
 ```
 
 To coerce or validate params (for example numeric IDs or UUIDs), pass a `params` Standard Schema in the options object — see [Validation](/docs/validation).
@@ -52,18 +52,18 @@ To coerce or validate params (for example numeric IDs or UUIDs), pass a `params`
 Mount modular `Bunny` instances with a constructor `prefix` or a two-argument `.use(prefix, sub)`:
 
 ```ts title="src/routes/users.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export const users = new Bunny()
-  .get("/", () => ok([]))
-  .get("/:id", ({ params }) => ok({ id: params.id }))
+  .get('/', () => ok([]))
+  .get('/:id', ({params}) => ok({id: params.id}));
 ```
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { users } from "./routes/users"
+import {Bunny} from '@bunnyts/core';
+import {users} from './routes/users';
 
-export default new Bunny().use("/api/v1/users", users)
+export default new Bunny().use('/api/v1/users', users);
 ```
 
 Mounting a sub-app carries over its middleware, `.derive()`, `.decorate()`, plugin `dispose`, and per-route plugin hooks (`request.before`, `request.after`, `request.onError` — such as `authRateLimit()`), scoped to the sub-app's routes. App-wide plugins (`preRoute`, `onResponse`, `onNotFound`, `context`, `build` — such as `cors()`, `csp()`, `webhook({ path })`, `log()`, `staticFiles()`), `env`, and `security` must be registered on the root app; mounting a sub-app that declares them throws at startup rather than silently dropping them.
@@ -73,16 +73,16 @@ Mounting a sub-app carries over its middleware, `.derive()`, `.decorate()`, plug
 `.mount(prefix, handler)` serves anything that answers a `Request` with a `Response`: a function, or an object with a `fetch` method, such as a Hono app, GraphQL Yoga, or another BunnyTS app. For Better Auth, [`@bunnyts/better-auth`](/docs/packages/better-auth) mounts it and adds the typed session.
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 const legacy = {
-  fetch: (req: Request) => Response.json({ path: new URL(req.url).pathname }),
-}
+  fetch: (req: Request) => Response.json({path: new URL(req.url).pathname})
+};
 
 const api = new Bunny()
-  .get("/health", "ok")
-  .mount("/legacy", legacy)
-  .mount("/hooks", (req) => new Response(req.method), { bodyLimitBytes: 5_000_000 })
+  .get('/health', 'ok')
+  .mount('/legacy', legacy)
+  .mount('/hooks', (req) => new Response(req.method), {bodyLimitBytes: 5_000_000});
 ```
 
 `GET /legacy/users/42` reaches the handler as `/users/42`, with the query string and percent-encoding as they arrived. `/legacy` and `/legacy/` reach it as `/`. A route of your own under the prefix, such as `.get("/legacy/status", ...)`, wins over the mount.
@@ -108,28 +108,28 @@ BunnyTS doesn't know the mounted handler's routes: they aren't in `bunny routes`
 For larger codebases or plain-object RPC routers, declare routes as immutable values with `route` and compose them via `.use()` or `.router()`:
 
 ```ts title="src/routes/posts.ts"
-import { ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const listPosts = route
-  .get("/posts")
-  .query(v.object({ limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20) }))
-  .meta({ name: "posts.list", summary: "List recent posts" })
-  .handle(({ query }) => ok({ limit: query.limit, items: [] }))
+  .get('/posts')
+  .query(v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}))
+  .meta({name: 'posts.list', summary: 'List recent posts'})
+  .handle(({query}) => ok({limit: query.limit, items: []}));
 
 export const getPost = route
-  .get("/posts/:id")
-  .params(v.object({ id: v.pipe(v.string(), v.uuid()) }))
-  .handle(({ params }) => ok({ id: params.id }))
+  .get('/posts/:id')
+  .params(v.object({id: v.pipe(v.string(), v.uuid())}))
+  .handle(({params}) => ok({id: params.id}));
 ```
 
 Mount individual routes, arrays of routes, `group("/prefix")`, or an entire ESM namespace:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import * as posts from "./routes/posts"
+import {Bunny} from '@bunnyts/core';
+import * as posts from './routes/posts';
 
-export default new Bunny().use(posts)
+export default new Bunny().use(posts);
 ```
 
 ## Polymorphic `.use()`
@@ -149,24 +149,24 @@ export default new Bunny().use(posts)
 Register Bun-native WebSocket routes with `.ws(path, opts)`. BunnyTS runs middleware, `.derive()`, and schema validation **before** calling `server.upgrade()`, and automatically exposes `app.websocket` for `.listen()` and Bun's default-export server:
 
 ```ts title="src/routes/chat.ts"
-import { Bunny } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const ChatMessage = v.object({ text: v.pipe(v.string(), v.minLength(1)) })
+const ChatMessage = v.object({text: v.pipe(v.string(), v.minLength(1))});
 
-export default new Bunny().ws("/chat/:room", {
+export default new Bunny().ws('/chat/:room', {
   message: ChatMessage,
-  open({ ws, params }) {
-    ws.subscribe(params.room)
+  open({ws, params}) {
+    ws.subscribe(params.room);
   },
-  onMessage({ ws, params, message }) {
-    ws.publish(params.room, JSON.stringify({ text: message.text }))
-    return { ack: true }
+  onMessage({ws, params, message}) {
+    ws.publish(params.room, JSON.stringify({text: message.text}));
+    return {ack: true};
   },
-  close({ ws, params }) {
-    ws.unsubscribe(params.room)
-  },
-})
+  close({ws, params}) {
+    ws.unsubscribe(params.room);
+  }
+});
 ```
 
 Security defaults built into `.ws()`:
@@ -180,14 +180,14 @@ Security defaults built into `.ws()`:
 Bun natively serves `export default new Bunny(...)` on `process.env.PORT ?? 3000` with zero `.listen()` call. Pass server options directly to `new Bunny({ ... })` (or call `.listen(...)` when starting programmatically):
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   port: 3000,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0',
   idleTimeout: 10,
-  reusePort: true,
-}).get("/health", "ok")
+  reusePort: true
+}).get('/health', 'ok');
 ```
 
 | Option                    | Default                                            | Notes                                                                                                                                                 |

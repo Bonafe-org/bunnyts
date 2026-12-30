@@ -1,5 +1,5 @@
 ---
-sourceHash: 3bfcaf49db8e
+sourceHash: 6fa709dd29b9
 title: Routing
 seoTitle: Routing e parâmetros de caminho tipados em Bun
 description: Métodos de verbo encadeáveis, parâmetros de caminho tipados, respostas estáticas, builders de rotas e composição de sub-aplicações.
@@ -11,13 +11,13 @@ related: [context, validation, middleware, errors]
 `new Bunny()` expõe `.get()`, `.post()`, `.put()`, `.patch()`, `.delete()`, `.head()` e `.options()`. Cada método altera o builder e devolve `this`.
 
 ```ts title="src/app.ts"
-import { Bunny, created, noContent, ok } from "@bunnyts/core"
+import {Bunny, created, noContent, ok} from '@bunnyts/core';
 
 const api = new Bunny()
-  .get("/health", "ok")
-  .get("/users/:id", ({ params }) => ok({ id: params.id }))
-  .post("/users", () => created({ id: "u_1" }))
-  .delete("/users/:id", () => noContent())
+  .get('/health', 'ok')
+  .get('/users/:id', ({params}) => ok({id: params.id}))
+  .post('/users', () => created({id: 'u_1'}))
+  .delete('/users/:id', () => noContent());
 ```
 
 Passar um literal de string como segundo argumento (como em `.get("/health", "ok")`) ou chamar `route.<verb>(path).staticResponse(res)` regista uma `Response` estática com os cabeçalhos de segurança predefinidos incorporados no momento do build. Cada pedido recebe uma cópia dela depois da verificação de method override, sem executar um handler. Havendo middleware, hooks de plugins ou `.derive()`, passa por eles como qualquer outra rota.
@@ -33,17 +33,17 @@ Os caminhos correspondem de forma exata: `/users/` não é `/users`.
 Os tokens `:param` são inferidos ao nível dos tipos, diretamente a partir do literal do caminho:
 
 ```ts title="src/routes/registry.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 const api = new Bunny()
   // params: { org: string; repo: string }
-  .get("/orgs/:org/repos/:repo", ({ params }) => ({
+  .get('/orgs/:org/repos/:repo', ({params}) => ({
     org: params.org,
-    repo: params.repo,
+    repo: params.repo
   }))
   // Delimiters like `@` and `.` terminate param names:
   // params: { name: string; version: string }
-  .get("/r/:name@:version.json", ({ params }) => params)
+  .get('/r/:name@:version.json', ({params}) => params);
 ```
 
 Para converter ou validar parâmetros (por exemplo, IDs numéricos ou UUIDs), passe um Standard Schema `params` no objeto de opções — consulte [Validação](/docs/validation).
@@ -53,18 +53,18 @@ Para converter ou validar parâmetros (por exemplo, IDs numéricos ou UUIDs), pa
 Monte instâncias modulares de `Bunny` com um `prefix` no construtor ou com `.use(prefix, sub)` de dois argumentos:
 
 ```ts title="src/routes/users.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export const users = new Bunny()
-  .get("/", () => ok([]))
-  .get("/:id", ({ params }) => ok({ id: params.id }))
+  .get('/', () => ok([]))
+  .get('/:id', ({params}) => ok({id: params.id}));
 ```
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { users } from "./routes/users"
+import {Bunny} from '@bunnyts/core';
+import {users} from './routes/users';
 
-export default new Bunny().use("/api/v1/users", users)
+export default new Bunny().use('/api/v1/users', users);
 ```
 
 Montar uma sub-aplicação transporta o seu middleware, `.derive()`, `.decorate()`, o `dispose` dos plugins e os hooks de plugins por rota (`request.before`, `request.after`, `request.onError` — como `authRateLimit()`), com âmbito limitado às rotas da sub-aplicação. Os plugins ao nível de toda a aplicação (`preRoute`, `onResponse`, `onNotFound`, `context`, `build` — como `cors()`, `csp()`, `webhook({ path })`, `log()`, `staticFiles()`), `env` e `security` têm de ser registados na aplicação raiz; montar uma sub-aplicação que os declare lança um erro no arranque, em vez de os descartar silenciosamente.
@@ -74,16 +74,16 @@ Montar uma sub-aplicação transporta o seu middleware, `.derive()`, `.decorate(
 `.mount(prefix, handler)` serve qualquer coisa que responda a um `Request` com uma `Response`: uma função, ou um objeto com um método `fetch`, como uma aplicação Hono, o GraphQL Yoga ou outra aplicação BunnyTS. Para o Better Auth, [`@bunnyts/better-auth`](/docs/packages/better-auth) monta-o e adiciona a sessão tipada.
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 const legacy = {
-  fetch: (req: Request) => Response.json({ path: new URL(req.url).pathname }),
-}
+  fetch: (req: Request) => Response.json({path: new URL(req.url).pathname})
+};
 
 const api = new Bunny()
-  .get("/health", "ok")
-  .mount("/legacy", legacy)
-  .mount("/hooks", (req) => new Response(req.method), { bodyLimitBytes: 5_000_000 })
+  .get('/health', 'ok')
+  .mount('/legacy', legacy)
+  .mount('/hooks', (req) => new Response(req.method), {bodyLimitBytes: 5_000_000});
 ```
 
 `GET /legacy/users/42` chega ao handler como `/users/42`, com a query string e o percent-encoding tal como chegaram. `/legacy` e `/legacy/` chegam-lhe como `/`. Uma rota sua sob o prefixo, como `.get("/legacy/status", ...)`, prevalece sobre a montagem.
@@ -109,28 +109,28 @@ O BunnyTS não conhece as rotas do handler montado: não aparecem em `bunny rout
 Para bases de código maiores ou routers RPC em objetos simples, declare as rotas como valores imutáveis com `route` e componha-as através de `.use()` ou `.router()`:
 
 ```ts title="src/routes/posts.ts"
-import { ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const listPosts = route
-  .get("/posts")
-  .query(v.object({ limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20) }))
-  .meta({ name: "posts.list", summary: "List recent posts" })
-  .handle(({ query }) => ok({ limit: query.limit, items: [] }))
+  .get('/posts')
+  .query(v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}))
+  .meta({name: 'posts.list', summary: 'List recent posts'})
+  .handle(({query}) => ok({limit: query.limit, items: []}));
 
 export const getPost = route
-  .get("/posts/:id")
-  .params(v.object({ id: v.pipe(v.string(), v.uuid()) }))
-  .handle(({ params }) => ok({ id: params.id }))
+  .get('/posts/:id')
+  .params(v.object({id: v.pipe(v.string(), v.uuid())}))
+  .handle(({params}) => ok({id: params.id}));
 ```
 
 Monte rotas individuais, arrays de rotas, `group("/prefix")` ou um namespace ESM inteiro:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import * as posts from "./routes/posts"
+import {Bunny} from '@bunnyts/core';
+import * as posts from './routes/posts';
 
-export default new Bunny().use(posts)
+export default new Bunny().use(posts);
 ```
 
 ## `.use()` polimórfico
@@ -150,24 +150,24 @@ export default new Bunny().use(posts)
 Registe rotas WebSocket nativas do Bun com `.ws(path, opts)`. O BunnyTS executa o middleware, `.derive()` e a validação de esquemas **antes** de chamar `server.upgrade()`, e expõe automaticamente `app.websocket` para `.listen()` e para o servidor por default export do Bun:
 
 ```ts title="src/routes/chat.ts"
-import { Bunny } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const ChatMessage = v.object({ text: v.pipe(v.string(), v.minLength(1)) })
+const ChatMessage = v.object({text: v.pipe(v.string(), v.minLength(1))});
 
-export default new Bunny().ws("/chat/:room", {
+export default new Bunny().ws('/chat/:room', {
   message: ChatMessage,
-  open({ ws, params }) {
-    ws.subscribe(params.room)
+  open({ws, params}) {
+    ws.subscribe(params.room);
   },
-  onMessage({ ws, params, message }) {
-    ws.publish(params.room, JSON.stringify({ text: message.text }))
-    return { ack: true }
+  onMessage({ws, params, message}) {
+    ws.publish(params.room, JSON.stringify({text: message.text}));
+    return {ack: true};
   },
-  close({ ws, params }) {
-    ws.unsubscribe(params.room)
-  },
-})
+  close({ws, params}) {
+    ws.unsubscribe(params.room);
+  }
+});
 ```
 
 Predefinições de segurança incorporadas em `.ws()`:
@@ -181,14 +181,14 @@ Predefinições de segurança incorporadas em `.ws()`:
 O Bun serve nativamente `export default new Bunny(...)` em `process.env.PORT ?? 3000`, sem qualquer chamada a `.listen()`. Passe as opções do servidor diretamente a `new Bunny({ ... })` (ou chame `.listen(...)` ao iniciar de forma programática):
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   port: 3000,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0',
   idleTimeout: 10,
-  reusePort: true,
-}).get("/health", "ok")
+  reusePort: true
+}).get('/health', 'ok');
 ```
 
 | Opção                     | Predefinição                                              | Notas                                                                                                                                                                                   |

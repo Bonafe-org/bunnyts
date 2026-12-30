@@ -1,6 +1,6 @@
 ---
-sourceHash: a5ff6a9178de
-title: "@bunnyts/auth"
+sourceHash: d32b4b8bc85f
+title: '@bunnyts/auth'
 seoTitle: BunnyTS APIs के लिए Session Context और Route Guards
 description: ctx.auth पर साझा session और वह route guard, जिन पर Better Auth और Clerk का support बना है।
 ---
@@ -16,20 +16,20 @@ bunny add auth
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { authContext, requireSession } from "@bunnyts/auth"
-import { Bunny } from "@bunnyts/core"
+import {authContext, requireSession} from '@bunnyts/auth';
+import {Bunny} from '@bunnyts/core';
 
-const sessions = {}
+const sessions = {};
 
-const auth = authContext<{ userId: string }>({
+const auth = authContext<{userId: string}>({
   key: sessions,
-  lookup: async (req) => findSession(req.headers.get("cookie")), // null when signed out
-})
+  lookup: async (req) => findSession(req.headers.get('cookie')) // null when signed out
+});
 
 export default new Bunny()
   .use(auth)
   .use(requireSession())
-  .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
+  .get('/me', async ({ctx}) => ({id: (await ctx.auth.require()).userId}));
 ```
 
 Session तब खोजा जाता है जब कोई request उसे पहली बार माँगता है, और ज़्यादा से ज़्यादा एक बार। जो lookup throw करता है वह `500` होता है, कभी भी signed-in user नहीं।

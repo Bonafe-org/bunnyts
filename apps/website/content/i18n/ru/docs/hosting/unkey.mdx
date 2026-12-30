@@ -1,5 +1,5 @@
 ---
-sourceHash: 22780035968b
+sourceHash: 59ff3656ec47
 title: Unkey
 seoTitle: Деплой API на BunnyTS в Unkey
 description: Разверните BunnyTS в Unkey из GitHub с автоматическими сборками Bun, проверками состояния /livez, trustedProxies и политиками шлюза для API-ключей, ограничения частоты запросов и OpenAPI.
@@ -10,15 +10,15 @@ Unkey собирает ваш репозиторий GitHub и запускае�
 ## 1. Проверьте env
 
 ```ts title="src/env.ts"
-import { createEnv, e, secret } from "@bunnyts/env"
+import {createEnv, e, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   server: {
-    PORT: e.port({ default: 8080 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-    UNKEY_REGION: e.string({ default: "local" }),
-  },
-})
+    PORT: e.port({default: 8080}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']})),
+    UNKEY_REGION: e.string({default: 'local'})
+  }
+});
 ```
 
 Unkey задаёт `PORT` (по умолчанию `8080`) и подставляет, среди прочего, `UNKEY_REGION`, `UNKEY_DEPLOYMENT_ID`, `UNKEY_ENVIRONMENT_SLUG`, `UNKEY_INSTANCE_ID` и `UNKEY_GIT_COMMIT_SHA`. Объявите те, которые вы читаете.
@@ -28,22 +28,22 @@ Unkey задаёт `PORT` (по умолчанию `8080`) и подставля
 Шлюз Unkey терминирует TLS и заменяет `X-Forwarded-For` IP-адресом клиента (`trustedProxies: 1`):
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
   .use(health())
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () => ok({ ok: true, region: env.UNKEY_REGION }))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true, region: env.UNKEY_REGION}));
 ```
 
 <Callout title="Используйте /livez для проверки состояния">

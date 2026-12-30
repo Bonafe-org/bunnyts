@@ -1,6 +1,6 @@
 ---
-sourceHash: 9b790fca23b6
-title: "@bunnyts/inngest"
+sourceHash: 30f22324168f
+title: '@bunnyts/inngest'
 seoTitle: BunnyTS APIs के लिए Inngest Durable Functions
 description: Bun पर चल रहे BunnyTS API से durable Inngest background jobs, retries और multi-step workflows serve करें।
 ---
@@ -16,21 +16,21 @@ bunny add inngest
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { inngest } from "@bunnyts/inngest"
-import { Inngest } from "inngest"
+import {Bunny} from '@bunnyts/core';
+import {inngest} from '@bunnyts/inngest';
+import {Inngest} from 'inngest';
 
-const client = new Inngest({ id: "my-app" })
+const client = new Inngest({id: 'my-app'});
 
 const sendWelcome = client.createFunction(
-  { id: "send-welcome", triggers: [{ event: "app/user.created" }] },
-  async ({ event, step }) => {
-    await step.sleep("wait-a-bit", "5m")
-    return { sentTo: event.data.email }
-  },
-)
+  {id: 'send-welcome', triggers: [{event: 'app/user.created'}]},
+  async ({event, step}) => {
+    await step.sleep('wait-a-bit', '5m');
+    return {sentTo: event.data.email};
+  }
+);
 
-export default new Bunny().use(inngest({ client, functions: [sendWelcome] }))
+export default new Bunny().use(inngest({client, functions: [sendWelcome]}));
 ```
 
 Production में `INNGEST_SIGNING_KEY` configure करें (या `new Inngest(...)` को `signingKey` पास करें) ताकि Inngest बिना sign किए गए invocations को reject करे।

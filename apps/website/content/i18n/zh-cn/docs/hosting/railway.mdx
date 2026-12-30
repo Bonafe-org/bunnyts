@@ -1,5 +1,5 @@
 ---
-sourceHash: e049bceb9e56
+sourceHash: 68ad0df1ddc5
 title: Railway
 seoTitle: 将 BunnyTS API 部署到 Railway
 description: 将 BunnyTS 部署到 Railway：零配置的 Railpack Bun 检测、railway.json 中的 /readyz 健康检查、trustedProxies，以及 railway() 环境变量预设。
@@ -10,15 +10,15 @@ Railway 的 Railpack 构建器会自动检测 `bun.lock`，并在长期运行的
 ## 1. 用 `railway()` 校验环境变量
 
 ```ts title="src/env.ts"
-import { createEnv, e, railway, secret } from "@bunnyts/env"
+import {createEnv, e, railway, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   extends: [railway()],
   server: {
-    PORT: e.port({ default: 3000 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-  },
-})
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
 ```
 
 `railway()` 预设为 `RAILWAY_ENVIRONMENT`、`RAILWAY_ENVIRONMENT_NAME`、`RAILWAY_SERVICE_NAME`、`RAILWAY_PROJECT_ID`、`RAILWAY_PUBLIC_DOMAIN`、`RAILWAY_PRIVATE_DOMAIN` 和 `RAILWAY_GIT_COMMIT_SHA` 提供类型。
@@ -28,27 +28,27 @@ export const env = createEnv({
 Railway 在运行时注入 `PORT`，并通过它的边缘代理（1 跳）转发流量：
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
-  .use(health({ cacheMs: 2_000 }))
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () =>
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () =>
     ok({
       ok: true,
-      service: env.RAILWAY_SERVICE_NAME ?? "local",
-    }),
-  )
+      service: env.RAILWAY_SERVICE_NAME ?? 'local'
+    })
+  );
 ```
 
 ## 3. 配置 `railway.json` 和 `package.json`

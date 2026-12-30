@@ -1,6 +1,6 @@
 ---
-sourceHash: 9b790fca23b6
-title: "@bunnyts/inngest"
+sourceHash: 30f22324168f
+title: '@bunnyts/inngest'
 seoTitle: 为 BunnyTS API 提供 Inngest 持久化函数
 description: 在 Bun 上的 BunnyTS API 中提供持久化的 Inngest 后台任务、重试和多步骤工作流。
 ---
@@ -16,21 +16,21 @@ bunny add inngest
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { inngest } from "@bunnyts/inngest"
-import { Inngest } from "inngest"
+import {Bunny} from '@bunnyts/core';
+import {inngest} from '@bunnyts/inngest';
+import {Inngest} from 'inngest';
 
-const client = new Inngest({ id: "my-app" })
+const client = new Inngest({id: 'my-app'});
 
 const sendWelcome = client.createFunction(
-  { id: "send-welcome", triggers: [{ event: "app/user.created" }] },
-  async ({ event, step }) => {
-    await step.sleep("wait-a-bit", "5m")
-    return { sentTo: event.data.email }
-  },
-)
+  {id: 'send-welcome', triggers: [{event: 'app/user.created'}]},
+  async ({event, step}) => {
+    await step.sleep('wait-a-bit', '5m');
+    return {sentTo: event.data.email};
+  }
+);
 
-export default new Bunny().use(inngest({ client, functions: [sendWelcome] }))
+export default new Bunny().use(inngest({client, functions: [sendWelcome]}));
 ```
 
 在生产环境中，请配置 `INNGEST_SIGNING_KEY`（或向 `new Inngest(...)` 传入 `signingKey`），让 Inngest 拒绝未签名的调用。

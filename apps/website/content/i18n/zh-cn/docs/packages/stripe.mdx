@@ -1,6 +1,6 @@
 ---
-sourceHash: 8e2edfcdfac7
-title: "@bunnyts/stripe"
+sourceHash: 260a0fd5f33b
+title: '@bunnyts/stripe'
 seoTitle: 适用于 Bun 的 Stripe 结账与 Webhook
 description: 为 BunnyTS API 添加 Stripe 结账、客户门户，以及经过校验的类型化 webhook。
 ---
@@ -16,38 +16,38 @@ bunny add stripe
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { stripe } from "@bunnyts/stripe"
-import Stripe from "stripe"
+import {Bunny} from '@bunnyts/core';
+import {stripe} from '@bunnyts/stripe';
+import Stripe from 'stripe';
 
-const client = new Stripe(process.env.STRIPE_SECRET_KEY!)
+const client = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export default new Bunny()
   // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
   .use(
     stripe(client, {
-      products: { pro: { price: "price_123", mode: "subscription" } },
-      successUrl: "https://example.com/welcome",
-      returnUrl: "https://example.com/settings",
-      customer: async ({ ctx }) => {
-        const session = await ctx.auth.session()
-        return session && { id: session.user.id, stripeId: session.user.stripeId }
+      products: {pro: {price: 'price_123', mode: 'subscription'}},
+      successUrl: 'https://example.com/welcome',
+      returnUrl: 'https://example.com/settings',
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, stripeId: session.user.stripeId};
       },
       webhook: {
         secret: process.env.STRIPE_WEBHOOK_SECRET!,
         on: {
-          "checkout.session.completed": async (event) => {
-            const { client_reference_id: userId, customer } = event.data.object
-            await saveStripeId(userId, customer)
+          'checkout.session.completed': async (event) => {
+            const {client_reference_id: userId, customer} = event.data.object;
+            await saveStripeId(userId, customer);
           },
-          "customer.subscription.updated": async (event) => {
-            const { metadata, status } = event.data.object
-            await setPlan(metadata.user_id, status)
-          },
-        },
-      },
-    }),
-  )
+          'customer.subscription.updated': async (event) => {
+            const {metadata, status} = event.data.object;
+            await setPlan(metadata.user_id, status);
+          }
+        }
+      }
+    })
+  );
 ```
 
 链接到 `/checkout/pro` 来销售该套餐，链接到 `/portal` 来管理它。在 Stripe 中添加一个指向 `/webhooks/stripe` 的 webhook 端点，或者在开发期间转发事件：

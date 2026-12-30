@@ -1,5 +1,5 @@
 ---
-sourceHash: 71a2c615da0c
+sourceHash: 1c54d338d676
 title: 校验
 seoTitle: 使用 Valibot、Zod、ArkType 校验请求
 description: 使用任意 Standard Schema v1 库校验 params、query、body 和 headers。
@@ -13,30 +13,30 @@ BunnyTS 直接接受任何 [Standard Schema v1](https://standardschema.dev) 校�
 通过 `.get()` / `.post()` 的路由选项对象，或 `route.<verb>()` 上的链式方法传入 schema：
 
 ```ts title="src/routes/users.ts"
-import { Bunny, created, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, created, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 const createUserBody = v.object({
   email: v.pipe(v.string(), v.email()),
-  role: v.optional(v.picklist(["member", "admin"]), "member"),
-})
+  role: v.optional(v.picklist(['member', 'admin']), 'member')
+});
 
-const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100))
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100));
 
 const listQuery = v.object({
   limit: v.optional(limit, 20),
-  cursor: v.optional(v.string()),
-})
+  cursor: v.optional(v.string())
+});
 
 export const users = new Bunny()
-  .get("/users", { query: listQuery }, ({ query }) => {
+  .get('/users', {query: listQuery}, ({query}) => {
     // query: { limit: number; cursor?: string }
-    return ok({ limit: query.limit, cursor: query.cursor, items: [] })
+    return ok({limit: query.limit, cursor: query.cursor, items: []});
   })
-  .post("/users", { body: createUserBody }, ({ body }) => {
+  .post('/users', {body: createUserBody}, ({body}) => {
     // body: { email: string; role: "member" | "admin" }
-    return created({ id: crypto.randomUUID(), ...body })
-  })
+    return created({id: crypto.randomUUID(), ...body});
+  });
 ```
 
 四种输入来源都受支持：
@@ -55,18 +55,18 @@ export const users = new Bunny()
 `body` schema 也可以校验表单。`application/x-www-form-urlencoded` 和 `multipart/form-data` 到达 schema 时都是一个普通对象：只发送一次的字段就是它的值（字符串，或 multipart 请求体中的 `File`），发送多次的字段是一个按发送顺序排列的数组。
 
 ```ts
-import { Bunny } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
 
 const Upload = v.object({
   title: v.string(),
-  file: v.instance(File),
-})
+  file: v.instance(File)
+});
 
-export default new Bunny().post("/upload", { body: Upload }, ({ body }) => ({
+export default new Bunny().post('/upload', {body: Upload}, ({body}) => ({
   title: body.title,
-  size: body.file.size,
-}))
+  size: body.file.size
+}));
 ```
 
 没有 `body` schema 时，multipart 请求体仍然是 `FormData`；`formDataToObject(form)` 可以把它转换成同样的对象。
@@ -90,26 +90,26 @@ BunnyTS 不依赖任何校验器，所以你可以使用其中任意一个，也
 更换校验库不需要改动任何 BunnyTS 代码：
 
 ```ts title="src/routes/zod.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { z } from "zod"
+import {Bunny, ok} from '@bunnyts/core';
+import {z} from 'zod';
 
-const paramsSchema = z.object({ id: z.uuid() })
+const paramsSchema = z.object({id: z.uuid()});
 
-export const orders = new Bunny().get("/orders/:id", { params: paramsSchema }, ({ params }) =>
-  ok({ orderId: params.id }),
-)
+export const orders = new Bunny().get('/orders/:id', {params: paramsSchema}, ({params}) =>
+  ok({orderId: params.id})
+);
 ```
 
 ```ts title="src/routes/arktype.ts"
-import { Bunny, created } from "@bunnyts/core"
-import { type } from "arktype"
+import {Bunny, created} from '@bunnyts/core';
+import {type} from 'arktype';
 
 const payload = type({
-  sku: "string > 0",
-  qty: "number.integer > 0",
-})
+  sku: 'string > 0',
+  qty: 'number.integer > 0'
+});
 
-export const cart = new Bunny().post("/cart", { body: payload }, ({ body }) => created(body))
+export const cart = new Bunny().post('/cart', {body: payload}, ({body}) => created(body));
 ```
 
 ## 校验错误的响应内容
@@ -141,19 +141,19 @@ export const cart = new Bunny().post("/cart", { body: payload }, ({ body }) => c
 使用 `.env(...)` 在启动时一次性校验环境变量，并标记密钥，这样结构化日志会自动对它们脱敏：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export default new Bunny()
   .env({
     schema: v.object({
       DATABASE_URL: v.pipe(v.string(), v.url()),
       JWT_SECRET: v.pipe(v.string(), v.minLength(32)),
-      PORT: v.optional(v.pipe(v.unknown(), v.toNumber()), 3000),
+      PORT: v.optional(v.pipe(v.unknown(), v.toNumber()), 3000)
     }),
-    secrets: ["DATABASE_URL", "JWT_SECRET"],
+    secrets: ['DATABASE_URL', 'JWT_SECRET']
   })
-  .get("/health", "ok")
+  .get('/health', 'ok');
 ```
 
 在 CI 或容器启动时运行 `bunny env --check`，在启动之前验证必需的环境变量。

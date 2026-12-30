@@ -1,6 +1,6 @@
 ---
-sourceHash: cf9586ba1d10
-title: "@bunnyts/workos"
+sourceHash: 3e4f727b269b
+title: '@bunnyts/workos'
 seoTitle: 为 BunnyTS API 提供 WorkOS AuthKit 与 Webhook
 description: 验证 WorkOS AuthKit 密封会话并放到 ctx.auth 上，可选自动刷新令牌，同时支持带签名的 WorkOS webhook。
 ---
@@ -16,36 +16,36 @@ bunny add workos
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { requireSession, workosAuth, workosWebhook } from "@bunnyts/workos"
-import { WorkOS } from "@workos-inc/node"
+import {Bunny} from '@bunnyts/core';
+import {requireSession, workosAuth, workosWebhook} from '@bunnyts/workos';
+import {WorkOS} from '@workos-inc/node';
 
 const workos = new WorkOS(process.env.WORKOS_API_KEY!, {
-  clientId: process.env.WORKOS_CLIENT_ID!,
-})
+  clientId: process.env.WORKOS_CLIENT_ID!
+});
 
 export default new Bunny()
   .use(
     workosAuth(workos, {
       cookiePassword: process.env.WORKOS_COOKIE_PASSWORD!,
-      autoRefresh: true,
-    }),
+      autoRefresh: true
+    })
   )
   .use(
     workosWebhook(workos, {
       secret: process.env.WORKOS_WEBHOOK_SECRET!,
       on: {
-        "user.created"(event) {
-          console.log(event.data.id, event.data.email)
-        },
-      },
-    }),
+        'user.created'(event) {
+          console.log(event.data.id, event.data.email);
+        }
+      }
+    })
   )
   .use(requireSession())
-  .get("/me", async ({ ctx }) => {
-    const { user, organizationId, role } = await ctx.auth.require()
-    return { id: user.id, organizationId, role }
-  })
+  .get('/me', async ({ctx}) => {
+    const {user, organizationId, role} = await ctx.auth.require();
+    return {id: user.id, organizationId, role};
+  });
 ```
 
 启用 `autoRefresh: true` 后，过期的访问令牌会自动刷新，更新后的 `HttpOnly; Secure; SameSite=Lax` cookie 会通过 `Set-Cookie` 追加到响应中，不会覆盖响应上的其他 cookie。

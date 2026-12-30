@@ -1,6 +1,6 @@
 ---
-sourceHash: 71cc9178510c
-title: "@bunnyts/circuit-breaker"
+sourceHash: 2ccdf8cc3af4
+title: '@bunnyts/circuit-breaker'
 seoTitle: 适用于 Bun 的熔断器中间件
 description: 零分配的三状态熔断器中间件与独立执行器，用于防止级联故障。
 ---
@@ -16,32 +16,32 @@ bunny add circuit-breaker
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { circuitBreaker } from "@bunnyts/circuit-breaker"
+import {Bunny, ok} from '@bunnyts/core';
+import {circuitBreaker} from '@bunnyts/circuit-breaker';
 
 export default new Bunny()
   .use(
     circuitBreaker({
       failureThreshold: 5,
       windowMs: 60_000,
-      resetTimeoutMs: 30_000,
-    }),
+      resetTimeoutMs: 30_000
+    })
   )
-  .get("/upstream", async () => ok(await fetchUpstream()))
+  .get('/upstream', async () => ok(await fetchUpstream()));
 ```
 
 直接使用 `createCircuitBreaker()` 可以保护任意的服务调用，或查看 `.state` 和 `.stats()`：
 
 ```ts title="src/billing.ts"
-import { createCircuitBreaker } from "@bunnyts/circuit-breaker"
+import {createCircuitBreaker} from '@bunnyts/circuit-breaker';
 
 export const stripeBreaker = createCircuitBreaker({
   failureThreshold: 3,
   resetTimeoutMs: 15_000,
-  onStateChange: (from, to) => console.warn(`stripe breaker: ${from} -> ${to}`),
-})
+  onStateChange: (from, to) => console.warn(`stripe breaker: ${from} -> ${to}`)
+});
 
-export const charge = () => stripeBreaker.execute(() => callStripe())
+export const charge = () => stripeBreaker.execute(() => callStripe());
 ```
 
 抛出的状态码低于 `500` 的 `BunnyError`（例如 `404`）属于调用方的错误，不计为失败。

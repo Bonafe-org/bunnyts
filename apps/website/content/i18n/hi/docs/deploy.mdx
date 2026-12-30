@@ -1,5 +1,5 @@
 ---
-sourceHash: e91cdbe47e2f
+sourceHash: bf45b217b2af
 title: Build और Deploy
 seoTitle: Docker के साथ BunnyTS API को Build और Deploy करें
 description: Bun 1.5 से single-file AOT binaries compile करें, reusePort से सभी CPU cores पर scale करें और छोटे-से-छोटे containers में deploy करें।
@@ -30,29 +30,29 @@ bunny build src/app.ts --explain
 Production के Linux containers में हर CPU core के लिए एक Bun worker चलाएँ, जो `SO_REUSEPORT` के ज़रिए एक ही port साझा करें:
 
 ```ts title="src/cluster.ts"
-import { availableParallelism } from "node:os"
+import {availableParallelism} from 'node:os';
 
-const workers = Math.max(1, availableParallelism())
+const workers = Math.max(1, availableParallelism());
 
 for (let i = 0; i < workers; i++) {
-  Bun.spawn(["bun", "run", "dist/app.js"], {
-    env: { ...process.env, BUNNY_REUSE_PORT: "1" },
-    stdout: "inherit",
-    stderr: "inherit",
-  })
+  Bun.spawn(['bun', 'run', 'dist/app.js'], {
+    env: {...process.env, BUNNY_REUSE_PORT: '1'},
+    stdout: 'inherit',
+    stderr: 'inherit'
+  });
 }
 ```
 
 `reusePort` को सीधे `new Bunny({ ... })` पर enable करें:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   port: Number(process.env.PORT ?? 3000),
-  hostname: "0.0.0.0",
-  reusePort: process.env.BUNNY_REUSE_PORT === "1",
-}).get("/health", "ok")
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
+}).get('/health', 'ok');
 ```
 
 ## Graceful shutdown
@@ -76,14 +76,14 @@ Windows पर जिस process को कोई दूसरा process रो
 अगर आप किसी ऐसी dependency का इंतज़ार करते हुए तुरंत listen करना शुरू करना चाहते हैं जो शायद अभी चालू ही हो रही हो (जैसे `docker compose` में कोई database), तो `startup: "retry"` चुनें:
 
 ```ts title="src/app.ts"
-import { Bunny, defineEnv, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, defineEnv, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+const envSchema = v.object({STRIPE_KEY: v.pipe(v.string(), v.minLength(20))});
 
-export default new Bunny({ startup: "retry" })
-  .use(defineEnv({ schema: envSchema }))
-  .get("/health", () => ok({ up: true }))
+export default new Bunny({startup: 'retry'})
+  .use(defineEnv({schema: envSchema}))
+  .get('/health', () => ok({up: true}));
 ```
 
 | Mode                   | व्यवहार                                                                                                                                                                                                                                     | किसके लिए सबसे उपयुक्त                                                        |
@@ -94,15 +94,15 @@ export default new Bunny({ startup: "retry" })
 जो apps सीधे Bun के `export default` से serve किए जाते हैं (`.listen()` call किए बिना), उनमें export करने से पहले `await app.ready()` call करें, ताकि Bun के port bind करने से पहले ही मूल error के साथ reject हो जाए:
 
 ```ts title="src/server.ts"
-import { Bunny, defineEnv, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, defineEnv, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+const envSchema = v.object({STRIPE_KEY: v.pipe(v.string(), v.minLength(20))});
 
-const app = new Bunny().use(defineEnv({ schema: envSchema })).get("/health", () => ok({ up: true }))
+const app = new Bunny().use(defineEnv({schema: envSchema})).get('/health', () => ok({up: true}));
 
-await app.ready()
-export default app
+await app.ready();
+export default app;
 ```
 
 ## Minimal Dockerfile

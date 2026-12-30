@@ -1,6 +1,6 @@
 ---
-sourceHash: 82b0c4c66fd5
-title: "@bunnyts/cache"
+sourceHash: 24bf1fd08a95
+title: '@bunnyts/cache'
 seoTitle: Middleware кеширования ответов для Bun
 description: Кеширование ответов по схеме stale-while-revalidate с автоматическими слабыми ETag, ответами 304, защитой от лавины запросов (single-flight) и хранением в SQLite.
 ---
@@ -16,24 +16,24 @@ bunny add cache
 ## Использование
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { cache } from "@bunnyts/cache"
-import { sqliteCache } from "@bunnyts/cache/sqlite"
+import {Bunny, ok} from '@bunnyts/core';
+import {cache} from '@bunnyts/cache';
+import {sqliteCache} from '@bunnyts/cache/sqlite';
 
 const store = sqliteCache({
-  path: "./.bunny/cache.sqlite",
-  maxEntries: 50_000,
-})
+  path: './.bunny/cache.sqlite',
+  maxEntries: 50_000
+});
 
 export default new Bunny()
   .use(
     cache({
       maxAge: 60,
       staleWhileRevalidate: 300,
-      store,
-    }),
+      store
+    })
   )
-  .get("/catalog", () => ok({ generatedAt: Date.now() }))
+  .get('/catalog', () => ok({generatedAt: Date.now()}));
 ```
 
 ## Вошедшие в систему пользователи
@@ -41,7 +41,7 @@ export default new Bunny()
 Запрос с заголовком `Authorization`, `Cookie` или `x-api-key` либо с пользователем или сессией в `ctx` обходит кеш, поэтому один пользователь не может получить ответ другого. Чтобы кешировать для вошедших в систему клиентов, верните из `key` то, от чего зависит ответ:
 
 ```ts
-cache({ maxAge: 60, key: ({ ctx }) => ctx.session?.get<string>("tenantId") ?? null })
+cache({maxAge: 60, key: ({ctx}) => ctx.session?.get<string>('tenantId') ?? null});
 ```
 
 Такие ответы отправляются с `Cache-Control: private`, что не даёт CDN раздавать их другим. Если вернуть `null`, кеш пропускается.
@@ -53,11 +53,11 @@ cache({ maxAge: 60, key: ({ ctx }) => ctx.session?.get<string>("tenantId") ?? nu
 Хранилище в памяти и хранилище SQLite принадлежат одной машине. Чтобы серверы использовали один общий кеш, держите его в Redis:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { cache } from "@bunnyts/cache"
-import { redisCache } from "@bunnyts/cache/redis"
+import {Bunny} from '@bunnyts/core';
+import {cache} from '@bunnyts/cache';
+import {redisCache} from '@bunnyts/cache/redis';
 
-export default new Bunny().use(cache({ maxAge: 60, store: redisCache() }))
+export default new Bunny().use(cache({maxAge: 60, store: redisCache()}));
 ```
 
 Он использует встроенный клиент Bun и читает `REDIS_URL`. Передайте `client` для другого подключения и `prefix`, чтобы изменить то, с чего начинаются ключи. Если Redis недоступен, запросы, которым он нужен, завершаются с `500`.

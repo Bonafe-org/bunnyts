@@ -1,6 +1,6 @@
 ---
-sourceHash: 555a9df834cb
-title: "@bunnyts/dev-mcp"
+sourceHash: 2e952a3997c5
+title: '@bunnyts/dev-mcp'
 seoTitle: MCP-сервер разработки для coding-агентов
 description: MCP-сервер только для разработки, смонтированный на /.bunny/mcp, для просмотра маршрутов вживую, истории запросов и повторного воспроизведения внутри процесса.
 ---
@@ -18,10 +18,10 @@ bun add -d @bunnyts/dev-mcp
 ## Использование
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { devMcp } from "@bunnyts/dev-mcp"
+import {Bunny, ok} from '@bunnyts/core';
+import {devMcp} from '@bunnyts/dev-mcp';
 
-export default new Bunny().use(devMcp()).get("/users/:id", ({ params }) => ok({ id: params.id }))
+export default new Bunny().use(devMcp()).get('/users/:id', ({params}) => ok({id: params.id}));
 ```
 
 ## Встроенные инструменты разработки

@@ -1,6 +1,6 @@
 ---
-sourceHash: c471405b44b6
-title: "@bunnyts/effect"
+sourceHash: 2ea810814caf
+title: '@bunnyts/effect'
 seoTitle: 在 Bun 上用 Effect v4 构建 HTTP API
 description: 面向 BunnyTS 的可选 Effect v4 插件 — 直接使用 function* 处理函数、自底向上的服务与错误推断、零泛型的 effectProvide 中间件、Effect Schema 到 OpenAPI 3.2 的投影、流式响应以及 fiber 中断。
 ---
@@ -19,54 +19,54 @@ bun add effect
 直接把路由处理函数写成 `function*` 生成器（也可以混用 `Effect` 值、普通的 BunnyTS 处理函数或静态字符串简写）。服务（`RMissing`）和带类型的错误（`E`）自底向上流动，与 Effect 本身一样：
 
 ```ts title="src/app.ts"
-import { created, ok } from "@bunnyts/core"
-import { bunnyEffect } from "@bunnyts/effect"
-import { Context, Effect, Layer, Schema } from "effect"
+import {created, ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {Context, Effect, Layer, Schema} from 'effect';
 
-class UserNotFound extends Schema.TaggedError<UserNotFound>()("UserNotFound", {
-  id: Schema.String,
+class UserNotFound extends Schema.TaggedError<UserNotFound>()('UserNotFound', {
+  id: Schema.String
 }) {}
 
-class UserRepo extends Context.Service<UserRepo>()("UserRepo", {
+class UserRepo extends Context.Service<UserRepo>()('UserRepo', {
   make: Effect.succeed({
-    findById: Effect.fn("UserRepo.findById")(function* (id: string) {
-      if (id !== "1") return yield* new UserNotFound({ id })
-      return { id: "1", name: "Ada" }
+    findById: Effect.fn('UserRepo.findById')(function* (id: string) {
+      if (id !== '1') return yield* new UserNotFound({id});
+      return {id: '1', name: 'Ada'};
     }),
-    create: (name: string) => Effect.succeed({ id: "2", name }),
-  }),
+    create: (name: string) => Effect.succeed({id: '2', name})
+  })
 }) {
-  static readonly layer = Layer.effect(this, this.make)
+  static readonly layer = Layer.effect(this, this.make);
 }
 
 const CreateUser = Schema.Struct({
-  name: Schema.NonEmptyString,
-})
+  name: Schema.NonEmptyString
+});
 
 export default bunnyEffect()
   // Static and plain routes stay on BunnyTS's zero-overhead fast paths
-  .get("/health", "OK")
-  .get("/users/:id", function* ({ params }) {
-    const repo = yield* UserRepo
-    return ok(yield* repo.findById(params.id))
+  .get('/health', 'OK')
+  .get('/users/:id', function* ({params}) {
+    const repo = yield* UserRepo;
+    return ok(yield* repo.findById(params.id));
   })
-  .post("/users", { body: CreateUser }, function* ({ body }) {
-    const repo = yield* UserRepo
-    return created(yield* repo.create(body.name))
+  .post('/users', {body: CreateUser}, function* ({body}) {
+    const repo = yield* UserRepo;
+    return created(yield* repo.create(body.name));
   })
   // Autocompletes `UserNotFound` and infers `e` automatically
   .catchTags({
     UserNotFound: (e) => ({
       status: 404,
-      code: "user_not_found",
+      code: 'user_not_found',
       message: `User ${e.id} was not found.`,
-      why: "No user record matches the requested identifier.",
-      fix: "Verify the user id and try again.",
-    }),
+      why: 'No user record matches the requested identifier.',
+      fix: 'Verify the user id and try again.'
+    })
   })
   // Satisfies `UserRepo` — `.build()`, `.listen()`, and `serveEffect()` fail at
   // compile time if any service yielded by any route or sub-app is missing!
-  .provide(UserRepo.layer)
+  .provide(UserRepo.layer);
 ```
 
 要在现有的 BunnyTS 应用中逐步采用，可以把 `effectPlugin()` 接入 `new Bunny().use(effectPlugin({ layer }))`，或者用 `effectHandler(function* (...) { ... })` / `effectRoute` 包裹单个路由。
@@ -76,16 +76,16 @@ export default bunnyEffect()
 可以在注册路由之前，也可以在应用链的末尾，链式调用 `.provide(layer)`（通过 `Layer.provideMerge` 同时支持相互独立和有依赖关系的 layer）或 `.provideService(tag, impl)`：
 
 ```ts title="src/app.ts"
-import { bunnyEffect } from "@bunnyts/effect"
+import {bunnyEffect} from '@bunnyts/effect';
 
 export const api = bunnyEffect()
-  .get("/users/:id", function* ({ params }) {
-    const repo = yield* UserRepo
-    return yield* repo.findById(params.id)
+  .get('/users/:id', function* ({params}) {
+    const repo = yield* UserRepo;
+    return yield* repo.findById(params.id);
   })
   .provide(Config.layer)
   .provide(Database.layer) // can depend on Config
-  .provide(UserRepo.layer) // can depend on Database
+  .provide(UserRepo.layer); // can depend on Database
 ```
 
 带作用域的资源（`Layer.effect` 内的 `Effect.acquireRelease`）会在 `app.close()` 运行时，或 `serveEffect` / `serverLayer` 关闭时自动释放。向 `bunnyEffect({ scoped: true })` 传入 `scoped: true`，即可在路由处理函数内使用每请求的 `Effect.acquireRelease`，并在响应完成或客户端中止时自动清理。
@@ -95,13 +95,13 @@ export const api = bunnyEffect()
 使用 `effectProvide(Tag, fn)` 派生每请求的 `Context.Service`，无需手写任何泛型标注 — 所需的服务（`RReq`）和带类型的错误（`E`）都会自动推断：
 
 ```ts title="src/middleware.ts"
-import { effectProvide } from "@bunnyts/effect"
-import { AuthService, CurrentUser } from "./services.ts"
+import {effectProvide} from '@bunnyts/effect';
+import {AuthService, CurrentUser} from './services.ts';
 
-export const requireAuth = effectProvide(CurrentUser, function* ({ req }) {
-  const auth = yield* AuthService
-  return yield* auth.verify(req.headers.get("authorization"))
-})
+export const requireAuth = effectProvide(CurrentUser, function* ({req}) {
+  const auth = yield* AuthService;
+  return yield* auth.verify(req.headers.get('authorization'));
+});
 ```
 
 像 `evlog()` 这样的上下文扩展和在普通应用上一样通过 `.use()` 接入，并把它的字段添加到 `ctx` 中。
@@ -134,31 +134,31 @@ Effect 的 `E` 通道中的失败可以干净地映射为 HTTP 响应：
 处理函数的错误通道只存在于类型系统中，因此路由要在 `fails` 中列出它可能失败的错误。每个 `TaggedHttpError` 类都声明了自己的默认状态码和错误码，`fails` 会把它们添加到路由的 `throws` 和 `errors` 中：OpenAPI 会为每个状态码生成一个响应，客户端清单和 `bunny client` 会列出这些状态码和错误码。
 
 ```ts title="src/routes/users.ts"
-import { ok } from "@bunnyts/core"
-import { TaggedHttpError, bunnyEffect, effectRoute } from "@bunnyts/effect"
-import { Effect } from "effect"
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, bunnyEffect, effectRoute} from '@bunnyts/effect';
+import {Effect} from 'effect';
 
-class UserNotFound extends TaggedHttpError("UserNotFound", {
+class UserNotFound extends TaggedHttpError('UserNotFound', {
   status: 404,
-  code: "user_not_found",
-})<{ readonly id: string }> {}
+  code: 'user_not_found'
+})<{readonly id: string}> {}
 
-class Forbidden extends TaggedHttpError("Forbidden", { status: 403 }) {}
+class Forbidden extends TaggedHttpError('Forbidden', {status: 403}) {}
 
 export const users = bunnyEffect().get(
-  "/users/:id",
-  { fails: [UserNotFound, Forbidden] },
-  function* ({ params }) {
-    if (params.id === "missing") return yield* new UserNotFound({ id: params.id })
-    return ok({ id: params.id })
-  },
-)
+  '/users/:id',
+  {fails: [UserNotFound, Forbidden]},
+  function* ({params}) {
+    if (params.id === 'missing') return yield* new UserNotFound({id: params.id});
+    return ok({id: params.id});
+  }
+);
 
 // The per-route builder takes the same classes.
 export const report = effectRoute
-  .get("/reports/:id")
+  .get('/reports/:id')
   .fails(UserNotFound)
-  .handle(() => Effect.succeed(ok({ ready: true })))
+  .handle(() => Effect.succeed(ok({ready: true})));
 ```
 
 - 文档中记录的响应体就是路由实际发送的内容：`{ error: { status, code, message, why?, fix?, links?, details? } }`。状态码相同的错误会合并为该状态码下的一个 `anyOf`。
@@ -171,14 +171,14 @@ export const report = effectRoute
 可以把原始的 Effect `Schema` 值直接传给 `params`、`query`、`body`、`headers`、`env`、`throws` 或 `errors`。`effectSchema()` 会惰性地附加 Standard JSON Schema v1（`~standard.jsonSchema`），因此 `@bunnyts/openapi` 无需任何额外的转换器就能生成 OpenAPI 3.1 / 3.2（包括把递归的 `Schema.suspend` `$defs` 提升到 `components.schemas` 中）：
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@bunnyts/openapi"
+import {openapiHandlers} from '@bunnyts/openapi';
 
 const docs = openapiHandlers(api.build(), {
-  title: "My Effect API",
-  version: "1.0.0",
-  openapiVersion: "3.2.0",
-})
-api.get("/openapi.json", ({ req }) => docs.spec(req)).get("/docs", ({ req }) => docs.docs(req))
+  title: 'My Effect API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0'
+});
+api.get('/openapi.json', ({req}) => docs.spec(req)).get('/docs', ({req}) => docs.docs(req));
 ```
 
 ## 完整示例：任务 API（模块化子应用、认证、实时 SSE、OpenAPI 3.2 与测试）
@@ -186,84 +186,84 @@ api.get("/openapi.json", ({ req }) => docs.spec(req)).get("/docs", ({ req }) => 
 [`apps/examples/effect`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/effect) 中有一个完整的、可运行的示例：
 
 ```ts title="src/routes/tasks.ts"
-import { created, ok } from "@bunnyts/core"
-import { effectSse, bunnyEffect } from "@bunnyts/effect"
-import { Effect, Stream } from "effect"
-import { ForbiddenAction } from "../errors.ts"
-import { requireAuth } from "../middleware.ts"
-import { CreateTaskBody, ListTasksQuery, TaskParams } from "../schemas.ts"
-import { CurrentUser, TaskRepo } from "../services.ts"
+import {created, ok} from '@bunnyts/core';
+import {effectSse, bunnyEffect} from '@bunnyts/effect';
+import {Effect, Stream} from 'effect';
+import {ForbiddenAction} from '../errors.ts';
+import {requireAuth} from '../middleware.ts';
+import {CreateTaskBody, ListTasksQuery, TaskParams} from '../schemas.ts';
+import {CurrentUser, TaskRepo} from '../services.ts';
 
 // Zero manual service or error annotations — inferred bottom-up!
 export const tasks = bunnyEffect()
-  .get("/events", function* () {
-    const repo = yield* TaskRepo
-    return yield* effectSse(repo.events.pipe(Stream.map((ev) => ({ event: ev.type, data: ev }))))
+  .get('/events', function* () {
+    const repo = yield* TaskRepo;
+    return yield* effectSse(repo.events.pipe(Stream.map((ev) => ({event: ev.type, data: ev}))));
   })
-  .get("/", { query: ListTasksQuery }, function* ({ query }) {
-    const repo = yield* TaskRepo
+  .get('/', {query: ListTasksQuery}, function* ({query}) {
+    const repo = yield* TaskRepo;
     const [items, stats] = yield* Effect.all([repo.list(query), repo.stats()], {
-      concurrency: "unbounded",
-    })
-    return ok({ items, stats })
+      concurrency: 'unbounded'
+    });
+    return ok({items, stats});
   })
-  .get("/:id", { params: TaskParams }, function* ({ params }) {
-    const repo = yield* TaskRepo
-    return ok(yield* repo.findById(params.id))
+  .get('/:id', {params: TaskParams}, function* ({params}) {
+    const repo = yield* TaskRepo;
+    return ok(yield* repo.findById(params.id));
   })
   // Scopes auth + provides `CurrentUser` for all routes registered below
   .use(requireAuth)
-  .post("/", { body: CreateTaskBody }, function* ({ body }) {
-    const repo = yield* TaskRepo
-    const user = yield* CurrentUser
-    return created(yield* repo.create({ ...body, ownerId: user.id }))
+  .post('/', {body: CreateTaskBody}, function* ({body}) {
+    const repo = yield* TaskRepo;
+    const user = yield* CurrentUser;
+    return created(yield* repo.create({...body, ownerId: user.id}));
   })
-  .delete("/:id", { params: TaskParams }, function* ({ params }) {
-    const repo = yield* TaskRepo
-    const user = yield* CurrentUser
-    if (user.role !== "admin") {
-      return yield* new ForbiddenAction({ role: user.role, action: "tasks.delete" })
+  .delete('/:id', {params: TaskParams}, function* ({params}) {
+    const repo = yield* TaskRepo;
+    const user = yield* CurrentUser;
+    if (user.role !== 'admin') {
+      return yield* new ForbiddenAction({role: user.role, action: 'tasks.delete'});
     }
-    return ok(yield* repo.remove(params.id))
-  })
+    return ok(yield* repo.remove(params.id));
+  });
 ```
 
 ```ts title="src/app.ts"
-import { ok } from "@bunnyts/core"
-import { bunnyEffect } from "@bunnyts/effect"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { tasks } from "./routes/tasks.ts"
-import { AppLive, TaskRepo } from "./services.ts"
+import {ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {tasks} from './routes/tasks.ts';
+import {AppLive, TaskRepo} from './services.ts';
 
-export const api = bunnyEffect({ trace: true })
-  .get("/health", "OK")
-  .get("/stats", function* () {
-    const repo = yield* TaskRepo
-    return ok(yield* repo.stats())
+export const api = bunnyEffect({trace: true})
+  .get('/health', 'OK')
+  .get('/stats', function* () {
+    const repo = yield* TaskRepo;
+    return ok(yield* repo.stats());
   })
-  .use("/tasks", tasks)
+  .use('/tasks', tasks)
   .catchTags({
     TaskNotFound: (e) => ({
       status: 404,
-      code: "task_not_found",
-      message: `Task '${e.id}' not found.`,
+      code: 'task_not_found',
+      message: `Task '${e.id}' not found.`
     }),
     DuplicateTask: (e) => ({
       status: 409,
-      code: "duplicate_task",
-      message: `'${e.title}' already exists.`,
-    }),
+      code: 'duplicate_task',
+      message: `'${e.title}' already exists.`
+    })
   })
-  .provide(AppLive)
+  .provide(AppLive);
 
 const docs = openapiHandlers(api.build(), {
-  title: "BunnyTS + Effect Task API",
-  version: "1.0.0",
-  openapiVersion: "3.2.0",
-})
-api.get("/openapi.json", ({ req }) => docs.spec(req)).get("/docs", ({ req }) => docs.docs(req))
+  title: 'BunnyTS + Effect Task API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0'
+});
+api.get('/openapi.json', ({req}) => docs.spec(req)).get('/docs', ({req}) => docs.docs(req));
 
-export default api
+export default api;
 ```
 
 ## 流式响应、服务器生命周期与测试
@@ -277,28 +277,28 @@ export default api
 `routePolicy()` 是一个中间件，用于声明路由在处理函数失败或卡住时的行为：由 Effect `Schedule` 驱动的重试、每次尝试的时间限制，以及整个请求的时间限制。
 
 ```ts title="src/routes/quotes.ts"
-import { ok } from "@bunnyts/core"
-import { TaggedHttpError, effectRoute, routePolicy } from "@bunnyts/effect"
-import { Effect, Schedule } from "effect"
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, effectRoute, routePolicy} from '@bunnyts/effect';
+import {Effect, Schedule} from 'effect';
 
-class PricingDown extends TaggedHttpError("PricingDown", { status: 503 }) {}
+class PricingDown extends TaggedHttpError('PricingDown', {status: 503}) {}
 
-const fetchQuote = (id: string): Effect.Effect<{ id: string; price: number }, PricingDown> =>
-  id === "down" ? Effect.fail(new PricingDown({})) : Effect.succeed({ id, price: 42 })
+const fetchQuote = (id: string): Effect.Effect<{id: string; price: number}, PricingDown> =>
+  id === 'down' ? Effect.fail(new PricingDown({})) : Effect.succeed({id, price: 42});
 
 export const getQuote = effectRoute
-  .get("/quotes/:id")
+  .get('/quotes/:id')
   .fails(PricingDown)
   .use(
     routePolicy({
-      retry: { schedule: Schedule.exponential("50 millis"), times: 2 },
-      attemptTimeout: "2 seconds",
-      timeout: "5 seconds",
-    }),
+      retry: {schedule: Schedule.exponential('50 millis'), times: 2},
+      attemptTimeout: '2 seconds',
+      timeout: '5 seconds'
+    })
   )
-  .handle(function* ({ params }) {
-    return ok(yield* fetchQuote(params.id))
-  })
+  .handle(function* ({params}) {
+    return ok(yield* fetchQuote(params.id));
+  });
 ```
 
 凡是能放中间件的地方都可以放它：`effectRoute` 上的 `.use()`、HTTP 方法上的 `{ use: [...] }`，或应用上的 `.use()`（覆盖每一个路由）。在它之后注册的内容会在每次尝试时重新运行。

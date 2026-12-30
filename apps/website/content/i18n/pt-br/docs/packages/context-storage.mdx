@@ -1,6 +1,6 @@
 ---
-sourceHash: a30aef6f69d5
-title: "@bunnyts/context-storage"
+sourceHash: 2c30daf0bae2
+title: '@bunnyts/context-storage'
 seoTitle: Contexto de requisição com AsyncLocalStorage para Bun
 description: Propagação do contexto de requisição com AsyncLocalStorage e middleware de X-Request-Id com UUIDv7 ordenável.
 ---
@@ -16,18 +16,18 @@ bunny add context-storage
 ## Uso
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { contextStorage, getContext, getRequestId } from "@bunnyts/context-storage"
+import {Bunny, ok} from '@bunnyts/core';
+import {contextStorage, getContext, getRequestId} from '@bunnyts/context-storage';
 
 async function audit(action: string) {
   return {
     action,
     requestId: getRequestId(),
-    hasContext: Boolean(getContext()),
-  }
+    hasContext: Boolean(getContext())
+  };
 }
 
-export default new Bunny().use(contextStorage()).get("/audit", async () => ok(await audit("read")))
+export default new Bunny().use(contextStorage()).get('/audit', async () => ok(await audit('read')));
 ```
 
 ## Exports e opções

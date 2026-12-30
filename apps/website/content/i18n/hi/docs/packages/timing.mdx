@@ -1,6 +1,6 @@
 ---
-sourceHash: 6774b355f05d
-title: "@bunnyts/timing"
+sourceHash: 429a3b1df828
+title: '@bunnyts/timing'
 seoTitle: Bun के लिए Server-Timing Middleware
 description: उच्च-precision Server-Timing header plugin और middleware, जो Bun.nanoseconds() पर चलता है।
 ---
@@ -16,17 +16,17 @@ bunny add timing
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { timing } from "@bunnyts/timing"
+import {Bunny, ok} from '@bunnyts/core';
+import {timing} from '@bunnyts/timing';
 
-export default new Bunny().use(timing({ crossOrigin: true })).get("/users", async ({ ctx }) => {
-  ctx.timing?.start("auth", "Verify session")
+export default new Bunny().use(timing({crossOrigin: true})).get('/users', async ({ctx}) => {
+  ctx.timing?.start('auth', 'Verify session');
   // ...
-  ctx.timing?.end("auth")
+  ctx.timing?.end('auth');
 
-  const users = await ctx.timing?.measure("db", () => queryUsers(), "Postgres query")
-  return ok({ users })
-})
+  const users = await ctx.timing?.measure('db', () => queryUsers(), 'Postgres query');
+  return ok({users});
+});
 ```
 
 `timing()` को सबसे पहले register करें, ताकि यह अपने बाद के middleware को माप सके। यह किसी sub-app या एक route पर भी काम करता है।

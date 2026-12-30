@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/stripe"
+title: '@bunnyts/stripe'
 seoTitle: Stripe Checkout and Webhooks for Bun
 description: Add Stripe checkout, the customer portal, and verified, typed webhooks to a BunnyTS API.
 ---
@@ -15,38 +15,38 @@ bunny add stripe
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { stripe } from "@bunnyts/stripe"
-import Stripe from "stripe"
+import {Bunny} from '@bunnyts/core';
+import {stripe} from '@bunnyts/stripe';
+import Stripe from 'stripe';
 
-const client = new Stripe(process.env.STRIPE_SECRET_KEY!)
+const client = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 export default new Bunny()
   // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
   .use(
     stripe(client, {
-      products: { pro: { price: "price_123", mode: "subscription" } },
-      successUrl: "https://example.com/welcome",
-      returnUrl: "https://example.com/settings",
-      customer: async ({ ctx }) => {
-        const session = await ctx.auth.session()
-        return session && { id: session.user.id, stripeId: session.user.stripeId }
+      products: {pro: {price: 'price_123', mode: 'subscription'}},
+      successUrl: 'https://example.com/welcome',
+      returnUrl: 'https://example.com/settings',
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, stripeId: session.user.stripeId};
       },
       webhook: {
         secret: process.env.STRIPE_WEBHOOK_SECRET!,
         on: {
-          "checkout.session.completed": async (event) => {
-            const { client_reference_id: userId, customer } = event.data.object
-            await saveStripeId(userId, customer)
+          'checkout.session.completed': async (event) => {
+            const {client_reference_id: userId, customer} = event.data.object;
+            await saveStripeId(userId, customer);
           },
-          "customer.subscription.updated": async (event) => {
-            const { metadata, status } = event.data.object
-            await setPlan(metadata.user_id, status)
-          },
-        },
-      },
-    }),
-  )
+          'customer.subscription.updated': async (event) => {
+            const {metadata, status} = event.data.object;
+            await setPlan(metadata.user_id, status);
+          }
+        }
+      }
+    })
+  );
 ```
 
 Link to `/checkout/pro` to sell the plan and to `/portal` to manage it. In Stripe, add a webhook endpoint at `/webhooks/stripe`, or forward events while you develop:

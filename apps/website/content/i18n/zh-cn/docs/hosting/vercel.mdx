@@ -1,5 +1,5 @@
 ---
-sourceHash: 13403fcf2400
+sourceHash: 5672e0d3be61
 title: Vercel
 seoTitle: 将 BunnyTS API 部署到 Vercel Functions
 description: 在 Vercel Functions 上运行 BunnyTS，使用原生 Bun 运行时、Fluid compute、vercel.json 的 bunVersion、无状态存储和 vercel() 环境变量预设。
@@ -30,31 +30,31 @@ Vercel Functions 支持**原生 Bun 运行时**（所有套餐均处于 Beta 阶
 Vercel 的 Bun 预设会检测与 `bun.lock` 并列的 `server.ts`（或 `src/server.ts`），并在 Fluid compute 下原生调用默认导出的 `fetch` 处理函数：
 
 ```ts title="src/env.ts"
-import { createEnv, e, secret, vercel } from "@bunnyts/env"
+import {createEnv, e, secret, vercel} from '@bunnyts/env';
 
 export const env = createEnv({
   extends: [vercel()],
   server: {
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-    UPSTASH_REDIS_REST_URL: e.url({ protocols: ["https"] }),
-    UPSTASH_REDIS_REST_TOKEN: secret(e.string({ minLength: 10 })),
-  },
-})
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']})),
+    UPSTASH_REDIS_REST_URL: e.url({protocols: ['https']}),
+    UPSTASH_REDIS_REST_TOKEN: secret(e.string({minLength: 10}))
+  }
+});
 ```
 
 ```ts title="server.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { upstashRateLimitStore } from "@bunnyts/upstash"
-import { Redis } from "@upstash/redis"
-import { env } from "./src/env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {upstashRateLimitStore} from '@bunnyts/upstash';
+import {Redis} from '@upstash/redis';
+import {env} from './src/env';
 
 const redis = new Redis({
   url: env.UPSTASH_REDIS_REST_URL,
-  token: env.UPSTASH_REDIS_REST_TOKEN,
-})
+  token: env.UPSTASH_REDIS_REST_TOKEN
+});
 
 const app = new Bunny()
   .env(bunnyEnv(env))
@@ -62,22 +62,22 @@ const app = new Bunny()
   .use(
     rateLimit({
       limit: 120,
-      window: "1m",
+      window: '1m',
       trustedProxies: 1,
-      store: upstashRateLimitStore(redis),
-    }),
+      store: upstashRateLimitStore(redis)
+    })
   )
-  .get("/hello", () =>
+  .get('/hello', () =>
     ok({
       ok: true,
-      region: env.VERCEL_REGION ?? "local",
-      env: env.VERCEL_ENV ?? "development",
-    }),
-  )
+      region: env.VERCEL_REGION ?? 'local',
+      env: env.VERCEL_ENV ?? 'development'
+    })
+  );
 
 export default {
-  fetch: (req: Request, server: unknown) => app.fetch(req, server),
-}
+  fetch: (req: Request, server: unknown) => app.fetch(req, server)
+};
 ```
 
 ## 3. Vercel 上的无状态架构

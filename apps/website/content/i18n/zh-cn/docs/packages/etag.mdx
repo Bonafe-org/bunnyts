@@ -1,6 +1,6 @@
 ---
-sourceHash: d2448562cd77
-title: "@bunnyts/etag"
+sourceHash: dd84e0b71ccf
+title: '@bunnyts/etag'
 seoTitle: 适用于 Bun 的 ETag 与 304 中间件
 description: 超快的 xxHash3 ETag 生成，以及符合 RFC 9110 的条件请求 304 Not Modified 中间件。
 ---
@@ -16,12 +16,10 @@ bunny add etag
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { etag } from "@bunnyts/etag"
+import {Bunny, ok} from '@bunnyts/core';
+import {etag} from '@bunnyts/etag';
 
-export default new Bunny()
-  .use(etag())
-  .get("/config", () => ok({ version: 1, region: "eu-north-1" }))
+export default new Bunny().use(etag()).get('/config', () => ok({version: 1, region: 'eu-north-1'}));
 ```
 
 ## 导出与选项

@@ -1,6 +1,6 @@
 ---
-sourceHash: 90ce3e90ab44
-title: "@bunnyts/clerk"
+sourceHash: 0c71b0979215
+title: '@bunnyts/clerk'
 seoTitle: Аутентификация Clerk для API на BunnyTS
 description: Проверяйте сессии Clerk в API на BunnyTS, читайте пользователя и организацию из ctx.auth и защищайте закрытые маршруты.
 ---
@@ -16,22 +16,22 @@ bunny add clerk
 ## Использование
 
 ```ts title="src/app.ts"
-import { createClerkClient } from "@clerk/backend"
-import { clerk, requireSession } from "@bunnyts/clerk"
-import { Bunny } from "@bunnyts/core"
+import {createClerkClient} from '@clerk/backend';
+import {clerk, requireSession} from '@bunnyts/clerk';
+import {Bunny} from '@bunnyts/core';
 
 const client = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY!,
-  publishableKey: process.env.CLERK_PUBLISHABLE_KEY!,
-})
+  publishableKey: process.env.CLERK_PUBLISHABLE_KEY!
+});
 
 export default new Bunny()
-  .use(clerk(client, { authorizedParties: ["https://example.com"] }))
+  .use(clerk(client, {authorizedParties: ['https://example.com']}))
   .use(requireSession())
-  .get("/me", async ({ ctx }) => {
-    const { userId, orgId } = await ctx.auth.require()
-    return { userId, orgId }
-  })
+  .get('/me', async ({ctx}) => {
+    const {userId, orgId} = await ctx.auth.require();
+    return {userId, orgId};
+  });
 ```
 
 Из фронтенда отправляйте токен, полученный из `getToken()` Clerk, в виде `Authorization: Bearer <token>`. На том же домене подойдёт и cookie Clerk.
@@ -41,12 +41,12 @@ export default new Bunny()
 У сессии есть метод `has()` из Clerk:
 
 ```ts
-app.delete("/projects/:id", async ({ ctx, params }) => {
-  const session = await ctx.auth.require()
-  if (!session.has({ role: "org:admin" })) return forbidden()
-  await deleteProject(params.id, session.orgId)
-  return noContent()
-})
+app.delete('/projects/:id', async ({ctx, params}) => {
+  const session = await ctx.auth.require();
+  if (!session.has({role: 'org:admin'})) return forbidden();
+  await deleteProject(params.id, session.orgId);
+  return noContent();
+});
 ```
 
 Принимаются только токены сессии, но не OAuth-токены и не машинные токены. Сессия, в которой остался обязательный шаг, например настройка двухфакторной аутентификации, считается невошедшей. Страница, открытая напрямую в браузере с истёкшей cookie, получает `401`, а не редирект Clerk, поэтому загружайте страницы из своего фронтенда.

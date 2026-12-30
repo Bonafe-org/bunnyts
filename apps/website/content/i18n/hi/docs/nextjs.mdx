@@ -1,5 +1,5 @@
 ---
-sourceHash: b6ee2bad07d4
+sourceHash: 56403f1ac4ae
 title: Next.js
 seoTitle: Next.js से End-to-End Types के साथ Bun API इस्तेमाल करें
 description: BunnyTS API के आगे Next.js App Router frontend लगाएँ, server और browser दोनों से typed calls, first-party sessions और साझा schemas के साथ।
@@ -40,17 +40,17 @@ bun install
 दोनों [inferred client](/docs/packages/client) इस्तेमाल करते हैं, इसलिए call दोनों जगह एक जैसा होता है:
 
 ```tsx title="web/app/notes/page.tsx"
-import { api } from "../../lib/api/server.ts"
+import {api} from '../../lib/api/server.ts';
 
 export default async function NotesPage() {
-  const notes = await api.notes.list()
+  const notes = await api.notes.list();
   return (
     <ul>
       {notes.map((note) => (
         <li key={note.id}>{note.title}</li>
       ))}
     </ul>
-  )
+  );
 }
 ```
 

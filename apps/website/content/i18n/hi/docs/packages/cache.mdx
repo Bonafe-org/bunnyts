@@ -1,6 +1,6 @@
 ---
-sourceHash: 82b0c4c66fd5
-title: "@bunnyts/cache"
+sourceHash: 24bf1fd08a95
+title: '@bunnyts/cache'
 seoTitle: Bun के लिए Response Cache Middleware
 description: Stale-while-revalidate response caching, जिसमें auto weak ETags, 304 responses, single-flight stampede protection और SQLite persistence शामिल हैं।
 ---
@@ -16,24 +16,24 @@ bunny add cache
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { cache } from "@bunnyts/cache"
-import { sqliteCache } from "@bunnyts/cache/sqlite"
+import {Bunny, ok} from '@bunnyts/core';
+import {cache} from '@bunnyts/cache';
+import {sqliteCache} from '@bunnyts/cache/sqlite';
 
 const store = sqliteCache({
-  path: "./.bunny/cache.sqlite",
-  maxEntries: 50_000,
-})
+  path: './.bunny/cache.sqlite',
+  maxEntries: 50_000
+});
 
 export default new Bunny()
   .use(
     cache({
       maxAge: 60,
       staleWhileRevalidate: 300,
-      store,
-    }),
+      store
+    })
   )
-  .get("/catalog", () => ok({ generatedAt: Date.now() }))
+  .get('/catalog', () => ok({generatedAt: Date.now()}));
 ```
 
 ## Signed-in users
@@ -41,7 +41,7 @@ export default new Bunny()
 जिस request में `Authorization`, `Cookie` या `x-api-key` header हो, या जिसके `ctx` पर कोई user या session हो, वह cache को छोड़ देता है, ताकि एक user को दूसरे का response न मिल सके। Signed-in callers के लिए cache करने के लिए, response जिस चीज़ पर निर्भर करता है उसे `key` से लौटाएँ:
 
 ```ts
-cache({ maxAge: 60, key: ({ ctx }) => ctx.session?.get<string>("tenantId") ?? null })
+cache({maxAge: 60, key: ({ctx}) => ctx.session?.get<string>('tenantId') ?? null});
 ```
 
 वे responses `Cache-Control: private` के साथ भेजे जाते हैं, जो CDNs को उन्हें साझा करने से रोकता है। `null` लौटाने पर cache छोड़ दिया जाता है।
@@ -53,11 +53,11 @@ cache({ maxAge: 60, key: ({ ctx }) => ctx.session?.get<string>("tenantId") ?? nu
 In-memory और SQLite stores एक ही machine के होते हैं। Servers के बीच एक cache साझा करने के लिए, उसे Redis में रखें:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { cache } from "@bunnyts/cache"
-import { redisCache } from "@bunnyts/cache/redis"
+import {Bunny} from '@bunnyts/core';
+import {cache} from '@bunnyts/cache';
+import {redisCache} from '@bunnyts/cache/redis';
 
-export default new Bunny().use(cache({ maxAge: 60, store: redisCache() }))
+export default new Bunny().use(cache({maxAge: 60, store: redisCache()}));
 ```
 
 यह Bun का built-in client इस्तेमाल करता है और `REDIS_URL` पढ़ता है। किसी दूसरे connection के लिए `client` पास करें, और keys जिससे शुरू होती हैं उसे बदलने के लिए `prefix`। अगर Redis down है, तो जिन requests को उसकी ज़रूरत है वे `500` के साथ fail होते हैं।

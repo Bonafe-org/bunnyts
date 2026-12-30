@@ -1,6 +1,6 @@
 ---
-sourceHash: b9db348ca573
-title: "@bunnyts/arcjet"
+sourceHash: c31211edc265
+title: '@bunnyts/arcjet'
 seoTitle: 为 BunnyTS API 提供 Arcjet 机器人检测与 Shield WAF
 description: 用 Arcjet 的机器人检测、shield WAF、邮箱校验和限流保护 BunnyTS 路由，并安全地接入 clientIp()。
 ---
@@ -16,22 +16,22 @@ bunny add arcjet
 ## 用法
 
 ```ts title="src/app.ts"
-import arcjetBun, { detectBot, shield, tokenBucket } from "@arcjet/bun"
-import { arcjet } from "@bunnyts/arcjet"
-import { Bunny } from "@bunnyts/core"
+import arcjetBun, {detectBot, shield, tokenBucket} from '@arcjet/bun';
+import {arcjet} from '@bunnyts/arcjet';
+import {Bunny} from '@bunnyts/core';
 
 const aj = arcjetBun({
   key: process.env.ARCJET_KEY!,
   rules: [
-    shield({ mode: "LIVE" }),
-    detectBot({ mode: "LIVE", allow: ["CATEGORY:SEARCH_ENGINE"] }),
-    tokenBucket({ mode: "LIVE", refillRate: 5, interval: 10, capacity: 10 }),
-  ],
-})
+    shield({mode: 'LIVE'}),
+    detectBot({mode: 'LIVE', allow: ['CATEGORY:SEARCH_ENGINE']}),
+    tokenBucket({mode: 'LIVE', refillRate: 5, interval: 10, capacity: 10})
+  ]
+});
 
 export default new Bunny()
-  .use(arcjet(aj, { props: () => ({ requested: 1 }) }))
-  .get("/api/data", () => ({ ok: true }))
+  .use(arcjet(aj, {props: () => ({requested: 1})}))
+  .get('/api/data', () => ({ok: true}));
 ```
 
 因限流被拒绝的请求返回 `429` 并带有 `Retry-After`；因机器人、shield 和邮箱规则被拒绝的请求返回 `403`。检查请求时使用的是不含请求体的副本，因此下游的 JSON/表单处理函数仍可正常读取请求体。

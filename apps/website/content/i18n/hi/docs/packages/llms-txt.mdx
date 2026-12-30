@@ -1,6 +1,6 @@
 ---
-sourceHash: 55818ebd4b3e
-title: "@bunnyts/llms-txt"
+sourceHash: 194b7387de7d
+title: '@bunnyts/llms-txt'
 seoTitle: API Routes से llms.txt Generate करें
 description: Boot पर आपके BunnyTS route graph से /llms.txt और /llms-full.txt Markdown documentation अपने-आप generate और pre-render करता है।
 ---
@@ -16,20 +16,20 @@ bunny add llms-txt
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { llmsTxt } from "@bunnyts/llms-txt"
+import {Bunny, ok} from '@bunnyts/core';
+import {llmsTxt} from '@bunnyts/llms-txt';
 
 export default new Bunny()
   .use(
     llmsTxt({
-      title: "Acme API",
-      description: "Production billing and customer API.",
-      baseUrl: "https://api.acme.dev",
-      auth: "Pass `Authorization: Bearer <token>` on `/v1/*` routes.",
-      links: [{ title: "OpenAPI Spec", url: "https://api.acme.dev/openapi.json" }],
-    }),
+      title: 'Acme API',
+      description: 'Production billing and customer API.',
+      baseUrl: 'https://api.acme.dev',
+      auth: 'Pass `Authorization: Bearer <token>` on `/v1/*` routes.',
+      links: [{title: 'OpenAPI Spec', url: 'https://api.acme.dev/openapi.json'}]
+    })
   )
-  .get("/v1/users", { meta: { name: "List users", tags: ["Users"] } }, () => ok([]))
+  .get('/v1/users', {meta: {name: 'List users', tags: ['Users']}}, () => ok([]));
 ```
 
 ## Exports और विकल्प

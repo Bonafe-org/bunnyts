@@ -1,6 +1,6 @@
 ---
-sourceHash: 45b63fac4576
-title: "@bunnyts/log"
+sourceHash: 3af8f39c21b8
+title: '@bunnyts/log'
 seoTitle: Logging estruturado de pedidos para Bun
 description: Logger estruturado de pedidos com wide events, ocultação automática de segredos, drains configuráveis e medição do tempo das queries à base de dados.
 ---
@@ -16,34 +16,34 @@ bunny add log
 ## Utilização
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { type LogBuilder, log, stdoutDrain } from "@bunnyts/log"
-import { wrapBunSql } from "@bunnyts/log/bun-sql"
-import { SQL } from "bun"
+import {Bunny, ok} from '@bunnyts/core';
+import {type LogBuilder, log, stdoutDrain} from '@bunnyts/log';
+import {wrapBunSql} from '@bunnyts/log/bun-sql';
+import {SQL} from 'bun';
 
-declare module "@bunnyts/core" {
+declare module '@bunnyts/core' {
   interface AppContext {
-    log: LogBuilder
+    log: LogBuilder;
   }
 }
 
-const sql = new SQL(process.env.DATABASE_URL!)
+const sql = new SQL(process.env.DATABASE_URL!);
 
 export default new Bunny()
   .use(
     log({
-      service: "billing-api",
-      drains: [stdoutDrain()],
-    }),
+      service: 'billing-api',
+      drains: [stdoutDrain()]
+    })
   )
-  .derive(({ ctx }) => ({
-    db: wrapBunSql(sql, () => ctx.log),
+  .derive(({ctx}) => ({
+    db: wrapBunSql(sql, () => ctx.log)
   }))
-  .get("/invoices", async ({ ctx }) => {
-    ctx.log.set({ tenant: "acme" })
-    const rows = await ctx.db`SELECT id, total FROM invoices LIMIT 20`
-    return ok(rows)
-  })
+  .get('/invoices', async ({ctx}) => {
+    ctx.log.set({tenant: 'acme'});
+    const rows = await ctx.db`SELECT id, total FROM invoices LIMIT 20`;
+    return ok(rows);
+  });
 ```
 
 Os erros não tratados são registados com a mensagem e o stack, porque o cliente recebe apenas um `500` genérico.

@@ -1,6 +1,6 @@
 ---
-sourceHash: dc18272b4e5d
-title: "@bunnyts/otel"
+sourceHash: 6fd12952a222
+title: '@bunnyts/otel'
 seoTitle: BunnyTS APIs के लिए OpenTelemetry Tracing
 description: OpenTelemetry request tracing middleware और built-in per-route SLO latency histograms।
 ---
@@ -16,20 +16,20 @@ bunny add otel
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { SloRecorder, otel } from "@bunnyts/otel"
-import { trace } from "@opentelemetry/api"
+import {Bunny, ok} from '@bunnyts/core';
+import {SloRecorder, otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
 
-const recorder = new SloRecorder()
+const recorder = new SloRecorder();
 
 export default new Bunny()
   .use(
     otel({
-      tracer: trace.getTracer("billing-api"),
-      recorder,
-    }),
+      tracer: trace.getTracer('billing-api'),
+      recorder
+    })
   )
-  .get("/health", () => ok({ ok: true }))
+  .get('/health', () => ok({ok: true}));
 ```
 
 ## Services के पार traces
@@ -37,10 +37,10 @@ export default new Bunny()
 Default रूप से `otel()` हर request पर एक नया trace शुरू करता है (`acceptTraceparent: false`), इसलिए untrusted public callers trace IDs को spoof नहीं कर सकते, `-00` से tracing को दबा नहीं सकते, और `-01` से 100% sampling को ज़बरदस्ती लागू नहीं कर सकते। जिन internal services को आप call करते हैं, उन तक अपना active span पहुँचाने के लिए `traceHeaders(c)` जोड़ें:
 
 ```ts
-app.get("/orders", async (c) => {
-  const res = await fetch("https://orders.internal/list", { headers: traceHeaders(c) })
-  return ok(await res.json())
-})
+app.get('/orders', async (c) => {
+  const res = await fetch('https://orders.internal/list', {headers: traceHeaders(c)});
+  return ok(await res.json());
+});
 ```
 
 ऐसे trusted internal gateway या service mesh के पीछे, जो आने वाले `traceparent` headers को sanitize करता है, caller के trace को जारी रखने के लिए `otel({ acceptTraceparent: true })` से opt in करें (या बिना tracer के forward करते समय `traceHeaders(c, { trustIncoming: true })` पास करें)।

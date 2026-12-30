@@ -1,5 +1,5 @@
 ---
-sourceHash: 08f027544c33
+sourceHash: e582907196ff
 title: Контекст и ответы
 seoTitle: Контекст запроса и хелперы ответов
 description: Аргументы обработчика, преобразование возвращаемых значений, хелперы ответов, cookie, стриминг, SSE и файлы без копирования.
@@ -11,10 +11,10 @@ related: [routing, validation, errors]
 Каждый обработчик получает один типизированный объект:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
-new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cookies, ctx }) => {
-  const session = cookies().get("sid")
+new Bunny().get('/inspect/:id', ({req, url, params, query, body, headers, cookies, ctx}) => {
+  const session = cookies().get('sid');
   return ok({
     method: req.method,
     pathname: url.pathname,
@@ -23,9 +23,9 @@ new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cooki
     query,
     body,
     headers,
-    requestId: ctx.requestId,
-  })
-})
+    requestId: ctx.requestId
+  });
+});
 ```
 
 | Свойство          | Тип               | Описание                                                                                                                             |
@@ -48,18 +48,18 @@ new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cooki
 `defer(task)` ставит в очередь работу, которой клиент не должен дожидаться, например запись в журнал аудита, вебхук или метрику:
 
 ```ts
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
-export default new Bunny().post("/orders", async ({ body, defer }) => {
-  const order = { id: crypto.randomUUID(), items: body }
+export default new Bunny().post('/orders', async ({body, defer}) => {
+  const order = {id: crypto.randomUUID(), items: body};
   defer(async () => {
-    await fetch("https://hooks.example.com/orders", {
-      method: "POST",
-      body: JSON.stringify(order),
-    })
-  })
-  return order
-})
+    await fetch('https://hooks.example.com/orders', {
+      method: 'POST',
+      body: JSON.stringify(order)
+    });
+  });
+  return order;
+});
 ```
 
 - Задачи запускаются, как только ответ сформирован, и выполняются одна за другой в том порядке, в котором были поставлены в очередь.
@@ -99,8 +99,8 @@ import {
   text,
   tooManyRequests,
   unauthorized,
-  unprocessable,
-} from "@bunnyts/core"
+  unprocessable
+} from '@bunnyts/core';
 ```
 
 | Хелпер                   | Статус | Content-Type по умолчанию         |
@@ -123,28 +123,28 @@ import {
 ## Стриминг, SSE и статические файлы
 
 ```ts title="src/routes/media.ts"
-import { Bunny, file, sse, stream } from "@bunnyts/core"
+import {Bunny, file, sse, stream} from '@bunnyts/core';
 
 export const media = new Bunny()
-  .get("/events", () =>
+  .get('/events', () =>
     sse(
       (async function* () {
         for (let i = 0; i < 3; i++) {
-          yield { event: "tick", data: JSON.stringify({ step: i }) }
+          yield {event: 'tick', data: JSON.stringify({step: i})};
         }
-      })(),
-    ),
+      })()
+    )
   )
-  .get("/export", () =>
+  .get('/export', () =>
     stream(
       (async function* () {
-        yield "id,name\n"
-        yield "1,alice\n"
+        yield 'id,name\n';
+        yield '1,alice\n';
       })(),
-      { headers: { "content-type": "text/csv; charset=utf-8" } },
-    ),
+      {headers: {'content-type': 'text/csv; charset=utf-8'}}
+    )
   )
-  .get("/logo.png", () => file("./public/logo.png"))
+  .get('/logo.png', () => file('./public/logo.png'));
 ```
 
 Пока `sse()` нечего отправлять, он каждые 5 секунд отправляет комментарий, чтобы Bun и прокси не закрыли соединение как простаивающее. `sse(events, { keepAliveMs })` меняет этот интервал, а `0` отключает его. У события также может быть `id`, который браузеры при переподключении присылают обратно как `Last-Event-ID`, и `retry` — сколько миллисекунд подождать перед этим. С [`@bunnyts/subscribe`](/docs/packages/subscribe) этот ID передаётся в ваш обработчик.

@@ -1,6 +1,6 @@
 ---
-sourceHash: 555a9df834cb
-title: "@bunnyts/dev-mcp"
+sourceHash: 2e952a3997c5
+title: '@bunnyts/dev-mcp'
 seoTitle: Servidor MCP de desenvolvimento para agentes de programação
 description: Servidor MCP apenas para desenvolvimento, montado em /.bunny/mcp, para inspeção de rotas em tempo real, histórico de pedidos e repetição dentro do processo.
 ---
@@ -18,10 +18,10 @@ bun add -d @bunnyts/dev-mcp
 ## Utilização
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { devMcp } from "@bunnyts/dev-mcp"
+import {Bunny, ok} from '@bunnyts/core';
+import {devMcp} from '@bunnyts/dev-mcp';
 
-export default new Bunny().use(devMcp()).get("/users/:id", ({ params }) => ok({ id: params.id }))
+export default new Bunny().use(devMcp()).get('/users/:id', ({params}) => ok({id: params.id}));
 ```
 
 ## Ferramentas de desenvolvimento incluídas

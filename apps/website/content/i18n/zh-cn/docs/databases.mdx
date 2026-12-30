@@ -1,5 +1,5 @@
 ---
-sourceHash: 6fbe1295ae24
+sourceHash: 7390c1f91f6b
 title: 数据库
 seoTitle: 使用 Drizzle、Prisma 或 bun:sql
 description: 通过 .decorate() 将 bun:sql、Drizzle 或 Prisma 接入 ctx，用 @bunnyts/log 记录查询耗时，并干净地关闭连接池。
@@ -10,67 +10,67 @@ description: 通过 .decorate() 将 bun:sql、Drizzle 或 Prisma 接入 ctx，�
 ## `bun:sql`（内置 Postgres / SQLite / MySQL）
 
 ```ts title="src/db.ts"
-import { SQL } from "bun"
+import {SQL} from 'bun';
 
 export function createDb(url: string) {
-  const sql = new SQL(url)
+  const sql = new SQL(url);
   return {
     sql,
     async [Symbol.asyncDispose]() {
-      await sql.close()
-    },
-  }
+      await sql.close();
+    }
+  };
 }
 ```
 
 ```ts title="src/app.ts"
-import { Bunny, notFound, ok } from "@bunnyts/core"
-import { createDb } from "./db"
+import {Bunny, notFound, ok} from '@bunnyts/core';
+import {createDb} from './db';
 
 export default new Bunny()
   .decorate(() => ({
-    db: createDb(process.env.DATABASE_URL!),
+    db: createDb(process.env.DATABASE_URL!)
   }))
-  .get("/users/:id", async ({ params, ctx }) => {
+  .get('/users/:id', async ({params, ctx}) => {
     const [user] = await ctx.db.sql`
       SELECT id, email FROM users WHERE id = ${params.id} LIMIT 1
-    `
-    return user ? ok(user) : notFound({ code: "user_not_found" })
-  })
+    `;
+    return user ? ok(user) : notFound({code: 'user_not_found'});
+  });
 ```
 
 ## Drizzle ORM
 
 ```ts title="src/db.ts"
-import { SQL } from "bun"
-import { drizzle } from "drizzle-orm/bun-sql"
-import * as schema from "./schema"
+import {SQL} from 'bun';
+import {drizzle} from 'drizzle-orm/bun-sql';
+import * as schema from './schema';
 
 export function createDrizzle(url: string) {
-  const client = new SQL(url)
-  const db = drizzle({ client, schema })
+  const client = new SQL(url);
+  const db = drizzle({client, schema});
   return {
     db,
     async [Symbol.asyncDispose]() {
-      await client.close()
-    },
-  }
+      await client.close();
+    }
+  };
 }
 ```
 
 ## Prisma
 
 ```ts title="src/db.ts"
-import { PrismaClient } from "@prisma/client"
+import {PrismaClient} from '@prisma/client';
 
 export function createPrisma() {
-  const prisma = new PrismaClient()
+  const prisma = new PrismaClient();
   return {
     prisma,
     async [Symbol.asyncDispose]() {
-      await prisma.$disconnect()
-    },
-  }
+      await prisma.$disconnect();
+    }
+  };
 }
 ```
 
@@ -79,28 +79,28 @@ export function createPrisma() {
 `wrapBunSql` 会记录一个 `db.query` 事件，其中包含每次查询的耗时以及它所属的请求 ID。请以函数的形式传入 logger，因为 `ctx.log` 是在 `.derive()` 运行之后才设置的：
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { type LogBuilder, log } from "@bunnyts/log"
-import { wrapBunSql } from "@bunnyts/log/bun-sql"
-import { SQL } from "bun"
+import {Bunny, ok} from '@bunnyts/core';
+import {type LogBuilder, log} from '@bunnyts/log';
+import {wrapBunSql} from '@bunnyts/log/bun-sql';
+import {SQL} from 'bun';
 
-declare module "@bunnyts/core" {
+declare module '@bunnyts/core' {
   interface AppContext {
-    log: LogBuilder
+    log: LogBuilder;
   }
 }
 
-const sql = new SQL(process.env.DATABASE_URL!)
+const sql = new SQL(process.env.DATABASE_URL!);
 
 export default new Bunny()
-  .use(log({ service: "api" }))
-  .derive(({ ctx }) => ({
-    db: wrapBunSql(sql, () => ctx.log),
+  .use(log({service: 'api'}))
+  .derive(({ctx}) => ({
+    db: wrapBunSql(sql, () => ctx.log)
   }))
-  .get("/users", async ({ ctx }) => {
-    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`
-    return ok(rows)
-  })
+  .get('/users', async ({ctx}) => {
+    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`;
+    return ok(rows);
+  });
 ```
 
 ## 使用 `testApp()` 进行测试
@@ -108,16 +108,16 @@ export default new Bunny()
 在 `testApp()` 中把生产环境的数据库装饰器换成 `memoryDb()` 或测试容器，无需修改 `src/app.ts`：
 
 ```ts title="test/users.test.ts"
-import { expect, test } from "bun:test"
-import { testApp } from "@bunnyts/core"
-import { memoryDb } from "@bunnyts/testing"
-import api from "../src/app"
+import {expect, test} from 'bun:test';
+import {testApp} from '@bunnyts/core';
+import {memoryDb} from '@bunnyts/testing';
+import api from '../src/app';
 
-test("returns users from test db", async () => {
+test('returns users from test db', async () => {
   await using clone = testApp(api, {
-    decorate: [() => ({ db: memoryDb() })],
-  })
-  const res = await clone.fetch(new Request("http://test/health"))
-  expect(res.status).toBe(200)
-})
+    decorate: [() => ({db: memoryDb()})]
+  });
+  const res = await clone.fetch(new Request('http://test/health'));
+  expect(res.status).toBe(200);
+});
 ```

@@ -1,6 +1,6 @@
 ---
-sourceHash: e157d3bee60b
-title: "@bunnyts/upstash"
+sourceHash: 1cec9e17f6ab
+title: '@bunnyts/upstash'
 seoTitle: 适用于 BunnyTS API 的 Upstash QStash 与 Redis 存储
 description: 校验带签名的 Upstash QStash HTTP 任务，并用 Upstash Redis 支撑 BunnyTS 的限流、缓存和幂等。
 ---
@@ -18,20 +18,20 @@ bunny add upstash
 `qstash()` 基于精确的原始字节和你配置的公开 `origin` 校验 `Upstash-Signature`（绝不信任 `Host` 请求头），通过 `nextSigningKey` 支持零停机的密钥轮换，并且 `devMode` 默认为 `false`，这样一个意外残留的 `QSTASH_DEV` 环境变量无法绕过生产环境的签名检查。
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { qstash } from "@bunnyts/upstash"
+import {Bunny} from '@bunnyts/core';
+import {qstash} from '@bunnyts/upstash';
 
 export default new Bunny().use(
-  qstash<{ readonly userId: string }>({
-    path: "/jobs/welcome",
-    origin: "https://api.example.com",
+  qstash<{readonly userId: string}>({
+    path: '/jobs/welcome',
+    origin: 'https://api.example.com',
     currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY!,
     nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
-    async handle({ body, messageId }) {
-      console.log("processing", messageId, body.userId)
-    },
-  }),
-)
+    async handle({body, messageId}) {
+      console.log('processing', messageId, body.userId);
+    }
+  })
+);
 ```
 
 ## 分布式 Redis 存储
@@ -39,25 +39,25 @@ export default new Bunny().use(
 把 Upstash 直接接入 BunnyTS 的内置中间件，这样限流、缓存的响应和幂等键可以在多个实例之间共享状态：
 
 ```ts title="src/stores.ts"
-import { cache } from "@bunnyts/cache"
-import { Bunny } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { upstashCacheStore, upstashIdempotencyStore, upstashRateLimitStore } from "@bunnyts/upstash"
-import { Ratelimit } from "@upstash/ratelimit"
-import { Redis } from "@upstash/redis"
+import {cache} from '@bunnyts/cache';
+import {Bunny} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {upstashCacheStore, upstashIdempotencyStore, upstashRateLimitStore} from '@bunnyts/upstash';
+import {Ratelimit} from '@upstash/ratelimit';
+import {Redis} from '@upstash/redis';
 
-const redis = Redis.fromEnv()
+const redis = Redis.fromEnv();
 const limiter = new Ratelimit({
   redis,
-  limiter: Ratelimit.slidingWindow(60, "1 m"),
-})
+  limiter: Ratelimit.slidingWindow(60, '1 m')
+});
 
 export default new Bunny()
-  .use(rateLimit({ limit: 60, window: "1m", store: upstashRateLimitStore(limiter) }))
-  .use(cache({ maxAge: 30, store: upstashCacheStore(redis) }))
-  .use(idempotency({ store: upstashIdempotencyStore(redis) }))
-  .post("/orders", () => ({ ok: true }))
+  .use(rateLimit({limit: 60, window: '1m', store: upstashRateLimitStore(limiter)}))
+  .use(cache({maxAge: 30, store: upstashCacheStore(redis)}))
+  .use(idempotency({store: upstashIdempotencyStore(redis)}))
+  .post('/orders', () => ({ok: true}));
 ```
 
 ## 选项

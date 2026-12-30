@@ -1,6 +1,6 @@
 ---
-sourceHash: 27bdc64f0b83
-title: "@bunnyts/idempotency"
+sourceHash: a4f03f639e37
+title: '@bunnyts/idempotency'
 seoTitle: Middleware de Idempotency-Key para Bun
 description: Middleware de Idempotency-Key alinhado às RFCs, com lock de requisições em andamento, replay de respostas e persistência em SQLite.
 ---
@@ -16,18 +16,18 @@ bunny add idempotency
 ## Uso
 
 ```ts title="src/app.ts"
-import { Bunny, created } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { sqliteIdempotency } from "@bunnyts/idempotency/sqlite"
+import {Bunny, created} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {sqliteIdempotency} from '@bunnyts/idempotency/sqlite';
 
 export default new Bunny()
   .use(
     idempotency({
-      store: sqliteIdempotency({ path: "./.bunny/idempotency.sqlite" }),
-      ttlMs: 24 * 60 * 60 * 1000,
-    }),
+      store: sqliteIdempotency({path: './.bunny/idempotency.sqlite'}),
+      ttlMs: 24 * 60 * 60 * 1000
+    })
   )
-  .post("/charges", () => created({ chargeId: crypto.randomUUID() }))
+  .post('/charges', () => created({chargeId: crypto.randomUUID()}));
 ```
 
 Uma chave pertence ao chamador e à URL que a usaram:
@@ -45,11 +45,11 @@ Erros de servidor, erros lançados e `408`, `409`, `425` e `429` também não s�
 Os stores em memória e SQLite pertencem a uma única máquina. Uma nova tentativa pode chegar a outro servidor, então, com vários deles, o lugar das chaves é o Redis:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { redisIdempotency } from "@bunnyts/idempotency/redis"
+import {Bunny} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {redisIdempotency} from '@bunnyts/idempotency/redis';
 
-export default new Bunny().use(idempotency({ store: redisIdempotency() }))
+export default new Bunny().use(idempotency({store: redisIdempotency()}));
 ```
 
 Ele usa o cliente integrado do Bun e lê `REDIS_URL`. Passe `client` para usar outra conexão e `prefix` para mudar o início das chaves. Se o Redis estiver fora do ar, as requisições que precisam dele falham com um `500`.

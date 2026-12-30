@@ -1,5 +1,5 @@
 ---
-sourceHash: b6ee2bad07d4
+sourceHash: 56403f1ac4ae
 title: Next.js
 seoTitle: Use uma API Bun no Next.js com tipos de ponta a ponta
 description: Coloque um frontend Next.js App Router na frente de uma API BunnyTS, com chamadas tipadas a partir do servidor e do navegador, sessões first-party e esquemas compartilhados.
@@ -40,17 +40,17 @@ Ele nunca substitui os seus arquivos. Os que você já tem, como `src/app.ts`, s
 As duas usam [o cliente inferido](/docs/packages/client), então uma chamada é igual em qualquer um dos lugares:
 
 ```tsx title="web/app/notes/page.tsx"
-import { api } from "../../lib/api/server.ts"
+import {api} from '../../lib/api/server.ts';
 
 export default async function NotesPage() {
-  const notes = await api.notes.list()
+  const notes = await api.notes.list();
   return (
     <ul>
       {notes.map((note) => (
         <li key={note.id}>{note.title}</li>
       ))}
     </ul>
-  )
+  );
 }
 ```
 

@@ -1,6 +1,6 @@
 ---
-sourceHash: 27bdc64f0b83
-title: "@bunnyts/idempotency"
+sourceHash: a4f03f639e37
+title: '@bunnyts/idempotency'
 seoTitle: Middleware de Idempotency-Key para Bun
 description: Middleware de Idempotency-Key alinhado com a RFC, com bloqueio de pedidos em curso, repetição de respostas e persistência em SQLite.
 ---
@@ -16,18 +16,18 @@ bunny add idempotency
 ## Utilização
 
 ```ts title="src/app.ts"
-import { Bunny, created } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { sqliteIdempotency } from "@bunnyts/idempotency/sqlite"
+import {Bunny, created} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {sqliteIdempotency} from '@bunnyts/idempotency/sqlite';
 
 export default new Bunny()
   .use(
     idempotency({
-      store: sqliteIdempotency({ path: "./.bunny/idempotency.sqlite" }),
-      ttlMs: 24 * 60 * 60 * 1000,
-    }),
+      store: sqliteIdempotency({path: './.bunny/idempotency.sqlite'}),
+      ttlMs: 24 * 60 * 60 * 1000
+    })
   )
-  .post("/charges", () => created({ chargeId: crypto.randomUUID() }))
+  .post('/charges', () => created({chargeId: crypto.randomUUID()}));
 ```
 
 Uma chave pertence a quem a usou e ao URL em que foi usada:
@@ -45,11 +45,11 @@ Os erros do servidor, os erros lançados e os estados `408`, `409`, `425` e `429
 Os armazenamentos em memória e em SQLite pertencem a uma só máquina. Uma nova tentativa pode chegar a outro servidor, pelo que, havendo vários, as chaves devem ficar no Redis:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { redisIdempotency } from "@bunnyts/idempotency/redis"
+import {Bunny} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {redisIdempotency} from '@bunnyts/idempotency/redis';
 
-export default new Bunny().use(idempotency({ store: redisIdempotency() }))
+export default new Bunny().use(idempotency({store: redisIdempotency()}));
 ```
 
 Usa o cliente incluído no Bun e lê `REDIS_URL`. Passe `client` para usar outra ligação e `prefix` para alterar o início das chaves. Se o Redis estiver em baixo, os pedidos que precisam dele falham com um `500`.

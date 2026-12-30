@@ -1,6 +1,6 @@
 ---
-sourceHash: f68d8a13b4fb
-title: "@bunnyts/effect-otel"
+sourceHash: 374724fda864
+title: '@bunnyts/effect-otel'
 seoTitle: Pacote Effect OpenTelemetry
 description: Exporte spans do Effect através do seu tracer OpenTelemetry, aninhados sob o span do pedido que @bunnyts/otel abre.
 ---
@@ -21,27 +21,27 @@ Adiciona [`effect`](/docs/packages/effect) e [`otel`](/docs/packages/otel) se o 
 Registe `effectOtel()` depois de `otel()`, com o mesmo tracer:
 
 ```ts title="src/app.ts"
-import { ok } from "@bunnyts/core"
-import { bunnyEffect } from "@bunnyts/effect"
-import { effectOtel } from "@bunnyts/effect-otel"
-import { otel } from "@bunnyts/otel"
-import { trace } from "@opentelemetry/api"
-import { Effect } from "effect"
+import {ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {effectOtel} from '@bunnyts/effect-otel';
+import {otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
 
-const tracer = trace.getTracer("billing-api")
+const tracer = trace.getTracer('billing-api');
 
 const loadInvoice = (id: string) =>
-  Effect.succeed({ id, total: 4200 }).pipe(
-    Effect.tap(() => Effect.annotateCurrentSpan("invoice.id", id)),
-    Effect.withSpan("db.loadInvoice"),
-  )
+  Effect.succeed({id, total: 4200}).pipe(
+    Effect.tap(() => Effect.annotateCurrentSpan('invoice.id', id)),
+    Effect.withSpan('db.loadInvoice')
+  );
 
 export default bunnyEffect()
-  .use(otel({ tracer }))
-  .use(effectOtel({ tracer }))
-  .get("/invoices/:id", function* ({ params }) {
-    return ok(yield* loadInvoice(params.id))
-  })
+  .use(otel({tracer}))
+  .use(effectOtel({tracer}))
+  .get('/invoices/:id', function* ({params}) {
+    return ok(yield* loadInvoice(params.id));
+  });
 ```
 
 Um pedido a `/invoices/inv_1` exporta dois spans num só trace: `GET /invoices/:id`, e `db.loadInvoice` como seu filho, com o atributo `invoice.id`.
@@ -55,15 +55,15 @@ Um pedido a `/invoices/inv_1` exporta dois spans num só trace: `GET /invoices/:
 Uma tarefa em segundo plano não tem um span de pedido ao qual se ligar. Dê o tracer diretamente ao Effect, com `otelTracerLayer(tracer)` ou `Effect.withTracer(otelTracer(tracer))`:
 
 ```ts title="src/jobs/reconcile.ts"
-import { otelTracerLayer } from "@bunnyts/effect-otel"
-import { trace } from "@opentelemetry/api"
-import { Effect } from "effect"
+import {otelTracerLayer} from '@bunnyts/effect-otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
 
-const reconcile = Effect.log("reconciling").pipe(Effect.withSpan("jobs.reconcile"))
+const reconcile = Effect.log('reconciling').pipe(Effect.withSpan('jobs.reconcile'));
 
 await Effect.runPromise(
-  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer("billing-jobs")))),
-)
+  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer('billing-jobs'))))
+);
 ```
 
 ## Confiança

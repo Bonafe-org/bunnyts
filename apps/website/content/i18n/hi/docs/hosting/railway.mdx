@@ -1,5 +1,5 @@
 ---
-sourceHash: e049bceb9e56
+sourceHash: 68ad0df1ddc5
 title: Railway
 seoTitle: BunnyTS API को Railway पर Deploy करें
 description: Zero-config Railpack Bun detection, railway.json के /readyz health checks, trustedProxies और railway() env preset के साथ BunnyTS को Railway पर deploy करें।
@@ -10,15 +10,15 @@ Railway का Railpack builder `bun.lock` को अपने आप पहच�
 ## 1. `railway()` से env validate करें
 
 ```ts title="src/env.ts"
-import { createEnv, e, railway, secret } from "@bunnyts/env"
+import {createEnv, e, railway, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   extends: [railway()],
   server: {
-    PORT: e.port({ default: 3000 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-  },
-})
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
 ```
 
 `railway()` preset `RAILWAY_ENVIRONMENT`, `RAILWAY_ENVIRONMENT_NAME`, `RAILWAY_SERVICE_NAME`, `RAILWAY_PROJECT_ID`, `RAILWAY_PUBLIC_DOMAIN`, `RAILWAY_PRIVATE_DOMAIN` और `RAILWAY_GIT_COMMIT_SHA` को type करता है।
@@ -28,27 +28,27 @@ export const env = createEnv({
 Railway runtime पर `PORT` inject करता है और traffic को अपने edge proxy (1 hop) से होकर आगे भेजता है:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
-  .use(health({ cacheMs: 2_000 }))
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () =>
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () =>
     ok({
       ok: true,
-      service: env.RAILWAY_SERVICE_NAME ?? "local",
-    }),
-  )
+      service: env.RAILWAY_SERVICE_NAME ?? 'local'
+    })
+  );
 ```
 
 ## 3. `railway.json` और `package.json` configure करें

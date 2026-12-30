@@ -1,5 +1,5 @@
 ---
-sourceHash: 71a2c615da0c
+sourceHash: 1c54d338d676
 title: Валидация
 seoTitle: Валидация запросов с Valibot, Zod, ArkType
 description: Валидируйте params, query, body и headers с помощью любой библиотеки Standard Schema v1.
@@ -13,30 +13,30 @@ BunnyTS напрямую принимает любой валидатор [Stand
 Передавайте схемы через объект параметров маршрута в `.get()` / `.post()` или цепочкой методов на `route.<verb>()`:
 
 ```ts title="src/routes/users.ts"
-import { Bunny, created, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, created, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 const createUserBody = v.object({
   email: v.pipe(v.string(), v.email()),
-  role: v.optional(v.picklist(["member", "admin"]), "member"),
-})
+  role: v.optional(v.picklist(['member', 'admin']), 'member')
+});
 
-const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100))
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100));
 
 const listQuery = v.object({
   limit: v.optional(limit, 20),
-  cursor: v.optional(v.string()),
-})
+  cursor: v.optional(v.string())
+});
 
 export const users = new Bunny()
-  .get("/users", { query: listQuery }, ({ query }) => {
+  .get('/users', {query: listQuery}, ({query}) => {
     // query: { limit: number; cursor?: string }
-    return ok({ limit: query.limit, cursor: query.cursor, items: [] })
+    return ok({limit: query.limit, cursor: query.cursor, items: []});
   })
-  .post("/users", { body: createUserBody }, ({ body }) => {
+  .post('/users', {body: createUserBody}, ({body}) => {
     // body: { email: string; role: "member" | "admin" }
-    return created({ id: crypto.randomUUID(), ...body })
-  })
+    return created({id: crypto.randomUUID(), ...body});
+  });
 ```
 
 Поддерживаются все четыре вида входных данных:
@@ -55,18 +55,18 @@ export const users = new Bunny()
 Схема `body` валидирует и формы. И `application/x-www-form-urlencoded`, и `multipart/form-data` доходят до неё как простой объект: поле, отправленное один раз, — это его значение (строка или `File` в multipart-теле), а поле, отправленное несколько раз, — массив в порядке отправки.
 
 ```ts
-import { Bunny } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
 
 const Upload = v.object({
   title: v.string(),
-  file: v.instance(File),
-})
+  file: v.instance(File)
+});
 
-export default new Bunny().post("/upload", { body: Upload }, ({ body }) => ({
+export default new Bunny().post('/upload', {body: Upload}, ({body}) => ({
   title: body.title,
-  size: body.file.size,
-}))
+  size: body.file.size
+}));
 ```
 
 Без схемы `body` multipart-тело по-прежнему остаётся `FormData`; `formDataToObject(form)` превращает его в такой же объект.
@@ -90,26 +90,26 @@ BunnyTS не зависит от валидатора, поэтому вы мо�
 Замена библиотеки не меняет никакого кода BunnyTS:
 
 ```ts title="src/routes/zod.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { z } from "zod"
+import {Bunny, ok} from '@bunnyts/core';
+import {z} from 'zod';
 
-const paramsSchema = z.object({ id: z.uuid() })
+const paramsSchema = z.object({id: z.uuid()});
 
-export const orders = new Bunny().get("/orders/:id", { params: paramsSchema }, ({ params }) =>
-  ok({ orderId: params.id }),
-)
+export const orders = new Bunny().get('/orders/:id', {params: paramsSchema}, ({params}) =>
+  ok({orderId: params.id})
+);
 ```
 
 ```ts title="src/routes/arktype.ts"
-import { Bunny, created } from "@bunnyts/core"
-import { type } from "arktype"
+import {Bunny, created} from '@bunnyts/core';
+import {type} from 'arktype';
 
 const payload = type({
-  sku: "string > 0",
-  qty: "number.integer > 0",
-})
+  sku: 'string > 0',
+  qty: 'number.integer > 0'
+});
 
-export const cart = new Bunny().post("/cart", { body: payload }, ({ body }) => created(body))
+export const cart = new Bunny().post('/cart', {body: payload}, ({body}) => created(body));
 ```
 
 ## Тело ошибки валидации
@@ -141,19 +141,19 @@ export const cart = new Bunny().post("/cart", { body: payload }, ({ body }) => c
 Валидируйте переменные окружения один раз при запуске через `.env(...)` и помечайте секреты, чтобы структурированные логи автоматически их скрывали:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export default new Bunny()
   .env({
     schema: v.object({
       DATABASE_URL: v.pipe(v.string(), v.url()),
       JWT_SECRET: v.pipe(v.string(), v.minLength(32)),
-      PORT: v.optional(v.pipe(v.unknown(), v.toNumber()), 3000),
+      PORT: v.optional(v.pipe(v.unknown(), v.toNumber()), 3000)
     }),
-    secrets: ["DATABASE_URL", "JWT_SECRET"],
+    secrets: ['DATABASE_URL', 'JWT_SECRET']
   })
-  .get("/health", "ok")
+  .get('/health', 'ok');
 ```
 
 Запускайте `bunny env --check` в CI или при старте контейнера, чтобы проверить обязательные переменные окружения до запуска.

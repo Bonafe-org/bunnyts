@@ -1,5 +1,5 @@
 ---
-sourceHash: 621622452d48
+sourceHash: b63a8f85a906
 ---
 
 Маршрут может объявить схему для своих `body`, `query`, `params` и `headers`. BunnyTS применяет их до вашего обработчика, поэтому обработчик видит только те входные данные, которые прошли проверку, и с теми типами, которые дала схема.
@@ -7,17 +7,17 @@ sourceHash: 621622452d48
 Подойдёт любой валидатор [Standard Schema](https://standardschema.dev). В этих уроках используется Valibot.
 
 ```ts title="src/app.ts"
-import { Bunny, created } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, created} from '@bunnyts/core';
+import * as v from 'valibot';
 
 const createItemBody = v.object({
-  name: v.pipe(v.string(), v.minLength(1)),
-})
+  name: v.pipe(v.string(), v.minLength(1))
+});
 
-export default new Bunny().post("/items", { body: createItemBody }, ({ body }) => {
+export default new Bunny().post('/items', {body: createItemBody}, ({body}) => {
   // body.name is a non-empty string.
-  return created({ id: crypto.randomUUID(), name: body.name })
-})
+  return created({id: crypto.randomUUID(), name: body.name});
+});
 ```
 
 ## Строки запроса — это текст
@@ -25,11 +25,11 @@ export default new Bunny().post("/items", { body: createItemBody }, ({ body }) =
 `?limit=5` приходит как строка `"5"`. Преобразуйте её в схеме, чтобы обработчик получал число, а значение, которое не является числом, отклонялось:
 
 ```ts title="src/schemas.ts"
-import * as v from "valibot"
+import * as v from 'valibot';
 
-const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100))
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100));
 
-export const listQuery = v.object({ limit: v.optional(limit, 20) })
+export const listQuery = v.object({limit: v.optional(limit, 20)});
 ```
 
 `v.optional(schema, fallback)` подставляет запасное значение, когда значение отсутствует.
@@ -44,7 +44,7 @@ export const listQuery = v.object({ limit: v.optional(limit, 20) })
     "status": 400,
     "message": "Request failed validation.",
     "code": "validation_failed",
-    "details": { "issues": [{ "path": ["email"], "message": "Invalid email" }] }
+    "details": {"issues": [{"path": ["email"], "message": "Invalid email"}]}
   }
 }
 ```

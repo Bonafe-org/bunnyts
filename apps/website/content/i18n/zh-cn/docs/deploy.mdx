@@ -1,5 +1,5 @@
 ---
-sourceHash: e91cdbe47e2f
+sourceHash: bf45b217b2af
 title: 构建与部署
 seoTitle: 使用 Docker 构建并部署 BunnyTS API
 description: 使用 Bun 1.5 编译单文件 AOT 二进制，通过 reusePort 扩展到多个 CPU 核心，并部署到精简的容器中。
@@ -30,29 +30,29 @@ bunny build src/app.ts --explain
 在生产环境的 Linux 容器中，为每个 CPU 核心启动一个 Bun worker，通过 `SO_REUSEPORT` 共享同一个端口：
 
 ```ts title="src/cluster.ts"
-import { availableParallelism } from "node:os"
+import {availableParallelism} from 'node:os';
 
-const workers = Math.max(1, availableParallelism())
+const workers = Math.max(1, availableParallelism());
 
 for (let i = 0; i < workers; i++) {
-  Bun.spawn(["bun", "run", "dist/app.js"], {
-    env: { ...process.env, BUNNY_REUSE_PORT: "1" },
-    stdout: "inherit",
-    stderr: "inherit",
-  })
+  Bun.spawn(['bun', 'run', 'dist/app.js'], {
+    env: {...process.env, BUNNY_REUSE_PORT: '1'},
+    stdout: 'inherit',
+    stderr: 'inherit'
+  });
 }
 ```
 
 直接在 `new Bunny({ ... })` 上启用 `reusePort`：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   port: Number(process.env.PORT ?? 3000),
-  hostname: "0.0.0.0",
-  reusePort: process.env.BUNNY_REUSE_PORT === "1",
-}).get("/health", "ok")
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
+}).get('/health', 'ok');
 ```
 
 ## 优雅关闭
@@ -76,14 +76,14 @@ Docker 会在 10 秒后杀掉容器，Kubernetes 是 30 秒。对于耗时更长
 如果想立即开始监听，同时等待某个可能仍在启动的依赖（例如 `docker compose` 中的数据库），请选择启用 `startup: "retry"`：
 
 ```ts title="src/app.ts"
-import { Bunny, defineEnv, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, defineEnv, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+const envSchema = v.object({STRIPE_KEY: v.pipe(v.string(), v.minLength(20))});
 
-export default new Bunny({ startup: "retry" })
-  .use(defineEnv({ schema: envSchema }))
-  .get("/health", () => ok({ up: true }))
+export default new Bunny({startup: 'retry'})
+  .use(defineEnv({schema: envSchema}))
+  .get('/health', () => ok({up: true}));
 ```
 
 | 模式                  | 行为                                                                                                                                                           | 适用场景                                   |
@@ -94,15 +94,15 @@ export default new Bunny({ startup: "retry" })
 对于直接通过 Bun 的 `export default` 提供服务（不调用 `.listen()`）的应用，请在导出之前调用 `await app.ready()`，以便在 Bun 绑定端口之前以原始错误 reject：
 
 ```ts title="src/server.ts"
-import { Bunny, defineEnv, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, defineEnv, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+const envSchema = v.object({STRIPE_KEY: v.pipe(v.string(), v.minLength(20))});
 
-const app = new Bunny().use(defineEnv({ schema: envSchema })).get("/health", () => ok({ up: true }))
+const app = new Bunny().use(defineEnv({schema: envSchema})).get('/health', () => ok({up: true}));
 
-await app.ready()
-export default app
+await app.ready();
+export default app;
 ```
 
 ## 精简的 Dockerfile

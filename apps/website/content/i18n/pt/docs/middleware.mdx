@@ -1,5 +1,5 @@
 ---
-sourceHash: 48836aac5d48
+sourceHash: 4b67455202d5
 title: Middleware e ciclo de vida
 seoTitle: Middleware e ciclo de vida do pedido
 description: Middleware de rota, decoração estática, derivação por pedido, hooks de plugins e libertação ordenada de recursos.
@@ -19,21 +19,21 @@ O [Explorador de arquitetura](/explorer?view=lifecycle) desenha esse ciclo de vi
 Tanto `.decorate()` como `.derive()` alargam o parâmetro de tipo `Ctx` na instância `Bunny` devolvida:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { SQL } from "bun"
+import {Bunny, ok} from '@bunnyts/core';
+import {SQL} from 'bun';
 
 const api = new Bunny()
   .decorate(() => ({
-    db: new SQL(process.env.DATABASE_URL!),
+    db: new SQL(process.env.DATABASE_URL!)
   }))
-  .derive(({ req }) => ({
-    requestId: req.headers.get("x-request-id") ?? crypto.randomUUID(),
+  .derive(({req}) => ({
+    requestId: req.headers.get('x-request-id') ?? crypto.randomUUID()
   }))
-  .get("/users", async ({ ctx }) => {
+  .get('/users', async ({ctx}) => {
     // ctx.db is SQL; ctx.requestId is string
-    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`
-    return ok({ requestId: ctx.requestId, rows })
-  })
+    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`;
+    return ok({requestId: ctx.requestId, rows});
+  });
 ```
 
 ### Encerramento automático com `Symbol.asyncDispose`
@@ -41,16 +41,16 @@ const api = new Bunny()
 Qualquer objeto decorado que implemente `[Symbol.asyncDispose]()` ou `[Symbol.dispose]()` é fechado automaticamente quando o servidor é esvaziado em `SIGTERM`/`SIGINT` ou quando se chama `api.close()`.
 
 ```ts title="src/db.ts"
-import { SQL } from "bun"
+import {SQL} from 'bun';
 
 export function createDb(url: string) {
-  const sql = new SQL(url)
+  const sql = new SQL(url);
   return {
     sql,
     async [Symbol.asyncDispose]() {
-      await sql.close()
-    },
-  }
+      await sql.close();
+    }
+  };
 }
 ```
 
@@ -59,25 +59,25 @@ export function createDb(url: string) {
 O middleware tem a assinatura `({ ctx, input, req, path, params, next }) => Response | Promise<Response>`. Chame `next()` para executar o resto da cadeia, ou devolva uma resposta mais cedo para a interromper.
 
 ```ts title="src/middleware/timing.ts"
-import { type Middleware } from "@bunnyts/core"
+import {type Middleware} from '@bunnyts/core';
 
-export const serverTiming: Middleware = async ({ next }) => {
-  const start = performance.now()
-  const res = await next()
+export const serverTiming: Middleware = async ({next}) => {
+  const start = performance.now();
+  const res = await next();
   if (res instanceof Response) {
-    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+    res.headers.set('server-timing', `app;dur=${(performance.now() - start).toFixed(2)}`);
   }
-  return res
-}
+  return res;
+};
 ```
 
 Associe o middleware globalmente com `.use(mw)` ou a rotas individuais com `route.get(...).use(mw)`:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { serverTiming } from "./middleware/timing"
+import {Bunny} from '@bunnyts/core';
+import {serverTiming} from './middleware/timing';
 
-export default new Bunny().use(serverTiming).get("/ping", () => ({ pong: true }))
+export default new Bunny().use(serverTiming).get('/ping', () => ({pong: true}));
 ```
 
 O middleware da aplicação e das sub-aplicações é executado primeiro, e depois o da própria rota, independentemente de qual tenha sido adicionado primeiro. A autenticação na aplicação é, por isso, sempre executada antes de, por exemplo, uma cache numa rota.
@@ -100,29 +100,29 @@ Para hooks que não envolvem a execução, `@bunnyts/core` exporta quatro helper
 Os plugins (`BunnyPlugin`) ligam-se às fases do pedido ao nível de toda a aplicação, incluindo `preRoute`, antes da correspondência de rotas:
 
 ```ts title="src/plugins/cors-gate.ts"
-import type { BunnyPlugin } from "@bunnyts/core"
+import type {BunnyPlugin} from '@bunnyts/core';
 
 export const healthGate: BunnyPlugin = {
-  name: "health-gate",
+  name: 'health-gate',
   request: {
-    preRoute({ req }) {
-      if (req.method === "OPTIONS") {
-        return new Response(null, { status: 204 })
+    preRoute({req}) {
+      if (req.method === 'OPTIONS') {
+        return new Response(null, {status: 204});
       }
-      return undefined
+      return undefined;
     },
-    before({ ctx, req }) {
-      ctx.startedAt = performance.now()
+    before({ctx, req}) {
+      ctx.startedAt = performance.now();
     },
-    after({ res, ctx }) {
-      const ms = performance.now() - Number(ctx.startedAt ?? 0)
-      res.headers.set("x-response-time", `${ms.toFixed(2)}ms`)
+    after({res, ctx}) {
+      const ms = performance.now() - Number(ctx.startedAt ?? 0);
+      res.headers.set('x-response-time', `${ms.toFixed(2)}ms`);
     },
-    onError({ error, req }) {
-      console.error(`[${req.method} ${req.url}]`, error)
-    },
-  },
-}
+    onError({error, req}) {
+      console.error(`[${req.method} ${req.url}]`, error);
+    }
+  }
+};
 ```
 
 | Hook                                          | Momento                                             | Pode interromper?            |

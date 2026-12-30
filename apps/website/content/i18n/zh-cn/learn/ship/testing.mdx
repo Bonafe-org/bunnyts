@@ -1,5 +1,5 @@
 ---
-sourceHash: 2cee4a3128c1
+sourceHash: 1f69dd13deae
 ---
 
 本课在你的机器上进行，使用[创建项目](/learn/start/setup)中的项目。
@@ -11,21 +11,21 @@ BunnyTS 应用就是一个从 `Request` 到 `Response` 的函数。`app.fetch()`
 在脚手架生成的测试文件旁边创建一个文件：
 
 ```ts title="test/hello.test.ts"
-import { describe, expect, test } from "bun:test"
-import app from "../src/app"
+import {describe, expect, test} from 'bun:test';
+import app from '../src/app';
 
-describe("hello", () => {
-  test("greets by name", async () => {
-    const res = await app.fetch(new Request("http://test/hello/ada"))
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ hello: "ada" })
-  })
+describe('hello', () => {
+  test('greets by name', async () => {
+    const res = await app.fetch(new Request('http://test/hello/ada'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({hello: 'ada'});
+  });
 
-  test("an unknown path is a 404", async () => {
-    const res = await app.fetch(new Request("http://test/nope"))
-    expect(res.status).toBe(404)
-  })
-})
+  test('an unknown path is a 404', async () => {
+    const res = await app.fetch(new Request('http://test/nope'));
+    expect(res.status).toBe(404);
+  });
+});
 ```
 
 URL 中的主机永远不会被访问。只有路径和 query 会被用来查找路由。

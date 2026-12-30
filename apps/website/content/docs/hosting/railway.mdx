@@ -9,15 +9,15 @@ Railway's Railpack builder detects `bun.lock` automatically and runs your BunnyT
 ## 1. Validate env with `railway()`
 
 ```ts title="src/env.ts"
-import { createEnv, e, railway, secret } from "@bunnyts/env"
+import {createEnv, e, railway, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   extends: [railway()],
   server: {
-    PORT: e.port({ default: 3000 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-  },
-})
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
 ```
 
 The `railway()` preset types `RAILWAY_ENVIRONMENT`, `RAILWAY_ENVIRONMENT_NAME`, `RAILWAY_SERVICE_NAME`, `RAILWAY_PROJECT_ID`, `RAILWAY_PUBLIC_DOMAIN`, `RAILWAY_PRIVATE_DOMAIN`, and `RAILWAY_GIT_COMMIT_SHA`.
@@ -27,27 +27,27 @@ The `railway()` preset types `RAILWAY_ENVIRONMENT`, `RAILWAY_ENVIRONMENT_NAME`, 
 Railway injects `PORT` at runtime and forwards traffic through its edge proxy (1 hop):
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
-  .use(health({ cacheMs: 2_000 }))
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () =>
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () =>
     ok({
       ok: true,
-      service: env.RAILWAY_SERVICE_NAME ?? "local",
-    }),
-  )
+      service: env.RAILWAY_SERVICE_NAME ?? 'local'
+    })
+  );
 ```
 
 ## 3. Configure `railway.json` and `package.json`

@@ -1,6 +1,6 @@
 ---
-sourceHash: 8c0f3736e242
-title: "@bunnyts/client-effect"
+sourceHash: 421481468bd8
+title: '@bunnyts/client-effect'
 seoTitle: Effect Client Package
 description: typeof router से typed Effect client, जिसमें typed failures हैं, interruption request को abort करता है, और कोई codegen नहीं।
 ---
@@ -19,38 +19,38 @@ bun add effect
 Client को एक router object से type किया जाता है। इस उदाहरण में दोनों पक्ष एक ही file में हैं; किसी app में router server पर रहता है और client केवल उसका type import करता है।
 
 ```ts title="src/api.ts"
-import { fetchTransport, toRouteTable } from "@bunnyts/client"
-import { createEffectClient } from "@bunnyts/client-effect"
-import { notFound, ok, route } from "@bunnyts/core"
-import { Effect } from "effect"
+import {fetchTransport, toRouteTable} from '@bunnyts/client';
+import {createEffectClient} from '@bunnyts/client-effect';
+import {notFound, ok, route} from '@bunnyts/core';
+import {Effect} from 'effect';
 
 // On the server: the router the app registers with `new Bunny().router(router)`.
 const router = {
   users: {
-    get: route.get("/users/:id").handle(({ params }) => {
-      if (params.id === "missing") return notFound({ code: "user_not_found", id: params.id })
-      return ok({ id: params.id, name: "Ada" })
-    }),
-  },
-}
+    get: route.get('/users/:id').handle(({params}) => {
+      if (params.id === 'missing') return notFound({code: 'user_not_found', id: params.id});
+      return ok({id: params.id, name: 'Ada'});
+    })
+  }
+};
 
 // On the client: only `typeof router` and the route table are needed.
 const api = createEffectClient<typeof router>(
-  fetchTransport({ baseUrl: "https://api.example.com" }),
-  toRouteTable(router),
-)
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
 
-const name = api.users.get({ params: { id: "u_1" } }).pipe(
+const name = api.users.get({params: {id: 'u_1'}}).pipe(
   Effect.map((user) => user.name),
-  Effect.catchTag("ApiError", (error) =>
+  Effect.catchTag('ApiError', (error) =>
     // `body` is `{ code: string; id: string }` here, from the handler's `notFound(...)`.
-    error.is(404) ? Effect.succeed(`no user ${error.body.id}`) : Effect.fail(error),
+    error.is(404) ? Effect.succeed(`no user ${error.body.id}`) : Effect.fail(error)
   ),
-  Effect.retry({ times: 2 }),
-  Effect.timeout("5 seconds"),
-)
+  Effect.retry({times: 2}),
+  Effect.timeout('5 seconds')
+);
 
-console.log(await Effect.runPromise(name))
+console.log(await Effect.runPromise(name));
 ```
 
 Inferred client की तरह ही, browser bundle को router केवल type के रूप में import करना चाहिए और table को build के समय लिखी गई file से लोड करना चाहिए। देखें [server को browser bundle से बाहर रखना](/docs/packages/client#keeping-the-server-out-of-a-browser-bundle)।
@@ -69,41 +69,41 @@ Inferred client की तरह ही, browser bundle को router केव�
 [`@bunnyts/effect`](/docs/packages/effect) के `effectRoute` से बना route अपने handler का नतीजा और `.fails()` में दी गई classes अपने type में दर्ज करता है, इसलिए failure server की error class से लेकर client के `catchTag` तक typed रहता है:
 
 ```ts title="src/api.ts"
-import { fetchTransport, toRouteTable } from "@bunnyts/client"
-import { createEffectClient } from "@bunnyts/client-effect"
-import { ok } from "@bunnyts/core"
-import { TaggedHttpError, effectRoute } from "@bunnyts/effect"
-import { Effect } from "effect"
+import {fetchTransport, toRouteTable} from '@bunnyts/client';
+import {createEffectClient} from '@bunnyts/client-effect';
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, effectRoute} from '@bunnyts/effect';
+import {Effect} from 'effect';
 
-class UserNotFound extends TaggedHttpError("UserNotFound", {
+class UserNotFound extends TaggedHttpError('UserNotFound', {
   status: 404,
-  code: "user_not_found",
-})<{ readonly id: string }> {}
+  code: 'user_not_found'
+})<{readonly id: string}> {}
 
 const router = {
   users: {
     get: effectRoute
-      .get("/users/:id")
+      .get('/users/:id')
       .fails(UserNotFound)
-      .handle(function* ({ params }) {
-        if (params.id === "missing") return yield* new UserNotFound({ id: params.id })
-        return ok({ id: params.id, name: "Ada" })
-      }),
-  },
-}
+      .handle(function* ({params}) {
+        if (params.id === 'missing') return yield* new UserNotFound({id: params.id});
+        return ok({id: params.id, name: 'Ada'});
+      })
+  }
+};
 
 const api = createEffectClient<typeof router>(
-  fetchTransport({ baseUrl: "https://api.example.com" }),
-  toRouteTable(router),
-)
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
 
-const name = api.users.get({ params: { id: "u_1" } }).pipe(
+const name = api.users.get({params: {id: 'u_1'}}).pipe(
   Effect.map((user) => user.name),
-  Effect.catchTag("ApiError", (error) =>
+  Effect.catchTag('ApiError', (error) =>
     // `error.body.error.code` is the literal "user_not_found".
-    error.is(404) ? Effect.succeed(error.body.error.message) : Effect.fail(error),
-  ),
-)
+    error.is(404) ? Effect.succeed(error.body.error.message) : Effect.fail(error)
+  )
+);
 ```
 
 Body वही है जो BunnyTS किसी error के लिए भेजता है, `{ error: { status, code, message, ... } }`, जिसमें `status` और `code` वही literals हैं जो class declare करती है। जिस class में स्पष्ट `code` नहीं है, वह इसे `string` के रूप में type करती है, क्योंकि default code runtime पर tag से निकाला जाता है।

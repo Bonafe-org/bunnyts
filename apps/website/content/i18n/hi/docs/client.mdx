@@ -1,5 +1,5 @@
 ---
-sourceHash: 2683346251bd
+sourceHash: 5aa9d0ebe4f8
 title: Typed Client
 seoTitle: Typed TypeScript API Client generate करें
 description: अपने BunnyTS route graph से बिना अतिरिक्त runtime बोझ वाले typed TypeScript clients generate करें, या fetchTransport को सीधे इस्तेमाल करें।
@@ -20,14 +20,14 @@ bunny client ./src/generated src/app.ts --baseUrl https://api.example.com
 पहला argument एक directory है। `api` को जैसा है वैसा इस्तेमाल करें, या base URL और headers set करने के लिए `build` इस्तेमाल करें:
 
 ```ts title="src/api.ts"
-import { build } from "./generated/client.js"
+import {build} from './generated/client.js';
 
 export const api = build({
-  baseUrl: "https://api.example.com",
-  headers: () => ({ authorization: `Bearer ${getToken()}` }),
-})
+  baseUrl: 'https://api.example.com',
+  headers: () => ({authorization: `Bearer ${getToken()}`})
+});
 
-const user = await api.users.get<User>({ params: { id: "u_1" } })
+const user = await api.users.get<User>({params: {id: 'u_1'}});
 ```
 
 `headers` एक function भी हो सकता है, जो हर request के लिए चलता है।
@@ -37,7 +37,7 @@ const user = await api.users.get<User>({ params: { id: "u_1" } })
 Inputs के types हर route के `params`, `query` और `body` schemas से आते हैं। Results के types route के `responses` से आते हैं:
 
 ```ts
-new Bunny().get("/users/:id", { responses: { 200: User } }, ({ params }) => ok(find(params.id)))
+new Bunny().get('/users/:id', {responses: {200: User}}, ({params}) => ok(find(params.id)));
 ```
 
 `responses` के बिना result तब तक `unknown` रहता है जब तक आप उसका type न बताएँ, जैसे ऊपर `get<User>` में, क्योंकि handler का return type चलते हुए app से पढ़ा नहीं जा सकता।
@@ -47,9 +47,7 @@ new Bunny().get("/users/:id", { responses: { 200: User } }, ({ params }) => ok(f
 Client पर route कहाँ रहेगा, यह चुनने के लिए उसे एक नाम दें। Dots से groups बनते हैं:
 
 ```ts
-new Bunny().get("/users/:id", { meta: { name: "users.get" } }, ({ params }) =>
-  ok({ id: params.id }),
-)
+new Bunny().get('/users/:id', {meta: {name: 'users.get'}}, ({params}) => ok({id: params.id}));
 ```
 
 Router object से आए route का नाम उसकी keys से बनता है, इसलिए `.router({ users: { get } })` से `api.users.get` मिलता है। दोनों में से कुछ भी न हो तो method और path इस्तेमाल होते हैं: `GET /users/:id` बन जाता है `api.getUsersById`। दो routes का नाम एक ही निकले तो यह error है।
@@ -63,12 +61,12 @@ bunny client ./src/generated src/app.ts --result-types
 ```
 
 ```ts title="src/users.ts"
-const result = await api.users.create<User>({ body: { email: "ada@example.com" } })
+const result = await api.users.create<User>({body: {email: 'ada@example.com'}});
 
 if (!result.ok) {
-  console.error(result.error.status, result.error.code, result.error.fix)
+  console.error(result.error.status, result.error.code, result.error.fix);
 } else {
-  console.log(result.data.id)
+  console.log(result.data.id);
 }
 ```
 
@@ -77,20 +75,20 @@ if (!result.ok) {
 जब आपको custom retries, headers या inject किया हुआ `fetch` implementation चाहिए (उदाहरण के लिए tests में `app.fetch`), तब `createClient` को `fetchTransport` के साथ इस्तेमाल करें:
 
 ```ts title="src/client.ts"
-import { createClient, fetchTransport } from "@bunnyts/client"
+import {createClient, fetchTransport} from '@bunnyts/client';
 
 const client = createClient(
   fetchTransport({
-    baseUrl: "http://localhost:3000",
-    headers: { "x-api-version": "2026-01" },
-  }),
-)
+    baseUrl: 'http://localhost:3000',
+    headers: {'x-api-version': '2026-01'}
+  })
+);
 
 const res = await client.call({
-  method: "GET",
-  path: "/users/:id",
-  params: { id: "42" },
-})
+  method: 'GET',
+  path: '/users/:id',
+  params: {id: '42'}
+});
 ```
 
 ## क्या भेजा जाता है

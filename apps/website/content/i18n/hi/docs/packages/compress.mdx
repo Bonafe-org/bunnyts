@@ -1,6 +1,6 @@
 ---
-sourceHash: d50bf4a10814
-title: "@bunnyts/compress"
+sourceHash: d1cbafc47e4c
+title: '@bunnyts/compress'
 seoTitle: Bun के लिए Zstd, Brotli और gzip Middleware
 description: Content-negotiated Zstd, Brotli और gzip response compression middleware, जो Bun का native zlib इस्तेमाल करता है।
 ---
@@ -16,18 +16,18 @@ bunny add compress
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { compress } from "@bunnyts/compress"
+import {Bunny, ok} from '@bunnyts/core';
+import {compress} from '@bunnyts/compress';
 
 export default new Bunny()
   .use(
     compress({
       threshold: 1024,
       zstd: true,
-      brotli: true,
-    }),
+      brotli: true
+    })
   )
-  .get("/data", () => ok({ items: Array.from({ length: 200 }, (_, i) => i) }))
+  .get('/data', () => ok({items: Array.from({length: 200}, (_, i) => i)}));
 ```
 
 ## विकल्प

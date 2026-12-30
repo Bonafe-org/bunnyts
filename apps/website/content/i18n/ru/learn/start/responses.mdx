@@ -1,5 +1,5 @@
 ---
-sourceHash: 34f2988697b9
+sourceHash: e3e2c4064bc9
 ---
 
 Статус — часть вашего API. В BunnyTS есть хелпер для каждого распространённого статуса, чтобы обработчик прямо говорил, что он имеет в виду:
@@ -15,14 +15,14 @@ sourceHash: 34f2988697b9
 Передавайте хелперам ошибок `code`: стабильную строку, по которой клиент может ветвить логику, тогда как сообщение предназначено только для людей.
 
 ```ts title="src/app.ts"
-import { Bunny, notFound, ok } from "@bunnyts/core"
+import {Bunny, notFound, ok} from '@bunnyts/core';
 
-const items = new Map<string, { id: string; name: string }>()
+const items = new Map<string, {id: string; name: string}>();
 
-export default new Bunny().get("/items/:id", ({ params }) => {
-  const item = items.get(params.id)
-  return item ? ok(item) : notFound({ code: "item_not_found" })
-})
+export default new Bunny().get('/items/:id', ({params}) => {
+  const item = items.get(params.id);
+  return item ? ok(item) : notFound({code: 'item_not_found'});
+});
 ```
 
 ## 404 или 405

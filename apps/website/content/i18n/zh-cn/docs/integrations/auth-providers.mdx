@@ -1,5 +1,5 @@
 ---
-sourceHash: 6f654a044702
+sourceHash: bac99da93c74
 title: 认证提供商
 seoTitle: 为 BunnyTS API 选择 Better Auth 或 Clerk
 description: 为 BunnyTS API 在 Better Auth、Clerk 和普通 JWT 之间做出选择，并用同样的方式保护路由。
@@ -20,22 +20,22 @@ description: 为 BunnyTS API 在 Better Auth、Clerk 和普通 JWT 之间做出�
 Better Auth、Clerk、Supabase 和 WorkOS 共用 `ctx.auth` 和 `requireSession()`。把公开路由放在根应用上，把私有路由放在子应用里：
 
 ```ts title="src/app.ts"
-import { betterAuth, requireSession, withAuth } from "@bunnyts/better-auth"
-import { Bunny } from "@bunnyts/core"
-import { auth } from "./auth"
+import {betterAuth, requireSession, withAuth} from '@bunnyts/better-auth';
+import {Bunny} from '@bunnyts/core';
+import {auth} from './auth';
 
 const account = new Bunny()
   .use(withAuth(auth))
   .use(requireSession())
-  .get("/projects", async ({ ctx }) => {
-    const { user } = await ctx.auth.require()
-    return db.projects.findMany({ ownerId: user.id })
-  })
+  .get('/projects', async ({ctx}) => {
+    const {user} = await ctx.auth.require();
+    return db.projects.findMany({ownerId: user.id});
+  });
 
 export default new Bunny()
   .use(betterAuth(auth))
-  .get("/health", () => ({ ok: true }))
-  .use(account)
+  .get('/health', () => ({ok: true}))
+  .use(account);
 ```
 
 `withAuth(auth)` 为子应用中的 `ctx.auth` 提供类型。使用 Clerk 时，给两者都加上相同的 `clerk(client, config)`。会话仍然只查询一次。
