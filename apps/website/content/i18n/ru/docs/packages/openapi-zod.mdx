@@ -1,0 +1,32 @@
+---
+sourceHash: df437ca122d4
+title: '@bunnyts/openapi-zod'
+seoTitle: Конвертер Zod в OpenAPI
+description: Плагин SchemaConverter для Zod v3 и v4 без зависимостей для @bunnyts/openapi.
+---
+
+`@bunnyts/openapi-zod` разбирает структуру схем Zod v3 (`_def.typeName`) и Zod v4 (`_def.type`) напрямую, не требуя `zod-to-json-schema`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add openapi-zod
+```
+
+## Использование
+
+```ts title="src/openapi.ts"
+import {openapiHandlers} from '@bunnyts/openapi';
+import {zodConverter} from '@bunnyts/openapi-zod';
+import {api} from './app';
+
+export const oa = openapiHandlers(api.build(), {
+  title: 'Users API',
+  version: '1.0.0',
+  converters: [zodConverter]
+});
+```
+
+| Экспорт        | Тип               | Описание                                                                                                                                            |
+| -------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zodConverter` | `SchemaConverter` | Преобразует объекты, массивы, примитивы, перечисления, объединения, необязательные и nullable-типы и значения по умолчанию Zod v3/v4 в JSON Schema. |

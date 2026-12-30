@@ -1,0 +1,59 @@
+---
+sourceHash: 6fd12952a222
+title: '@bunnyts/otel'
+seoTitle: Tracing com OpenTelemetry para APIs BunnyTS
+description: Middleware de tracing de requisições com OpenTelemetry e histogramas de latência de SLO por rota embutidos.
+---
+
+`@bunnyts/otel` registra a latência por rota em um `SloRecorder` embutido e emite spans HTTP (`http.method`, `http.route`, `http.url`, `http.duration_ms`) sempre que um `Tracer` do OpenTelemetry é fornecido.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add otel
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {SloRecorder, otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
+
+const recorder = new SloRecorder();
+
+export default new Bunny()
+  .use(
+    otel({
+      tracer: trace.getTracer('billing-api'),
+      recorder
+    })
+  )
+  .get('/health', () => ok({ok: true}));
+```
+
+## Traces entre serviços
+
+Por padrão, `otel()` inicia um novo trace a cada requisição (`acceptTraceparent: false`), de modo que chamadores públicos não confiáveis não conseguem falsificar IDs de trace, suprimir o tracing com `-00` nem forçar 100% de amostragem com `-01`. Para repassar o seu span ativo aos serviços internos que você chama, adicione `traceHeaders(c)`:
+
+```ts
+app.get('/orders', async (c) => {
+  const res = await fetch('https://orders.internal/list', {headers: traceHeaders(c)});
+  return ok(await res.json());
+});
+```
+
+Atrás de um gateway interno confiável ou de um service mesh que sanitiza os cabeçalhos `traceparent` recebidos, opte por `otel({ acceptTraceparent: true })` para continuar o trace do chamador (ou passe `traceHeaders(c, { trustIncoming: true })` ao encaminhar sem um tracer).
+
+## Com o Effect
+
+Em um app [`@bunnyts/effect`](/docs/packages/effect), [`@bunnyts/effect-otel`](/docs/packages/effect-otel) exporta os spans de `Effect.withSpan` e `Effect.fn` pelo mesmo tracer, aninhados sob o span da requisição.
+
+## Exports
+
+| Export                                             | Finalidade                                                                   |
+| -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `otel({ tracer?, recorder?, acceptTraceparent? })` | Middleware com caminho rápido síncrono que registra a duração e emite spans. |
+| `traceHeaders(c, { trustIncoming? })`              | Cabeçalhos `traceparent` e `tracestate` para requisições de saída.           |
+| `SloRecorder`                                      | Histograma leve de latência por rota e rastreador de limites de SLO.         |
+| `SloTarget`                                        | Definição de tipo para metas de latência p95/p99 por rota.                   |

@@ -1,0 +1,66 @@
+---
+sourceHash: bf51a4751574
+title: '@bunnyts/cron'
+seoTitle: 适用于 Bun 的 Cron 任务调度器
+description: 零依赖的 cron 任务调度器与插件，带预编译的位掩码匹配、防重叠执行和时区支持。
+---
+
+`@bunnyts/cron` 解析标准的 5 字段和 6 字段 cron 表达式、命名范围（`MON-FRI`、`JAN-DEC`）和简写别名（`@daily`、`@hourly`、`@every 30s`），并把它们预编译为位掩码调度表，在微秒级内计算出下一次运行时间。
+
+## 安装
+
+```bash title="Terminal"
+bunny add cron
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {cron} from '@bunnyts/cron';
+
+export default new Bunny()
+  .use(
+    cron([
+      {
+        name: 'prune-sessions',
+        schedule: '*/15 * * * *',
+        timezone: 'UTC',
+        run: async () => {
+          await pruneExpiredSessions();
+        }
+      },
+      {
+        name: 'heartbeat',
+        schedule: '@every 30s',
+        run: () => console.log('tick')
+      }
+    ])
+  )
+  .get('/jobs', ({ctx}) => ok({jobs: ctx.cron?.status()}));
+```
+
+## 导出与选项
+
+| 导出                 | 用途                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `cron(jobs)`         | 在启动时开始运行已配置的任务，在应用关闭时停止它们，并暴露 `ctx.cron`（`get`、`trigger`、`stopAll`、`status`）。 |
+| `createCron(config)` | 创建一个可独立控制的 `CronJob`（`start`、`stop`、`trigger`、`stats`）。                                          |
+| `parseCron(expr)`    | 把 cron 表达式编译为带有 `.nextRun(from, tz)` 的 `CronSchedule`。                                                |
+
+| 选项             | 默认值   | 说明                                                                   |
+| ---------------- | -------- | ---------------------------------------------------------------------- |
+| `name`           | 必填     | 任务的唯一标识符。                                                     |
+| `schedule`       | 必填     | 5/6 字段的 cron 表达式、预设（`@daily`、`@hourly`）或 `@every <dur>`。 |
+| `run`            | 必填     | 同步或异步的任务处理函数。                                             |
+| `timezone`       | 本地时区 | IANA 时区，例如 `"UTC"` 或 `"America/New_York"`。                      |
+| `preventOverlap` | `true`   | 上一次运行尚未结束时跳过本次触发。设为 `false` 则允许多次运行重叠。    |
+| `runOnInit`      | `false`  | 启动时立即运行一次。                                                   |
+| `maxRuns`        | 不限     | 执行 N 次后自动停止任务。                                              |
+| `unref`          | `true`   | 对内部定时器调用 `.unref()`，让测试和 CLI 能干净地退出。               |
+| `autoStart`      | `true`   | 通过 `cron` 挂载时自动启动任务。                                       |
+| `onError`        | 打印错误 | `run()` 抛出错误或 reject 时调用的回调 `(error, name) => void`。       |
+
+## 夏令时
+
+设置了 `timezone` 后，如果任务设定的时间在春季被跳过，它会在被跳过的那一小时之后立即运行；如果设定的时间在秋季重复出现，它只运行一次。每隔几分钟或每小时运行一次的任务保持原有节奏。

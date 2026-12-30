@@ -1,0 +1,121 @@
+---
+sourceHash: 54a28948114f
+title: 从 Hyper 迁移
+seoTitle: 将 Hyper 应用迁移到 BunnyTS
+description: Hyper 与 BunnyTS 之间所有发生变化的名称（包、CLI、配置文件、标识符、环境变量和存储相关的默认值），以及如何迁移现有应用。
+---
+
+BunnyTS 是 [Hyper](https://github.com/pontusab/hyper) 的一个 fork。运行时、路由模型、注册表设计和安全默认值都是同一套代码。变化的是所有名称，以及这些名称所指向的基础设施。BunnyTS 项目中没有任何东西会安装、调用 Hyper，或从 Hyper 拉取内容。
+
+没有兼容层：BunnyTS 不会重新导出 Hyper 的名称。迁移就是一次重命名，其中大部分工作由[一个 codemod](#migrating-an-app) 完成。
+
+## 变化的内容
+
+### 包与 CLI
+
+| Hyper                        | BunnyTS                        |
+| ---------------------------- | ------------------------------ |
+| `bun create hyper my-api`    | `bun create bunnyts my-api`    |
+| `create-hyper`（npm）        | `create-bunnyts`（npm）        |
+| `@usehyper/cli`（npm）       | `@bunnyts/cli`（npm）          |
+| `hyper`（可执行文件）        | `bunny`（可执行文件）          |
+| `@hyper/<component>`（别名） | `@bunnyts/<component>`（别名） |
+| `https://hyperjs.ai`         | `https://bunnyts.bonafe.org`   |
+
+Hyper 使用两个 scope：npm 上的 `@usehyper`，以及作为本地导入别名的 `@hyper`。BunnyTS 只使用一个。`@bunnyts/cli` 是唯一从 npm 安装的包；其他所有 `@bunnyts/*` 导入都通过 `tsconfig.json` 的 paths 解析到你仓库中的源码。
+
+### 项目文件
+
+| Hyper               | BunnyTS             |
+| ------------------- | ------------------- |
+| `hyper.config.json` | `bunny.config.json` |
+| `hyper.lock.json`   | `bunny.lock.json`   |
+| `src/hyper/`        | `src/bunny/`        |
+| `.hyper/`           | `.bunny/`           |
+
+`baseDir` 和 `alias` 仍然可以配置，所以项目在必要时可以在磁盘上保留 `src/hyper`。变化的是默认值。
+
+### 标识符
+
+每个原来包含 `Hyper` 的导出名称现在都包含 `Bunny`。结构和签名没有变化。
+
+| Hyper                          | BunnyTS                        |
+| ------------------------------ | ------------------------------ |
+| `new Hyper()`                  | `new Bunny()`                  |
+| `HyperError`, `HyperErrorInit` | `BunnyError`, `BunnyErrorInit` |
+| `HyperApp`, `HyperPlugin`      | `BunnyApp`, `BunnyPlugin`      |
+| `HyperContext`, `HyperRequest` | `BunnyContext`, `BunnyRequest` |
+| `HyperServer`, `HyperOptions`  | `BunnyServer`, `BunnyOptions`  |
+| `asHyperError`, `toHyperError` | `asBunnyError`, `toBunnyError` |
+| `HYPER_PLUGIN_EXTEND`          | `BUNNY_PLUGIN_EXTEND`          |
+| `hyperEffect`, `EffectHyper`   | `bunnyEffect`, `EffectBunny`   |
+| `hyperEnv`                     | `bunnyEnv`                     |
+| `trpcToHyper`                  | `trpcToBunny`                  |
+
+### 环境变量
+
+| Hyper                | BunnyTS              |
+| -------------------- | -------------------- |
+| `HYPER_REGISTRY_URL` | `BUNNY_REGISTRY_URL` |
+| `HYPER_NO_BANNER`    | `BUNNY_NO_BANNER`    |
+| `HYPER_SKIP_LISTEN`  | `BUNNY_SKIP_LISTEN`  |
+
+### 会影响客户端或存储的默认值
+
+这些默认值在你的进程之外是可见的，所以升级会改变它们。Cookie 名称、文件路径和 MCP 挂载路径都是选项，你可以把它们设回旧值。表名是 `bunny add` 复制到你仓库中的存储文件里的常量：要么在数据库中重命名表（`ALTER TABLE hyper_sessions RENAME TO bunny_sessions`），要么在你的副本里修改这个名称。
+
+| 组件          | 默认值                   | Hyper                     | BunnyTS                   |
+| ------------- | ------------------------ | ------------------------- | ------------------------- |
+| `session`     | Cookie 名称              | `hyper.sid`               | `bunny.sid`               |
+| `session`     | SQLite / Postgres 表     | `hyper_sessions`          | `bunny_sessions`          |
+| `oauth`       | 事务 Cookie              | `hyper.oauth`             | `bunny.oauth`             |
+| `cache`       | 表、SQLite 路径          | `hyper_cache`, `.hyper/…` | `bunny_cache`, `.bunny/…` |
+| `rate-limit`  | 表、SQLite 路径          | `hyper_rl`, `.hyper/…`    | `bunny_rl`, `.bunny/…`    |
+| `idempotency` | 表、SQLite 路径          | `hyper_idempotency*`      | `bunny_idempotency*`      |
+| `dev-mcp`     | 挂载路径                 | `/.hyper/mcp`             | `/.bunny/mcp`             |
+| `auth-jwt`    | `WWW-Authenticate` realm | `hyper`                   | `bunny`                   |
+| `client`      | TanStack Query key 根    | `"hyper"`                 | `"bunny"`                 |
+
+## 破坏性变更
+
+对于现有的 Hyper 应用，以上所有变化都是破坏性的。其中三项改变的是运行时而不是编译时的行为，所以类型检查器不会指出它们：
+
+- **会话**：会话 Cookie 改名会让所有用户登出一次。要避免这一点，请把 `cookieName: "hyper.sid"` 传给 `session()`，并重命名会话表，而不是让系统新建一张表。
+- **已存储的状态**：缓存、限流和幂等存储在新的表名和文件路径下从空状态开始。对缓存和限流来说，这没有危害。对幂等来说，这意味着升级之前记录的 key 在升级之后不会被识别；如果重放的请求在这次部署前后仍然必须去重，请改为重命名现有的表。
+- **MCP 客户端**：所有配置为访问 `/.hyper/mcp` 的客户端都需要改用新路径。
+
+## 迁移应用
+
+先提交你的工作，然后预览变更并执行：
+
+```bash
+bunx @bunnyts/cli codemod hyper-to-bunny --dry-run
+bunx @bunnyts/cli codemod hyper-to-bunny
+```
+
+它会修改你自己的源码、`package.json`、`tsconfig.json`、`.gitignore`，以及上面表格中的项目文件：
+
+- 名称会从每个导入一路追踪到使用它们的地方。字符串、注释，以及只是看起来相似的名称（`HyperDX`、你自己的 `HyperError`）保持不变。
+- 你的文件导出的内容保留原名。`export { Hyper }` 变成 `export { Bunny as Hyper }`。
+- 拥有自己的别名或组件目录的项目会保留它们。
+- 它无法解析的文件会被列出，并保持原样。
+
+再次运行不会产生任何变更。它最后会列出留给你处理的事项：
+
+1. 替换已复制的组件。这会覆盖 `src/bunny/`，所以请根据 diff 重新应用本地改动。codemod 会打印出这条命令，并填好你的组件：
+
+   ```bash
+   bun install
+   bunx bunny add core log --force
+   ```
+
+2. 在所有设置环境变量的地方重命名它们。codemod 不会打开 `.env` 文件。
+
+3. 对[会影响客户端或存储的默认值](#defaults-that-reach-clients-or-storage)中的每个默认值做出决定，然后运行 `bunx bunny check` 和 `bun test`。
+
+## 兼容性
+
+- **Bun**：没有变化，BunnyTS 要求 Bun 1.5 或更高版本。
+- **版本**：BunnyTS 从 `0.1.0` 重新开始。它的版本号与 Hyper 的版本号没有任何对应关系。
+- **注册表**：两个注册表是相互独立的。Hyper lockfile 中的校验和与 BunnyTS 组件不匹配，因为重命名改变了文件内容。
+- **许可证**：两个项目都采用 MIT 许可证。Hyper 的版权声明保留在 `LICENSE` 中。

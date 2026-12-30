@@ -1,0 +1,40 @@
+---
+sourceHash: d5e2affabce8
+title: agent-rules
+seoTitle: Regras AGENTS.md para agentes de programação
+description: Coloque um AGENTS.md no repositório para que os agentes de programação escrevam código BunnyTS idiomático.
+---
+
+`agent-rules` é um módulo do registry que instala instruções ao nível do projeto para agentes de programação com IA, seja qual for a ferramenta utilizada. Ensina aos agentes as APIs de encadeamento e de construção de rotas do BunnyTS, a validação com Standard Schema, o contexto tipado com `.decorate()`, os helpers de resposta e os cabeçalhos seguros por omissão.
+
+## Instalação
+
+```bash title="Terminal"
+bunx bunny add agent-rules
+```
+
+Isto escreve um único ficheiro, `AGENTS.md`, na raiz do projeto.
+
+## O que ensina aos agentes
+
+- **Criação de rotas** — Preferir a API de encadeamento (`new Bunny().get(...)`) para aplicações de nível superior e `route.<verb>().handle(...)` ao compor módulos de rotas reutilizáveis.
+- **Serviço automático da exportação por omissão** — Exportar por omissão `new Bunny()` para que `bun src/app.ts` e `bunny build` sirvam a aplicação automaticamente, sem o código repetitivo de um `.listen()` manual.
+- **Contexto tipado e plugins** — Ligar dependências partilhadas com `.decorate()` e estender `AppContext` através de `declare module "@bunnyts/core"`.
+- **Helpers de resposta** — Devolver `ok()`, `created()`, `notFound()` e `createError()` para que as respostas se projetem de forma limpa em OpenAPI, MCP e clientes tipados.
+- **Fluxo de trabalho do registry** — Usar `bunny add`, `bunny diff` e `bunny update` em vez de editar à mão componentes copiados para o projeto ou importar `@bunnyts/*` diretamente.
+- **Testes** — Testar as rotas diretamente com `app.fetch(new Request(...))` ou `@bunnyts/testing`, sem abrir sockets.
+
+## Manter as regras atualizadas
+
+Faça commit do `AGENTS.md` no git para que todos os colegas de equipa e agentes na cloud partilhem as mesmas regras. Ao atualizar o BunnyTS, renove-as com:
+
+```bash title="Terminal"
+bunx bunny diff agent-rules
+bunx bunny update agent-rules
+```
+
+<Callout title="Combinar com @bunnyts/dev-mcp">
+  Combine `agent-rules` com [`@bunnyts/dev-mcp`](/docs/packages/dev-mcp) para que os agentes de
+  programação sigam as convenções do BunnyTS e possam também inspecionar rotas, pedidos recentes e
+  repetir chamadas em tempo real durante o desenvolvimento.
+</Callout>

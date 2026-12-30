@@ -1,0 +1,34 @@
+---
+sourceHash: 5bedc604ece7
+---
+
+一个 BunnyTS 应用就是一个 `Bunny` 实例，路由以链式调用的方式挂在它上面。每个动词方法接受一个路径和一个处理函数：
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+
+export default new Bunny().get('/health', () => ok({ok: true}));
+```
+
+`ok()` 返回 `200`，并把它的参数作为 JSON 返回。
+
+## 路径参数
+
+以 `:` 开头的路径段是一个参数。它的值会出现在 `params` 中，并且已经根据路径字符串带上了类型：
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+
+export default new Bunny().get('/users/:id', ({params}) => {
+  // params.id is a string. params.name would be a type error.
+  return ok({id: params.id});
+});
+```
+
+## 你的任务
+
+编辑器中的应用有一个路由。请添加第二个：
+
+- `GET /hello/:name` 返回 `{ "hello": <name> }`。
+
+按下 **检查**，把右侧的请求发送给你的应用。代码在你的浏览器中运行，用的是真正的 `@bunnyts/core`。

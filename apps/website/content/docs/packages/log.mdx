@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/log"
+title: '@bunnyts/log'
 seoTitle: Structured Request Logging for Bun
 description: Wide-event structured request logger with automatic secret redaction, pluggable drains, and database query timing.
 ---
@@ -15,34 +15,34 @@ bunny add log
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { type LogBuilder, log, stdoutDrain } from "@bunnyts/log"
-import { wrapBunSql } from "@bunnyts/log/bun-sql"
-import { SQL } from "bun"
+import {Bunny, ok} from '@bunnyts/core';
+import {type LogBuilder, log, stdoutDrain} from '@bunnyts/log';
+import {wrapBunSql} from '@bunnyts/log/bun-sql';
+import {SQL} from 'bun';
 
-declare module "@bunnyts/core" {
+declare module '@bunnyts/core' {
   interface AppContext {
-    log: LogBuilder
+    log: LogBuilder;
   }
 }
 
-const sql = new SQL(process.env.DATABASE_URL!)
+const sql = new SQL(process.env.DATABASE_URL!);
 
 export default new Bunny()
   .use(
     log({
-      service: "billing-api",
-      drains: [stdoutDrain()],
-    }),
+      service: 'billing-api',
+      drains: [stdoutDrain()]
+    })
   )
-  .derive(({ ctx }) => ({
-    db: wrapBunSql(sql, () => ctx.log),
+  .derive(({ctx}) => ({
+    db: wrapBunSql(sql, () => ctx.log)
   }))
-  .get("/invoices", async ({ ctx }) => {
-    ctx.log.set({ tenant: "acme" })
-    const rows = await ctx.db`SELECT id, total FROM invoices LIMIT 20`
-    return ok(rows)
-  })
+  .get('/invoices', async ({ctx}) => {
+    ctx.log.set({tenant: 'acme'});
+    const rows = await ctx.db`SELECT id, total FROM invoices LIMIT 20`;
+    return ok(rows);
+  });
 ```
 
 Unhandled errors are logged with their message and stack, because the client only receives a generic `500`.

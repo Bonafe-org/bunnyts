@@ -1,0 +1,64 @@
+---
+sourceHash: 25bef5588d04
+title: Хостинг
+seoTitle: Хостинг с нативной поддержкой Bun для API на BunnyTS
+description: Разверните BunnyTS на платформах с нативной поддержкой Bun — Fly.io, Railway, Render, Unkey, Vercel Functions либо Docker и VPS — без адаптеров среды выполнения.
+---
+
+BunnyTS рассчитан на **нативную работу в Bun** (`Bun.serve()`, `bun:sqlite`, `Bun.file()`, `Bun.password` и AOT-сборки). Разворачивайте его везде, где Bun запускается напрямую, — слои совместимости с Node и адаптеры среды выполнения не нужны.
+
+## Платформы с нативной поддержкой Bun
+
+| Платформа                            | Модель выполнения        | Bun 1.5+                                                            | `reusePort` / WebSockets / Cron | Пресет `@bunnyts/env` |
+| ------------------------------------ | ------------------------ | ------------------------------------------------------------------- | ------------------------------- | --------------------- |
+| [Fly.io](/docs/hosting/fly)          | Долгоживущие MicroVM     | Да (`oven/bun:1.5-alpine`)                                          | Полная поддержка                | `fly()`               |
+| [Railway](/docs/hosting/railway)     | Долгоживущие контейнеры  | Да (Railpack автоматически находит `bun.lock`)                      | Полная поддержка                | `railway()`           |
+| [Render](/docs/hosting/render)       | Долгоживущие веб-сервисы | Да (нативный Bun 1.5 по умолчанию)                                  | Полная поддержка                | `render()`            |
+| [Unkey](/docs/hosting/unkey)         | Долгоживущие контейнеры  | Да (определяется автоматически, версия закреплена в `.bun-version`) | Полная поддержка                | —                     |
+| [Vercel](/docs/hosting/vercel)       | Vercel Functions (Beta)  | Beta (`bunVersion: "1.4.x"` в `vercel.json`)\*                      | Fluid compute без состояния     | `vercel()`            |
+| [Docker и VPS](/docs/hosting/docker) | Собственные контейнеры   | Да (`oven/bun:1.5-alpine`)                                          | Полная поддержка                | —                     |
+
+\*Vercel Functions запускает нативный `Bun.serve()` в режиме Beta (`"bunVersion": "1.4.x"` по состоянию на декабрь 2026 года). Требования к хранилищам без состояния и текущие ограничения среды выполнения смотрите в [руководстве по Vercel](/docs/hosting/vercel).
+
+## Другие среды выполнения
+
+Сейчас BunnyTS сосредоточен исключительно на Bun и не поставляет адаптеры среды выполнения для Cloudflare Workers, Node.js или Deno. Когда нативное для Bun ядро и контракты компонентов устоятся, мы планируем ввести единый стандартный интерфейс адаптеров среды выполнения, чтобы другие хосты могли аккуратно подключаться без ветвлений под конкретную среду в ядре или пакетах.
+
+## Чек-лист для продакшена (любой хостинг)
+
+Где бы вы ни разворачивались, перед выпуском проверьте четыре вещи:
+
+1. **Привяжитесь к `0.0.0.0` и `PORT`.** Контейнерные хостинги назначают `PORT` динамически и направляют внешний трафик через интерфейс контейнера, а не через `127.0.0.1`.
+2. **Проверяйте env и секреты при запуске.** Используйте [`@bunnyts/env`](/docs/packages/env) с пресетом вашего хостинга (`fly()`, `railway()`, `render()`, `vercel()`) и запускайте `bunny env --check` в CI.
+3. **Откройте `/readyz` и `/livez`.** Добавьте [`@bunnyts/health`](/docs/packages/health), чтобы плавные деплои переключали трафик только тогда, когда зависимости доступны, и корректно завершали работу по `SIGTERM`.
+4. **Явно настройте доверие к прокси.** `clientIp()` в BunnyTS по умолчанию игнорирует `X-Forwarded-For`, чтобы вызывающая сторона не могла обойти ограничение частоты запросов или IP-фильтры подделкой адреса. Задайте `trustedProxies` или `trustedHeader` в соответствии с edge-прокси вашего хостинга.
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {createEnv, e, fly, bunnyEnv, secret} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+
+const env = createEnv({
+  extends: [fly()],
+  server: {
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: '0.0.0.0'
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health())
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true, region: env.FLY_REGION ?? 'local'}));
+```
+
+<Callout title="Проверка в CI">
+  Запускайте `bunny env --check` и `bunny security --check` перед сборкой артефакта для деплоя.
+</Callout>

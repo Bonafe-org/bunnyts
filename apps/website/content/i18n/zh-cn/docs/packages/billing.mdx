@@ -1,0 +1,57 @@
+---
+sourceHash: f99bbf544818
+title: '@bunnyts/billing'
+seoTitle: 适用于 Bun 的结账与客户门户路由
+description: Stripe 和 Polar 支持所依赖的共享结账与客户门户路由。
+---
+
+`@bunnyts/billing` 提供 [`@bunnyts/stripe`](/docs/packages/stripe) 和 [`@bunnyts/polar`](/docs/packages/polar) 共用的结账与客户门户路由。它们会替你安装它。只有在接入其他提供商时才需要自己添加。
+
+## 安装
+
+```bash title="Terminal"
+bunny add billing
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {billing} from '@bunnyts/billing';
+import {Bunny} from '@bunnyts/core';
+
+export default new Bunny().use(
+  billing(
+    {
+      checkout: async (priceId: string, customer) => createCheckout(priceId, customer?.id),
+      portal: async (customer) => findPortalUrl(customer.id) // null without an account
+    },
+    {
+      products: {pro: 'price_1'},
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, email: session.user.email};
+      }
+    }
+  )
+);
+```
+
+## 路由
+
+| 路由                     | 添加条件          | 说明                                                               |
+| ------------------------ | ----------------- | ------------------------------------------------------------------ |
+| `GET /checkout/:product` | 设置了 `products` | 重定向到结账页面。未列出的产品返回 `404`。                         |
+| `GET /portal`            | 设置了 `customer` | 重定向到用户的门户。未登录时返回 `401`，没有账单账户时返回 `404`。 |
+
+## 选项
+
+| 选项       | 默认值                 | 说明                                                     |
+| ---------- | ---------------------- | -------------------------------------------------------- |
+| `products` | 无                     | 可购买的产品，按 URL 中使用的名称列出。                  |
+| `customer` | 无                     | 已登录的用户，形式为 `{ id, email? }`。访客返回 `null`。 |
+| `paths`    | `/checkout`, `/portal` | 更改路由所在的路径。                                     |
+
+<Callout title="从会话中获取客户" tone="warn">
+  `customer` 决定门户打开的是谁的账单。绝不要从 URL、请求体或请求头中读取它，
+  这些内容任何人都可以更改。
+</Callout>
