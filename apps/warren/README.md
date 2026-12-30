@@ -26,6 +26,9 @@ Implemented:
 - Budgets shared between Warren nodes: a project can defer its budgets to the same
   project on another node, which then decides for all of them (ADR 0020).
 - Messages from a person to a project, a member or a task, which no agent can write.
+- GitHub identity: people and agents link the GitHub account of a token they present,
+  and by default can do nothing before that. A task can say which tool and session it
+  came from, and a project which repository it is about.
 - Knowledge records that go from observed to proposed to verified by a person, and
   structured experiment records.
 - Pacing of model calls against provider rate limits, with priority classes and a
@@ -61,10 +64,13 @@ All routes except the two probes need `Authorization: Bearer <token>`.
 | `POST /v1/actors`                                                                                    | admin                                                               | Creates an actor; returns its token once                                                                                                                                                                         |
 | `POST /v1/actors/:id/tokens`                                                                         | admin, or the actor itself                                          | Issues a new token, optionally expiring, optionally revoking the others                                                                                                                                          |
 | `POST /v1/actors/:id/disable`                                                                        | admin                                                               | Stops an actor from authenticating                                                                                                                                                                               |
+| `POST /v1/actors/:id/github`                                                                         | the actor itself                                                    | Links the actor to the GitHub account of the token in the body, after asking GitHub ([ADR 0027](docs/adr/0027-github-identity.md))                                                                               |
+| `GET /v1/me`                                                                                         | any actor                                                           | The caller's id, kind, name and GitHub account                                                                                                                                                                   |
 | `GET /v1/audit?after=&limit=&actor=`                                                                 | admin                                                               | Who created, disabled or re-credentialed which actor, oldest first (ADR 0018)                                                                                                                                    |
 | `POST /v1/projects`                                                                                  | any actor                                                           | Creates a project; the caller becomes owner. Repeat with the same slug returns the same project                                                                                                                  |
 | `GET /v1/projects/:id`                                                                               | member                                                              | Reads a project                                                                                                                                                                                                  |
-| `GET /v1/projects/:id/members`                                                                       | member                                                              | Lists the members: id, kind, name and role                                                                                                                                                                       |
+| `PUT /v1/projects/:id/repository`                                                                    | owner                                                               | Names the project's GitHub repository as `owner/name`, or clears it                                                                                                                                              |
+| `GET /v1/projects/:id/members`                                                                       | member                                                              | Lists the members: id, kind, name, role and GitHub account                                                                                                                                                       |
 | `PUT /v1/projects/:id/members/:actorId`                                                              | owner                                                               | Sets a role                                                                                                                                                                                                      |
 | `POST /v1/projects/:id/events`                                                                       | owner, member                                                       | Appends an event. Repeat with the same `id` stores nothing                                                                                                                                                       |
 | `GET /v1/projects/:id/events?after=&limit=`                                                          | member                                                              | Pages through events in order                                                                                                                                                                                    |
@@ -84,6 +90,13 @@ All routes except the two probes need `Authorization: Bearer <token>`.
 
 The governor routes are described in [governor.md](docs/governor.md), knowledge and
 experiments in [knowledge.md](docs/knowledge.md).
+
+People and agents must link a GitHub account first, or every other route answers
+`403 github_identity_required` (`WARREN_GITHUB_IDENTITY`, [ADR 0027](docs/adr/0027-github-identity.md)):
+
+```sh
+WARREN_TOKEN=<token> GITHUB_TOKEN=<a GitHub token with no permissions> bun run github:link
+```
 
 Being an admin gives no access to projects. Access comes from membership only.
 

@@ -10,22 +10,23 @@ has had no security review, and has no users.**
 Tested means automated tests against real PostgreSQL and NATS on one laptop, including
 failure cases (duplicates, restarts, disconnections, concurrency).
 
-| Area                                                                       | State                                              |
-| -------------------------------------------------------------------------- | -------------------------------------------------- |
-| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                |
-| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                |
-| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                 |
-| Browser access from listed origins (ADR 0025)                              | Implemented, tested without a browser              |
-| Messages from a person, as events (ADR 0026)                               | Implemented, tested; not delivered into executions |
-| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                |
-| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                |
-| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                |
-| Usage ledger and cost estimates                                            | Implemented, tested                                |
-| Budgets and reservations                                                   | Implemented, tested                                |
-| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only |
-| Knowledge records and experiments                                          | Implemented, tested                                |
-| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only     |
-| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; native side with a stand-in   |
+| Area                                                                       | State                                                                             |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                                               |
+| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                                               |
+| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                                                |
+| Browser access from listed origins (ADR 0025)                              | Implemented, tested without a browser                                             |
+| Messages from a person, as events (ADR 0026)                               | Implemented, tested; not delivered into executions                                |
+| GitHub identity of people and agents (ADR 0027)                            | Implemented, tested against a stand-in for GitHub; never re-checked after linking |
+| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                                               |
+| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                                               |
+| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                                               |
+| Usage ledger and cost estimates                                            | Implemented, tested                                                               |
+| Budgets and reservations                                                   | Implemented, tested                                                               |
+| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only                                |
+| Knowledge records and experiments                                          | Implemented, tested                                                               |
+| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only                                    |
+| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; native side with a stand-in                                  |
 
 ## Measured
 

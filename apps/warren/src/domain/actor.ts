@@ -8,6 +8,8 @@ export interface Actor {
   readonly kind: ActorKind
   readonly name: string
   readonly isAdmin: boolean
+  /** The GitHub account this actor proved it holds a token of (ADR 0027). */
+  readonly github?: { readonly login: string; readonly id: number }
   /** When the token used for this request stops working; null for one that does not expire. */
   readonly tokenExpiresAt?: Date | null
   /**
@@ -22,6 +24,14 @@ export const NewActor = z.strictObject({
   name: z.string().regex(/^[a-z0-9][a-z0-9._-]{1,62}$/, "lowercase letters, digits, . _ -"),
 })
 export type NewActor = z.infer<typeof NewActor>
+
+/**
+ * A GitHub token, to prove which account the caller holds. It is checked once and not
+ * stored. Any token of the account works; one with no permissions is enough.
+ */
+export const GithubProof = z.strictObject({
+  token: z.string().regex(/^[A-Za-z0-9_]{20,400}$/),
+})
 
 export const NewToken = z.strictObject({
   /** The token stops working after this long. Omit for a token that does not expire. */
