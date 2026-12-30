@@ -7,7 +7,7 @@ import { RequestContext } from "../runtime/context.ts"
 import {
   type PreparedRoute,
   type RuntimeConfig,
-  finishOutput,
+  runHandler,
   handleErrorSync,
   rejectOverrideIfNeeded,
 } from "../runtime/dispatch.ts"
@@ -155,8 +155,9 @@ export async function readBytesBody(
       total += value.byteLength
       if (total > max) {
         // Stop the source too, so nothing keeps producing a body nobody will read.
-        await reader.cancel().catch(() => {})
-        throw payloadTooLarge(total, max)
+        const tooLarge = payloadTooLarge(total, max)
+        cancelWithoutWaiting(reader, tooLarge)
+        throw tooLarge
       }
       if (first === null) {
         first = value
@@ -167,7 +168,11 @@ export async function readBytesBody(
       }
     }
   } finally {
-    reader.releaseLock?.()
+    try {
+      reader.releaseLock?.()
+    } catch {
+      // A lock that cannot be released must not replace the error already on its way out.
+    }
   }
   if (first === null) return new Uint8Array(0)
   if (chunks === null) return first as Uint8Array<ArrayBuffer>
@@ -263,20 +268,60 @@ export async function parseBodyAuto(req: Request, opts: ReadBodyOptions = {}): P
   return (await readBytesBody(req, opts)).buffer
 }
 
-/** Wrap a body stream so it errors with 413 as soon as cumulative bytes exceed `maxBytes`. */
+/** Tell the source to stop. The `413` does not wait for a `cancel()` that hangs or throws. */
+function cancelWithoutWaiting(
+  source: ReadableStreamDefaultReader<Uint8Array> | ReadableStream<Uint8Array>,
+  reason: unknown,
+): void {
+  try {
+    source.cancel(reason).catch(() => {})
+  } catch {
+    // Nothing to do: the caller is already answering with `reason`.
+  }
+}
+
+/**
+ * Wrap a body stream so it errors with 413 as soon as cumulative bytes exceed `maxBytes`.
+ * Nothing is pulled from `body` until the wrapped stream is read.
+ */
 export function limitBody(
   body: ReadableStream<Uint8Array>,
   maxBytes: number,
 ): ReadableStream<Uint8Array> {
   let total = 0
-  return body.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        total += chunk.byteLength
-        if (total > maxBytes) controller.error(payloadTooLarge(total, maxBytes))
-        else controller.enqueue(chunk)
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
+  let cancelled = false
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        reader ??= body.getReader()
+        // One read asks for one chunk, so an empty chunk is skipped and not answered with.
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) {
+            controller.close()
+            return
+          }
+          if (value === undefined || value.byteLength === 0) continue
+          total += value.byteLength
+          if (total > maxBytes) {
+            const tooLarge = payloadTooLarge(total, maxBytes)
+            cancelled = true
+            cancelWithoutWaiting(reader, tooLarge)
+            controller.error(tooLarge)
+            return
+          }
+          controller.enqueue(value)
+          return
+        }
       },
-    }),
+      cancel(reason) {
+        if (cancelled) return
+        cancelled = true
+        cancelWithoutWaiting(reader ?? body, reason)
+      },
+    },
+    { highWaterMark: 0 },
   )
 }
 
@@ -374,23 +419,26 @@ function handleParsedJsonPost(
       const done = (res: StandardSchemaV1Result<unknown>): Response | Promise<Response> => {
         if (res.issues?.length) throw new SchemaValidationError(res.issues)
         const ictx = new RequestContext(req, params, staticCtx, (res as { value: unknown }).value)
-        return finishOutput(fn(ictx), https, rt, cr, req, ictx)
+        return runHandler(ictx, https, rt, cr, req)
       }
       // `catch` after `then`: a failed validation is thrown by `done`, which the second
       // argument of `then` would not see.
       return isThenable<StandardSchemaV1Result<unknown>>(r)
         ? Promise.resolve(r)
             .then(done)
-            .catch((e: unknown) => handleErrorSync(e, https, rt, false, req))
+            .catch((e: unknown) => handleErrorSync(e, https, rt, false, req, cr.headers))
         : done(r)
     }
     const ictx = new RequestContext(req, params, staticCtx, parsed)
-    return finishOutput(fn(ictx), https, rt, cr, req, ictx)
+    return runHandler(ictx, https, rt, cr, req)
   } catch (e) {
     return handleErrorSync(
       e instanceof PrototypePollutionError ? protoToBunnyError(e) : e,
       https,
       rt,
+      false,
+      req,
+      cr.headers,
     )
   }
 }
@@ -410,7 +458,8 @@ function fastJsonPost(
   const cl = parseStrictContentLength(clHeader)
   if (cl <= 0) return null
   const limit = cr.bodyLimitBytes
-  if (cl > limit) return handleErrorSync(payloadTooLarge(cl, limit), https, rt)
+  if (cl > limit)
+    return handleErrorSync(payloadTooLarge(cl, limit), https, rt, false, req, cr.headers)
   const bodyStandard = cr.route.body ? cr.route.body["~standard"] : null
 
   // `app.fetch()` is not socket-framed: the stream can be longer than the declared length,
@@ -422,14 +471,14 @@ function fastJsonPost(
         try {
           assertJsonDepthText(text, rt.maxJsonDepth)
         } catch (e) {
-          return handleErrorSync(e, https, rt)
+          return handleErrorSync(e, https, rt, false, req, cr.headers)
         }
       }
       let parsed: unknown
       try {
         parsed = JSON.parse(text)
       } catch (e) {
-        return handleErrorSync(invalidJsonError(e), https, rt)
+        return handleErrorSync(invalidJsonError(e), https, rt, false, req, cr.headers)
       }
       return handleParsedJsonPost(
         parsed,
@@ -444,7 +493,14 @@ function fastJsonPost(
       )
     },
     (err: unknown) =>
-      handleErrorSync(err instanceof BunnyError ? err : invalidJsonError(err), https, rt),
+      handleErrorSync(
+        err instanceof BunnyError ? err : invalidJsonError(err),
+        https,
+        rt,
+        false,
+        req,
+        cr.headers,
+      ),
   )
 }
 
@@ -465,8 +521,10 @@ function compileJsonPost(
   ) => Response | Promise<Response>,
 ): BunRouteHandler {
   const limit = cr.bodyLimitBytes
-  const badHttp = (err: unknown): Response => handleErrorSync(invalidJsonError(err), false, rt)
-  const badHttps = (err: unknown): Response => handleErrorSync(invalidJsonError(err), true, rt)
+  const badHttp = (err: unknown): Response =>
+    handleErrorSync(invalidJsonError(err), false, rt, false, undefined, cr.headers)
+  const badHttps = (err: unknown): Response =>
+    handleErrorSync(invalidJsonError(err), true, rt, false, undefined, cr.headers)
 
   return (req: Request, server?: unknown): Response | Promise<Response> => {
     if (server !== currentIpServer && server !== undefined) trackServer(server)
@@ -486,7 +544,8 @@ function compileJsonPost(
     if (clHeader === null) return dispatchWithScope(cr, params, req, https, warmBooted)
     const cl = parseStrictContentLength(clHeader)
     if (cl <= 0) return dispatchWithScope(cr, params, req, https, warmBooted)
-    if (cl > limit) return handleErrorSync(payloadTooLarge(cl, limit), https, rt)
+    if (cl > limit)
+      return handleErrorSync(payloadTooLarge(cl, limit), https, rt, false, req, cr.headers)
 
     return req
       .json()
