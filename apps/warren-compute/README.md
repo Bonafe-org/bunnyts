@@ -1,0 +1,52 @@
+# Bunny Warren — compute worker
+
+Runs deterministic work (today: hashing files) as Bunny Warren tasks, so agents do not
+spend model tokens on it. It is a Warren worker: Warren does not depend on it.
+
+The contract, the result format and the native protocol are in
+[Warren's compute docs](../warren/docs/compute.md); the reasons and the security limits
+in [ADR 0021](../warren/docs/adr/0021-compute-backends.md).
+
+## Status
+
+Implemented and tested against a real Warren control plane and PostgreSQL. The native
+runner is tested against a stand-in program only: **no Blood backend exists yet**, and
+nothing here has been benchmarked.
+
+## Run
+
+```sh
+WARREN_WORKER_URL=ws://127.0.0.1:7500/v1/worker/connect \
+WARREN_WORKER_TOKEN=wrn_... \
+WARREN_COMPUTE_ROOTS=/srv/repos \
+bun src/main.ts
+```
+
+| Variable                     | Meaning                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `WARREN_WORKER_URL`          | `/v1/worker/connect` of the control plane. TLS unless loopback                  |
+| `WARREN_WORKER_TOKEN`        | Token of an actor of kind `worker` that is a member of the project              |
+| `WARREN_COMPUTE_ROOTS`       | Directories tasks may read, separated like `PATH`. Required; nothing by default |
+| `WARREN_COMPUTE_NATIVE`      | Path of a native compute program. Unset: TypeScript only                        |
+| `WARREN_COMPUTE_NATIVE_NAME` | Name it is reported under. Default `blood`                                      |
+| `WARREN_WORKER_SLOTS`        | Tasks at once, and native processes at once. Default 2                          |
+
+Without `WARREN_COMPUTE_NATIVE`, or when the program cannot be started or does not
+answer the probe, the worker logs why and runs everything in TypeScript.
+
+## Isolation
+
+A native program runs as its own process with no inherited environment, a deadline and
+a cap on output. It is **not** confined by the operating system: run this worker in a
+container that mounts only the roots, read-only, with no network, before giving it a
+program you do not fully trust. See the ADR for the full list.
+
+## Test
+
+```sh
+bun test                                   # unit tests
+bun --env-file=../warren/.env test         # also against Warren and PostgreSQL
+```
+
+`test/contract.test.ts` is the suite every backend must pass, and it checks that two
+backends give the same output for the same request.
