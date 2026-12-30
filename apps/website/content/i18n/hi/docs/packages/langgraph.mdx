@@ -1,0 +1,105 @@
+---
+sourceHash: 2d43ad06da59
+title: '@bunnyts/langgraph'
+seoTitle: BunnyTS API से LangGraph Threads serve करें
+description: LangGraph graph को हर user conversation के लिए एक thread, Bun पर SQLite checkpoints, और HTTP पर जवाब दिए जाने वाले interrupts के साथ serve करें।
+---
+
+`@bunnyts/langgraph` किसी [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview) graph को, या `createAgent()` से बने agent को, हर conversation के लिए एक thread के साथ serve करता है। Thread उस user का होता है जिसने उसे शुरू किया।
+
+यह [`@bunnyts/langchain`](/docs/packages/langchain) पर बना है, और Bun 1.5 पर `@langchain/langgraph` 1.8 के साथ test किया गया है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add langgraph
+bun add @langchain/langgraph @langchain/langgraph-checkpoint-sqlite
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({
+  model: 'anthropic:claude-sonnet-5-6',
+  tools: [],
+  checkpointer: bunSqliteSaver()
+});
+
+export default new Bunny().router({
+  support: graphRoutes('/support', agent, {
+    owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+    input: z.object({message: z.string().max(4_000)}),
+    toInput: ({body}) => ({messages: [{role: 'user', content: body.input.message}]})
+  })
+});
+```
+
+| Route                                   | क्या करता है                                     |
+| --------------------------------------- | ------------------------------------------------ |
+| `POST /support/threads/:id/runs`        | अगला step चलाता है और नतीजे के साथ जवाब देता है। |
+| `POST /support/threads/:id/runs/stream` | वही, server-sent events के रूप में।              |
+| `GET /support/threads/:id/state`        | Thread की values, अगले nodes और interrupts।      |
+| `DELETE /support/threads/:id`           | Thread को delete करता है।                        |
+
+Run की body `{ "input": ... }` होती है। Streaming route, budgets, timeouts और `onFinish` वैसे ही काम करते हैं जैसे [`agentRoutes()`](/docs/packages/langchain) में।
+
+Graph को एक checkpointer चाहिए। उसके बिना `graphRoutes()` startup पर throw करता है।
+
+## Thread किसका है
+
+`owner` ज़रूरी है। Thread की id client चुनता है, और thread owner और उस id, दोनों के साथ store होता है। दो users की एक ही id दो अलग threads हैं, और जो user किसी और का thread माँगता है उसे `404` मिलता है। बिना owner वाली request को `401` मिलता है।
+
+User की id `ctx` से लौटाएँ, जिसे auth ने भरा है। इसे किसी header या body से न पढ़ें।
+
+## Threads को सँभालकर रखना
+
+`bunSqliteSaver()` threads को एक SQLite file में रखता है, default रूप से `./.bunny/langgraph.sqlite`, इसलिए वे restart के बाद भी बचे रहते हैं। यह LangGraph का अपना `SqliteSaver` है जो `bun:sqlite` पर चलता है: LangGraph का default driver, `better-sqlite3`, Bun में load नहीं होता।
+
+SQLite file एक server के लिए ठीक है। कई servers के लिए LangGraph का Postgres checkpointer इस्तेमाल करें, जिसे `graphRoutes()` उसी तरह लेता है। यह combination यहाँ test नहीं किया गया है।
+
+## Interrupts
+
+जो graph `interrupt()` call करता है वह रुककर इंतज़ार करता है। Interrupt की value thread की state में होती है, और जिस run की body `{ "resume": ... }` है वह उसका जवाब देता है।
+
+```ts
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({
+  model: 'anthropic:claude-sonnet-5-6',
+  tools: [],
+  checkpointer: bunSqliteSaver()
+});
+
+export const support = graphRoutes('/support', agent, {
+  owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+  input: z.object({message: z.string()}),
+  resume: z.object({approved: z.boolean()})
+});
+```
+
+```bash title="Terminal"
+curl -X POST localhost:3000/support/threads/t1/runs \
+  -H 'content-type: application/json' -d '{"resume":{"approved":true}}'
+```
+
+`resume` schema के बिना, resume करने वाली requests अस्वीकार कर दी जाती हैं। Interrupt का जवाब अक्सर तय करता है कि कोई ऐसा काम होगा या नहीं जो वापस नहीं लिया जा सकता, इसलिए जाँचें कि इसे कौन दे सकता है: thread का owner दे सकता है, और कोई नहीं।
+
+## विकल्प
+
+`graphRoutes()` `body` को छोड़कर [`agentRoutes()`](/docs/packages/langchain#options) के सभी विकल्प लेता है, और ये भी:
+
+| विकल्प    | Default         | विवरण                          |
+| --------- | --------------- | ------------------------------ |
+| `owner`   | ज़रूरी          | Thread किसका है।               |
+| `input`   | ज़रूरी          | Body में `input` का schema।    |
+| `resume`  | Resume अस्वीकार | Body में `resume` का schema।   |
+| `toInput` | Input           | नए step के लिए graph का input। |

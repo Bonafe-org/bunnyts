@@ -43,7 +43,7 @@ object NightlyLab : BuildType({
         }
         script {
             name = "Lab statistics tests"
-            scriptContent = "bun test tools/__tests__/lab-stats.test.ts"
+            scriptContent = "bun test packages/cli/src/__tests__/stats.test.ts"
         }
         script {
             name = "EXP-0001"

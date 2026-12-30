@@ -1,0 +1,86 @@
+---
+sourceHash: 7415a127c233
+title: '@bunnyts/langsmith'
+seoTitle: Tracing no LangSmith para agentes BunnyTS
+description: Faça o tracing de execuções do LangChain de uma API BunnyTS no LangSmith, desligado até ser adicionado, com segredos mascarados antes de qualquer envio.
+---
+
+`@bunnyts/langsmith` envia execuções do LangChain para o [LangSmith](https://docs.langchain.com/langsmith/home), onde você pode ler cada prompt, chamada de ferramenta e resposta, com o consumo de tokens e o custo de cada um.
+
+Ele é opcional. O [`@bunnyts/langchain`](/docs/packages/langchain) reporta o consumo de tokens e os spans do OpenTelemetry sem ele.
+
+Os testes dele rodam contra um substituto local da API do LangSmith. Ele não foi executado contra o LangSmith em si.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add langsmith
+bun add langsmith @langchain/core
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes} from '@bunnyts/langchain';
+import {langsmith} from '@bunnyts/langsmith';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const tracing = langsmith({apiKey: process.env.LANGSMITH_API_KEY!, project: 'support-bot'});
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
+
+export default new Bunny().use(tracing).router({
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string()}),
+    config: (args) => tracing.runConfig(args)
+  })
+});
+```
+
+Uma execução só é rastreada onde `runConfig()` é passado. As execuções na fila são enviadas em segundo plano, e o restante no encerramento.
+
+O pacote não lê nenhuma variável de ambiente. O próprio LangChain liga o tracing para toda execução quando `LANGSMITH_TRACING=true` está definido, sem nenhum dos mascaramentos abaixo, então deixe essa variável sem definir.
+
+## O que é enviado
+
+Por padrão: as entradas e saídas de cada execução, que incluem prompts e respostas do modelo, com nomes, tempos, contagens de tokens e erros. Antes do envio:
+
+- Os valores de campos com nome de segredo (`password`, `token`, `authorization` e os outros que o [`@bunnyts/log`](/docs/packages/log) mascara) são substituídos. Adicione nomes com `redact`.
+- Cada string em `secrets` é substituída onde quer que apareça, inclusive dentro de um prompt.
+- Os metadados da execução contêm o método e o caminho da requisição, sem a query string.
+
+O mascaramento por nome e por valor exato não consegue reconhecer dados pessoais em texto livre. Se os prompts puderem conter o que não deve sair dos seus servidores, não envie conteúdo:
+
+```ts
+import {langsmith} from '@bunnyts/langsmith';
+
+const tracing = langsmith({
+  apiKey: process.env.LANGSMITH_API_KEY!,
+  content: 'none',
+  secrets: [process.env.DATABASE_URL!]
+});
+```
+
+Com `content: "none"`, o LangSmith recebe apenas nomes, tempos, contagens de tokens e erros.
+
+A chave de API pertence ao servidor. Não a coloque em um app web ou mobile.
+
+## Cabeçalhos de trace recebidos
+
+O plugin não lê os cabeçalhos `langsmith-trace` nem `baggage` das requisições, então um cliente não consegue anexar a execução dele a um trace que ele escolheu.
+
+## Opções
+
+| Opção        | Padrão          | Descrição                                              |
+| ------------ | --------------- | ------------------------------------------------------ |
+| `apiKey`     | Obrigatório     | Uma chave de API do LangSmith.                         |
+| `project`    | `"default"`     | O projeto do LangSmith.                                |
+| `endpoint`   | LangSmith US    | Para outra região ou um LangSmith self-hosted.         |
+| `content`    | `"masked"`      | `"none"` não envia entradas nem saídas.                |
+| `redact`     | Nenhum          | Mais nomes de campos a mascarar.                       |
+| `secrets`    | Nenhum          | Valores exatos a mascarar em qualquer string.          |
+| `sampleRate` | `1`             | A fração das execuções a rastrear.                     |
+| `metadata`   | Método, caminho | Metadados de cada execução, a partir de `req` e `ctx`. |
+
+`langsmithEnv()` de [`@bunnyts/env`](/docs/packages/env) declara `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` e `LANGSMITH_ENDPOINT`.
