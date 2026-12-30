@@ -60,8 +60,9 @@ The wordmark is not typeset in any of these.
 The landing page is one scroll narrative over a full-screen image canvas, and
 it is always dark. The images are listed in
 [`apps/website/lib/landing-scenes.ts`](../apps/website/lib/landing-scenes.ts),
-one per chapter; the files in `apps/website/public/landing/` are placeholders
-until the brand photography exists. Images may be photographic and may carry
+one per chapter, each with the position of its subject (so every screen shape
+crops around it) and how much it is darkened under the text. The images live in
+`apps/website/public/landing/` and always cover the whole screen. Images may be photographic and may carry
 their own light and color: the "flat colors" rule above is about the wordmark,
 the mark, and interface elements, not the canvas.
 
@@ -69,8 +70,9 @@ The canvas bends like a liquid under the pointer, and each chapter blurs away
 before it would reach the header, so nothing ever scrolls across it.
 
 The scroll narrative always runs, whatever the system's reduced-motion setting
-says. Setting `localStorage["bunny:motion"]` to `"reduce"` turns it off: the
-chapters become ordinary sections and nothing is pinned or animated.
+says. The "Reduce motion" control in the landing page's footer turns it off
+(it stores `"reduce"` in `localStorage["bunny:motion"]`): the chapters become
+ordinary sections and nothing is pinned or animated.
 
 ## Assets
 

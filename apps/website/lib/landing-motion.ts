@@ -40,10 +40,24 @@ export function scrollToElement(el: Element) {
 }
 
 /**
- * Fades and blurs a pinned stage away over the end of its chapter. It is gone shortly after
- * the stage unpins, so its content never slides up underneath the fixed header.
+ * How high a stage's content reaches, which decides how soon it has to be gone once the
+ * stage unpins and starts to travel up: `low` content sits in the bottom half of the screen,
+ * `mid` starts around a third of the way down, `tall` starts right under the header.
  */
-export function fadeOutStage(stage: HTMLElement, chapter: HTMLElement) {
+export type StageReach = "low" | "mid" | "tall"
+
+const STAGE_EXIT: Record<StageReach, { start: string; end: string }> = {
+  low: { start: "bottom 100%", end: "bottom 62%" },
+  mid: { start: "bottom 106%", end: "bottom 82%" },
+  tall: { start: "bottom 116%", end: "bottom 98%" },
+}
+
+/**
+ * Fades and blurs a pinned stage away as its chapter ends. The stage stays sharp for as long
+ * as it is pinned whenever its content allows, and is always gone before that content would
+ * slide up underneath the fixed header.
+ */
+export function fadeOutStage(stage: HTMLElement, chapter: HTMLElement, reach: StageReach = "low") {
   const { gsap } = motion()
   gsap.fromTo(
     stage,
@@ -52,7 +66,7 @@ export function fadeOutStage(stage: HTMLElement, chapter: HTMLElement) {
       opacity: 0,
       filter: "blur(20px)",
       ease: "none",
-      scrollTrigger: { trigger: chapter, start: "bottom 125%", end: "bottom 88%", scrub: true },
+      scrollTrigger: { trigger: chapter, ...STAGE_EXIT[reach], scrub: true },
     },
   )
 }

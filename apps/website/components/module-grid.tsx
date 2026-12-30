@@ -444,7 +444,7 @@ export async function ModuleGrid() {
   }))
 
   return (
-    <Chapter id="modules" scene="ecosystem" screens={groups.length} label="Ecosystem">
+    <Chapter id="modules" scene="ecosystem" screens={groups.length} reach="tall" label="Ecosystem">
       <div data-panel="left" className="landing-panel landing-panel-left" />
       <div className="landing-container landing-sphere landing-sphere-mirrored">
         <div className="landing-sphere-list">

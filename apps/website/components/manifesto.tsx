@@ -21,7 +21,7 @@ export function Mission() {
 
 export function Manifesto() {
   return (
-    <Chapter id="manifesto" scene="manifesto" screens={3} label="Who BunnyTS is for">
+    <Chapter id="manifesto" scene="manifesto" screens={3} reach="mid" label="Who BunnyTS is for">
       <div className="landing-container landing-manifesto">
         <ScrubWords className="landing-st2 landing-manifesto-content">
           For teams that deploy on Bun, want the framework's source code in their repository, and

@@ -65,6 +65,8 @@ uniform float uFlowStrength;
 uniform vec2 uResolution;
 uniform vec2 uFromSize;
 uniform vec2 uToSize;
+uniform vec2 uFromFocus;
+uniform vec2 uToFocus;
 uniform float uMix;
 uniform float uBlur;
 uniform float uDim;
@@ -87,12 +89,13 @@ float noise(vec2 p) {
   );
 }
 
-// object-fit: cover, in UV space.
-vec2 cover(vec2 uv, vec2 size) {
+// object-fit: cover, in UV space. Whichever sides are cropped, the crop follows the subject.
+vec2 cover(vec2 uv, vec2 size, vec2 focus) {
   float screen = uResolution.x / uResolution.y;
   float image = size.x / size.y;
   vec2 scale = screen > image ? vec2(1.0, image / screen) : vec2(screen / image, 1.0);
-  return (uv - 0.5) * scale + 0.5;
+  vec2 centre = clamp(focus, scale * 0.5, 1.0 - scale * 0.5);
+  return (uv - 0.5) * scale + centre;
 }
 
 // A golden-angle disc over a coarse mip level: wide blur for a dozen taps.
@@ -121,8 +124,8 @@ void main() {
   // The outgoing image drifts closer as it leaves; the incoming one settles back from a closer view.
   vec2 fromUv = (uv - 0.5) / (1.0 + 0.12 * uMix) + 0.5;
   vec2 toUv = (uv - 0.5) / (1.12 - 0.12 * uMix) + 0.5;
-  vec3 from = soft(uFrom, cover(fromUv + push * uMix, uFromSize), blur);
-  vec3 to = soft(uTo, cover(toUv - push * (1.0 - uMix), uToSize), blur);
+  vec3 from = soft(uFrom, cover(fromUv + push * uMix, uFromSize, uFromFocus), blur);
+  vec3 to = soft(uTo, cover(toUv - push * (1.0 - uMix), uToSize, uToFocus), blur);
 
   float edge = clamp(uMix + (n - 0.5) * 0.9 * swell, 0.0, 1.0);
   vec3 color = mix(from, to, smoothstep(0.0, 1.0, edge));
@@ -139,7 +142,6 @@ interface SceneState {
   to: number
   mix: number
   blur: number
-  dim: number
 }
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string) {
@@ -181,7 +183,7 @@ export function SceneCanvas() {
     if (!canvas) return
     const { gsap, ScrollTrigger } = motion()
     const reduced = prefersReducedMotion()
-    const state: SceneState = { from: 0, to: 0, mix: 0, blur: reduced ? 0 : 1, dim: 0.28 }
+    const state: SceneState = { from: 0, to: 0, mix: 0, blur: reduced ? 0 : 1 }
     let disposed = false
     let frame = 0
     let draw: (() => void) | undefined
@@ -270,6 +272,8 @@ export function SceneCanvas() {
         resolution: uniform("uResolution"),
         fromSize: uniform("uFromSize"),
         toSize: uniform("uToSize"),
+        fromFocus: uniform("uFromFocus"),
+        toFocus: uniform("uToFocus"),
         mix: uniform("uMix"),
         blur: uniform("uBlur"),
         dim: uniform("uDim"),
@@ -354,7 +358,17 @@ export function SceneCanvas() {
         gl.useProgram(program)
       }
 
-      const textures: ({ texture: WebGLTexture; width: number; height: number } | undefined)[] = []
+      const textures: (
+        | {
+            texture: WebGLTexture
+            width: number
+            height: number
+            focusX: number
+            focusY: number
+            dim: number
+          }
+        | undefined
+      )[] = []
       LANDING_SCENES.forEach((scene, index) => {
         loadImage(scene.src)
           .then((image) => {
@@ -368,7 +382,14 @@ export function SceneCanvas() {
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT)
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT)
-            textures[index] = { texture, width: source.width, height: source.height }
+            textures[index] = {
+              texture,
+              width: source.width,
+              height: source.height,
+              focusX: scene.focusX,
+              focusY: scene.focusY,
+              dim: scene.dim,
+            }
             if (index === state.to) canvas.dataset.ready = ""
           })
           .catch(() => {
@@ -404,9 +425,11 @@ export function SceneCanvas() {
         gl.uniform2f(uniforms.resolution, canvas.width, canvas.height)
         gl.uniform2f(uniforms.fromSize, from.width, from.height)
         gl.uniform2f(uniforms.toSize, to.width, to.height)
+        gl.uniform2f(uniforms.fromFocus, from.focusX, from.focusY)
+        gl.uniform2f(uniforms.toFocus, to.focusX, to.focusY)
         gl.uniform1f(uniforms.mix, state.mix)
         gl.uniform1f(uniforms.blur, state.blur)
-        gl.uniform1f(uniforms.dim, state.dim)
+        gl.uniform1f(uniforms.dim, from.dim + (to.dim - from.dim) * state.mix)
         gl.uniform1f(uniforms.time, (performance.now() - started) / 1000)
         gl.drawArrays(gl.TRIANGLES, 0, 3)
       }
@@ -460,6 +483,10 @@ export function SceneCanvas() {
             src={scene.src}
             alt=""
             className="landing-scene-still"
+            style={{
+              objectPosition: `${scene.focusX * 100}% ${scene.focusY * 100}%`,
+              filter: `brightness(${1 - scene.dim})`,
+            }}
             data-active={index === fallback ? "" : undefined}
           />
         ))

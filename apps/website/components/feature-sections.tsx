@@ -137,7 +137,13 @@ export function GettingStarted() {
 
 export function StarterExamples() {
   return (
-    <Chapter id="examples" scene="build" screens={STEPS.length - 1} label="From setup to build">
+    <Chapter
+      id="examples"
+      scene="build"
+      screens={STEPS.length - 1}
+      reach="tall"
+      label="From setup to build"
+    >
       <div data-panel="right" className="landing-panel landing-panel-right" />
       <div className="landing-container landing-sphere">
         <h2 data-split="words" className="landing-sphere-title">

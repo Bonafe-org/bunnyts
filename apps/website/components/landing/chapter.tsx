@@ -7,9 +7,10 @@ import {
   EASE_OUT,
   WORD_FROM,
   WORD_TO,
+  type StageReach,
+  fadeOutStage,
   motion,
   prefersReducedMotion,
-  fadeOutStage,
   splitText,
 } from "@/lib/landing-motion"
 import { type SceneId, sceneIndex } from "@/lib/landing-scenes"
@@ -18,6 +19,7 @@ export function Chapter({
   id,
   scene,
   screens = 2,
+  reach = "low",
   label,
   className = "",
   children,
@@ -26,6 +28,8 @@ export function Chapter({
   readonly scene: SceneId
   /** Height in viewports. The stage stays pinned for `screens - 1` of them. */
   readonly screens?: number
+  /** How high the stage's content reaches; taller content has to fade out sooner. */
+  readonly reach?: StageReach
   readonly label?: string
   readonly className?: string
   readonly children: ReactNode
@@ -118,11 +122,11 @@ export function Chapter({
       })
 
       // The whole stage blurs away as its chapter ends, before it can travel up under the header.
-      if (stage) fadeOutStage(stage, section)
+      if (stage) fadeOutStage(stage, section, reach)
     }, section)
 
     return () => context.revert()
-  }, [])
+  }, [reach])
 
   return (
     <section

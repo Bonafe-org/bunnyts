@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
 import { BrandAssetsButton, BunnyLogo } from "./brand-assets"
 import { UPSTREAM_NAME, UPSTREAM_URL } from "@/lib/site"
+import { MotionToggle } from "./landing/motion-toggle"
 import { ThemeToggle } from "./theme-toggle"
 
 const groups = [
@@ -73,7 +74,7 @@ export function Footer({ immersive = false }: { readonly immersive?: boolean } =
             {UPSTREAM_NAME}
           </a>
         </span>
-        {immersive ? null : <ThemeToggle />}
+        {immersive ? <MotionToggle /> : <ThemeToggle />}
       </div>
     </footer>
   )
