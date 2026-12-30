@@ -1,7 +1,7 @@
 /** Lessons as clean Markdown, for agents and for copying: the prose, then the whole exercise. */
 import { docMarkdownHref, mdxToCleanMarkdown } from "../docs-raw"
 import { localizedPath } from "../i18n/paths"
-import { localizedTracks } from "../i18n/ui"
+import { localizedTracks, uiCopy } from "../i18n/ui"
 import { DEFAULT_LOCALE, type LocaleCode } from "../locales"
 import { SITE_URL } from "../site"
 import { flattenTracks, type LessonEntry } from "./curriculum"
@@ -128,10 +128,14 @@ export async function readLessonMarkdown(
 export function buildLearnIndexMarkdown(locale: LocaleCode = DEFAULT_LOCALE): string {
   const tracks = localizedTracks(locale)
   const lessons = flattenTracks(tracks)
+  // English keeps its own short summary; the other languages use the Learn page's words.
+  const copy = uiCopy(locale).learn
   const lines = [
-    "# Learn BunnyTS",
+    `# ${copy.title}`,
     "",
-    `> ${lessons.length} lessons, from an empty folder to a tested, documented API.`,
+    locale === DEFAULT_LOCALE
+      ? `> ${lessons.length} lessons, from an empty folder to a tested, documented API.`
+      : `> ${copy.description}`,
   ]
   for (const track of tracks) {
     lines.push("", `## ${track.title}`, "", track.summary, "")

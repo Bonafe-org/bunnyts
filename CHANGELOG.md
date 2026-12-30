@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Website:** the docs and the lessons are published in Brazilian Portuguese (`/pt-br`), Portuguese (`/pt`), Simplified Chinese (`/zh-cn`), Russian (`/ru`) and Hindi (`/hi`) as well as English, with a language menu, search, `.md` pages, `hreflang` and sitemap entries per language. A page whose translation is missing or older than the English text says so. `bun tools/check-translations.ts` checks that a translation changed prose only.
 - **`@bunnyts/core`:** `.mount(prefix, handler)` serves a Fetch handler — a function or an object with `fetch`, such as a Hono app or GraphQL Yoga — under a prefix, behind the app's middleware, `.derive()`, body limit, timeout, error handling and security headers. The handler gets `X-Forwarded-For` rewritten to the address `clientIp()` found, unless you set `trustForwardedHeaders`. `.all(path, handler)` registers one handler on every method.
 - **`bunny init`:** `--offline` installs the template's components from the copy bundled with the CLI and does not ask the registry, as `bunny add --offline` does.
 - **`bunny init` (BREAKING):** refuses a second argument, as in `bunny init my-app --template api`, which used to ignore the name and write into the current folder. Use `--dir my-app`.
