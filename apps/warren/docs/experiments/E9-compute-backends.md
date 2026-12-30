@@ -125,7 +125,8 @@ offers. Durations in milliseconds, 1000 files (6.3 MB), same machine.
   ([E11](E11-native-integration.md)).
 - Memory is not compared: the script reports the worker's process, not the program's.
 
-What was decided from this:
+What was decided from this, before the TypeScript backend read several files at once
+(the next section reverses the first point):
 
 - **Blood stays the first choice for `content.hash` where the program is built.** The
   gain is real and small.
@@ -136,6 +137,55 @@ What was decided from this:
   would need JavaScript's regular-expression semantics from another engine. Literal
   search over given paths could be done and might gain a similar third of 0.3 s; that
   is not enough to carry a second implementation and its parity tests.
+
+## With several files open at once
+
+Added 2026-12-30. The run above could not tell the cost of opening a file from the cost
+of hashing or matching it. Timing the stages apart on this repository (1295 files, the
+first 1000 holding 5.3 MB) did:
+
+| Stage, one file at a time                      | Milliseconds |
+| ---------------------------------------------- | ------------ |
+| Resolve the real path of 1000 files            | 49           |
+| `stat` 1000 files                              | 30           |
+| Read 1000 files                                | 31 to 43     |
+| SHA-256 of their 5.3 MB, already in memory     | 2.8          |
+| Search 6.5 MB line by line, regular expression | 9 to 10      |
+
+Hashing and matching are a few percent of the time. The rest is file-system calls made
+one after another. `content.hash` and `code.search` now keep up to 16 files open, read
+ahead of the one whose result is being used, and `content.hash` reads a file of up to
+256 KiB in one piece. Order, counts, truncation and refusals are unchanged
+(`apps/warren-compute/test/concurrent-reads.test.ts` passes on the old code too).
+
+Same script, three runs of 1 cold and 10 warm calls each, before and after, on the same
+machine within a few minutes. Milliseconds; the cold column lists the three runs.
+
+| Case                  | Items | Before: cold | Before: warm median | After: cold | After: warm median |
+| --------------------- | ----- | ------------ | ------------------- | ----------- | ------------------ |
+| `content.hash`        | 1000  | 221/186/172  | 176.6               | 46/52/42    | 41.0               |
+| `code.search literal` | 1266  | 263/204/174  | 167.0               | 70/72/77    | 58.7               |
+| `code.search regex`   | 1266  | 243/207/191  | 180.3               | 92/85/82    | 71.5               |
+| `filesystem.scan`     | 1269  | 121/71/76    | 57.7                | 70/76/69    | 54.9               |
+| `repository.diff`     | 3 / 5 | 64/75/74     | 56.1                | 65/68/60    | 55.2               |
+
+- `content.hash` takes about a quarter of the time and `code.search` about a third. The
+  two cases that were not changed did not move, which is the check that the machine was
+  in the same state for both halves.
+- What is left in `code.search` is mostly `git`: listing the files starts two git
+  processes, about 55 ms here, as `filesystem.scan` shows.
+- Peak memory of the process after eleven calls was 88 to 91 MB for `content.hash`
+  against 83 MB before, and within 3 MB for the searches.
+- More than 16 at a time was tried on the stages alone: 32 and 64 files gained 7 to 9 ms
+  per thousand files. 16 was kept, for the smaller memory bound.
+
+This also changes what a native backend can offer. The room the first run pointed at,
+per-file cost, was the cost of waiting for one file before asking for the next, and it
+is gone without a second implementation. Compared again in randomized blocks on 1000
+files ([PERF-0001](../../../../docs/performance.md)), the TypeScript backend took 25 ms and
+the Blood program 139 ms, process start included. **Blood is no longer the faster backend
+for `content.hash`.** Its program reads one file after another; whether it could read
+several at once was not tried.
 
 ## Not covered
 

@@ -65,37 +65,46 @@ function parseStatus(fields: readonly string[]): StatusLine[] {
 export const repositoryDiff: Run = async (request, signal, context) => {
   const base = request.input["base"] as string | undefined
   const git: GitOptions = { program: context.git, cwd: request.input["root"] as string, signal }
+  // Stops the status when a check below refuses the request before it has answered.
+  const refused = new AbortController()
   try {
-    // Two answers on two lines; the second is where the root sits below the repository's top.
-    const where = await line(["rev-parse", "--is-inside-work-tree", "--show-prefix"], git)
-    const [insideWorkTree, below = ""] = (where ?? "").split("\n")
-    if (insideWorkTree !== "true") {
-      throw new ComputeFailure("invalid_input", "root is not a git work tree")
-    }
-    const [head, branch, baseCommit] = await Promise.all([
+    // The status does not depend on the other answers, so it starts with them. It is
+    // looked at only after the checks below, which keeps their refusals coming first.
+    const pendingStatus = runGit(
+      ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames", "--", "."],
+      { ...git, signal: AbortSignal.any([signal, refused.signal]) },
+    ).then(
+      (output) => ({ output }),
+      (error: unknown) => ({ error }),
+    )
+    const [where, head, branch, baseCommit] = await Promise.all([
+      // Two answers on two lines; the second is where the root sits below the repository's top.
+      line(["rev-parse", "--is-inside-work-tree", "--show-prefix"], git),
       line(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], git),
       line(["symbolic-ref", "--quiet", "--short", "HEAD"], git),
       base === undefined
         ? null
         : line(["rev-parse", "--verify", "--quiet", `${base}^{commit}`], git),
     ])
+    const [insideWorkTree, below = ""] = (where ?? "").split("\n")
+    if (insideWorkTree !== "true") {
+      throw new ComputeFailure("invalid_input", "root is not a git work tree")
+    }
     if (base !== undefined && baseCommit === null) {
       throw new ComputeFailure("invalid_input", "base is not a commit in this repository")
     }
     const from = baseCommit ?? head
 
-    const [diff, status] = await Promise.all([
+    const diff =
       from === null
         ? null
-        : runGit(
+        : await runGit(
             ["diff", "--name-status", "-z", "-M", "--relative", "--no-ext-diff", from, "--"],
             git,
-          ),
-      runGit(
-        ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames", "--", "."],
-        git,
-      ),
-    ])
+          )
+    const settledStatus = await pendingStatus
+    if ("error" in settledStatus) throw settledStatus.error
+    const status = settledStatus.output
     if ((diff !== null && diff.exitCode !== 0) || status.exitCode !== 0) {
       throw new ComputeFailure("backend_failed", "git could not compare the work tree")
     }
@@ -116,6 +125,7 @@ export const repositoryDiff: Run = async (request, signal, context) => {
     const truncated = !entries.every((entry) => budget.add(entry))
     return { output: { head, branch, entries: budget.items }, truncated }
   } catch (err) {
+    refused.abort()
     if (err instanceof GitUnavailable) {
       throw new ComputeFailure("unsupported", "git is not available")
     }
