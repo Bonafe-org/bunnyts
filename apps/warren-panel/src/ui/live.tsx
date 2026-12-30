@@ -14,7 +14,7 @@ import {
 } from "bunny-warren-watch/state"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import type { PanelClient } from "../client.ts"
-import { Session, type SessionStatus } from "../session.ts"
+import { INITIAL_SNAPSHOT, Session, type SessionStatus, type Snapshot } from "../session.ts"
 import { clock, shortId, STATE_COLOR, TONE_CLASS } from "./format.ts"
 import { MessageBox } from "./message-box.tsx"
 import { TaskDialog } from "./task-dialog.tsx"
@@ -106,6 +106,9 @@ function EventRow({ line }: { readonly line: FeedLine }) {
   )
 }
 
+const subscribeToNothing = (): (() => void) => () => {}
+const beforeStart = (): Snapshot => INITIAL_SNAPSHOT
+
 export function LiveView({
   client,
   projectId,
@@ -113,13 +116,19 @@ export function LiveView({
   readonly client: PanelClient
   readonly projectId: string
 }) {
-  // One session per connection; it stops with the component.
-  const session = useMemo(() => new Session({ client, projectId }), [client, projectId])
+  // One session per mount, made by the effect that also ends it. A session cannot be
+  // restarted once stopped, and React may run an effect, undo it and run it again.
+  const [session, setSession] = useState<Session | null>(null)
   useEffect(() => {
-    void session.start()
-    return () => session[Symbol.dispose]()
-  }, [session])
-  const { status, view, workers } = useSyncExternalStore(session.subscribe, session.getSnapshot)
+    const next = new Session({ client, projectId })
+    setSession(next)
+    void next.start()
+    return () => next[Symbol.dispose]()
+  }, [client, projectId])
+  const { status, view, workers } = useSyncExternalStore(
+    session?.subscribe ?? subscribeToNothing,
+    session?.getSnapshot ?? beforeStart,
+  )
 
   const [openTask, setOpenTask] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>("all")
