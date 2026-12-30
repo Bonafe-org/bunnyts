@@ -38,6 +38,8 @@ new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cooki
 | `responseHeaders` | `Headers`         | Lazy outgoing response headers flushed onto the returned `Response` (`server` stripped, multi-`Set-Cookie` preserved). |
 | `ctx`             | `AppContext`      | Decorated and derived context values (db, logger, user, etc.).                                                         |
 
+A header the route declares in `meta.headers` wins over the same header set through `responseHeaders`, and is sent on the route's error responses too. Use `meta.headers` for what must hold whatever the handler does, such as `cache-control: no-store`.
+
 ## Return value coercion
 
 Handlers return values rather than calling `res.send()`. BunnyTS coerces return values automatically:

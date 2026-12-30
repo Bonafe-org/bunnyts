@@ -63,13 +63,13 @@ BunnyTS compiles routes onto native `Bun.serve({ routes })` tables, supports HTT
 
 Server CPU per request over randomly drawn traffic, against BunnyTS in `MINIMAL_SECURITY` mode, which matches what the others do by default. All on Bun 1.5.0, on one Windows machine:
 
-| Server                              | Difference (95% interval)     |
-| ----------------------------------- | ----------------------------- |
-| `Bun.serve()` alone                 | −9% to +4%, none visible      |
-| BunnyTS, default security settings  | +1% to +15%                   |
-| Elysia 1.4                          | +3% to +12%                   |
-| Hono 5                              | +10% to +24%                  |
-| Fastify 5 (built for Node.js)       | +33% to +64%                  |
+| Server                             | Difference (95% interval) |
+| ---------------------------------- | ------------------------- |
+| `Bun.serve()` alone                | −9% to +4%, none visible  |
+| BunnyTS, default security settings | +1% to +15%               |
+| Elysia 1.4                         | +3% to +12%               |
+| Hono 5                             | +10% to +24%              |
+| Fastify 5 (built for Node.js)      | +33% to +64%              |
 
 The method, the limits, and every record are in [EXP-0013](./docs/experiments/EXP-0013.md) and the other [experiments](./docs/experiments/README.md). A pull request that makes the core clearly slower fails CI (`bun run bench:regression`).
 
