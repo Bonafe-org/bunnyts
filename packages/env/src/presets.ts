@@ -240,6 +240,32 @@ export function supabaseEnv(): EnvPreset<SupabaseEnvShape> {
   })
 }
 
+export type LangSmithEnvShape = {
+  readonly LANGSMITH_API_KEY: EnvSchema<string | undefined>
+  readonly LANGSMITH_PROJECT: EnvSchema<string | undefined>
+  readonly LANGSMITH_ENDPOINT: EnvSchema<string | undefined>
+}
+
+/** First-party preset for `@bunnyts/langsmith`. Every variable is optional: without a key, leave the plugin out. */
+export function langsmithEnv(): EnvPreset<LangSmithEnvShape> {
+  return defineEnvPreset("langsmith", {
+    LANGSMITH_API_KEY: secret(e.string({ minLength: 10, optional: true }), {
+      description: "LangSmith API key",
+      example: "lsv2_pt_...",
+    }),
+    LANGSMITH_PROJECT: e.string({
+      optional: true,
+      description: "LangSmith project that runs are filed under",
+    }),
+    LANGSMITH_ENDPOINT: e.url({
+      protocols: ["https"],
+      optional: true,
+      description: "LangSmith API address, for another region or a self-hosted LangSmith",
+      example: "https://eu.api.smith.langchain.com",
+    }),
+  })
+}
+
 export type ClerkEnvShape = {
   readonly CLERK_SECRET_KEY: EnvSchema<string>
   readonly CLERK_PUBLISHABLE_KEY: EnvSchema<string | undefined>

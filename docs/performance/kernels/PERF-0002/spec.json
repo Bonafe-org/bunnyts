@@ -1,0 +1,21 @@
+{
+  "id": "PERF-0002",
+  "title": "listFiles in a git work tree: the two git questions one after the other, or at once",
+  "hypothesis": "Starting git costs about 10 ms here and listFiles starts it twice in a row (rev-parse, then ls-files). Asking both at once should take the time of the longer one, ls-files, about a third less than the two in a row, with the same listing.",
+  "baseline": "sequential",
+  "variants": [
+    {
+      "id": "sequential",
+      "description": "isWorkTree, then git ls-files (the code before)",
+      "module": "./variants.ts",
+      "export": "sequential"
+    },
+    {
+      "id": "together",
+      "description": "isWorkTree and git ls-files started together",
+      "module": "./variants.ts",
+      "export": "together"
+    }
+  ],
+  "parameters": { "root": "this checkout", "cache": "warm" }
+}

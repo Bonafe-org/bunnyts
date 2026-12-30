@@ -14,6 +14,7 @@ import { LanguageMenu } from "./language-menu"
 import { Flag } from "./flag"
 import { GitHubMark } from "./github-mark"
 import { PillLink } from "./landing/pill-link"
+import { localizedPath } from "@/lib/i18n/paths"
 
 interface NavLink {
   readonly label: string
@@ -104,8 +105,8 @@ export function Letterhead({
     { label: copy.ecosystem, href: "#modules" },
   ]
   const siteLinks: readonly NavLink[] = [
-    { label: copy.docs, href: "/docs" },
-    { label: copy.packages, href: "/docs/packages" },
+    { label: copy.docs, href: localizedPath(locale, "/docs") },
+    { label: copy.packages, href: localizedPath(locale, "/docs/packages") },
   ]
   const links = landing ? sectionLinks : []
 

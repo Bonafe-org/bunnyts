@@ -1,0 +1,94 @@
+{
+  "id": "PERF-0005",
+  "title": "bunny compress, files already read once: one at a time, or sixteen at once",
+  "hypothesis": "With the sources already read, the three encoders (about 145 ms) and the 270 writes (about 70 ms) are most of 0.3 s. Sixteen files at once, encoders on the thread pool, should take well under half the time and write the same bytes.",
+  "unit": "ms",
+  "design": "randomized-complete-block",
+  "blocks": 20,
+  "warmupTrials": 2,
+  "seed": 20261230,
+  "parameters": {
+    "files": 90,
+    "scenario": "read",
+    "minGain": 0.2
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "2d7f6845a862a74084f33509074330037bb1ae3b+dirty"
+  },
+  "startedAt": "2026-12-30T13:17:41.652Z",
+  "durationMs": 11836,
+  "order": [
+    ["one-at-a-time", "sixteen-at-once"],
+    ["sixteen-at-once", "one-at-a-time"],
+    ["one-at-a-time", "sixteen-at-once"],
+    ["one-at-a-time", "sixteen-at-once"],
+    ["sixteen-at-once", "one-at-a-time"],
+    ["one-at-a-time", "sixteen-at-once"],
+    ["sixteen-at-once", "one-at-a-time"],
+    ["one-at-a-time", "sixteen-at-once"],
+    ["sixteen-at-once", "one-at-a-time"],
+    ["sixteen-at-once", "one-at-a-time"],
+    ["one-at-a-time", "sixteen-at-once"],
+    ["sixteen-at-once", "one-at-a-time"],
+    ["one-at-a-time", "sixteen-at-once"],
+    ["sixteen-at-once", "one-at-a-time"],
+    ["one-at-a-time", "sixteen-at-once"],
+    ["sixteen-at-once", "one-at-a-time"],
+    ["sixteen-at-once", "one-at-a-time"],
+    ["one-at-a-time", "sixteen-at-once"],
+    ["one-at-a-time", "sixteen-at-once"],
+    ["sixteen-at-once", "one-at-a-time"]
+  ],
+  "variants": [
+    {
+      "id": "one-at-a-time",
+      "description": "The code before: sequential, synchronous encoders",
+      "median": 333.55555000000004,
+      "medianAbsoluteDeviation": 8.762399999999985,
+      "p05": 308.618915,
+      "p95": 350.14718999999997,
+      "samples": [
+        319.043, 339.9176, 338.1071, 334.3553, 344.143, 342.5087, 316.1629, 308.3228, 332.7558,
+        320.1164, 353.5917, 336.0222, 336.3031, 327.7589, 324.9839, 308.6345, 319.5393, 340.8305,
+        349.9659, 327.7676
+      ]
+    },
+    {
+      "id": "sixteen-at-once",
+      "description": "Sixteen files in flight, asynchronous encoders",
+      "median": 89.38555,
+      "medianAbsoluteDeviation": 3.688850000000002,
+      "p05": 82.50348,
+      "p95": 103.61955000000007,
+      "samples": [
+        84.6661, 90.2717, 89.5028, 89.6947, 89.4308, 85.8338, 89.3403, 91.7133, 95.277, 82.5817,
+        82.6888, 84.6118, 87.467, 93.2115, 84.0885, 98.1665, 81.0173, 92.8554, 87.7002, 207.2275
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "sixteen-at-once",
+      "baseline": "one-at-a-time",
+      "difference": {
+        "estimate": -242.778,
+        "low": -249.24099999999999,
+        "high": -236.0131,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.7278487796110722,
+        "low": -0.747224862545384,
+        "high": -0.7075676000594203,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

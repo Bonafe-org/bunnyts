@@ -1,0 +1,21 @@
+{
+  "id": "PERF-0006",
+  "title": "listFiles outside a git work tree: what asking git both questions at once costs",
+  "hypothesis": "Outside a work tree the listing git is asked for is thrown away, so starting it with the first question can only cost: one more process started, about 2 ms of a 15 ms walk of 90 files. Run with PERF_ROOT naming a folder that is in no repository.",
+  "baseline": "sequential",
+  "variants": [
+    {
+      "id": "sequential",
+      "description": "isWorkTree, then the walk (the code before)",
+      "module": "./variants.ts",
+      "export": "sequential"
+    },
+    {
+      "id": "together",
+      "description": "isWorkTree and git ls-files started together, then the walk",
+      "module": "./variants.ts",
+      "export": "together"
+    }
+  ],
+  "parameters": { "root": "a folder of 90 files in no repository", "cache": "warm" }
+}

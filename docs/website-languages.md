@@ -1,6 +1,7 @@
 # Website languages
 
-The landing page is published in six languages. The documentation is in English.
+The landing page is published in six languages, and so are the docs and lessons, under the
+same prefix (`/pt-br/docs`). A translated landing page links to the docs in its own language.
 
 | Language             | Address  | `lang` / `hreflang` |
 | -------------------- | -------- | ------------------- |
