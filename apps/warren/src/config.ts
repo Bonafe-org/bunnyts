@@ -49,6 +49,14 @@ const Env = z.object({
    * whatever the token typed into it can, so list only pages you would give that token to.
    */
   WARREN_CORS_ORIGINS: z.string().default(""),
+  /**
+   * `required` (default): people and agents must link a GitHub account, by presenting a
+   * token of it, before they can do anything else. `optional`: they may. With
+   * `optional` an actor is only what its administrator named it.
+   */
+  WARREN_GITHUB_IDENTITY: z.enum(["required", "optional"]).default("required"),
+  /** Where GitHub's API is. Change it only for GitHub Enterprise Server. */
+  WARREN_GITHUB_API_URL: z.string().default("https://api.github.com"),
   /** Base URL of the node that owns the budgets of this node's federated projects. */
   WARREN_UPSTREAM_URL: z
     .string()
@@ -102,6 +110,8 @@ export function corsOriginProblem(value: string): string | null {
 }
 
 export interface Config {
+  /** GitHub identity of people and agents (ADR 0027). */
+  readonly github: { readonly required: boolean; readonly apiUrl: string }
   /** Contains the database password. */
   readonly databaseUrl: Redacted<string>
   readonly databaseCaFile: string | undefined
@@ -208,6 +218,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     const problem = corsOriginProblem(origin)
     if (problem !== null) problems.push(`WARREN_CORS_ORIGINS: entry ${i + 1} ${problem}`)
   })
+  // GitHub tokens are sent there: it gets the same rule as a page that handles a token.
+  const githubProblem = corsOriginProblem(
+    URL.canParse(e.WARREN_GITHUB_API_URL) ? new URL(e.WARREN_GITHUB_API_URL).origin : "",
+  )
+  if (githubProblem !== null) problems.push(`WARREN_GITHUB_API_URL: ${githubProblem}`)
   if (problems.length > 0) {
     throw new Error(`invalid Bunny Warren configuration:\n  ${problems.join("\n  ")}`)
   }
@@ -238,6 +253,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       eventDays: e.WARREN_EVENT_RETENTION_DAYS,
       auditDays: e.WARREN_AUDIT_RETENTION_DAYS,
     },
+    github: { required: e.WARREN_GITHUB_IDENTITY === "required", apiUrl: e.WARREN_GITHUB_API_URL },
     bootstrapTokenSha256: e.WARREN_BOOTSTRAP_TOKEN_SHA256,
   }
 }

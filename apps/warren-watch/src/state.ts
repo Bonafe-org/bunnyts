@@ -26,6 +26,8 @@ export interface AttemptView {
   readonly number: number
   readonly workerId: string | null
   readonly leaseId: string | null
+  /** The worker connection that held the lease. */
+  readonly sessionId: string | null
   readonly leasedAt: string | null
   readonly startedAt: string | null
   readonly endedAt: string | null
@@ -37,6 +39,26 @@ export interface AttemptView {
   readonly outputTokens: number
   /** Times a model call of this attempt was told to wait. */
   readonly pacingWaits: number
+}
+
+export interface TaskSession {
+  readonly tool: string
+  readonly id: string
+  readonly label: string | null
+}
+
+/** Reads a session out of an event, bounded and printable, or nothing. */
+function sessionOf(value: unknown): TaskSession | null {
+  if (typeof value !== "object" || value === null) return null
+  const { tool, id, label } = value as Record<string, unknown>
+  const toolText = str(tool)
+  const idText = str(id)
+  if (toolText === null || idText === null) return null
+  return {
+    tool: printable(toolText, 64),
+    id: printable(idText, 128),
+    label: printableOrNull(str(label)),
+  }
 }
 
 /** Events kept per task for its timeline. */
@@ -57,6 +79,10 @@ export interface TaskView {
   readonly outputTokens: number
   readonly createdAt: string | null
   readonly createdBy: string | null
+  /** The whole id of the actor that created it, to look the member up. */
+  readonly createdById: string | null
+  /** The tool and session the creator said the task came from. A claim, not a fact. */
+  readonly session: TaskSession | null
   readonly correlationId: string | null
   readonly attempts: readonly AttemptView[]
   readonly decision: TaskDecision | null
@@ -354,6 +380,7 @@ function attemptOf(task: TaskView, number: number, time: string): AttemptView {
       number,
       workerId: null,
       leaseId: null,
+      sessionId: null,
       leasedAt: null,
       startedAt: null,
       endedAt: null,
@@ -397,6 +424,8 @@ function nextTask(
     outputTokens: 0,
     createdAt: null,
     createdBy: null,
+    createdById: null,
+    session: null,
     correlationId: null,
     attempts: [],
     decision: null,
@@ -424,6 +453,8 @@ function nextTask(
         kind: printable(str(payload["kind"]) ?? "?", 40),
         createdAt: time,
         createdBy: printable(`${actor.kind} ${short(actor.id)}`, 30),
+        createdById: actor.id,
+        session: sessionOf(payload["session"]),
         correlationId: str((e.envelope as { correlationId?: unknown }).correlationId),
       }
     case "approved":
@@ -453,6 +484,7 @@ function nextTask(
           ...current,
           workerId: context?.["workerId"] ?? null,
           leaseId: context?.["leaseId"] ?? null,
+          sessionId: printableOrNull(str(payload["sessionId"])),
           leasedAt: time,
           outcome: "assigned",
         },

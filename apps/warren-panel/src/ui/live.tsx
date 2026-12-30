@@ -13,10 +13,11 @@ import {
   visibleTasks,
 } from "bunny-warren-watch/state"
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
-import type { PanelClient } from "../client.ts"
+import type { Member, PanelClient } from "../client.ts"
 import { INITIAL_SNAPSHOT, Session, type SessionStatus, type Snapshot } from "../session.ts"
 import { clock, shortId, STATE_COLOR, TONE_CLASS } from "./format.ts"
 import { MessageBox } from "./message-box.tsx"
+import { ActorAvatar, ContributorDialog, displayName, useMembers } from "./people.tsx"
 import { TaskDialog } from "./task-dialog.tsx"
 
 const TASK_ROWS = 50
@@ -42,13 +43,35 @@ function statusChip(status: SessionStatus) {
   }
 }
 
-function TaskRow({ task, onOpen }: { readonly task: TaskView; readonly onOpen: () => void }) {
+function TaskRow({
+  task,
+  creator,
+  worker,
+  onOpen,
+  onOpenCreator,
+}: {
+  readonly task: TaskView
+  readonly creator: Member | undefined
+  /** The worker that holds or last held the task, when the member list knows it. */
+  readonly worker: Member | undefined
+  readonly onOpen: () => void
+  readonly onOpenCreator: () => void
+}) {
+  const attempt = task.attempts.at(-1)
   return (
-    <li>
+    <li className="flex items-start gap-1 rounded-xl hover:bg-surface-secondary">
+      <button
+        type="button"
+        onClick={onOpenCreator}
+        aria-label={`What ${displayName(creator, task.createdById)} did in this project`}
+        className="mt-2 ml-2 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        <ActorAvatar member={creator} />
+      </button>
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full flex-col gap-1.5 rounded-xl px-3 py-2 text-left hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent"
+        className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-xl px-2 py-2 text-left focus-visible:outline-2 focus-visible:outline-accent"
       >
         <span className="flex items-center gap-2">
           <Chip size="sm" color={STATE_COLOR[task.state]}>
@@ -58,6 +81,27 @@ function TaskRow({ task, onOpen }: { readonly task: TaskView; readonly onOpen: (
           <span className="ml-auto shrink-0 font-mono text-xs text-muted">
             {shortId(task.id)} · attempt {task.attempt}
           </span>
+        </span>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+          <span className="truncate">
+            {displayName(creator, task.createdById)}
+            {creator !== undefined && ` · ${creator.kind}`}
+          </span>
+          {task.session !== null && (
+            <Chip size="sm" className="max-w-full">
+              <span className="truncate">
+                {task.session.tool} · {task.session.label ?? shortId(task.session.id)}
+              </span>
+            </Chip>
+          )}
+          {attempt !== undefined && attempt.workerId !== null && (
+            <Chip size="sm" className="max-w-full">
+              <span className="truncate">
+                {worker?.name ?? `worker ${shortId(attempt.workerId)}`}
+                {attempt.sessionId !== null && ` · session ${shortId(attempt.sessionId)}`}
+              </span>
+            </Chip>
+          )}
         </span>
         {task.state === "running" && (
           <ProgressBar
@@ -112,9 +156,12 @@ const beforeStart = (): Snapshot => INITIAL_SNAPSHOT
 export function LiveView({
   client,
   projectId,
+  repository,
 }: {
   readonly client: PanelClient
   readonly projectId: string
+  /** The project's GitHub repository, for the link to someone's commits. */
+  readonly repository: string | null
 }) {
   // One session per mount, made by the effect that also ends it. A session cannot be
   // restarted once stopped, and React may run an effect, undo it and run it again.
@@ -131,6 +178,7 @@ export function LiveView({
   )
 
   const [openTask, setOpenTask] = useState<string | null>(null)
+  const [openActor, setOpenActor] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>("all")
 
   const counts = taskCounts(view)
@@ -146,6 +194,19 @@ export function LiveView({
     .join(" + ")
   const chip = statusChip(status)
   const shownTask = openTask === null ? undefined : view.tasks.get(openTask)
+  // Everyone the task list names, so the member list is read again for a newcomer.
+  const named = useMemo(
+    () =>
+      [
+        ...new Set(
+          tasks.flatMap((task) => [task.createdById, task.attempts.at(-1)?.workerId ?? null]),
+        ),
+      ].filter((id): id is string => id !== null),
+    [tasks],
+  )
+  const members = useMembers(client, projectId, named)
+  const member = (id: string | null | undefined): Member | undefined =>
+    id == null ? undefined : members.get(id)
 
   return (
     <div className="flex flex-col gap-4">
@@ -217,7 +278,14 @@ export function LiveView({
               <ScrollShadow className="max-h-96 overflow-y-auto">
                 <ul className="flex flex-col gap-1">
                   {tasks.map((task) => (
-                    <TaskRow key={task.id} task={task} onOpen={() => setOpenTask(task.id)} />
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      creator={member(task.createdById)}
+                      worker={member(task.attempts.at(-1)?.workerId)}
+                      onOpen={() => setOpenTask(task.id)}
+                      onOpenCreator={() => setOpenActor(task.createdById)}
+                    />
                   ))}
                 </ul>
               </ScrollShadow>
@@ -308,7 +376,18 @@ export function LiveView({
           client={client}
           projectId={projectId}
           task={shownTask}
+          members={members}
+          onOpenActor={setOpenActor}
           onClose={() => setOpenTask(null)}
+        />
+      )}
+      {openActor !== null && (
+        <ContributorDialog
+          actorId={openActor}
+          member={members.get(openActor)}
+          view={view}
+          repository={repository}
+          onClose={() => setOpenActor(null)}
         />
       )}
     </div>

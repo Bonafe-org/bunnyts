@@ -3,9 +3,10 @@ import { Button, Chip, Input, Label, Modal, Separator, TextField } from "@heroui
 import type { TaskRecord } from "bunny-warren-watch/api"
 import type { TaskView } from "bunny-warren-watch/state"
 import { type UIEvent, useEffect, useState } from "react"
-import type { PanelClient } from "../client.ts"
+import type { Member, PanelClient } from "../client.ts"
 import { clock, refusal, shortId, STATE_COLOR, TONE_CLASS } from "./format.ts"
 import { MessageBox } from "./message-box.tsx"
+import { ActorAvatar, displayName } from "./people.tsx"
 
 type Verdict = "approve" | "reject" | "cancel"
 
@@ -85,11 +86,17 @@ export function TaskDialog({
   client,
   projectId,
   task,
+  members,
+  onOpenActor,
   onClose,
 }: {
   readonly client: PanelClient
   readonly projectId: string
   readonly task: TaskView
+  /** The project's members by actor id, for names and pictures. */
+  readonly members: ReadonlyMap<string, Member>
+  /** Opens what an actor did in the project. */
+  readonly onOpenActor: (actorId: string | null) => void
   readonly onClose: () => void
 }) {
   const [inputRead, setInputRead] = useState(false)
@@ -115,6 +122,8 @@ export function TaskDialog({
   }
 
   const proposed = task.state === "proposed"
+  const creator = task.createdById === null ? undefined : members.get(task.createdById)
+  const attempt = task.attempts.at(-1)
   return (
     <Modal.Backdrop isOpen onOpenChange={(open) => !open && onClose()}>
       <Modal.Container size="lg" scroll="inside">
@@ -133,13 +142,47 @@ export function TaskDialog({
               <dt className="text-muted">Id</dt>
               <dd className="font-mono break-all">{task.id}</dd>
               <dt className="text-muted">Created</dt>
-              <dd>
-                {clock(task.createdAt)} by {task.createdBy ?? "?"}
+              <dd className="flex flex-wrap items-center gap-2">
+                <span>{clock(task.createdAt)} by</span>
+                {task.createdById === null ? (
+                  <span>{task.createdBy ?? "?"}</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onOpenActor(task.createdById)}
+                    className="flex items-center gap-1.5 rounded-full pr-2 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    <ActorAvatar member={creator} />
+                    <span>{displayName(creator, task.createdById)}</span>
+                  </button>
+                )}
+                {creator !== undefined && <span className="text-muted">{creator.kind}</span>}
               </dd>
+              {task.session !== null && (
+                <>
+                  <dt className="text-muted">Session</dt>
+                  <dd>
+                    {task.session.tool}
+                    {task.session.label !== null && ` · ${task.session.label}`}
+                    <span className="block font-mono text-xs break-all text-muted">
+                      {task.session.id}
+                    </span>
+                    <span className="block text-xs text-muted">
+                      As the creator described it. Warren does not check it.
+                    </span>
+                  </dd>
+                </>
+              )}
               <dt className="text-muted">Attempt</dt>
               <dd>
                 {task.attempt}
-                {task.workerId !== null && `, worker ${shortId(task.workerId)}`}
+                {task.workerId !== null &&
+                  `, ${members.get(task.workerId)?.name ?? `worker ${shortId(task.workerId)}`}`}
+                {attempt?.sessionId != null && (
+                  <span className="block font-mono text-xs break-all text-muted">
+                    worker session {attempt.sessionId}
+                  </span>
+                )}
               </dd>
               <dt className="text-muted">Tokens</dt>
               <dd>
