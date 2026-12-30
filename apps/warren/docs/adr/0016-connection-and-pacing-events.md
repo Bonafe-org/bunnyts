@@ -55,7 +55,7 @@ attacker a way to fill it.
   disconnect. A worker that reconnects in a loop multiplies that.
 - If the server process dies, no disconnection is recorded; the next connection reports
   the session it replaced.
-- The event log has no retention yet (see readiness.md), and this makes it grow faster.
+- These events make the log grow faster. Retention (ADR 0019) bounds it since.
 
 ## Security
 

@@ -43,6 +43,17 @@ const Env = z.object({
   WARREN_TRUSTED_PROXY: Flag,
   /** Requests accepted from one client address per minute, authenticated or not. */
   WARREN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(1200),
+  /** Base URL of the node that owns the budgets of this node's federated projects. */
+  WARREN_UPSTREAM_URL: z
+    .string()
+    .regex(/^https?:\/\//, "must be an http(s) URL")
+    .optional(),
+  /** Token of this node's service actor on that node. */
+  WARREN_UPSTREAM_TOKEN: z.string().min(1).optional(),
+  /** Days events are kept, in the database and on the broker. 0 keeps them forever. */
+  WARREN_EVENT_RETENTION_DAYS: z.coerce.number().int().min(0).max(36_500).default(30),
+  /** Days identity audit records are kept. 0 keeps them forever. */
+  WARREN_AUDIT_RETENTION_DAYS: z.coerce.number().int().min(0).max(36_500).default(30),
 })
 
 function hostAndMode(url: string): { host: string; sslmode: string | null } | null {
@@ -80,6 +91,10 @@ export interface Config {
     readonly trustedProxy: boolean
     readonly ratePerMinute: number
   }
+  /** Present when this node defers budgets to another one. */
+  readonly upstream: { readonly url: string; readonly token: Redacted<string> } | undefined
+  /** Days of history kept; 0 means forever. */
+  readonly retention: { readonly eventDays: number; readonly auditDays: number }
   readonly bootstrapTokenSha256: string | undefined
 }
 
@@ -133,6 +148,19 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   } else if (!isLoopback(nats.host) && !natsTls) {
     problems.push("WARREN_NATS_URL: a non-loopback host needs WARREN_NATS_TLS=true")
   }
+  if ((e.WARREN_UPSTREAM_URL === undefined) !== (e.WARREN_UPSTREAM_TOKEN === undefined)) {
+    problems.push("WARREN_UPSTREAM_URL and WARREN_UPSTREAM_TOKEN: set both or neither")
+  }
+  // This node's token travels to the upstream in a header.
+  const upstreamUrl =
+    e.WARREN_UPSTREAM_URL === undefined ? null : hostAndMode(e.WARREN_UPSTREAM_URL)
+  if (
+    e.WARREN_UPSTREAM_URL !== undefined &&
+    (upstreamUrl === null ||
+      (!isLoopback(upstreamUrl.host) && !e.WARREN_UPSTREAM_URL.startsWith("https://")))
+  ) {
+    problems.push("WARREN_UPSTREAM_URL: a non-loopback host needs https")
+  }
   if (problems.length > 0) {
     throw new Error(`invalid Bunny Warren configuration:\n  ${problems.join("\n  ")}`)
   }
@@ -153,6 +181,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       tls,
       trustedProxy: e.WARREN_TRUSTED_PROXY,
       ratePerMinute: e.WARREN_RATE_LIMIT_PER_MINUTE,
+    },
+    upstream:
+      e.WARREN_UPSTREAM_URL !== undefined && e.WARREN_UPSTREAM_TOKEN !== undefined
+        ? { url: e.WARREN_UPSTREAM_URL, token: Redacted.make(e.WARREN_UPSTREAM_TOKEN) }
+        : undefined,
+    retention: {
+      eventDays: e.WARREN_EVENT_RETENTION_DAYS,
+      auditDays: e.WARREN_AUDIT_RETENTION_DAYS,
     },
     bootstrapTokenSha256: e.WARREN_BOOTSTRAP_TOKEN_SHA256,
   }
