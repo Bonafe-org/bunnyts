@@ -1,6 +1,15 @@
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query"
+import "./global.css"
+import { Button } from "heroui-native/button"
+import { Card } from "heroui-native/card"
+import { FieldError } from "heroui-native/field-error"
+import { Input } from "heroui-native/input"
+import { Label } from "heroui-native/label"
+import { HeroUINativeProvider } from "heroui-native/provider"
+import { TextField } from "heroui-native/text-field"
 import { useEffect, useMemo, useState } from "react"
-import { Button, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native"
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native"
+import { GestureHandlerRootView } from "react-native-gesture-handler"
 import { API_URL, secureStorage, streamingFetch } from "./src/platform"
 import { type SelfTestResult, runSelfTest } from "./src/selftest"
 import { type Session, createSession } from "./src/session"
@@ -10,9 +19,13 @@ const SELF_TEST = process.env.EXPO_PUBLIC_SELFTEST === "1"
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <View style={styles.screen}>{SELF_TEST ? <SelfTest /> : <Account />}</View>
-    </QueryClientProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <HeroUINativeProvider>
+        <QueryClientProvider client={queryClient}>
+          <View style={styles.screen}>{SELF_TEST ? <SelfTest /> : <Account />}</View>
+        </QueryClientProvider>
+      </HeroUINativeProvider>
+    </GestureHandlerRootView>
   )
 }
 
@@ -53,25 +66,30 @@ function SignIn({ session, onSignIn }: { session: Session; onSignIn: () => void 
     }
   }
   return (
-    <View style={styles.form}>
-      <Text style={styles.title}>Sign in</Text>
-      <TextInput
-        style={styles.input}
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-      <TextInput
-        style={styles.input}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        placeholder="Password"
-      />
-      {error !== "" && <Text style={styles.error}>{error}</Text>}
-      <Button title="Sign in" onPress={() => void submit()} />
-    </View>
+    <Card>
+      <Card.Header>
+        <Card.Title>Sign in</Card.Title>
+      </Card.Header>
+      <Card.Body className="gap-3">
+        <TextField>
+          <Label>Email</Label>
+          <Input
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
+        </TextField>
+        <TextField isInvalid={error !== ""}>
+          <Label>Password</Label>
+          <Input value={password} onChangeText={setPassword} secureTextEntry />
+          <FieldError>{error}</FieldError>
+        </TextField>
+      </Card.Body>
+      <Card.Footer>
+        <Button onPress={() => void submit()}>Sign in</Button>
+      </Card.Footer>
+    </Card>
   )
 }
 
@@ -89,17 +107,23 @@ function Profile({ session, onSignOut }: { session: Session; onSignOut: () => vo
     onSignOut()
   }
   return (
-    <View style={styles.form}>
-      <Text style={styles.title}>
-        {me.data
-          ? `Hello, ${me.data.name}`
-          : me.isError
-            ? "Could not load your profile"
-            : "Loading"}
-      </Text>
-      {me.data && <Text>{me.data.email}</Text>}
-      <Button title="Sign out" onPress={() => void signOut()} />
-    </View>
+    <Card>
+      <Card.Body>
+        <Card.Title>
+          {me.data
+            ? `Hello, ${me.data.name}`
+            : me.isError
+              ? "Could not load your profile"
+              : "Loading"}
+        </Card.Title>
+        {me.data && <Card.Description>{me.data.email}</Card.Description>}
+      </Card.Body>
+      <Card.Footer>
+        <Button variant="secondary" onPress={() => void signOut()}>
+          Sign out
+        </Button>
+      </Card.Footer>
+    </Card>
   )
 }
 
@@ -140,7 +164,11 @@ function SelfTest() {
   }, [])
   return (
     <ScrollView>
-      <Text style={styles.title}>Self-test on {Platform.OS}</Text>
+      <Card>
+        <Card.Body>
+          <Card.Title>Self-test on {Platform.OS}</Card.Title>
+        </Card.Body>
+      </Card>
       {results === null && <Text>Running</Text>}
       {results?.map((result) => (
         <Text key={result.name} style={result.ok ? undefined : styles.error}>
@@ -153,9 +181,7 @@ function SelfTest() {
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1 },
   screen: { flex: 1, backgroundColor: "#fff", paddingTop: 64, paddingHorizontal: 24 },
-  form: { gap: 12 },
-  title: { fontSize: 22, fontWeight: "600" },
-  input: { borderWidth: 1, borderColor: "#999", borderRadius: 6, padding: 10 },
   error: { color: "#b00020" },
 })
