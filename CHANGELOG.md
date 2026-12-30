@@ -8,6 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`@bunnyts/langchain`:** `agentRoutes()` serves a LangChain agent, graph, or chain as a JSON route and a streaming one, and stops the model when the client leaves or time runs out. `tokenBudget()` limits tokens (or money, with your prices) per user, agent, or workflow. `routeTools()` gives an agent the routes that have `meta.mcp` as tools, called as the request's user. Tested with fake models only.
+- **`@bunnyts/langgraph`:** `graphRoutes()` serves a LangGraph graph with a thread per user conversation: run, stream, read state, answer an interrupt, delete. `bunSqliteSaver()` keeps threads in SQLite on Bun.
+- **`@bunnyts/langsmith`:** traces LangChain runs in LangSmith where you pass `runConfig()`, with secrets masked, and `content: "none"` to send no prompts. Tested against a local stand-in, not LangSmith itself. `langsmithEnv()` in `@bunnyts/env`.
+- **`@bunnyts/client`:** `subscribe()` takes `method`, a JSON `body`, and `headers` as a function, so it can read a stream that starts with a `POST`.
+- **Agent example:** `apps/examples/agent`, a support agent with an API route as its tool, a refund that waits for approval, threads in SQLite, and a budget per user. Runs with no API key. A test you run by hand sends its traces to a self-hosted Langfuse.
 - **Experiments:** CPU per request, tail latency, random traffic, and the cost of a compiled app, against `Bun.serve()`, Hono, Elysia, and Fastify. The benchmark page and the README now say what was measured on BunnyTS and what on Hyper before the fork.
 - **CI:** a pull request fails when it makes the core clearly slower (`bun run bench:regression`). `tools/` is type-checked too, and the benchmark scripts read memory on Windows, where they reported 0.
 - **`bunny update`:** reports the peer packages an update needs that `package.json` doesn't list and offers to install them (`--install` does it without asking), lists components pulled in or bumped as dependencies, and adds new keys to `.env.local`. `--json` carries the same as `added`, `missingPeerDeps` and `envVars`.
@@ -83,6 +88,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`@bunnyts/client`:** `subscribe()` stops at once when its `signal` aborts. It used to hand over the events that had arrived together with the last one.
 - **`@bunnyts/core`, `@bunnyts/mcp`:** no module builds a `Map`, `Set` or `WeakMap` when it is loaded; they are made on first use, as `"sideEffects": false` says.
 - **`@bunnyts/openapi`:** a wildcard route such as `/files/*` is described as `/files/{wildcard}` with a path parameter, and a `204` or `304` response declares no content. Both made the document invalid or wrong for tools that read it.
 - **`@bunnyts/core`:** a route's `meta.headers` are sent on its error responses too (a thrown `BunnyError`, a failed validation, invalid JSON, a body over the limit), and when `security.headers` is `false`. A route declared with `cache-control: no-store` answered its errors without it.

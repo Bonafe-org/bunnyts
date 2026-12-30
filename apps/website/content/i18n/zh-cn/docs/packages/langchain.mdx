@@ -1,0 +1,232 @@
+---
+sourceHash: 5fc5dbc42176
+title: '@bunnyts/langchain'
+seoTitle: 通过 BunnyTS API 提供 LangChain 智能体服务
+description: 把 LangChain 智能体作为 JSON 路由和流式路由对外提供，支持取消、按用户划分的令牌预算，以及把 API 路由用作智能体工具。
+---
+
+`@bunnyts/langchain` 把 [LangChain](https://docs.langchain.com/oss/javascript/langchain/overview) 的智能体、图或链作为两个路由对外提供：一个以 JSON 应答，一个以流式应答。模型、重试、回退、记忆和工具调用仍然由 LangChain 负责。
+
+它在 Bun 1.5 上搭配 `langchain` 1.6 和 `@langchain/core` 1.5 进行测试，使用 LangChain 的假模型。智能体示例还多一个在本地 Ollama 服务器上使用真实模型的测试，它不在 CI 中运行。没有任何测试调用托管的提供方。
+
+## 安装
+
+```bash title="Terminal"
+bunny add langchain
+bun add langchain @langchain/core
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes, tokenBudget} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
+
+export default new Bunny().router({
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string().max(4_000)}),
+    input: ({body}) => ({messages: [{role: 'user', content: body.message}]}),
+    budget: tokenBudget({
+      limit: 200_000,
+      windowMs: 24 * 60 * 60 * 1000,
+      key: ({ctx}) => ctx.auth?.current?.user.id ?? ''
+    })
+  })
+});
+```
+
+`agentRoutes()` 返回两个路由：
+
+| 路由                | 应答内容                                         |
+| ------------------- | ------------------------------------------------ |
+| `POST /chat`        | 以 JSON 表示的运行结果。                         |
+| `POST /chat/stream` | 以 server-sent events 表示的运行过程，实时发送。 |
+
+`body` 是必填的，所以客户端发送的任何内容都不会未经校验就到达智能体。路径之后的第一个参数可以是任何带有 LangChain 的 `invoke` 和 `stream` 的对象。
+
+## 取消与超时
+
+当客户端断开连接或超过 `timeoutMs`（默认 120 秒）时，模型调用会停止，所以被放弃的请求不会继续消耗令牌。超时的 JSON 请求会返回 `504`，错误码为 `run_timeout`。
+
+这依赖于模型遵守 LangChain 的 `signal`。LangChain 各提供方包中的聊天模型都遵守。
+
+## 流的格式
+
+每个事件以它的[流模式](https://docs.langchain.com/oss/javascript/langgraph/streaming)命名，默认为 `updates` 和 `messages`，数据块以 JSON 表示。最后一个事件是 `end` 或 `error`：
+
+```text
+event: messages
+data: [{"type":"ai","content":"Hel"},{"langgraph_node":"model"}]
+
+event: updates
+data: {"model":{"messages":[{"type":"ai","content":"Hello"}]}}
+
+event: end
+data: {"usage":{"total":{"inputTokens":12,"outputTokens":3,"totalTokens":15,"cacheReadTokens":0},"byModel":{},"calls":1,"callsWithoutUsage":0}}
+```
+
+消息以 `{ type, content, tool_calls, ... }` 的形式发送。`error` 事件带有一个 `code` 和一个 `message`。只有 `BunnyError` 的消息会被发送；任何其他失败都报告为 `run_failed`。
+
+这个格式是本包自己的格式。它没有与 LangGraph 的 `useStream` 或其 SDK 一起测试过。
+
+用 [`subscribe()`](/docs/client) 读取它：
+
+```ts title="client.ts"
+import {subscribe} from '@bunnyts/client';
+
+for await (const event of subscribe('/chat/stream', {
+  baseUrl: 'https://api.example.com',
+  body: {message: 'Where is my order?'}
+})) {
+  if (event.type === 'messages') console.log(JSON.parse(event.data));
+}
+```
+
+## 令牌预算
+
+`tokenBudget()` 限制一个用户、一个智能体或一个工作流在一个时间窗口内可以花费多少。额度用完的调用者会得到 `429`，错误码为 `budget_exceeded`。
+
+一次运行在结束时按其模型报告的用量计费。所以越过限额的那次运行会完成，下一次才会被拒绝。设置 `reserve` 可以在运行进行期间预留一定额度，防止同时开始的多次运行全部通过检查。
+
+传入多个预算可以同时应用它们：
+
+```ts
+import {tokenBudget} from '@bunnyts/langchain';
+
+const perUser = tokenBudget({
+  limit: 200_000,
+  windowMs: 24 * 60 * 60 * 1000,
+  key: ({ctx}) => `user:${ctx.auth?.current?.user.id ?? ''}`
+});
+const perAgent = tokenBudget({
+  limit: 5_000_000,
+  windowMs: 60 * 60 * 1000,
+  key: () => 'agent:support'
+});
+```
+
+`key` 请取自认证放在 `ctx` 上的内容，而不是客户端发送的任何内容。
+
+预算默认保存在内存中，只由一个进程持有，重启后清空。来自 `@bunnyts/langchain/sqlite` 的 `sqliteBudget()` 把它们保存在文件中，适用于单台服务器。对于多台服务器，请基于你的数据库编写一个 `BudgetStore`：它只有一个方法，`add(key, amount, windowMs)`。
+
+### 以金额计的预算
+
+BunnyTS 不附带价格，因为价格会变。请提供你自己的价格，按每百万令牌计：
+
+```ts
+import {priceTable, tokenBudget} from '@bunnyts/langchain';
+
+const budget = tokenBudget({
+  limit: 5, // in the currency of your prices
+  windowMs: 24 * 60 * 60 * 1000,
+  key: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+  cost: priceTable({'claude-sonnet-5-6': {input: 3, output: 15}})
+});
+```
+
+不在表中的模型按表中最高的价格计费。结果是根据令牌数得出的估算值，以你的提供方的账单为准。
+
+## 用量
+
+`onFinish` 在每次运行时调用一次，带有它的令牌用量、耗时和结果（`done`、`cancelled`、`timeout` 或 `error`）。其中不包含任何提示词或回答。
+
+```ts
+import {agentRoutes} from '@bunnyts/langchain';
+import {RunnableLambda} from '@langchain/core/runnables';
+import * as z from 'zod';
+
+const chain = RunnableLambda.from(async (input: {message: string}) => input.message);
+
+export const chat = agentRoutes('/chat', chain, {
+  body: z.object({message: z.string()}),
+  onFinish: (run, {ctx}) => {
+    ctx.log.info('agent run', {outcome: run.outcome, tokens: run.usage.total.totalTokens});
+  }
+});
+```
+
+使用 `tracer` 时，每次模型调用还会成为一个带有 `gen_ai.*` 属性、不含消息内容的 OpenTelemetry span。传入你已有的 tracer，例如来自 `@opentelemetry/api` 的 `trace.getTracer("agents")`。要查看提示词和回答，请使用 [`@bunnyts/langsmith`](/docs/packages/langsmith)。
+
+### 自己托管的链路追踪服务器
+
+span 会发送到你的 OpenTelemetry exporter 指向的任何地方，所以你自己运行的服务器不需要额外的包就能使用。下面的代码把它们发送到自托管的 [Langfuse](https://langfuse.com)，它会把 `gen_ai.*` span 读取为带有令牌数的模型调用：
+
+```ts
+import {OTLPTraceExporter} from '@opentelemetry/exporter-trace-otlp-http';
+import {BasicTracerProvider, BatchSpanProcessor} from '@opentelemetry/sdk-trace-base';
+
+const provider = new BasicTracerProvider({
+  spanProcessors: [
+    new BatchSpanProcessor(
+      new OTLPTraceExporter({
+        url: `${env.LANGFUSE_BASE_URL}/api/public/otel/v1/traces`,
+        headers: {
+          authorization: `Basic ${btoa(`${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`)}`
+        }
+      })
+    )
+  ]
+});
+const tracer = provider.getTracer('agents');
+```
+
+要把提示词和回答也发送到那里，请在 `config` 中传入 Langfuse 自己的 LangChain 处理器，即来自 `@langfuse/langchain` 的 `callbacks: [new CallbackHandler()]`。该处理器会按原样发送消息内容：掩码是它的职责，不是本包的职责。
+
+这两种方式都在[智能体示例](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/agent)中针对 Docker Compose 里的 Langfuse 4 和一个本地模型进行了测试。该测试只在明确要求时运行，不在 CI 中运行。
+
+## 把 API 路由用作工具
+
+`routeTools()` 把带有 [`meta.mcp`](/docs/mcp) 的路由变成 LangChain 工具。工具调用会经过路由的校验和认证，身份是发起这次运行的请求所属的用户：他们的 `Authorization` 和 `Cookie` 请求头会被传递下去，除此之外什么都不传。
+
+```ts
+import {Bunny, ok} from '@bunnyts/core';
+import {routeTools} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
+
+const api = new Bunny()
+  .get(
+    '/orders/:id',
+    {meta: {name: 'orders_get', mcp: {description: 'Read an order by its id.'}}},
+    ({params}) => ok({id: params.id, status: 'paid'})
+  )
+  .build();
+
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: routeTools(api)});
+```
+
+所以智能体能做的事，不会超过它的用户通过调用 API 能做的事。
+
+## LangChain 已经提供的功能
+
+这些功能请使用 LangChain 自己的特性，而不是在这里再加一层：
+
+| 用途                                 | 使用                                                  |
+| ------------------------------------ | ----------------------------------------------------- |
+| 按名称选择模型                       | `initChatModel()`                                     |
+| 重试                                 | 模型上的 `maxRetries`、`modelRetryMiddleware`         |
+| 回退到另一个模型                     | `modelFallbackMiddleware`                             |
+| 缩短过长的对话                       | `summarizationMiddleware`、`contextEditingMiddleware` |
+| 限制每次运行的模型调用或工具调用次数 | `modelCallLimitMiddleware`、`toolCallLimitMiddleware` |
+| 缓存回答                             | 模型上的 `cache`                                      |
+| 工具运行前的审批                     | `humanInTheLoopMiddleware`、`interrupt()`             |
+| 线程与恢复                           | [`@bunnyts/langgraph`](/docs/packages/langgraph)      |
+| 搜索你的文档（RAG）                  | 一个 LangChain retriever，从 `tool()` 中调用          |
+| 每个模型的并发运行数                 | 模型上的 `maxConcurrency`                             |
+
+## 选项
+
+| 选项         | 默认值                    | 说明                                                          |
+| ------------ | ------------------------- | ------------------------------------------------------------- |
+| `body`       | 必填                      | 请求体的 schema。                                             |
+| `input`      | 请求体                    | runnable 的输入。                                             |
+| `config`     | 无                        | 更多的 `RunnableConfig`，例如 `context` 或 `recursionLimit`。 |
+| `streamMode` | `["updates", "messages"]` | 流式路由发送的内容。                                          |
+| `timeoutMs`  | `120000`                  | 一次运行最长可以持续多久。                                    |
+| `budget`     | 无                        | 一个或多个 `tokenBudget()`。                                  |
+| `tracer`     | 无                        | 一个 OpenTelemetry tracer，为每次模型调用生成一个 span。      |
+| `onFinish`   | 无                        | 每次运行调用一次，带有它的用量和结果。                        |
+| `meta`       | 无                        | 两个路由共用的路由元数据。                                    |

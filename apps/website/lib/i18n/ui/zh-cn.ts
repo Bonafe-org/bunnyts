@@ -67,6 +67,7 @@ export const ui: UiCopy = {
       client: "类型安全的客户端",
       nextjs: "Next.js",
       desktop: "桌面应用",
+      agents: "AI 智能体",
       openapi: "OpenAPI",
       mcp: "MCP",
       auth: "认证与会话",
