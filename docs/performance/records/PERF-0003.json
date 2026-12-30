@@ -1,0 +1,105 @@
+{
+  "id": "PERF-0003",
+  "title": "repository.diff against HEAD: git started in three rounds, or in two",
+  "hypothesis": "The request is six git processes in three rounds: where the root is (11 ms), then HEAD and the branch (17 ms), then diff and status together (about 30 ms, status being the longer). Status needs none of the earlier answers, so starting it with the first round and folding the first two rounds into one should leave about the time of rev-parse plus diff, a third or more below the three rounds, with the same entries.",
+  "unit": "ms",
+  "design": "randomized-complete-block",
+  "blocks": 30,
+  "warmupTrials": 3,
+  "seed": 20261230,
+  "parameters": {
+    "root": "this checkout",
+    "cache": "warm",
+    "minGain": 0.2
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "2d7f6845a862a74084f33509074330037bb1ae3b+dirty"
+  },
+  "startedAt": "2026-12-30T13:06:35.621Z",
+  "durationMs": 4775,
+  "order": [
+    ["three-rounds", "two-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["two-rounds", "three-rounds"],
+    ["three-rounds", "two-rounds"],
+    ["three-rounds", "two-rounds"]
+  ],
+  "variants": [
+    {
+      "id": "three-rounds",
+      "description": "rev-parse; then HEAD and branch; then diff and status (the code before)",
+      "median": 84.10140000000001,
+      "medianAbsoluteDeviation": 3.4366000000000128,
+      "p05": 73.525085,
+      "p95": 93.500095,
+      "samples": [
+        91.2266, 85.1084, 89.1506, 81.055, 73.3832, 73.6985, 77.7844, 72.9825, 75.7565, 80.8225,
+        76.327, 82.9453, 81.7546, 77.3135, 93.7453, 84.2574, 84.168, 86.4527, 84.0348, 85.2553,
+        82.4139, 92.3816, 80.5071, 93.2004, 84.204, 86.2464, 96.6206, 92.7221, 83.8452, 85.02
+      ]
+    },
+    {
+      "id": "two-rounds",
+      "description": "status with every rev-parse; then diff",
+      "median": 56.95195,
+      "medianAbsoluteDeviation": 3.914950000000001,
+      "p05": 49.368925,
+      "p95": 64.63261499999999,
+      "samples": [
+        57.6211, 62.6722, 54.8488, 61.0625, 52.5307, 47.1755, 52.4171, 49.7817, 49.0312, 52.1217,
+        54.8419, 51.9868, 53.7029, 51.272, 61.8389, 53.2326, 56.5548, 63.3713, 58.9483, 56.6698,
+        60.5473, 56.9729, 67.8617, 56.931, 59.5377, 63.1785, 60.1631, 58.6761, 58.6078, 65.6646
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "two-rounds",
+      "baseline": "three-rounds",
+      "difference": {
+        "estimate": -26.28225,
+        "low": -28.643150000000006,
+        "high": -23.933549999999997,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.3125066883547717,
+        "low": -0.34057875374250607,
+        "high": -0.28457968595053107,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}
