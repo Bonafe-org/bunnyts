@@ -8,6 +8,7 @@ import { contentDir } from "../content-dir"
 import { DOCS_NAV, extractToc } from "../docs"
 import { docMarkdownHref } from "../docs-raw"
 import { FLAT_LESSONS } from "../learn/curriculum"
+import { expandPersonalParts } from "../learn/personalize"
 
 export type ContentKind = "doc" | "package" | "lesson"
 
@@ -135,7 +136,7 @@ async function loadEntries(): Promise<readonly ContentEntry[]> {
   }
   for (const lesson of FLAT_LESSONS) {
     const file = join(contentDir("learn"), lesson.track.id, `${lesson.id}.mdx`)
-    const parsed = parseDocSource(await readFile(file, "utf8"))
+    const parsed = parseDocSource(expandPersonalParts(await readFile(file, "utf8")))
     result.push({
       kind: "lesson",
       slug: lesson.href.slice(1),

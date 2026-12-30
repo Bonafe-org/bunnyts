@@ -5,9 +5,15 @@ import type { ReactElement } from "react"
 import { contentDir } from "../content-dir"
 import { compileMdxSource } from "../docs"
 import { FLAT_LESSONS, findLesson, type LessonEntry } from "./curriculum"
+import { expandPersonalParts } from "./personalize"
 
 export function readLessonSource(lesson: LessonEntry): Promise<string> {
   return readFile(join(contentDir("learn"), lesson.track.id, `${lesson.id}.mdx`), "utf8")
+}
+
+/** The lesson as a reader with the default setup sees it, without its personal components. */
+export async function readLessonText(lesson: LessonEntry): Promise<string> {
+  return expandPersonalParts(await readLessonSource(lesson))
 }
 
 export interface CompiledLesson {
