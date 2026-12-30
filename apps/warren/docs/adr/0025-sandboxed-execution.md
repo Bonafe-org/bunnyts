@@ -44,7 +44,9 @@ on it and its protocol does not change.
   of the worker's environment is passed in: not its token, not the execution's
   credential. The image is never pulled by the worker.
 - **A workspace** is a host directory shown read-only at `/workspace`. It must resolve,
-  after following links, to one of the directories the policy lists or below.
+  after following links, to one of the directories the policy lists or below. The
+  container's user needs read permission on it: on a Linux host, files readable by
+  others or a profile `user` equal to their owner.
 - **What the task sent is never read as an option.** The command goes after the image
   name, where the engine reads none; no shell is involved on the host.
 - **The decision is recorded** as a progress event on the task before anything runs:

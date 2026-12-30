@@ -3,7 +3,7 @@
  * image below already pulled (`docker pull` it; nothing here pulls).
  */
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test"
-import { mkdtempSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { containerName, type Engine, hasImage, remove, run, sweep } from "../src/docker.ts"
@@ -34,6 +34,9 @@ describe.skipIf(!ON)("sandbox containers", () => {
     if (!(await hasImage(engine, TEST_IMAGE))) throw new Error(`pull ${TEST_IMAGE} first`)
     workspace = mkdtempSync(join(tmpdir(), "sbx-ws-"))
     writeFileSync(join(workspace, "hello.txt"), "from the host\n")
+    // A temporary directory is private to its owner; the container's user is someone else.
+    chmodSync(workspace, 0o755)
+    chmodSync(join(workspace, "hello.txt"), 0o644)
     policy = loadPolicy({
       profiles: {
         shell: {

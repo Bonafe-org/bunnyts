@@ -24,7 +24,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Knowledge records and experiments                                          | Implemented, tested                                |
 | LangGraph.js adapter                                                       | Implemented, tested with a scripted model only     |
 | Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; native side with a stand-in   |
-| Commands in a container per execution, under a policy (ADR 0025)           | Implemented, tested on Docker Desktop only         |
+| Commands in a container per execution, under a policy (ADR 0025)           | Implemented, tested on Docker Desktop and in CI    |
 
 ## Measured
 

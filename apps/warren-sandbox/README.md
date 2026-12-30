@@ -4,9 +4,8 @@ Runs commands for Warren tasks inside locked-down containers
 ([ADR 0025](../warren/docs/adr/0025-sandboxed-execution.md)). Warren does not depend on
 it; it is a worker like any other.
 
-**State**: implemented and tested against real containers on one Windows machine with
-Docker Desktop. Not tried on a Linux host with a native engine. A container is not a
-boundary against hostile code.
+**State**: implemented and tested against real containers on Docker Desktop (Windows)
+and on a native Linux engine in CI. A container is not a boundary against hostile code.
 
 ## What an execution gets
 
@@ -67,6 +66,9 @@ refuses the request, and is retried when the engine could not run it.
 ## Limits to know
 
 - The workspace is read-only, and changed files cannot be returned.
+- The container's user must be able to read the workspace. On a Linux host that means
+  files readable by others, or a profile `user` that matches their owner; a directory
+  with mode `0700` shows up empty-handed (`Permission denied`).
 - Output is kept up to the profile's `outputBytes` per stream, at most 64 KiB.
 - About one second of overhead per execution on Docker Desktop (E12).
 - If the worker dies its container runs on until the worker starts again.
