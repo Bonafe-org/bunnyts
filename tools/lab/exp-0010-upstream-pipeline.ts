@@ -119,7 +119,7 @@ async function check(id: string, port: number, workload: Workload): Promise<void
   const answer = await fetch(`http://127.0.0.1:${port}${path}`, {
     method,
     headers,
-    body: payload === "" ? undefined : payload,
+    body: payload === "" ? null : payload,
   })
   const text = await answer.text()
   if (answer.status !== 200 || text !== workload.expected) {

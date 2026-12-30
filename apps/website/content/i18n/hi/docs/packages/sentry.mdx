@@ -1,0 +1,49 @@
+---
+sourceHash: 5a09f34d85d3
+title: '@bunnyts/sentry'
+seoTitle: BunnyTS APIs के लिए Sentry Error Tracking
+description: BunnyTS API के अनपेक्षित errors को Sentry में report करें, route के अनुसार grouped, 404 और fail हुए validation के शोर के बिना।
+---
+
+`@bunnyts/sentry` अनपेक्षित errors को [Sentry](https://sentry.io) में report करता है, और उन्हें route का नाम देता है। `404`, fail हुआ validation और caller के लिए बने दूसरे errors छोड़ दिए जाते हैं, इसलिए कोई भी उनसे आपका quota नहीं भर सकता।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add sentry
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import './instrument';
+import {Bunny} from '@bunnyts/core';
+import {sentry} from '@bunnyts/sentry';
+import * as Sentry from '@sentry/bun';
+
+export default new Bunny()
+  .use(sentry(Sentry, {user: ({ctx}) => ctx.auth?.current && {id: ctx.auth.current.user.id}}))
+  .get('/', () => ({ok: true}));
+```
+
+```ts title="src/instrument.ts"
+import * as Sentry from '@sentry/bun';
+
+Sentry.init({dsn: process.env.SENTRY_DSN});
+```
+
+Requests को trace भी करने के लिए, `Sentry.init()` में `tracesSampleRate` set करें और file को बाकी सब चीज़ों से पहले load करें, `bunfig.toml` में:
+
+```toml title="bunfig.toml"
+preload = ["./src/instrument.ts"]
+```
+
+Errors फिर भी stderr पर print होते हैं। [`@bunnyts/log`](/docs/packages/log) के साथ, हर report में request की ID `request_id` tag के रूप में होती है। जो reports इंतज़ार में हैं, वे shutdown पर भेज दी जाती हैं।
+
+## विकल्प
+
+| Option           | Default  | विवरण                                                                            |
+| ---------------- | -------- | -------------------------------------------------------------------------------- |
+| `user`           | कोई नहीं | जोड़ा जाने वाला user। सिर्फ़ वही लौटाएँ जो आप Sentry में store करवाना चाहते हैं। |
+| `ignore`         | कोई नहीं | किसी error को छोड़ने के लिए `true` लौटाएँ।                                       |
+| `flushTimeoutMs` | `2000`   | Shutdown कितनी देर तक reports के भेजे जाने का इंतज़ार करता है।                   |

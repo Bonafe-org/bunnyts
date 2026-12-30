@@ -1,0 +1,32 @@
+---
+sourceHash: df437ca122d4
+title: '@bunnyts/openapi-zod'
+seoTitle: Zod 到 OpenAPI 的转换器
+description: 面向 @bunnyts/openapi 的零依赖 Zod v3 和 v4 SchemaConverter 插件。
+---
+
+`@bunnyts/openapi-zod` 直接从结构上检查 Zod v3（`_def.typeName`）和 Zod v4（`_def.type`）的 schema，不需要 `zod-to-json-schema`。
+
+## 安装
+
+```bash title="Terminal"
+bunny add openapi-zod
+```
+
+## 用法
+
+```ts title="src/openapi.ts"
+import {openapiHandlers} from '@bunnyts/openapi';
+import {zodConverter} from '@bunnyts/openapi-zod';
+import {api} from './app';
+
+export const oa = openapiHandlers(api.build(), {
+  title: 'Users API',
+  version: '1.0.0',
+  converters: [zodConverter]
+});
+```
+
+| 导出           | 类型              | 说明                                                                                    |
+| -------------- | ----------------- | --------------------------------------------------------------------------------------- |
+| `zodConverter` | `SchemaConverter` | 把 Zod v3/v4 的对象、数组、基本类型、枚举、联合、可选、可空和默认值转换为 JSON Schema。 |

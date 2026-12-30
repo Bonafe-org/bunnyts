@@ -140,6 +140,8 @@ export function app(config: AppConfig = {}): BunnyApp {
   let retryStatus: RetryStatus = "idle"
   let onDisposeHook: (() => void) | undefined
   let lastLogged: unknown
+  /** Set by the first `dispose()`: later calls wait for it, and nothing boots after it. */
+  let disposing: Promise<void> | null = null
 
   const commitBoot = (state: BootedState): BootedState => {
     bootedCache = state
@@ -151,7 +153,7 @@ export function app(config: AppConfig = {}): BunnyApp {
   const startBoot = (): BootedState | Promise<BootedState> => {
     if (bootedCache !== null) return bootedCache
     if (bootedPromise !== null) return bootedPromise
-    if (disposed) throw new Error("bunny: the app has already been disposed.")
+    if (disposing !== null) throw new Error("bunny: the app has already been disposed.")
     const res = bootPlugins(plugins, instance)
     if (isThenable<BootedState>(res)) {
       return (bootedPromise = res.then(commitBoot, (err) => {
@@ -304,10 +306,7 @@ export function app(config: AppConfig = {}): BunnyApp {
 
   const routes = buildBunRoutes(preparedRoutes, rt, () => bootedCache, bootForRequest, dispatch)
 
-  let disposed = false
-  const dispose = async (): Promise<void> => {
-    if (disposed) return
-    disposed = true
+  const teardown = async (): Promise<void> => {
     onDisposeHook?.()
     retryStatus = "idle"
     // Before the plugins go: a deferred task may still use what they own.
@@ -322,6 +321,7 @@ export function app(config: AppConfig = {}): BunnyApp {
       await disposePlugins(plugins.filter(isBootlessPlugin))
     }
   }
+  const dispose = (): Promise<void> => (disposing ??= teardown())
 
   const instance: BunnyApp = {
     fetch,

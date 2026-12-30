@@ -1,0 +1,204 @@
+---
+sourceHash: 6fa709dd29b9
+title: 路由
+seoTitle: Bun 中的路由与带类型的路径参数
+description: 可链式调用的动词方法、带类型的路径参数、静态响应、路由构建器，以及子应用组合。
+related: [context, validation, middleware, errors]
+---
+
+## 动词方法
+
+`new Bunny()` 提供 `.get()`、`.post()`、`.put()`、`.patch()`、`.delete()`、`.head()` 和 `.options()`。每个方法都会修改构建器并返回 `this`。
+
+```ts title="src/app.ts"
+import {Bunny, created, noContent, ok} from '@bunnyts/core';
+
+const api = new Bunny()
+  .get('/health', 'ok')
+  .get('/users/:id', ({params}) => ok({id: params.id}))
+  .post('/users', () => created({id: 'u_1'}))
+  .delete('/users/:id', () => noContent());
+```
+
+把字符串字面量作为第二个参数传入（如 `.get("/health", "ok")`），或者调用 `route.<verb>(path).staticResponse(res)`，会注册一个静态的 `Response`，默认的安全头在构建时就已经写入其中。每个请求在通过方法覆盖检查之后会得到它的一份副本，不会运行处理函数。如果配置了中间件、插件钩子或 `.derive()`，它会像其他任何路由一样经过它们。
+
+Bun 也可以自己直接提供这个 `Response`，完全不调用 BunnyTS。这只会在没有任何东西需要读取请求时发生：设置 `security: { rejectMethodOverride: false, hstsEnv: false }`，并接受这样的路由不再拒绝方法覆盖、也不再添加 HSTS。
+
+路径是精确匹配的：`/users/` 不等于 `/users`。
+
+`.all(path, handler)` 会在全部七个方法上注册同一个处理函数。它接受与动词方法相同的选项和静态字符串。
+
+## 路径参数推断
+
+`:param` 标记会直接从路径字面量在类型层面推断出来：
+
+```ts title="src/routes/registry.ts"
+import {Bunny} from '@bunnyts/core';
+
+const api = new Bunny()
+  // params: { org: string; repo: string }
+  .get('/orgs/:org/repos/:repo', ({params}) => ({
+    org: params.org,
+    repo: params.repo
+  }))
+  // Delimiters like `@` and `.` terminate param names:
+  // params: { name: string; version: string }
+  .get('/r/:name@:version.json', ({params}) => params);
+```
+
+要对参数进行类型转换或校验（例如数字 ID 或 UUID），请在选项对象中传入一个 `params` Standard Schema，参见[校验](/docs/validation)。
+
+## 子应用与前缀
+
+通过构造函数的 `prefix`，或带两个参数的 `.use(prefix, sub)`，可以挂载模块化的 `Bunny` 实例：
+
+```ts title="src/routes/users.ts"
+import {Bunny, ok} from '@bunnyts/core';
+
+export const users = new Bunny()
+  .get('/', () => ok([]))
+  .get('/:id', ({params}) => ok({id: params.id}));
+```
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {users} from './routes/users';
+
+export default new Bunny().use('/api/v1/users', users);
+```
+
+挂载子应用时，会带上它的中间件、`.derive()`、`.decorate()`、插件的 `dispose`，以及按路由生效的插件钩子（`request.before`、`request.after`、`request.onError`，例如 `authRateLimit()`），它们的作用范围限定在该子应用的路由内。应用级的插件（`preRoute`、`onResponse`、`onNotFound`、`context`、`build`，例如 `cors()`、`csp()`、`webhook({ path })`、`log()`、`staticFiles()`）、`env` 和 `security` 必须注册在根应用上；挂载一个声明了它们的子应用会在启动时抛出错误，而不是悄悄地丢弃它们。
+
+## 挂载 Fetch 处理函数
+
+`.mount(prefix, handler)` 可以为任何用 `Response` 应答 `Request` 的东西提供服务：一个函数，或一个带有 `fetch` 方法的对象，例如 Hono 应用、GraphQL Yoga 或另一个 BunnyTS 应用。对于 Better Auth，[`@bunnyts/better-auth`](/docs/packages/better-auth) 会挂载它并添加带类型的会话。
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+
+const legacy = {
+  fetch: (req: Request) => Response.json({path: new URL(req.url).pathname})
+};
+
+const api = new Bunny()
+  .get('/health', 'ok')
+  .mount('/legacy', legacy)
+  .mount('/hooks', (req) => new Response(req.method), {bodyLimitBytes: 5_000_000});
+```
+
+`GET /legacy/users/42` 到达处理函数时路径为 `/users/42`，查询字符串和百分号编码保持收到时的原样。`/legacy` 和 `/legacy/` 到达时路径为 `/`。你自己在该前缀下定义的路由，例如 `.get("/legacy/status", ...)`，优先于挂载。
+
+挂载是由每个方法上的普通路由构成的，所以保护你的路由的那些机制同样保护它：应用中间件和 `.derive()` 先运行，请求体限制和超时照常生效，抛出的错误会变成不带其消息的 `500`，响应会加上安全头并去掉任何 `server` 响应头。
+
+| 选项                    | 默认值                      | 作用                                                                 |
+| ----------------------- | --------------------------- | -------------------------------------------------------------------- |
+| `stripPrefix`           | `true`                      | `false` 会把完整路径交给处理函数。                                   |
+| `use`                   | 无                          | 用于此挂载的中间件，在应用的中间件之后运行。                         |
+| `bodyLimitBytes`        | `security.bodyLimitBytes`   | 请求体的最大大小。                                                   |
+| `timeoutMs`             | `security.requestTimeoutMs` | 处理函数的时间限制。                                                 |
+| `meta`                  | `{ internal: true }`        | 路由元数据。除非你另行指定，挂载的路由不会出现在 OpenAPI 和 MCP 中。 |
+| `clientIp`              | 套接字地址                  | 在代理之后如何找到调用方的地址，与 `clientIp()` 相同。               |
+| `trustForwardedHeaders` | `false`                     | `true` 会原样透传客户端的转发请求头。                                |
+
+处理函数永远看不到客户端发送的 `X-Forwarded-For`、`X-Real-IP` 或 `Forwarded` 请求头。`X-Forwarded-For` 会被重写为 `clientIp()` 找到的地址，另外两个会被移除，因为如果被挂载的应用按这些请求头来限流或记录日志，它就会采信客户端写入的任何地址。只有当被挂载的处理函数需要原始请求头并且自己做代理检查时，才设置 `trustForwardedHeaders: true`。
+
+BunnyTS 不了解被挂载处理函数的路由：它们不在 `bunny routes`、OpenAPI 文档或类型安全的客户端中。对于另一个 BunnyTS 应用，优先使用 [`.use(prefix, sub)`](#sub-apps--prefixes)，它会保留所有这些。
+
+## 独立的 `route.<verb>` 构建器
+
+对于较大的代码库或普通对象形式的 RPC 路由器，可以用 `route` 把路由声明为不可变的值，再通过 `.use()` 或 `.router()` 组合它们：
+
+```ts title="src/routes/posts.ts"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export const listPosts = route
+  .get('/posts')
+  .query(v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}))
+  .meta({name: 'posts.list', summary: 'List recent posts'})
+  .handle(({query}) => ok({limit: query.limit, items: []}));
+
+export const getPost = route
+  .get('/posts/:id')
+  .params(v.object({id: v.pipe(v.string(), v.uuid())}))
+  .handle(({params}) => ok({id: params.id}));
+```
+
+可以挂载单个路由、路由数组、`group("/prefix")`，或整个 ESM 命名空间：
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import * as posts from './routes/posts';
+
+export default new Bunny().use(posts);
+```
+
+## 多态的 `.use()`
+
+| 参数                          | 行为                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| `(prefix, subApp)`            | 把 `subApp` 的所有路由和中间件挂载到 `prefix` 之下。                         |
+| `subApp` (`Bunny`)            | 使用 `subApp` 自己的 `prefix` 合并它。                                       |
+| `Route` 或 `Route[]`          | 追加独立的 `route.<verb>` 处理函数。                                         |
+| `GroupBuilder` / `RouteGroup` | 把一棵 `group("/prefix")` 树展平到应用中。                                   |
+| `BunnyPlugin`                 | 安装生命周期钩子（`preRoute`、`before`、`after`、`onError`、`onNotFound`）。 |
+| `Middleware` 函数             | 为注册在此实例上的路由追加路由中间件。                                       |
+| ESM 命名空间对象              | 递归收集所有导出的 `Route` 值。                                              |
+
+## WebSockets（`.ws()`）
+
+用 `.ws(path, opts)` 注册 Bun 原生的 WebSocket 路由。BunnyTS 会在调用 `server.upgrade()` **之前**运行中间件、`.derive()` 和 schema 校验，并自动为 `.listen()` 和 Bun 的默认导出服务器暴露 `app.websocket`：
+
+```ts title="src/routes/chat.ts"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const ChatMessage = v.object({text: v.pipe(v.string(), v.minLength(1))});
+
+export default new Bunny().ws('/chat/:room', {
+  message: ChatMessage,
+  open({ws, params}) {
+    ws.subscribe(params.room);
+  },
+  onMessage({ws, params, message}) {
+    ws.publish(params.room, JSON.stringify({text: message.text}));
+    return {ack: true};
+  },
+  close({ws, params}) {
+    ws.unsubscribe(params.room);
+  }
+});
+```
+
+`.ws()` 内置的安全默认值：
+
+- **跨站 WebSocket 劫持（CSWSH）防护：** 带有浏览器 `Origin` 请求头的请求必须与请求的 origin 或 `allowedOrigins` 匹配，或者在客户端和服务器都是回环地址时（本地开发）为回环地址。只有在有意公开的跨源套接字上才传入 `allowAnyOrigin: true`。
+- **有界的帧与背压：** `maxPayloadLength` 继承 `security.bodyLimitBytes`（`1 MB`），`idleTimeout` 默认为 `120s`，`backpressureLimit` 默认为 `1 MB` 并且 `closeOnBackpressureLimit: true`，以及 `sendPings: true`。可以通过 `new Bunny({ websocket: { ... } })` 在整个服务器范围内覆盖。
+- **经过校验且崩溃隔离的回调：** 由 `message` 校验的 JSON 消息会经过核心的深度和原型污染防护；`open`、`onMessage`、`drain` 或 `close` 中的同步抛出或异步拒绝会被转交给 `error()`，而不会让 Bun 崩溃。
+
+## 服务器选项
+
+Bun 原生就能在 `process.env.PORT ?? 3000` 上为 `export default new Bunny(...)` 提供服务，完全不需要调用 `.listen()`。直接把服务器选项传给 `new Bunny({ ... })`（或者在以编程方式启动时调用 `.listen(...)`）：
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+
+export default new Bunny({
+  port: 3000,
+  hostname: '0.0.0.0',
+  idleTimeout: 10,
+  reusePort: true
+}).get('/health', 'ok');
+```
+
+| 选项                      | 默认值                                           | 说明                                                                                                                                       |
+| ------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `port`                    | `process.env.PORT ?? 3000`                       | 监听端口。                                                                                                                                 |
+| `hostname`                | 生产环境为 `"0.0.0.0"`，开发环境为 `"localhost"` | 绑定地址。                                                                                                                                 |
+| `idleTimeout`             | `10`                                             | Bun 的 `idleTimeout`，单位为秒。                                                                                                           |
+| `maxRequestBodySize`      | 所有路由中最大的 `bodyLimitBytes`（`1 MB`）      | 整个服务器的硬性上限，由 `Bun.serve` 强制执行。                                                                                            |
+| `reusePort`               | `false`                                          | 启用 `SO_REUSEPORT`，用于多 worker 扩展。                                                                                                  |
+| `http2` / `http3` / `tls` | `undefined`                                      | 传给 `Bun.serve`。HTTP/3 需要 `tls` 和一个开放的 UDP 端口。                                                                                |
+| `drain`                   | `true`                                           | 捕获 `SIGTERM`/`SIGINT` 并排空处理中的请求。                                                                                               |
+| `drainTimeoutMs`          | `9000`                                           | 收到信号后等待未完成请求的时长。仅适用于 `.listen()`。                                                                                     |
+| `startup`                 | `"strict"`                                       | `.listen()` 的启动失败策略：`"strict"`（先完成启动再打开端口，快速失败）或 `"retry"`（先打开端口，在后台以 1s–30s 退避重试并返回 `503`）。 |

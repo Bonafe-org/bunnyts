@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/langsmith"
+title: '@bunnyts/langsmith'
 seoTitle: LangSmith Tracing for BunnyTS Agents
 description: Trace LangChain runs from a BunnyTS API in LangSmith, off unless added, with secrets masked before anything is sent.
 ---
@@ -20,21 +20,21 @@ bun add langsmith @langchain/core
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { agentRoutes } from "@bunnyts/langchain"
-import { langsmith } from "@bunnyts/langsmith"
-import { createAgent } from "langchain"
-import * as z from "zod"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes} from '@bunnyts/langchain';
+import {langsmith} from '@bunnyts/langsmith';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
 
-const tracing = langsmith({ apiKey: process.env.LANGSMITH_API_KEY!, project: "support-bot" })
-const agent = createAgent({ model: "anthropic:claude-sonnet-5-6", tools: [] })
+const tracing = langsmith({apiKey: process.env.LANGSMITH_API_KEY!, project: 'support-bot'});
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
 
 export default new Bunny().use(tracing).router({
-  chat: agentRoutes("/chat", agent, {
-    body: z.object({ message: z.string() }),
-    config: (args) => tracing.runConfig(args),
-  }),
-})
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string()}),
+    config: (args) => tracing.runConfig(args)
+  })
+});
 ```
 
 A run is traced only where `runConfig()` is passed. Queued runs are sent in the background, and the rest on shutdown.
@@ -52,13 +52,13 @@ By default: each run's inputs and outputs, which include prompts and model answe
 Masking by name and by exact value can't recognise personal data in free text. If prompts may hold what must not leave your servers, send no content:
 
 ```ts
-import { langsmith } from "@bunnyts/langsmith"
+import {langsmith} from '@bunnyts/langsmith';
 
 const tracing = langsmith({
   apiKey: process.env.LANGSMITH_API_KEY!,
-  content: "none",
-  secrets: [process.env.DATABASE_URL!],
-})
+  content: 'none',
+  secrets: [process.env.DATABASE_URL!]
+});
 ```
 
 With `content: "none"`, LangSmith gets names, timings, token counts, and errors only.

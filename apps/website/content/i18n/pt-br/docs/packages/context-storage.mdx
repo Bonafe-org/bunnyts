@@ -1,0 +1,51 @@
+---
+sourceHash: 2c30daf0bae2
+title: '@bunnyts/context-storage'
+seoTitle: Contexto de requisição com AsyncLocalStorage para Bun
+description: Propagação do contexto de requisição com AsyncLocalStorage e middleware de X-Request-Id com UUIDv7 ordenável.
+---
+
+`@bunnyts/context-storage` envolve cada requisição no `AsyncLocalStorage` do Node/Bun, para que funções de serviço profundas, repositórios e helpers de log possam ler o `ctx`, o `req` e o `requestId` atuais sem prop drilling. Ele também gera IDs de requisição UUIDv7 ordenáveis via `Bun.randomUUIDv7()` e propaga o `X-Request-Id`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add context-storage
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {contextStorage, getContext, getRequestId} from '@bunnyts/context-storage';
+
+async function audit(action: string) {
+  return {
+    action,
+    requestId: getRequestId(),
+    hasContext: Boolean(getContext())
+  };
+}
+
+export default new Bunny().use(contextStorage()).get('/audit', async () => ok(await audit('read')));
+```
+
+## Exports e opções
+
+| Export                             | Finalidade                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| `contextStorage(config?)`          | Middleware que cria o escopo do `AsyncLocalStorage` e anexa `ctx.requestId`. |
+| `getContext<C>()`                  | Retorna o `AppContext` ativo (lança um erro fora de uma requisição ativa).   |
+| `tryGetContext<C>()`               | Variante segura que retorna `undefined` fora de uma requisição.              |
+| `getRequest()` / `tryGetRequest()` | Retorna a `Request` ativa.                                                   |
+| `getRequestId()`                   | Retorna a string do ID da requisição ativa, ou `undefined`.                  |
+
+| Opção               | Padrão                     | Descrição                                                                                   |
+| ------------------- | -------------------------- | ------------------------------------------------------------------------------------------- |
+| `headerName`        | `"x-request-id"`           | Nome do cabeçalho de entrada e de saída para o ID da requisição.                            |
+| `honorIncoming`     | `true`                     | Reutiliza valores válidos do cabeçalho recebido (sanitizados contra injeção de cabeçalhos). |
+| `setResponseHeader` | `true`                     | Devolve o ID da requisição na resposta HTTP.                                                |
+| `generateId`        | `() => Bun.randomUUIDv7()` | Gerador personalizado de IDs de requisição.                                                 |
+| `maxIdLength`       | `128`                      | Tamanho máximo aceito para cabeçalhos de ID de requisição recebidos.                        |
+
+Uma requisição que falha com um erro lançado não tem `X-Request-Id` na resposta. O ID continua disponível para os loggers.

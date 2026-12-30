@@ -23,7 +23,7 @@ export async function timeCommand(
   const started = Bun.nanoseconds()
   const child = Bun.spawn([...command], { cwd, stdout: "pipe", stderr: "pipe" })
   // Read as it comes, or a full pipe would stop the command.
-  const output = Promise.all([child.stdout.text(), child.stderr.text()])
+  const output = Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()])
   const code = await child.exited
   const elapsed = (Bun.nanoseconds() - started) / 1e6
   if (!codes.includes(code)) {

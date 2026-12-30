@@ -1,0 +1,57 @@
+---
+sourceHash: 4cf574bfb982
+---
+
+你的路由已经说明了 API 接受什么：路径、方法、schema。`@bunnyts/openapi` 把这些变成一份 OpenAPI 文档，所以描述不会与代码脱节。
+
+## 描述路由
+
+`meta` 存放 schema 无法表达的内容，例如一行摘要：
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export const api = new Bunny().get(
+  '/users',
+  {
+    query: v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}),
+    meta: {summary: 'List users'}
+  },
+  ({query}) => ok({limit: query.limit, items: []})
+);
+```
+
+## 构建文档
+
+`openapiHandlers()` 读取构建好的应用。转换器告诉它如何把你的校验器的 schema 转成 JSON Schema：
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+
+const api = new Bunny().get('/health', () => ok({ok: true}));
+
+const oa = openapiHandlers(api.build(), {
+  title: 'My API',
+  version: '1.0.0',
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
+
+api.get('/openapi.json', ({req}) => oa.spec(req));
+
+export default api;
+```
+
+`oa.spec(req)` 以这份文档作为响应。[OpenAPI 指南](/docs/openapi)还讲解了可浏览的 `/docs` 页面、响应 schema，以及通过 CLI 写出文件。
+
+## 你的任务
+
+应用有一个路由，处理函数也已经构建好了，但还没有任何东西提供这份文档。
+
+1. 给 `POST /users` 路由加上 `meta: { summary: "Create user" }`。
+2. 添加 `GET /openapi.json`，以 `oa.spec(req)` 作为响应。
+
+检查通过后，在 playground 中打开项目并阅读这份文档：来自 Valibot schema 的 `email` 规则就在其中。

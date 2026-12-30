@@ -180,7 +180,7 @@ describe("@bunnyts/dev-mcp", () => {
     const login = route.post("/login").handle(({ body }) => ({ got: body }))
     const b = app({ routes: [login], plugins: [devMcp({ enabled: true, recorder })] })
     const res = await fetchLocal(
-      new Request("http://localhost/login?token=tok-xyz", {
+      new Request("http://localhost/login?token=tok_query_zz", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer s3cret" },
         body: JSON.stringify({ email: "a@b.c", password: "hunter2" }),
@@ -204,7 +204,7 @@ describe("@bunnyts/dev-mcp", () => {
     )
     const text = await shown.text()
     expect(text).toContain("a@b.c")
-    for (const secret of ["hunter2", "s3cret", "tok-xyz"]) expect(text).not.toContain(secret)
+    for (const secret of ["hunter2", "s3cret", "tok_query_zz"]) expect(text).not.toContain(secret)
     // Replays need the real values.
     expect(recorder.requests(1)[0]?.body).toContain("hunter2")
   })
