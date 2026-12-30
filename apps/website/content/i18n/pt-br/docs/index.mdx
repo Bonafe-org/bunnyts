@@ -1,0 +1,78 @@
+---
+sourceHash: 8f0cc7efac98
+title: Introdução
+seoTitle: Introdução ao framework de API BunnyTS
+description: Um framework TypeScript nativo em Bun. Adicione apenas os componentes de que você precisa, personalize o código-fonte e compile sua API em um binário nativo.
+---
+
+O BunnyTS é um framework TypeScript de código aberto para criar APIs no [Bun](https://bun.sh). Use `bunny add` para copiar os componentes de que você precisa para `src/bunny/` como arquivos TypeScript que você pode ler, editar e versionar.
+
+O BunnyTS compila as rotas diretamente para o roteador HTTP nativo do Bun. A partir das mesmas definições de rota, você pode gerar clientes tipados e especificações OpenAPI, e expor rotas selecionadas como ferramentas MCP para agentes de IA.
+
+<AgentOnly>
+<AgentToolSetup />
+
+- **Índice da documentação:** [`/llms.txt`](/llms.txt) e o pacote completo em [`/llms-full.txt`](/llms-full.txt)
+- **Índice legível por máquina:** [`/docs/index.json`](/docs/index.json) lista todas as páginas e lições com seus títulos de seção, a URL do Markdown e a versão do `@bunnyts/core` que cada uma descreve
+- **MCP:** `https://bunnyts.bonafe.org/mcp` serve esta documentação (`searchDocs`, `getDoc`, `listDocs`) e o registry (`listComponents`, `searchComponent`, `getComponent`)
+- **Markdown bruto:** Acrescente `.md` a qualquer URL de documentação ou de lição (por exemplo, [`/docs/quick-start.md`](/docs/quick-start.md), [`/learn/build/validation.md`](/learn/build/validation.md))
+
+</AgentOnly>
+
+<HumanOnly>
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
+
+export default new Bunny()
+  .get("/health", "ok")
+  .get("/users/:id", ({ params }) => ok({ id: params.id }))
+  .post("/users", { body: CreateUser }, ({ body }) => ({
+    id: crypto.randomUUID(),
+    email: body.email,
+  }))
+```
+</HumanOnly>
+
+## Arquitetura
+
+- **Roteamento nativo do Bun** — Rotas estáticas e dinâmicas são montadas em `Bun.serve({ routes })`, em vez de executar uma trie de regex em JavaScript a cada requisição.
+- **Templates de resposta sem alocação** — Os helpers de resposta embutidos (`ok`, `created`, `noContent`, `text`, `html`) reutilizam instâncias nativas de `Headers` pré-montadas.
+- **Standard Schema nativo** — Passe qualquer validador [Standard Schema v1](https://standardschema.dev) (`valibot`, `zod`, `arktype`) para `params`, `query`, `body` e `headers`.
+- **Fonte única da verdade** — As rotas declaradas são projetadas em clientes RPC tipados, especificações OpenAPI 3.1, `/llms.txt` e ferramentas MCP opt-in, sem manter definições duplicadas.
+- **Componentes cujo código-fonte é seu** — `bunny add <component>` grava TypeScript limpo em `src/bunny/`, para que tanto humanos quanto agentes de código possam ler, depurar e personalizar cada linha.
+
+## Requisitos
+
+- **Bun 1.5+** (recomendado para builds AOT de arquivo único, `Bun.serve({ routes })` nativo e `reusePort`).
+- **TypeScript 5.8+** com `strict: true`.
+
+## Perguntas frequentes
+
+### O BunnyTS roda em Node.js, Deno ou Cloudflare Workers?
+
+Por enquanto, não. O BunnyTS é intencionalmente focado no Bun para poder se apoiar diretamente em `Bun.serve({ routes })`, `bun:sqlite`, `Bun.redis` e builds AOT, sem shims entre runtimes. Uma interface padrão de adaptador de runtime está planejada para quando o core nativo em Bun se estabilizar. Até lá, veja [Comparação](/docs/comparison) se você precisa de suporte a vários runtimes hoje.
+
+### O BunnyTS é um pacote npm?
+
+O framework não é. O scaffolder (`create-bunnyts`) e a CLI (`@bunnyts/cli`) estão no npm. A CLI copia os componentes do framework para `src/bunny/` como arquivos TypeScript que você pode editar.
+
+### Quais bibliotecas de validação funcionam com o BunnyTS?
+
+Qualquer biblioteca que implemente o Standard Schema v1, incluindo Valibot, Zod e ArkType. A documentação e os exemplos usam Valibot. Veja [Validação](/docs/validation).
+
+### Minhas rotas são expostas a agentes de IA automaticamente?
+
+Não. Uma rota só se torna uma ferramenta MCP quando você adiciona `meta.mcp` a ela. Veja [MCP](/docs/mcp).
+
+## Próximos passos
+
+- [Início rápido](/docs/quick-start) — Gere a estrutura de um app e chame seu primeiro endpoint (ou passe a tarefa para o seu agente de código).
+- [Roteamento](/docs/routing) — Cadeias de verbos, inferência de `:param`, `route.<verb>` e sub-apps.
+- [Validação](/docs/validation) — Esquemas tipados de `body`, `query`, `params` e `headers`.
+- [Pacotes](/docs/packages) — Navegue por todos os pacotes oficiais, com instruções de instalação para humanos e para agentes.
+- [Centro de Aprendizado](/learn) — Nove lições, de uma pasta vazia até uma API testada e documentada. Seis rodam no seu navegador e verificam seu código com requisições reais.
+- [Playground](/playground) — Edite um app e envie requisições a ele no seu navegador, com o `@bunnyts/core` de verdade.
+- [Explorador de Arquitetura](/explorer) — O grafo de pacotes e o ciclo de vida da requisição, com links para o código-fonte.

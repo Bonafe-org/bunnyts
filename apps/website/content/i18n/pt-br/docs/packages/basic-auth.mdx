@@ -1,0 +1,41 @@
+---
+sourceHash: 8804de321bdc
+title: '@bunnyts/basic-auth'
+seoTitle: Middleware de HTTP Basic Auth para Bun
+description: Middleware de autenticação HTTP Basic em tempo constante, imune a canais laterais de tempo sobre o nome de usuário.
+---
+
+`@bunnyts/basic-auth` protege endpoints internos, coletas de métricas e previews de staging com autenticação HTTP Basic. As senhas estáticas têm o hash SHA-256 calculado na inicialização e são comparadas com `timingSafeEqual` a cada requisição — inclusive para nomes de usuário desconhecidos —, o que impede a enumeração de usuários baseada em tempo.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add basic-auth
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {basicAuth} from '@bunnyts/basic-auth';
+
+export default new Bunny()
+  .use(
+    basicAuth({
+      username: 'admin',
+      password: process.env.ADMIN_PASSWORD!,
+      realm: 'Internal Dashboard'
+    })
+  )
+  .get('/metrics', ({ctx}) => ok({user: ctx.basicUser}));
+```
+
+## Opções
+
+| Opção      | Padrão         | Descrição                                                                                 |
+| ---------- | -------------- | ----------------------------------------------------------------------------------------- |
+| `username` | `undefined`    | Nome de usuário estático único (usado em par com `password`).                             |
+| `password` | `undefined`    | Senha estática única (usada em par com `username`).                                       |
+| `users`    | `undefined`    | Mapa estático de `{ [username]: password }`.                                              |
+| `verify`   | `undefined`    | Verificador personalizado `(username, password, req) => boolean`, síncrono ou assíncrono. |
+| `realm`    | `"Restricted"` | Realm do desafio enviado em `WWW-Authenticate: Basic realm="...", charset="UTF-8"`.       |

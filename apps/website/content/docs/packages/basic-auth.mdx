@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/basic-auth"
+title: '@bunnyts/basic-auth'
 seoTitle: HTTP Basic Auth Middleware for Bun
 description: Constant-time HTTP Basic Authentication middleware immune to username timing side-channels.
 ---
@@ -15,18 +15,18 @@ bunny add basic-auth
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { basicAuth } from "@bunnyts/basic-auth"
+import {Bunny, ok} from '@bunnyts/core';
+import {basicAuth} from '@bunnyts/basic-auth';
 
 export default new Bunny()
   .use(
     basicAuth({
-      username: "admin",
+      username: 'admin',
       password: process.env.ADMIN_PASSWORD!,
-      realm: "Internal Dashboard",
-    }),
+      realm: 'Internal Dashboard'
+    })
   )
-  .get("/metrics", ({ ctx }) => ok({ user: ctx.basicUser }))
+  .get('/metrics', ({ctx}) => ok({user: ctx.basicUser}));
 ```
 
 ## Options

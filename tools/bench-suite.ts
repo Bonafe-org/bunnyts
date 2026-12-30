@@ -27,6 +27,7 @@ import { mkdir, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { type LoadResult, runHttpLoad } from "./http-load.ts"
+import { residentBytes } from "./resident-memory.ts"
 
 const WORKSPACE = resolve(import.meta.dir, "..")
 const CORE_INDEX = resolve(WORKSPACE, "packages/core/src/index.ts")
@@ -322,10 +323,7 @@ interface BenchRow {
 }
 
 async function sampleRssMib(pid: number): Promise<number> {
-  const proc = Bun.spawn(["ps", "-o", "rss=", "-p", String(pid)], { stdout: "pipe" })
-  const txt = (await new Response(proc.stdout).text()).trim()
-  const kb = Number.parseInt(txt, 10)
-  return Number.isFinite(kb) ? Math.round((kb / 1024) * 10) / 10 : 0
+  return Math.round(((await residentBytes(pid)) / 2 ** 20) * 10) / 10
 }
 
 async function benchmarkServer(

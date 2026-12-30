@@ -17,24 +17,24 @@ None of them is part of `@bunnyts/core`. An API that doesn't add them installs n
 ## A chat route
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { agentRoutes, tokenBudget } from "@bunnyts/langchain"
-import { createAgent } from "langchain"
-import * as z from "zod"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes, tokenBudget} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
 
-const agent = createAgent({ model: "anthropic:claude-sonnet-5-6", tools: [] })
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
 
 export default new Bunny().router({
-  chat: agentRoutes("/chat", agent, {
-    body: z.object({ message: z.string().max(4_000) }),
-    input: ({ body }) => ({ messages: [{ role: "user", content: body.message }] }),
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string().max(4_000)}),
+    input: ({body}) => ({messages: [{role: 'user', content: body.message}]}),
     budget: tokenBudget({
       limit: 200_000,
       windowMs: 24 * 60 * 60 * 1000,
-      key: ({ ctx }) => ctx.auth?.current?.user.id ?? "",
-    }),
-  }),
-})
+      key: ({ctx}) => ctx.auth?.current?.user.id ?? ''
+    })
+  })
+});
 ```
 
 ## What the HTTP layer is responsible for

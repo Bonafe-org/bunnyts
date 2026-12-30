@@ -1,0 +1,43 @@
+This lesson runs on your machine, in the project from [Create a project](/learn/start/setup).
+
+A BunnyTS app is a function from a `Request` to a `Response`. `app.fetch()` is that function, so a test calls it directly: no server to start, no port to pick, nothing to shut down.
+
+## Write a test
+
+Create a file next to the one the scaffold wrote:
+
+```ts title="test/hello.test.ts"
+import {describe, expect, test} from 'bun:test';
+import app from '../src/app';
+
+describe('hello', () => {
+  test('greets by name', async () => {
+    const res = await app.fetch(new Request('http://test/hello/ada'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({hello: 'ada'});
+  });
+
+  test('an unknown path is a 404', async () => {
+    const res = await app.fetch(new Request('http://test/nope'));
+    expect(res.status).toBe(404);
+  });
+});
+```
+
+The host in the URL is never contacted. Only the path and query are used to find the route.
+
+## Run it
+
+```bash title="Terminal"
+bun test
+```
+
+## Make it fail
+
+A test you have never seen fail proves little. Change `toBe(200)` to `toBe(201)`, run `bun test`, and read the failure: it names the test, the expected value, and the one received. Then change it back.
+
+## Where to go next
+
+`@bunnyts/testing` adds request builders, fluent response assertions, a fake clock, and in-memory stand-ins for a database and a rate limiter. `testApp()` from core clones an app with different env values or plugins for one test. The [Testing guide](/docs/testing) covers both.
+
+The checks in these lessons work the same way as your test: they call `app.fetch()` and compare what comes back.

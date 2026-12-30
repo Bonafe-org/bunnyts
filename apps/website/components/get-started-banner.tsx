@@ -3,19 +3,29 @@
 import { ArrowUpRight, X } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
+import { splitLocale } from "@/lib/i18n/paths"
+import { DEFAULT_LOCALE, landingLocale } from "@/lib/locales"
 import { SPONSOR_WORDMARKS } from "@/lib/sponsor-wordmarks"
 import { FEATURED_SPONSORS } from "@/lib/sponsors"
 import { CREATE_CMD, trackCommandCopied } from "./create-command"
 
 const DISMISS_KEY = "bunny:get-started-banner:dismissed"
+/** Working surfaces where a floating card would sit on top of what the reader is doing. */
+const HIDDEN_ON = ["/explorer", "/playground", "/learn"]
 
 export function GetStartedBanner() {
-  const pathname = usePathname()
+  const rawPathname = usePathname()
+  const { locale, path: pathname } = splitLocale(rawPathname)
   const [dismissed, setDismissed] = useState(true)
   const [visible, setVisible] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  const isHome = pathname === "/"
+  // The landing page has its own calls to action, and the card is written in English, so
+  // translated pages go without it.
+  const isHome =
+    landingLocale(rawPathname) !== undefined ||
+    locale !== DEFAULT_LOCALE ||
+    HIDDEN_ON.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
   const featuredSponsor = FEATURED_SPONSORS[0]
   const featuredWordmark = featuredSponsor ? SPONSOR_WORDMARKS[featuredSponsor.slug] : undefined
 

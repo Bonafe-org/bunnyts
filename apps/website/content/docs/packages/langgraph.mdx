@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/langgraph"
+title: '@bunnyts/langgraph'
 seoTitle: Serve LangGraph Threads from a BunnyTS API
 description: Serve a LangGraph graph with one thread per user conversation, SQLite checkpoints on Bun, and interrupts answered over HTTP.
 ---
@@ -18,25 +18,25 @@ bun add @langchain/langgraph @langchain/langgraph-checkpoint-sqlite
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { graphRoutes } from "@bunnyts/langgraph"
-import { bunSqliteSaver } from "@bunnyts/langgraph/sqlite"
-import { createAgent } from "langchain"
-import * as z from "zod"
+import {Bunny} from '@bunnyts/core';
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
 
 const agent = createAgent({
-  model: "anthropic:claude-sonnet-5-6",
+  model: 'anthropic:claude-sonnet-5-6',
   tools: [],
-  checkpointer: bunSqliteSaver(),
-})
+  checkpointer: bunSqliteSaver()
+});
 
 export default new Bunny().router({
-  support: graphRoutes("/support", agent, {
-    owner: ({ ctx }) => ctx.auth?.current?.user.id ?? "",
-    input: z.object({ message: z.string().max(4_000) }),
-    toInput: ({ body }) => ({ messages: [{ role: "user", content: body.input.message }] }),
-  }),
-})
+  support: graphRoutes('/support', agent, {
+    owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+    input: z.object({message: z.string().max(4_000)}),
+    toInput: ({body}) => ({messages: [{role: 'user', content: body.input.message}]})
+  })
+});
 ```
 
 | Route                                   | Does                                             |
@@ -67,22 +67,22 @@ A SQLite file suits one server. For several, use LangGraph's Postgres checkpoint
 A graph that calls `interrupt()` stops and waits. The interrupt's value is in the thread's state, and a run whose body is `{ "resume": ... }` answers it.
 
 ```ts
-import { graphRoutes } from "@bunnyts/langgraph"
-import { bunSqliteSaver } from "@bunnyts/langgraph/sqlite"
-import { createAgent } from "langchain"
-import * as z from "zod"
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
 
 const agent = createAgent({
-  model: "anthropic:claude-sonnet-5-6",
+  model: 'anthropic:claude-sonnet-5-6',
   tools: [],
-  checkpointer: bunSqliteSaver(),
-})
+  checkpointer: bunSqliteSaver()
+});
 
-export const support = graphRoutes("/support", agent, {
-  owner: ({ ctx }) => ctx.auth?.current?.user.id ?? "",
-  input: z.object({ message: z.string() }),
-  resume: z.object({ approved: z.boolean() }),
-})
+export const support = graphRoutes('/support', agent, {
+  owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+  input: z.object({message: z.string()}),
+  resume: z.object({approved: z.boolean()})
+});
 ```
 
 ```bash title="Terminal"

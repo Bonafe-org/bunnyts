@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/oauth"
+title: '@bunnyts/oauth'
 seoTitle: OAuth 2.1 & OIDC Login Flows for BunnyTS APIs
 description: Zero-dependency OAuth 2.1 and OpenID Connect login flows with mandatory PKCE S256, signed transaction cookies, JWKS ID-token verification, and ctx.auth integration.
 ---
@@ -19,42 +19,42 @@ This also installs its peers (`@bunnyts/auth`, `@bunnyts/auth-jwt`, `@bunnyts/se
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { github, google, oauth, oidc, requireSession } from "@bunnyts/oauth"
-import { memorySessions, session } from "@bunnyts/session"
+import {Bunny} from '@bunnyts/core';
+import {github, google, oauth, oidc, requireSession} from '@bunnyts/oauth';
+import {memorySessions, session} from '@bunnyts/session';
 
 const auth = oauth({
   providers: [
     google({
       clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!
     }),
     github({
       clientId: process.env.GITHUB_CLIENT_ID!,
-      clientSecret: process.env.GITHUB_CLIENT_SECRET!,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET!
     }),
     oidc({
-      id: "okta",
-      issuer: "https://acme.okta.com/oauth2/default",
+      id: 'okta',
+      issuer: 'https://acme.okta.com/oauth2/default',
       clientId: process.env.OKTA_CLIENT_ID!,
-      clientSecret: process.env.OKTA_CLIENT_SECRET!,
-    }),
+      clientSecret: process.env.OKTA_CLIENT_SECRET!
+    })
   ],
-  redirectBase: "https://api.example.com",
+  redirectBase: 'https://api.example.com',
   cookieSecret: process.env.OAUTH_COOKIE_SECRET!, // >= 32 bytes
-  onSignIn: ({ provider, profile }) => ({
+  onSignIn: ({provider, profile}) => ({
     id: `${provider}:${profile.sub}`,
     email: profile.email ?? null,
-    name: profile.name ?? null,
-  }),
-})
+    name: profile.name ?? null
+  })
+});
 
 export default new Bunny()
-  .use(session({ secret: process.env.SESSION_SECRET!, store: memorySessions() }))
+  .use(session({secret: process.env.SESSION_SECRET!, store: memorySessions()}))
   .use(auth)
-  .get("/me", { use: [requireSession()] }, async ({ ctx }) => ({
-    user: await ctx.auth.require(),
-  }))
+  .get('/me', {use: [requireSession()]}, async ({ctx}) => ({
+    user: await ctx.auth.require()
+  }));
 ```
 
 This mounts three routes under `basePath` (default `/auth`):
@@ -68,36 +68,36 @@ This mounts three routes under `basePath` (default `/auth`):
 Use `auth.withAuth` on mounted sub-apps to type `ctx.auth` without re-mounting the login routes, or `auth.handlers(providerId)` to mount a provider at custom paths:
 
 ```ts title="src/routes.ts"
-import { Bunny } from "@bunnyts/core"
-import { github, oauth, requireSession } from "@bunnyts/oauth"
-import { memorySessions, session } from "@bunnyts/session"
+import {Bunny} from '@bunnyts/core';
+import {github, oauth, requireSession} from '@bunnyts/oauth';
+import {memorySessions, session} from '@bunnyts/session';
 
 const auth = oauth({
-  providers: [github({ clientId: "id", clientSecret: "secret" })],
-  redirectBase: "https://api.example.com",
-  cookieSecret: "replace-with-at-least-32-bytes-of-secret-material",
-  onSignIn: ({ profile }) => ({ id: profile.sub }),
-})
+  providers: [github({clientId: 'id', clientSecret: 'secret'})],
+  redirectBase: 'https://api.example.com',
+  cookieSecret: 'replace-with-at-least-32-bytes-of-secret-material',
+  onSignIn: ({profile}) => ({id: profile.sub})
+});
 
-const custom = auth.handlers("github", {
-  redirectUri: "https://api.example.com/login/github/cb",
-})
+const custom = auth.handlers('github', {
+  redirectUri: 'https://api.example.com/login/github/cb'
+});
 
 const account = new Bunny()
   .use(auth.withAuth)
   .use(requireSession())
-  .get("/profile", async ({ ctx }) => ({ user: await ctx.auth.require() }))
+  .get('/profile', async ({ctx}) => ({user: await ctx.auth.require()}));
 
 export default new Bunny()
   .use(
     session({
-      secret: "replace-with-at-least-32-bytes-of-secret-material",
-      store: memorySessions(),
-    }),
+      secret: 'replace-with-at-least-32-bytes-of-secret-material',
+      store: memorySessions()
+    })
   )
-  .get("/login/github", custom.login)
-  .get("/login/github/cb", custom.callback)
-  .use("/account", account)
+  .get('/login/github', custom.login)
+  .get('/login/github/cb', custom.callback)
+  .use('/account', account);
 ```
 
 ## Security defaults

@@ -2,6 +2,7 @@
 title: Typed Client
 seoTitle: Generate a Typed TypeScript API Client
 description: Two typed TypeScript clients for a BunnyTS API, one inferred from the router and one generated, and where each has been tested.
+related: [openapi, nextjs, packages/client]
 ---
 
 A BunnyTS API has two typed clients. Both send the same requests and return the same data, and a test in the repository holds them to that.
@@ -25,14 +26,14 @@ bunny client ./src/generated src/app.ts --baseUrl https://api.example.com
 The first argument is a directory. Use `api` as it is, or `build` to set the base URL and headers:
 
 ```ts title="src/api.ts"
-import { build } from "./generated/client.js"
+import {build} from './generated/client.js';
 
 export const api = build({
-  baseUrl: "https://api.example.com",
-  headers: () => ({ authorization: `Bearer ${getToken()}` }),
-})
+  baseUrl: 'https://api.example.com',
+  headers: () => ({authorization: `Bearer ${getToken()}`})
+});
 
-const user = await api.users.get<User>({ params: { id: "u_1" } })
+const user = await api.users.get<User>({params: {id: 'u_1'}});
 ```
 
 `headers` can be a function, which runs for every request. It may be async, for a token that has to be read or renewed first.
@@ -44,7 +45,7 @@ To stop a request, pass a `signal`: `api.users.get({ params, signal: controller.
 Inputs are typed from each route's `params`, `query`, and `body` schemas. Results are typed from the route's `responses`:
 
 ```ts
-new Bunny().get("/users/:id", { responses: { 200: User } }, ({ params }) => ok(find(params.id)))
+new Bunny().get('/users/:id', {responses: {200: User}}, ({params}) => ok(find(params.id)));
 ```
 
 Without `responses`, a result is `unknown` until you name its type, as with `get<User>` above, because a handler's return type can't be read from the running app.
@@ -54,9 +55,7 @@ Without `responses`, a result is `unknown` until you name its type, as with `get
 Give a route a name to choose where it lives on the client. Dots create groups:
 
 ```ts
-new Bunny().get("/users/:id", { meta: { name: "users.get" } }, ({ params }) =>
-  ok({ id: params.id }),
-)
+new Bunny().get('/users/:id', {meta: {name: 'users.get'}}, ({params}) => ok({id: params.id}));
 ```
 
 A route from a router object is named by its keys, so `.router({ users: { get } })` gives `api.users.get`. Without either, the method and path are used: `GET /users/:id` becomes `api.getUsersById`. Two routes that end up with the same name are an error.
@@ -70,12 +69,12 @@ bunny client ./src/generated src/app.ts --result-types
 ```
 
 ```ts title="src/users.ts"
-const result = await api.users.create<User>({ body: { email: "ada@example.com" } })
+const result = await api.users.create<User>({body: {email: 'ada@example.com'}});
 
 if (!result.ok) {
-  console.error(result.error.status, result.error.code, result.error.fix)
+  console.error(result.error.status, result.error.code, result.error.fix);
 } else {
-  console.log(result.data.id)
+  console.log(result.data.id);
 }
 ```
 
@@ -84,20 +83,20 @@ if (!result.ok) {
 Use `createClient` with `fetchTransport` when you want custom retries, headers, or an injected `fetch` implementation (for example `app.fetch` in tests):
 
 ```ts title="src/client.ts"
-import { createClient, fetchTransport } from "@bunnyts/client"
+import {createClient, fetchTransport} from '@bunnyts/client';
 
 const client = createClient(
   fetchTransport({
-    baseUrl: "http://localhost:3000",
-    headers: { "x-api-version": "2026-01" },
-  }),
-)
+    baseUrl: 'http://localhost:3000',
+    headers: {'x-api-version': '2026-01'}
+  })
+);
 
 const res = await client.call({
-  method: "GET",
-  path: "/users/:id",
-  params: { id: "42" },
-})
+  method: 'GET',
+  path: '/users/:id',
+  params: {id: '42'}
+});
 ```
 
 ## What gets sent

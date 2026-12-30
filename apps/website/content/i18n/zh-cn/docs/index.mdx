@@ -1,0 +1,78 @@
+---
+sourceHash: 8f0cc7efac98
+title: 简介
+seoTitle: BunnyTS API 框架简介
+description: 一个 Bun 原生的 TypeScript 框架。只添加你需要的组件，按需定制源码，并把你的 API 编译成原生二进制文件。
+---
+
+BunnyTS 是一个开源的 TypeScript 框架，用于在 [Bun](https://bun.sh) 上构建 API。使用 `bunny add` 把你需要的组件以 TypeScript 文件的形式复制到 `src/bunny/` 中，你可以阅读、编辑并提交这些文件。
+
+BunnyTS 把路由直接编译到 Bun 的原生 HTTP 路由器上。基于同一份路由定义，你可以生成类型安全的客户端和 OpenAPI 规范，并把选定的路由作为 MCP 工具暴露给 AI 智能体。
+
+<AgentOnly>
+<AgentToolSetup />
+
+- **文档索引：** [`/llms.txt`](/llms.txt)，完整合集位于 [`/llms-full.txt`](/llms-full.txt)
+- **机器可读的索引：** [`/docs/index.json`](/docs/index.json) 列出每个页面和课程，以及它的标题、Markdown URL 和它所描述的 `@bunnyts/core` 版本
+- **MCP：** `https://bunnyts.bonafe.org/mcp` 提供这些文档（`searchDocs`、`getDoc`、`listDocs`）和注册表（`listComponents`、`searchComponent`、`getComponent`）
+- **原始 Markdown：** 在任何文档或课程的 URL 后面加上 `.md`（例如 [`/docs/quick-start.md`](/docs/quick-start.md)、[`/learn/build/validation.md`](/learn/build/validation.md)）
+
+</AgentOnly>
+
+<HumanOnly>
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
+
+export default new Bunny()
+  .get("/health", "ok")
+  .get("/users/:id", ({ params }) => ok({ id: params.id }))
+  .post("/users", { body: CreateUser }, ({ body }) => ({
+    id: crypto.randomUUID(),
+    email: body.email,
+  }))
+```
+</HumanOnly>
+
+## 架构
+
+- **原生 Bun 路由** — 静态和动态路由都挂载到 `Bun.serve({ routes })` 上，而不是为每个请求运行一遍 JavaScript 正则字典树。
+- **零分配的响应模板** — 内置的响应辅助函数（`ok`、`created`、`noContent`、`text`、`html`）复用预先构建好的原生 `Headers` 实例。
+- **原生支持 Standard Schema** — 可以为 `params`、`query`、`body` 和 `headers` 传入任何 [Standard Schema v1](https://standardschema.dev) 校验器（`valibot`、`zod`、`arktype`）。
+- **单一事实来源** — 已声明的路由可以投射为带类型的 RPC 客户端、OpenAPI 3.1 规范、`/llms.txt` 以及需要显式启用的 MCP 工具，无需维护重复的定义。
+- **源码归你所有的组件** — `bunny add <component>` 把干净的 TypeScript 写入 `src/bunny/`，人和编码智能体都可以阅读、调试并定制每一行。
+
+## 环境要求
+
+- **Bun 1.5+**（推荐，用于 AOT 单文件构建、原生 `Bun.serve({ routes })` 和 `reusePort`）。
+- **TypeScript 5.8+**，并开启 `strict: true`。
+
+## 常见问题
+
+### BunnyTS 能运行在 Node.js、Deno 或 Cloudflare Workers 上吗？
+
+目前不能。BunnyTS 有意只专注于 Bun，这样它可以直接依托 `Bun.serve({ routes })`、`bun:sqlite`、`Bun.redis` 和 AOT 构建，而不需要跨运行时的垫片（shim）。等 Bun 原生的核心稳定之后，计划提供标准的运行时适配器接口。在那之前，如果你现在就需要多运行时支持，请参阅[对比](/docs/comparison)。
+
+### BunnyTS 是一个 npm 包吗？
+
+框架本身不是。脚手架工具（`create-bunnyts`）和 CLI（`@bunnyts/cli`）发布在 npm 上。CLI 会把框架组件以 TypeScript 文件的形式复制到 `src/bunny/` 中，你可以编辑这些文件。
+
+### 哪些校验库可以与 BunnyTS 一起使用？
+
+任何实现了 Standard Schema v1 的库，包括 Valibot、Zod 和 ArkType。文档和示例使用 Valibot。参见[校验](/docs/validation)。
+
+### 我的路由会自动暴露给 AI 智能体吗？
+
+不会。只有当你给某个路由添加了 `meta.mcp`，它才会成为 MCP 工具。参见 [MCP](/docs/mcp)。
+
+## 下一步
+
+- [快速开始](/docs/quick-start) — 生成一个应用的脚手架并请求你的第一个端点（或者交给你的编码智能体来做）。
+- [路由](/docs/routing) — 动词链、`:param` 推断、`route.<verb>` 和子应用。
+- [校验](/docs/validation) — 带类型的 `body`、`query`、`params` 和 `headers` schema。
+- [包](/docs/packages) — 浏览每一个官方包，附带面向人和面向智能体的安装说明。
+- [学习中心](/learn) — 九节课，从一个空文件夹到一个经过测试、带有文档的 API。其中六节在你的浏览器中运行，并用真实的请求检查你的代码。
+- [Playground](/playground) — 在浏览器中编辑一个应用并向它发送请求，用的是真正的 `@bunnyts/core`。
+- [架构浏览器](/explorer) — 包的依赖图和请求生命周期，并链接到源码。

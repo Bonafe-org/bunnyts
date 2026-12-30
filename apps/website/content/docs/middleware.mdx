@@ -2,6 +2,7 @@
 title: Middleware & Lifecycle
 seoTitle: Middleware and Request Lifecycle
 description: Route middleware, static decoration, per-request derivation, plugin hooks, and graceful resource disposal.
+related: [routing, errors, security, packages/core]
 ---
 
 BunnyTS separates three concerns so hot paths stay fast and types stay exact:
@@ -10,26 +11,28 @@ BunnyTS separates three concerns so hot paths stay fast and types stay exact:
 2. **`.derive()`** — Runs once per request to compute typed per-request context (authenticated user, request ID).
 3. **`.use(middleware | plugin)`** — Wraps route execution or hooks into the full request lifecycle.
 
+The [Architecture Explorer](/explorer?view=lifecycle) draws that lifecycle stage by stage, each one linked to the function in core that implements it.
+
 ## Static decoration & per-request derivation
 
 Both `.decorate()` and `.derive()` widen the `Ctx` type parameter on the returned `Bunny` instance:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { SQL } from "bun"
+import {Bunny, ok} from '@bunnyts/core';
+import {SQL} from 'bun';
 
 const api = new Bunny()
   .decorate(() => ({
-    db: new SQL(process.env.DATABASE_URL!),
+    db: new SQL(process.env.DATABASE_URL!)
   }))
-  .derive(({ req }) => ({
-    requestId: req.headers.get("x-request-id") ?? crypto.randomUUID(),
+  .derive(({req}) => ({
+    requestId: req.headers.get('x-request-id') ?? crypto.randomUUID()
   }))
-  .get("/users", async ({ ctx }) => {
+  .get('/users', async ({ctx}) => {
     // ctx.db is SQL; ctx.requestId is string
-    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`
-    return ok({ requestId: ctx.requestId, rows })
-  })
+    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`;
+    return ok({requestId: ctx.requestId, rows});
+  });
 ```
 
 ### Automatic shutdown with `Symbol.asyncDispose`
@@ -37,16 +40,16 @@ const api = new Bunny()
 Any decorated object implementing `[Symbol.asyncDispose]()` or `[Symbol.dispose]()` is automatically closed when the server drains on `SIGTERM`/`SIGINT` or when you call `api.close()`.
 
 ```ts title="src/db.ts"
-import { SQL } from "bun"
+import {SQL} from 'bun';
 
 export function createDb(url: string) {
-  const sql = new SQL(url)
+  const sql = new SQL(url);
   return {
     sql,
     async [Symbol.asyncDispose]() {
-      await sql.close()
-    },
-  }
+      await sql.close();
+    }
+  };
 }
 ```
 
@@ -55,25 +58,25 @@ export function createDb(url: string) {
 Middleware has the signature `({ ctx, input, req, path, params, next }) => Response | Promise<Response>`. Call `next()` to run the rest of the chain, or return a response early to short-circuit.
 
 ```ts title="src/middleware/timing.ts"
-import { type Middleware } from "@bunnyts/core"
+import {type Middleware} from '@bunnyts/core';
 
-export const serverTiming: Middleware = async ({ next }) => {
-  const start = performance.now()
-  const res = await next()
+export const serverTiming: Middleware = async ({next}) => {
+  const start = performance.now();
+  const res = await next();
   if (res instanceof Response) {
-    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+    res.headers.set('server-timing', `app;dur=${(performance.now() - start).toFixed(2)}`);
   }
-  return res
-}
+  return res;
+};
 ```
 
 Attach middleware globally via `.use(mw)` or on individual routes via `route.get(...).use(mw)`:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { serverTiming } from "./middleware/timing"
+import {Bunny} from '@bunnyts/core';
+import {serverTiming} from './middleware/timing';
 
-export default new Bunny().use(serverTiming).get("/ping", () => ({ pong: true }))
+export default new Bunny().use(serverTiming).get('/ping', () => ({pong: true}));
 ```
 
 App and sub-app middleware runs first, then the route's own, whichever was added first. Auth on the app therefore always runs before, say, a cache on a route.
@@ -96,29 +99,29 @@ For non-wrapping hooks, `@bunnyts/core` exports four lightweight helpers:
 Plugins (`BunnyPlugin`) hook into app-wide request stages, including `preRoute` before route matching:
 
 ```ts title="src/plugins/cors-gate.ts"
-import type { BunnyPlugin } from "@bunnyts/core"
+import type {BunnyPlugin} from '@bunnyts/core';
 
 export const healthGate: BunnyPlugin = {
-  name: "health-gate",
+  name: 'health-gate',
   request: {
-    preRoute({ req }) {
-      if (req.method === "OPTIONS") {
-        return new Response(null, { status: 204 })
+    preRoute({req}) {
+      if (req.method === 'OPTIONS') {
+        return new Response(null, {status: 204});
       }
-      return undefined
+      return undefined;
     },
-    before({ ctx, req }) {
-      ctx.startedAt = performance.now()
+    before({ctx, req}) {
+      ctx.startedAt = performance.now();
     },
-    after({ res, ctx }) {
-      const ms = performance.now() - Number(ctx.startedAt ?? 0)
-      res.headers.set("x-response-time", `${ms.toFixed(2)}ms`)
+    after({res, ctx}) {
+      const ms = performance.now() - Number(ctx.startedAt ?? 0);
+      res.headers.set('x-response-time', `${ms.toFixed(2)}ms`);
     },
-    onError({ error, req }) {
-      console.error(`[${req.method} ${req.url}]`, error)
-    },
-  },
-}
+    onError({error, req}) {
+      console.error(`[${req.method} ${req.url}]`, error);
+    }
+  }
+};
 ```
 
 | Hook                                          | Timing                                  | Can short-circuit?        |

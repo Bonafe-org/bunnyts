@@ -2,6 +2,7 @@
 title: MCP
 seoTitle: Expose API Routes as MCP Tools
 description: Expose selected BunnyTS routes as Model Context Protocol tools with explicit opt-in and security auditing.
+related: [packages/mcp, packages/dev-mcp, packages/llms-txt]
 ---
 
 Routes are **never** exposed over MCP by default. Annotate individual routes with `meta.mcp` to publish them as MCP tools backed by the exact same validation, auth, and `invoke()` pipeline as HTTP.
@@ -9,23 +10,23 @@ Routes are **never** exposed over MCP by default. Annotate individual routes wit
 ## Opt-in tool declaration
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const api = new Bunny()
   .get(
-    "/orders/:id",
+    '/orders/:id',
     {
-      params: v.object({ id: v.string() }),
+      params: v.object({id: v.string()}),
       meta: {
-        name: "orders.get",
-        mcp: { description: "Fetch an order by ID" },
-      },
+        name: 'orders.get',
+        mcp: {description: 'Fetch an order by ID'}
+      }
     },
-    ({ params }) => ok({ id: params.id, status: "paid" }),
+    ({params}) => ok({id: params.id, status: 'paid'})
   )
   // Not annotated with meta.mcp -> HTTP only, invisible to MCP clients
-  .delete("/orders/:id", ({ params }) => ok({ deleted: params.id }))
+  .delete('/orders/:id', ({params}) => ok({deleted: params.id}));
 ```
 
 ## Mount the MCP server
@@ -33,15 +34,15 @@ export const api = new Bunny()
 Add `@bunnyts/mcp` via `bunny add mcp` and serve `mcpServer(app).handle`:
 
 ```ts title="src/mcp.ts"
-import { mcpServer } from "@bunnyts/mcp"
-import { api } from "./app"
+import {mcpServer} from '@bunnyts/mcp';
+import {api} from './app';
 
-const mcp = mcpServer(api.build())
+const mcp = mcpServer(api.build());
 
 Bun.serve({
   port: 5174,
-  fetch: mcp.handle,
-})
+  fetch: mcp.handle
+});
 ```
 
 ## Audit the MCP surface before shipping

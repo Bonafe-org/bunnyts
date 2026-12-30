@@ -1,0 +1,47 @@
+---
+sourceHash: 0056423a8304
+title: '@bunnyts/api-key'
+seoTitle: 适用于 Bun 的 API 密钥认证中间件
+description: 恒定时间的 API 密钥与 Bearer 令牌认证中间件，支持 SHA-256 静态哈希、作用域和 TTL 缓存。
+---
+
+`@bunnyts/api-key` 从 `Authorization: Bearer <key>` 和自定义请求头（默认为 `x-api-key`）中提取密钥，通过预先计算的 SHA-256 摘要配合 `timingSafeEqual` 或异步的 `verify` 回调校验静态密钥，强制检查密钥前缀和作用域，并填充 `ctx.apiKey`。
+
+## 安装
+
+```bash title="Terminal"
+bunny add api-key
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {apiKey} from '@bunnyts/api-key';
+
+export default new Bunny()
+  .use(
+    apiKey({
+      prefix: 'sk_live_',
+      scopes: ['read:models'],
+      cacheTtlMs: 30_000,
+      verify: async (key) => lookupApiKeyInDb(key)
+    })
+  )
+  .get('/v1/models', ({ctx}) => ok({caller: ctx.apiKey?.id}));
+```
+
+## 选项
+
+| 选项              | 默认值          | 说明                                                                                                       |
+| ----------------- | --------------- | ---------------------------------------------------------------------------------------------------------- |
+| `keys`            | `undefined`     | 静态密钥列表（`string[]`）或 `Record<string, ApiKeyInfo>`，在启动时预先哈希。                              |
+| `verify`          | `undefined`     | 动态的 `(key, req) => ApiKeyInfo \| boolean \| null` 回调（同步或异步）。任何假值返回值都会以 `401` 拒绝。 |
+| `headers`         | `["x-api-key"]` | 用于查找 API 密钥的请求头名称。                                                                            |
+| `bearer`          | `true`          | 接受 `Authorization: Bearer <key>`。                                                                       |
+| `queryParam`      | `undefined`     | 可选的查询参数名称（默认禁用，以免在 URL 中泄露密钥）。                                                    |
+| `prefix`          | `undefined`     | 在调用 `verify` 之前拒绝不以该前缀开头的密钥。                                                             |
+| `scopes`          | `undefined`     | 通过校验的密钥必须具备的作用域（缺少时返回 `403 Forbidden`）。                                             |
+| `cacheTtlMs`      | `0`             | `verify` 结果的内存 TTL 缓存，以 SHA-256 摘要为键（绝不使用明文）。                                        |
+| `cacheMaxEntries` | `1000`          | 缓存的校验条目数量上限。                                                                                   |
+| `realm`           | `"api"`         | 在 `WWW-Authenticate: Bearer` 质询响应头中发出的 realm。                                                   |

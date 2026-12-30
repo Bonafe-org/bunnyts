@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/langchain"
+title: '@bunnyts/langchain'
 seoTitle: Serve LangChain Agents from a BunnyTS API
 description: Serve a LangChain agent as JSON and streaming routes with cancellation, token budgets per user, and API routes as agent tools.
 ---
@@ -18,24 +18,24 @@ bun add langchain @langchain/core
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { agentRoutes, tokenBudget } from "@bunnyts/langchain"
-import { createAgent } from "langchain"
-import * as z from "zod"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes, tokenBudget} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
 
-const agent = createAgent({ model: "anthropic:claude-sonnet-5-6", tools: [] })
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
 
 export default new Bunny().router({
-  chat: agentRoutes("/chat", agent, {
-    body: z.object({ message: z.string().max(4_000) }),
-    input: ({ body }) => ({ messages: [{ role: "user", content: body.message }] }),
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string().max(4_000)}),
+    input: ({body}) => ({messages: [{role: 'user', content: body.message}]}),
     budget: tokenBudget({
       limit: 200_000,
       windowMs: 24 * 60 * 60 * 1000,
-      key: ({ ctx }) => ctx.auth?.current?.user.id ?? "",
-    }),
-  }),
-})
+      key: ({ctx}) => ctx.auth?.current?.user.id ?? ''
+    })
+  })
+});
 ```
 
 `agentRoutes()` returns two routes:
@@ -75,13 +75,13 @@ This format is this package's own. It hasn't been tested with LangGraph's `useSt
 Read it with [`subscribe()`](/docs/client):
 
 ```ts title="client.ts"
-import { subscribe } from "@bunnyts/client"
+import {subscribe} from '@bunnyts/client';
 
-for await (const event of subscribe("/chat/stream", {
-  baseUrl: "https://api.example.com",
-  body: { message: "Where is my order?" },
+for await (const event of subscribe('/chat/stream', {
+  baseUrl: 'https://api.example.com',
+  body: {message: 'Where is my order?'}
 })) {
-  if (event.type === "messages") console.log(JSON.parse(event.data))
+  if (event.type === 'messages') console.log(JSON.parse(event.data));
 }
 ```
 
@@ -94,18 +94,18 @@ A run is charged when it ends, with what its models reported. So the run that cr
 Pass several budgets to apply them together:
 
 ```ts
-import { tokenBudget } from "@bunnyts/langchain"
+import {tokenBudget} from '@bunnyts/langchain';
 
 const perUser = tokenBudget({
   limit: 200_000,
   windowMs: 24 * 60 * 60 * 1000,
-  key: ({ ctx }) => `user:${ctx.auth?.current?.user.id ?? ""}`,
-})
+  key: ({ctx}) => `user:${ctx.auth?.current?.user.id ?? ''}`
+});
 const perAgent = tokenBudget({
   limit: 5_000_000,
   windowMs: 60 * 60 * 1000,
-  key: () => "agent:support",
-})
+  key: () => 'agent:support'
+});
 ```
 
 Take `key` from what auth put on `ctx`, and not from anything the client sends.
@@ -117,14 +117,14 @@ Budgets are kept in memory by default, which one process holds and a restart cle
 BunnyTS ships no prices, because they change. Give yours, per million tokens:
 
 ```ts
-import { priceTable, tokenBudget } from "@bunnyts/langchain"
+import {priceTable, tokenBudget} from '@bunnyts/langchain';
 
 const budget = tokenBudget({
   limit: 5, // in the currency of your prices
   windowMs: 24 * 60 * 60 * 1000,
-  key: ({ ctx }) => ctx.auth?.current?.user.id ?? "",
-  cost: priceTable({ "claude-sonnet-5-6": { input: 3, output: 15 } }),
-})
+  key: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+  cost: priceTable({'claude-sonnet-5-6': {input: 3, output: 15}})
+});
 ```
 
 A model that isn't in the table is charged at the highest prices in it. The result is an estimate from token counts, and your provider's invoice is the record.
@@ -134,18 +134,18 @@ A model that isn't in the table is charged at the highest prices in it. The resu
 `onFinish` is called once per run with its token usage, duration, and outcome (`done`, `cancelled`, `timeout`, or `error`). No prompt or answer is in it.
 
 ```ts
-import { agentRoutes } from "@bunnyts/langchain"
-import { RunnableLambda } from "@langchain/core/runnables"
-import * as z from "zod"
+import {agentRoutes} from '@bunnyts/langchain';
+import {RunnableLambda} from '@langchain/core/runnables';
+import * as z from 'zod';
 
-const chain = RunnableLambda.from(async (input: { message: string }) => input.message)
+const chain = RunnableLambda.from(async (input: {message: string}) => input.message);
 
-export const chat = agentRoutes("/chat", chain, {
-  body: z.object({ message: z.string() }),
-  onFinish: (run, { ctx }) => {
-    ctx.log.info("agent run", { outcome: run.outcome, tokens: run.usage.total.totalTokens })
-  },
-})
+export const chat = agentRoutes('/chat', chain, {
+  body: z.object({message: z.string()}),
+  onFinish: (run, {ctx}) => {
+    ctx.log.info('agent run', {outcome: run.outcome, tokens: run.usage.total.totalTokens});
+  }
+});
 ```
 
 With `tracer`, each model call also becomes an OpenTelemetry span with `gen_ai.*` attributes and no message content. Pass the tracer you already have, such as `trace.getTracer("agents")` from `@opentelemetry/api`. To see prompts and answers, use [`@bunnyts/langsmith`](/docs/packages/langsmith).
@@ -155,8 +155,8 @@ With `tracer`, each model call also becomes an OpenTelemetry span with `gen_ai.*
 The spans go wherever your OpenTelemetry exporter sends them, so a server you run yourself works with no extra package. This sends them to a self-hosted [Langfuse](https://langfuse.com), which reads `gen_ai.*` spans as model calls with their token counts:
 
 ```ts
-import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http"
-import { BasicTracerProvider, BatchSpanProcessor } from "@opentelemetry/sdk-trace-base"
+import {OTLPTraceExporter} from '@opentelemetry/exporter-trace-otlp-http';
+import {BasicTracerProvider, BatchSpanProcessor} from '@opentelemetry/sdk-trace-base';
 
 const provider = new BasicTracerProvider({
   spanProcessors: [
@@ -164,13 +164,13 @@ const provider = new BasicTracerProvider({
       new OTLPTraceExporter({
         url: `${env.LANGFUSE_BASE_URL}/api/public/otel/v1/traces`,
         headers: {
-          authorization: `Basic ${btoa(`${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`)}`,
-        },
-      }),
-    ),
-  ],
-})
-const tracer = provider.getTracer("agents")
+          authorization: `Basic ${btoa(`${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`)}`
+        }
+      })
+    )
+  ]
+});
+const tracer = provider.getTracer('agents');
 ```
 
 To send prompts and answers there as well, pass Langfuse's own LangChain handler in `config`, as `callbacks: [new CallbackHandler()]` from `@langfuse/langchain`. That handler sends message content as it is: masking is its job, not this package's.
@@ -182,19 +182,19 @@ Both ways are tested in the [agent example](https://github.com/Bonafe-org/bunnyt
 `routeTools()` turns the routes that have [`meta.mcp`](/docs/mcp) into LangChain tools. A tool call goes through the route's validation and auth, as the user whose request started the run: their `Authorization` and `Cookie` headers are passed on, and nothing else is.
 
 ```ts
-import { Bunny, ok } from "@bunnyts/core"
-import { routeTools } from "@bunnyts/langchain"
-import { createAgent } from "langchain"
+import {Bunny, ok} from '@bunnyts/core';
+import {routeTools} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
 
 const api = new Bunny()
   .get(
-    "/orders/:id",
-    { meta: { name: "orders_get", mcp: { description: "Read an order by its id." } } },
-    ({ params }) => ok({ id: params.id, status: "paid" }),
+    '/orders/:id',
+    {meta: {name: 'orders_get', mcp: {description: 'Read an order by its id.'}}},
+    ({params}) => ok({id: params.id, status: 'paid'})
   )
-  .build()
+  .build();
 
-const agent = createAgent({ model: "anthropic:claude-sonnet-5-6", tools: routeTools(api) })
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: routeTools(api)});
 ```
 
 So an agent can do no more than its user could by calling the API.
