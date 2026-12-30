@@ -1,71 +1,68 @@
+// The landing page's opening chapter: the headline in two beats, then the positioning line, the install command and the way down.
+
 import { CreateCommand } from "./create-command"
-import { MARK_HEIGHT, MARK_WIDTH, NAME_PATH, SUFFIX_PATH } from "./hero-mark"
-import { MetallicButton } from "./metallic-button"
+import { DiscoverLink } from "./landing/discover-link"
+import { HeroMotion } from "./landing/hero-motion"
+import type { CopyLabels, LandingCopy } from "@/lib/landing-copy"
+import { sceneIndex } from "@/lib/landing-scenes"
 
 /**
- * The wordmark, drawn on its grid and server-rendered: no font, script or GPU is
- * needed for first paint. `BUNNY` takes the foreground color and `TS` the accent.
+ * The headline and description are plain text in the markup: the page reads correctly
+ * without scripts, and `HeroMotion` splits the words of each beat at runtime for the reveal.
  */
-function BunnyWordmark() {
+export function Hero({
+  copy,
+  description,
+  labels,
+}: {
+  readonly copy: LandingCopy["hero"]
+  readonly description: string
+  readonly labels: CopyLabels
+}) {
   return (
-    <svg
-      viewBox={`0 0 ${MARK_WIDTH} ${MARK_HEIGHT}`}
-      role="img"
+    <section
+      id="home"
       aria-label="BunnyTS"
-      data-hero-wordmark=""
-      className="block h-full w-full"
+      data-scene={sceneIndex("hero")}
+      data-scene-focus=""
+      className="landing-chapter landing-hero"
+      style={{ "--chapter-screens": 2.5 } as React.CSSProperties}
     >
-      <path d={NAME_PATH} className="fill-fg" />
-      <path d={SUFFIX_PATH} className="fill-blood" />
-    </svg>
-  )
-}
-
-export function Hero() {
-  return (
-    <section className="hero-grid relative isolate flex min-h-svh flex-col items-center justify-center overflow-hidden border-b border-white/4 bg-black px-6 pt-24 pb-16">
-      {/* One lockup: wordmark, headline, install command */}
-      <div className="relative z-10 flex w-full max-w-4xl flex-col items-center text-center">
-        <div
-          data-hero-mark
-          className="w-[76vw] max-w-160 sm:w-[64vw]"
-          style={{ aspectRatio: `${MARK_WIDTH} / ${MARK_HEIGHT}` }}
-        >
-          <BunnyWordmark />
-        </div>
-
-        <h1 className="mt-16 max-w-3xl text-balance font-display text-[clamp(1.5rem,5.2vw,3.5rem)] leading-[1.06] font-medium tracking-[-0.045em] text-white sm:mt-24">
-          Build high-performance APIs with code you own.
-        </h1>
-
-        <p className="mt-5 max-w-xl text-balance text-sm leading-relaxed text-zinc-400 sm:text-base">
-          A Bun-native TypeScript framework. Add only the components you need, customize the source,
-          and compile your API to a native binary.
-        </p>
-
-        <CreateCommand
-          command="bun create bunnyts"
-          location="hero"
-          className="mt-8 max-w-sm sm:text-sm"
-        />
-
-        <div className="mt-3 grid w-full max-w-sm grid-cols-2 gap-2.5">
-          <MetallicButton
-            href="/docs"
-            variant="primary"
-            className="h-10 font-mono text-xs tracking-[0.03em]"
-          >
-            Documentation
-          </MetallicButton>
-          <MetallicButton
-            href="/docs/packages"
-            variant="secondary"
-            className="h-10 font-mono text-xs tracking-[0.03em]"
-          >
-            Packages
-          </MetallicButton>
+      <div className="landing-stage">
+        <div className="landing-container landing-header">
+          <div className="landing-header-content">
+            <div className="landing-header-title">
+              <h1 data-hero-title="" data-split="words" className="landing-hero-title">
+                <span data-beat="0">{copy.lead}</span> <span data-beat="1">{copy.rest}</span>
+              </h1>
+            </div>
+            <div className="landing-header-additional">
+              <p data-fade="" className="landing-st3">
+                {description}
+              </p>
+            </div>
+          </div>
+          <div className="landing-header-footer">
+            <div className="landing-header-actions">
+              <div data-fade="">
+                <CreateCommand
+                  command="bun create bunnyts"
+                  location="hero"
+                  className="landing-command"
+                  labels={labels}
+                />
+              </div>
+            </div>
+            <div data-fade="" className="landing-header-discover">
+              <DiscoverLink href="#mission">{copy.discover}</DiscoverLink>
+            </div>
+          </div>
+          <a href="#mission" data-hero-cue="" data-rounded="" className="landing-scroll-cue">
+            {copy.scroll}
+          </a>
         </div>
       </div>
+      <HeroMotion />
     </section>
   )
 }
