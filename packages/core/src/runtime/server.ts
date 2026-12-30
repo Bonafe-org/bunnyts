@@ -194,17 +194,17 @@ export function launchServer(args: LaunchServerArgs): void {
   if (startup === "strict" && controller !== undefined && !controller.isReady()) {
     const bootResult = controller.boot()
     if (isThenable(bootResult)) {
-      bootResult.then(
-        () => {
+      // One handler for both: a port that cannot be bound fails the start like a failed boot.
+      bootResult
+        .then(() => {
           if (isActive()) onServer(startServer(owner, built, defaults, opts))
-        },
-        async (err) => {
+        })
+        .catch(async (err: unknown) => {
           if (!isActive()) return
           console.error("bunny: startup failed", err)
           await built.dispose().catch(() => {})
           process.exit(1)
-        },
-      )
+        })
       return
     }
   }

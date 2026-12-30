@@ -116,7 +116,10 @@ describe.skipIf(DB_URL === undefined)("compute worker", () => {
     expect(listed.json.workers[0].labels.sort()).toEqual([
       "compute-backend:fake",
       "compute-backend:typescript",
+      "compute:code.search",
       "compute:content.hash",
+      "compute:filesystem.scan",
+      "compute:repository.diff",
     ])
   })
 
