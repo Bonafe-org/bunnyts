@@ -1,32 +1,29 @@
 // The mission section: its opening header, then who BunnyTS is for, brought into focus word by word as the reader scrolls.
 
+import type { LandingCopy } from "@/lib/landing-copy"
 import { Chapter } from "./landing/chapter"
 import { ScrubWords } from "./landing/scrub-words"
 import { SectionHeader } from "./landing/section-header"
 
-export function Mission() {
+export function Mission({ copy }: { readonly copy: LandingCopy["mission"] }) {
   return (
     <SectionHeader
       id="mission"
       scene="hero"
-      eyebrow="Why BunnyTS"
-      title="Code you own"
-      discover={{ label: "Who it is for", href: "#manifesto" }}
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      discover={{ label: copy.discover, href: "#manifesto" }}
     >
-      BunnyTS installs its components into your repository as editable TypeScript. You add only the
-      ones your API needs, read what they do, and change them when you have to.
+      {copy.body}
     </SectionHeader>
   )
 }
 
-export function Manifesto() {
+export function Manifesto({ copy }: { readonly copy: LandingCopy["manifesto"] }) {
   return (
-    <Chapter id="manifesto" scene="manifesto" screens={3} reach="mid" label="Who BunnyTS is for">
+    <Chapter id="manifesto" scene="manifesto" screens={3} reach="mid" label={copy.label}>
       <div className="landing-container landing-manifesto">
-        <ScrubWords className="landing-st2 landing-manifesto-content">
-          For teams that deploy on Bun, want the framework's source code in their repository, and
-          want one route definition to generate a typed client, an OpenAPI spec, and MCP tools.
-        </ScrubWords>
+        <ScrubWords className="landing-st2 landing-manifesto-content">{copy.body}</ScrubWords>
       </div>
     </Chapter>
   )

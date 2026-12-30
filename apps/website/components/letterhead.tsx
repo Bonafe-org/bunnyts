@@ -5,9 +5,12 @@
 import { Navbar } from "@heroui-pro/react/navbar"
 import { useRouter } from "next/navigation"
 import { type RefObject, useEffect, useRef, useState } from "react"
+import type { NavCopy } from "@/lib/landing-copy"
 import { scrollToElement } from "@/lib/landing-motion"
+import { DEFAULT_LOCALE, LOCALES, type LocaleCode, landingLocale, landingPath } from "@/lib/locales"
 import { REPO_URL } from "@/lib/site"
 import { BunnyLogo } from "./brand-assets"
+import { LanguageMenu } from "./language-menu"
 import { PillLink } from "./landing/pill-link"
 
 interface NavLink {
@@ -15,17 +18,19 @@ interface NavLink {
   readonly href: string
 }
 
-/** Chapters of the landing page, in scroll order. */
-const SECTION_LINKS: readonly NavLink[] = [
-  { label: "Performance", href: "#benchmarks" },
-  { label: "Get started", href: "#get-started" },
-  { label: "Ecosystem", href: "#modules" },
-]
+/** Used when no translation is passed, which is every page but a translated landing page. */
+const ENGLISH_NAV: NavCopy = {
+  performance: "Performance",
+  getStarted: "Get started",
+  ecosystem: "Ecosystem",
+  docs: "Docs",
+  packages: "Packages",
+  menu: "Menu",
+  language: "Language",
+}
 
-const SITE_LINKS: readonly NavLink[] = [
-  { label: "Docs", href: "/docs" },
-  { label: "Packages", href: "/docs/packages" },
-]
+/** Chapters of the landing page, in scroll order. */
+const SECTION_IDS = ["benchmarks", "get-started", "modules"] as const
 
 /** The id of the landing chapter currently under the middle of the viewport. */
 function useActiveSection(enabled: boolean): string | null {
@@ -33,9 +38,7 @@ function useActiveSection(enabled: boolean): string | null {
 
   useEffect(() => {
     if (!enabled) return
-    const sections = SECTION_LINKS.flatMap(
-      ({ href }) => document.getElementById(href.slice(1)) ?? [],
-    )
+    const sections = SECTION_IDS.flatMap((id) => document.getElementById(id) ?? [])
     const visible = new Set<string>()
     const observer = new IntersectionObserver(
       (entries) => {
@@ -77,14 +80,32 @@ function useProgressLineEnd(progressRef: RefObject<HTMLElement | null>, enabled:
   }, [progressRef, enabled])
 }
 
-export function Letterhead({ bordered = false }: { readonly bordered?: boolean } = {}) {
+export function Letterhead({
+  bordered = false,
+  copy = ENGLISH_NAV,
+  locale = DEFAULT_LOCALE,
+}: {
+  readonly bordered?: boolean
+  /** The header's text in the page's language; English when left out. */
+  readonly copy?: NavCopy
+  readonly locale?: LocaleCode
+} = {}) {
   const router = useRouter()
   const landing = !bordered
   const active = useActiveSection(landing)
   const [menuOpen, setMenuOpen] = useState(false)
   const progressRef = useRef<HTMLSpanElement>(null)
   useProgressLineEnd(progressRef, landing)
-  const links = landing ? SECTION_LINKS : []
+  const sectionLinks: readonly NavLink[] = [
+    { label: copy.performance, href: "#benchmarks" },
+    { label: copy.getStarted, href: "#get-started" },
+    { label: copy.ecosystem, href: "#modules" },
+  ]
+  const siteLinks: readonly NavLink[] = [
+    { label: copy.docs, href: "/docs" },
+    { label: copy.packages, href: "/docs/packages" },
+  ]
+  const links = landing ? sectionLinks : []
 
   const navigate = (href: string) => {
     setMenuOpen(false)
@@ -92,6 +113,9 @@ export function Letterhead({ bordered = false }: { readonly bordered?: boolean }
     if (target) {
       scrollToElement(target)
       history.replaceState(null, "", href)
+    } else if (landingLocale(href) !== undefined) {
+      // Each language's landing page sets itself up at load, so a change of language is a fresh load.
+      window.location.assign(href)
     } else {
       router.push(href)
     }
@@ -116,7 +140,7 @@ export function Letterhead({ bordered = false }: { readonly bordered?: boolean }
       ) : null}
       <Navbar.Header className="site-nav-header">
         <Navbar.Brand>
-          <BunnyLogo />
+          <BunnyLogo href={landingPath(locale)} />
         </Navbar.Brand>
 
         <Navbar.Content className="site-nav-links">
@@ -135,7 +159,7 @@ export function Letterhead({ bordered = false }: { readonly bordered?: boolean }
         <Navbar.Spacer />
 
         <Navbar.Content className="site-nav-actions">
-          {SITE_LINKS.map(({ label, href }) => (
+          {siteLinks.map(({ label, href }) => (
             <PillLink key={href} href={href} size="sm">
               {label}
             </PillLink>
@@ -143,13 +167,16 @@ export function Letterhead({ bordered = false }: { readonly bordered?: boolean }
           <PillLink href={REPO_URL} size="sm" dot>
             GitHub
           </PillLink>
+          {landing ? (
+            <LanguageMenu locale={locale} label={copy.language} hrefFor={landingPath} />
+          ) : null}
         </Navbar.Content>
-        <Navbar.MenuToggle className="site-nav-toggle" srLabel="Menu" />
+        <Navbar.MenuToggle className="site-nav-toggle" srLabel={copy.menu} />
       </Navbar.Header>
 
       <Navbar.Menu className="site-nav-menu">
-        <p className="landing-st4">Menu</p>
-        {[...links, ...SITE_LINKS].map(({ label, href }) => (
+        <p className="landing-st4">{copy.menu}</p>
+        {[...links, ...siteLinks].map(({ label, href }) => (
           <Navbar.MenuItem key={href} href={href} className="site-nav-menu-item">
             {label}
           </Navbar.MenuItem>
@@ -162,6 +189,22 @@ export function Letterhead({ bordered = false }: { readonly bordered?: boolean }
         >
           GitHub
         </Navbar.MenuItem>
+        {landing ? (
+          <nav aria-label={copy.language} className="site-nav-languages">
+            {LOCALES.map(({ code, tag, name }) => (
+              <a
+                key={code}
+                href={landingPath(code)}
+                hrefLang={tag}
+                lang={tag}
+                aria-current={code === locale ? "page" : undefined}
+                className="site-nav-language-link"
+              >
+                {name}
+              </a>
+            ))}
+          </nav>
+        ) : null}
       </Navbar.Menu>
     </Navbar>
   )

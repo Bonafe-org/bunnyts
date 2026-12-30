@@ -13,8 +13,6 @@ import {
   splitText,
 } from "@/lib/landing-motion"
 
-/** How many leading words of the headline make up the first beat. */
-const FIRST_BEAT_WORDS = 3
 const WORD_OUT = { yPercent: -110, rotate: -3, opacity: 0 } as const
 
 export function HeroMotion() {
@@ -35,25 +33,20 @@ export function HeroMotion() {
 
     const { gsap, ScrollTrigger } = motion()
     const context = gsap.context(() => {
-      const words = splitText(title, "words")
-      // Regroup the words into two beats that share one spot on the page.
-      if (!title.querySelector("[data-beat]")) {
-        const beats = [document.createElement("span"), document.createElement("span")]
-        beats.forEach((beat, index) => {
-          beat.dataset.beat = String(index)
-          beat.className = "landing-hero-beat"
-          beat.setAttribute("aria-hidden", "true")
-        })
-        words.forEach((word, index) => {
-          const beat = beats[index < FIRST_BEAT_WORDS ? 0 : 1]!
-          if (beat.childNodes.length > 0) beat.append(" ")
-          beat.append(word)
-        })
-        title.replaceChildren(...beats)
-      }
+      // Each beat is split on its own; both share one spot on the page, and the headline
+      // itself carries the sentence for assistive tech.
+      const beats = [...title.querySelectorAll<HTMLElement>("[data-beat]")]
+      title.setAttribute("aria-label", (title.textContent ?? "").replace(/\s+/g, " ").trim())
+      const [first = [], second = []] = beats.map((beat) => {
+        const pieces = splitText(beat, "words")
+        beat.removeAttribute("aria-label")
+        beat.setAttribute("aria-hidden", "true")
+        beat.classList.add("landing-hero-beat")
+        return pieces
+      })
+      const words = [...first, ...second]
+      title.dataset.ready = ""
       for (const el of fades) el.dataset.ready = ""
-      const first = words.slice(0, FIRST_BEAT_WORDS)
-      const second = words.slice(FIRST_BEAT_WORDS)
 
       gsap.set(words, WORD_FROM)
       gsap.set(fades, { opacity: 0, y: 40 })

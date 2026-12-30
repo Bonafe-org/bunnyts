@@ -1,5 +1,7 @@
 import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
+import type { CategoryId, LandingCopy } from "@/lib/landing-copy"
+import { fill } from "@/lib/landing-copy/format"
 import { loadManifests } from "@/lib/manifests"
 import { packageTitle } from "@/lib/package-titles"
 import { Chapter } from "./landing/chapter"
@@ -412,7 +414,7 @@ export function ModuleCard({
 }
 
 /** The landing page's ecosystem chapter: the featured packages, grouped by what they are for. */
-export async function ModuleGrid() {
+export async function ModuleGrid({ copy }: { readonly copy: LandingCopy["ecosystem"] }) {
   const { byName } = await loadManifests()
 
   const groups: { category: string; packages: (typeof featured)[number][] }[] = []
@@ -428,14 +430,14 @@ export async function ModuleGrid() {
 
   const items: CollapseItem[] = groups.map(({ category, packages }) => ({
     key: category,
-    label: category,
+    label: copy.categories[category as CategoryId] ?? category,
     body: (
       <ul className="landing-packages">
         {packages.map(({ name, summary }) => (
           <li key={name}>
             <Link href={`/docs/packages/${name}`} className="landing-package">
               <span className="landing-package-title">{packageTitle(name)}</span>
-              <span className="landing-package-summary">{summary}</span>
+              <span className="landing-package-summary">{copy.summaries[name] ?? summary}</span>
             </Link>
           </li>
         ))}
@@ -444,7 +446,7 @@ export async function ModuleGrid() {
   }))
 
   return (
-    <Chapter id="modules" scene="ecosystem" screens={groups.length} reach="tall" label="Ecosystem">
+    <Chapter id="modules" scene="ecosystem" screens={groups.length} reach="tall" label={copy.label}>
       <div data-panel="left" className="landing-panel landing-panel-left" />
       <div className="landing-container landing-sphere landing-sphere-mirrored">
         <div className="landing-sphere-list">
@@ -452,11 +454,11 @@ export async function ModuleGrid() {
         </div>
         <div className="landing-sphere-aside">
           <h2 data-split="words" className="landing-sphere-title">
-            Batteries included
+            {copy.title}
           </h2>
           <div data-fade="">
             <PillLink href="/docs/packages" dot>
-              Explore all {PACKAGES_CATALOG.length} packages
+              {fill(copy.exploreAll, { count: PACKAGES_CATALOG.length })}
             </PillLink>
           </div>
         </div>

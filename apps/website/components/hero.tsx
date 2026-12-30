@@ -3,13 +3,22 @@
 import { CreateCommand } from "./create-command"
 import { DiscoverLink } from "./landing/discover-link"
 import { HeroMotion } from "./landing/hero-motion"
+import type { CopyLabels, LandingCopy } from "@/lib/landing-copy"
 import { sceneIndex } from "@/lib/landing-scenes"
 
 /**
- * The headline and description are literal text here: the page reads correctly without
- * scripts, and `HeroMotion` splits the words at runtime for the reveal.
+ * The headline and description are plain text in the markup: the page reads correctly
+ * without scripts, and `HeroMotion` splits the words of each beat at runtime for the reveal.
  */
-export function Hero() {
+export function Hero({
+  copy,
+  description,
+  labels,
+}: {
+  readonly copy: LandingCopy["hero"]
+  readonly description: string
+  readonly labels: CopyLabels
+}) {
   return (
     <section
       id="home"
@@ -24,13 +33,12 @@ export function Hero() {
           <div className="landing-header-content">
             <div className="landing-header-title">
               <h1 data-hero-title="" data-split="words" className="landing-hero-title">
-                Build high-performance APIs with code you own.
+                <span data-beat="0">{copy.lead}</span> <span data-beat="1">{copy.rest}</span>
               </h1>
             </div>
             <div className="landing-header-additional">
               <p data-fade="" className="landing-st3">
-                A Bun-native TypeScript framework. Add only the components you need, customize the
-                source, and compile your API to a native binary.
+                {description}
               </p>
             </div>
           </div>
@@ -41,15 +49,16 @@ export function Hero() {
                   command="bun create bunnyts"
                   location="hero"
                   className="landing-command"
+                  labels={labels}
                 />
               </div>
             </div>
             <div data-fade="" className="landing-header-discover">
-              <DiscoverLink href="#mission">Discover</DiscoverLink>
+              <DiscoverLink href="#mission">{copy.discover}</DiscoverLink>
             </div>
           </div>
           <a href="#mission" data-hero-cue="" data-rounded="" className="landing-scroll-cue">
-            Scroll
+            {copy.scroll}
           </a>
         </div>
       </div>

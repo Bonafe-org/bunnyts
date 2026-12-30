@@ -1,0 +1,152 @@
+// The landing page in European Portuguese.
+
+import type { LandingCopy } from "./types"
+
+export const pt = {
+  meta: {
+    headline: "Crie APIs de alto desempenho com código que é seu",
+    description:
+      "Uma framework TypeScript nativa do Bun. Adicione apenas os componentes de que precisa, personalize o código-fonte e compile a sua API num binário nativo.",
+  },
+  nav: {
+    performance: "Desempenho",
+    getStarted: "Começar",
+    ecosystem: "Ecossistema",
+    docs: "Docs",
+    packages: "Pacotes",
+    menu: "Menu",
+    language: "Idioma",
+  },
+  hero: {
+    lead: "Crie APIs de alto desempenho",
+    rest: "com código que é seu.",
+    discover: "Descobrir",
+    scroll: "Deslize",
+  },
+  mission: {
+    eyebrow: "Porquê o BunnyTS",
+    title: "Código que é seu",
+    body: "O BunnyTS instala os seus componentes no seu repositório como TypeScript editável. Adiciona apenas os que a sua API precisa, lê o que fazem e altera-os quando for necessário.",
+    discover: "Para quem é",
+  },
+  manifesto: {
+    label: "Para quem é o BunnyTS",
+    body: "Para equipas que fazem deploy no Bun, querem o código-fonte da framework no seu repositório e querem que uma única definição de rota gere um cliente tipado, uma especificação OpenAPI e ferramentas MCP.",
+  },
+  performance: {
+    eyebrow: "Desempenho",
+    suites: {
+      plaintext: {
+        label: "Texto simples",
+        measure: "{value} pedidos por segundo a servir texto simples",
+      },
+      json: { label: "JSON", measure: "{value} pedidos por segundo a servir JSON" },
+      realWorld: {
+        label: "Parâmetros + POST",
+        measure: "{value} pedidos por segundo com parâmetros e um POST de JSON",
+      },
+      memory: { label: "Memória", measure: "{value} MB de memória" },
+      bundle: { label: "Tamanho do bundle", measure: "{value} KB de bundle" },
+    },
+    standing: "{rank}{suffix} lugar entre {count} frameworks medidas",
+    ordinalSuffix: { other: "º" },
+    footnote:
+      "{cpu} · Bun {bun} · Node {node} · {workers} worker · {connections} ligações · O BunnyTS corre em modo mínimo (cabeçalhos de segurança desligados).",
+    method: "Método e tabela completa",
+  },
+  gettingStarted: {
+    eyebrow: "Primeiros passos",
+    title: "A sua primeira API",
+    body: "Crie um projeto, defina as rotas e teste-as. A mesma tabela de rotas dá-lhe depois um cliente tipado, uma especificação OpenAPI e um servidor MCP, e o build compila tudo num binário nativo.",
+    discover: "Os passos",
+  },
+  examples: {
+    title: "Da configuração ao build",
+    steps: {
+      setup: "Configuração",
+      routes: "Rotas",
+      test: "Teste",
+      client: "Cliente",
+      openapi: "OpenAPI",
+      mcp: "MCP",
+      build: "Build",
+    },
+    terminal: {
+      label:
+        "Sessão de terminal gravada: a criar, iniciar, testar e compilar uma aplicação BunnyTS",
+      chapters: ["Criar", "Iniciar", "Testar", "Compilar"],
+    },
+  },
+  ecosystem: {
+    label: "Ecossistema",
+    title: "Pilhas incluídas",
+    exploreAll: "Explorar todos os {count} pacotes",
+    categories: {
+      Security: "Segurança",
+      Performance: "Desempenho",
+      API: "API",
+      Tools: "Ferramentas",
+      AI: "IA",
+    },
+    summaries: {
+      "auth-jwt": "Verifique bearer tokens e confirme as funções.",
+      session: "Faça a gestão de sessões com cookies assinados.",
+      "rate-limit": "Limite os pedidos por cliente em janelas fixas.",
+      cors: "Permita pedidos de origens fidedignas.",
+      cache: "Sirva respostas em cache enquanto são atualizadas.",
+      compress: "Comprima respostas com Zstd, Brotli ou gzip.",
+      idempotency: "Evite escritas duplicadas em novas tentativas.",
+      csp: "Defina políticas de conteúdo e de origem cruzada.",
+      client: "Gere um cliente tipado a partir das suas rotas.",
+      "client-effect": "Chame as suas rotas como Effects, com falhas tipadas e interrupção.",
+      openapi: "Gere uma especificação OpenAPI 3.1 e a Scalar API Reference.",
+      subscribe: "Transmita atualizações por SSE, MCP ou tRPC.",
+      lint: "Detete padrões inseguros com bun lint.",
+      testing: "Teste rotas sem iniciar um servidor.",
+      log: "Registe um log estruturado por pedido.",
+      otel: "Rastreie pedidos e meça a latência.",
+      "effect-otel": "Exporte spans do Effect dentro do trace de cada pedido.",
+      mcp: "Exponha rotas da API como ferramentas para agentes.",
+      "agent-rules": "Ensine agentes de programação a usar o BunnyTS.",
+    },
+  },
+  developerExperience: {
+    eyebrow: "Experiência de desenvolvimento",
+    title: "Uma tabela de rotas",
+    body: "Especificações OpenAPI, clientes RPC tipados, spans do OpenTelemetry e servidores MCP são gerados a partir das mesmas definições de rota, validadas com qualquer biblioteca Standard Schema e servidas pelo Bun.serve.",
+    action: "Documentação",
+    discover: "Comunidade",
+  },
+  community: {
+    title: "Código aberto, feito às claras",
+    body: "O BunnyTS tem licença MIT e é desenvolvido no GitHub. Leia o código-fonte, abra um issue, compare com outras frameworks ou siga o guia para migrar uma aplicação do Hyper.",
+    discover: "Começar",
+  },
+  contact: "Começar",
+  footer: {
+    tagline: "Crie APIs de alto desempenho com código que é seu.",
+    navLabel: "Rodapé",
+    framework: "Framework",
+    agents: "Para agentes",
+    community: "Comunidade",
+    docs: "Docs",
+    packages: "Pacotes",
+    comparison: "Comparação",
+    benchmarks: "Benchmarks",
+    examples: "Exemplos",
+    agentRules: "Regras para agentes",
+    registryMcp: "MCP do registo",
+    issues: "Issues",
+    migrating: "Migrar do Hyper",
+    brandAssets: "Recursos da marca",
+    forkOf: "um fork do {upstream}",
+  },
+  motion: { reduce: "Reduzir movimento", restore: "Ativar movimento" },
+  labels: {
+    copy: "Copiar",
+    copied: "Copiado",
+    copyCode: "Copiar código",
+    copyCommand: "Copiar comando: {command}",
+    commandCopied: "Comando copiado",
+  },
+} as const satisfies LandingCopy

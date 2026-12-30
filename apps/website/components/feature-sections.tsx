@@ -6,9 +6,10 @@ import { Chapter } from "./landing/chapter"
 import { type CollapseItem, Collapses } from "./landing/collapses"
 import { SectionHeader } from "./landing/section-header"
 import { Terminal } from "./terminal"
+import type { CopyLabels, LandingCopy, StepId } from "@/lib/landing-copy"
 
 const EXAMPLES = {
-  Routes: {
+  routes: {
     filename: "src/app.ts",
     code: `import { Bunny, created, notFound, ok } from "@bunnyts/core"
 import * as v from "valibot"
@@ -33,7 +34,7 @@ export default new Bunny()
     return created(user)
   })`,
   },
-  Test: {
+  test: {
     filename: "test/app.test.ts",
     code: `import { describe, expect, test } from "bun:test"
 import app from "../src/app.ts"
@@ -57,7 +58,7 @@ describe("users", () => {
   })
 })`,
   },
-  Client: {
+  client: {
     filename: "src/client.ts",
     code: `// bunx bunny add client && bunx bunny client ./client
 import { build } from "./client/client.js"
@@ -70,7 +71,7 @@ const grace = await api.postUsers({
   body: { name: "Grace", email: "grace@bunnyts.bonafe.org" },
 })`,
   },
-  OpenAPI: {
+  openapi: {
     filename: "src/docs.ts",
     code: `// bunx bunny add openapi && bunx bunny openapi openapi.json
 import { Bunny } from "@bunnyts/core"
@@ -84,7 +85,7 @@ export default new Bunny()
   .get("/openapi.json", ({ req }) => docs.spec(req))
   .get("/docs", ({ req }) => docs.docs(req))`,
   },
-  MCP: {
+  mcp: {
     filename: "src/mcp.ts",
     code: `// bunx bunny add mcp && bunx bunny mcp
 import { Bunny, ok } from "@bunnyts/core"
@@ -99,7 +100,7 @@ const api = new Bunny().get(
 const mcp = mcpServer(api.build())
 Bun.serve({ port: 5174, fetch: mcp.handle })`,
   },
-  Build: {
+  build: {
     filename: "terminal · app/",
     code: `bunx bunny build
 PORT=3000 ./dist/app
@@ -110,47 +111,59 @@ bunx bunny build --bundle --minify`,
   },
 } as const
 
-const STEPS: readonly CollapseItem[] = [
-  { key: "Setup", label: "Setup", body: <Terminal /> },
-  ...Object.entries(EXAMPLES).map(([name, example]) => ({
-    key: name,
-    label: name,
-    body: <CodePanel {...example} />,
-  })),
-]
+type ExampleId = keyof typeof EXAMPLES
 
-export function GettingStarted() {
+/** The walkthrough's steps in order; all but the first show a code sample. */
+const STEP_IDS = ["setup", ...Object.keys(EXAMPLES)] as readonly StepId[]
+
+export function GettingStarted({
+  copy,
+  labels,
+}: {
+  readonly copy: LandingCopy["gettingStarted"]
+  readonly labels: CopyLabels
+}) {
   return (
     <SectionHeader
       id="get-started"
       scene="build"
-      eyebrow="Getting started"
-      title="Your first API"
-      action={<CreateCommand location="terminal" className="landing-command" />}
-      discover={{ label: "The steps", href: "#examples" }}
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      action={<CreateCommand location="terminal" className="landing-command" labels={labels} />}
+      discover={{ label: copy.discover, href: "#examples" }}
     >
-      Create a project, define its routes and test them. The same route table then gives you a typed
-      client, an OpenAPI spec and an MCP server, and the build compiles it all to a native binary.
+      {copy.body}
     </SectionHeader>
   )
 }
 
-export function StarterExamples() {
+export function StarterExamples({
+  copy,
+  labels,
+}: {
+  readonly copy: LandingCopy["examples"]
+  readonly labels: CopyLabels
+}) {
+  const steps: readonly CollapseItem[] = STEP_IDS.map((id) => ({
+    key: id,
+    label: copy.steps[id],
+    body:
+      id === "setup" ? (
+        <Terminal copy={copy.terminal} />
+      ) : (
+        <CodePanel {...EXAMPLES[id as ExampleId]} labels={labels} />
+      ),
+  }))
+
   return (
-    <Chapter
-      id="examples"
-      scene="build"
-      screens={STEPS.length - 1}
-      reach="tall"
-      label="From setup to build"
-    >
+    <Chapter id="examples" scene="build" screens={steps.length - 1} reach="tall" label={copy.title}>
       <div data-panel="right" className="landing-panel landing-panel-right" />
       <div className="landing-container landing-sphere">
         <h2 data-split="words" className="landing-sphere-title">
-          From setup to build
+          {copy.title}
         </h2>
         <div className="landing-sphere-list">
-          <Collapses items={STEPS} variant="media" />
+          <Collapses items={steps} variant="media" />
         </div>
       </div>
     </Chapter>

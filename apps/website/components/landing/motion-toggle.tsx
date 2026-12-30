@@ -3,10 +3,11 @@
 // Lets a visitor turn the landing page's scroll choreography off, or back on. The choice is remembered.
 
 import { useEffect, useState } from "react"
+import type { MotionCopy } from "@/lib/landing-copy"
 
 const MOTION_STORAGE_KEY = "bunny:motion"
 
-export function MotionToggle() {
+export function MotionToggle({ copy }: { readonly copy: MotionCopy }) {
   const [reduced, setReduced] = useState(false)
 
   useEffect(() => {
@@ -28,7 +29,7 @@ export function MotionToggle() {
 
   return (
     <button type="button" className="site-footer-motion" aria-pressed={reduced} onClick={toggle}>
-      {reduced ? "Turn motion on" : "Reduce motion"}
+      {reduced ? copy.restore : copy.reduce}
     </button>
   )
 }

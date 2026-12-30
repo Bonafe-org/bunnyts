@@ -78,9 +78,47 @@ export const EASE_OUT = "expo.out"
 
 export type SplitUnit = "words" | "chars"
 
+/** Languages written without spaces between words, where a sentence has to be segmented to find them. */
+const UNSPACED_SCRIPTS = /^(zh|ja|th|lo|km|my)\b/i
+
+/**
+ * The words of a sentence, each flagged with whether a space follows it. Languages written
+ * without spaces are segmented, and punctuation stays attached to the word before it so a
+ * line never starts with a comma.
+ */
+function wordsOf(text: string, lang: string): { text: string; spaced: boolean }[] {
+  if (!UNSPACED_SCRIPTS.test(lang) || typeof Intl.Segmenter !== "function") {
+    const parts = text.split(" ")
+    return parts.map((part, index) => ({ text: part, spaced: index < parts.length - 1 }))
+  }
+  const words: { text: string; spaced: boolean }[] = []
+  for (const { segment, isWordLike } of new Intl.Segmenter(lang, { granularity: "word" }).segment(
+    text,
+  )) {
+    const last = words.at(-1)
+    if (segment.trim() === "") {
+      if (last) last.spaced = true
+    } else if (isWordLike || !last || last.spaced) {
+      words.push({ text: segment, spaced: false })
+    } else {
+      last.text += segment
+    }
+  }
+  return words
+}
+
+/** The user-perceived characters of a word: a letter with its combining marks stays whole. */
+function charactersOf(word: string, lang: string): string[] {
+  if (typeof Intl.Segmenter !== "function") return [...word]
+  return [...new Intl.Segmenter(lang, { granularity: "grapheme" }).segment(word)].map(
+    ({ segment }) => segment,
+  )
+}
+
 /**
  * Splits an element's text into inline-block spans, one per word or character, each
- * inside a per-word wrapper that clips it while it slides in.
+ * inside a per-word wrapper that clips it while it slides in. Words are found in the
+ * element's own language (its closest `lang`).
  * The original sentence stays readable to assistive tech through `aria-label`,
  * and the element is marked `data-ready` so the pre-JS hiding rule lets go of it.
  */
@@ -89,35 +127,26 @@ export function splitText(el: HTMLElement, unit: SplitUnit): HTMLElement[] {
   if (existing.length > 0) return [...existing]
 
   const text = (el.textContent ?? "").replace(/\s+/g, " ").trim()
+  const lang = el.closest("[lang]")?.getAttribute("lang") || "en"
   el.setAttribute("aria-label", text)
   el.textContent = ""
 
   const pieces: HTMLElement[] = []
-  const words = text.split(" ")
-  words.forEach((word, index) => {
+  for (const word of wordsOf(text, lang)) {
     const wordEl = document.createElement("span")
     wordEl.setAttribute("aria-hidden", "true")
     wordEl.className = "split-word"
-    if (unit === "words") {
-      const inner = document.createElement("span")
-      inner.className = "split-piece"
-      inner.dataset.piece = ""
-      inner.textContent = word
-      wordEl.append(inner)
-      pieces.push(inner)
-    } else {
-      for (const char of word) {
-        const charEl = document.createElement("span")
-        charEl.className = "split-piece"
-        charEl.dataset.piece = ""
-        charEl.textContent = char
-        wordEl.append(charEl)
-        pieces.push(charEl)
-      }
+    for (const part of unit === "words" ? [word.text] : charactersOf(word.text, lang)) {
+      const piece = document.createElement("span")
+      piece.className = "split-piece"
+      piece.dataset.piece = ""
+      piece.textContent = part
+      wordEl.append(piece)
+      pieces.push(piece)
     }
     el.append(wordEl)
-    if (index < words.length - 1) el.append(" ")
-  })
+    if (word.spaced) el.append(" ")
+  }
   el.dataset.ready = ""
   return pieces
 }

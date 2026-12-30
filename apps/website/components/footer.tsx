@@ -1,52 +1,74 @@
 import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
 import { BrandAssetsButton, BunnyLogo } from "./brand-assets"
-import { UPSTREAM_NAME, UPSTREAM_URL } from "@/lib/site"
+import type { FooterCopy, MotionCopy } from "@/lib/landing-copy"
+import { en } from "@/lib/landing-copy/en"
+import { DEFAULT_LOCALE, type LocaleCode, landingPath } from "@/lib/locales"
+import { REPO_URL, UPSTREAM_NAME, UPSTREAM_URL } from "@/lib/site"
 import { MotionToggle } from "./landing/motion-toggle"
 import { ThemeToggle } from "./theme-toggle"
 
-const groups = [
-  {
-    title: "Framework",
-    links: [
-      ["Docs", "/docs"],
-      ["Packages", "/docs/packages"],
-      ["Comparison", "/docs/comparison"],
-      ["Benchmarks", "/docs/benchmarks"],
-      ["Examples", "/#examples"],
-    ],
-  },
-  {
-    title: "For agents",
-    links: [
-      ["Agent rules", "/docs/packages/agent-rules"],
-      ["llms.txt", "/llms.txt"],
-      ["llms-full.txt", "/llms-full.txt"],
-      ["Registry MCP", "/mcp"],
-    ],
-  },
-  {
-    title: "Community",
-    links: [
-      ["GitHub", "https://github.com/Bonafe-org/bunnyts"],
-      ["Issues", "https://github.com/Bonafe-org/bunnyts/issues"],
-      ["Migrating from Hyper", "/docs/migrating-from-hyper"],
-    ],
-  },
-] as const
+function footerGroups(copy: FooterCopy, locale: LocaleCode) {
+  return [
+    {
+      id: "framework",
+      title: copy.framework,
+      links: [
+        [copy.docs, "/docs"],
+        [copy.packages, "/docs/packages"],
+        [copy.comparison, "/docs/comparison"],
+        [copy.benchmarks, "/docs/benchmarks"],
+        [copy.examples, `${landingPath(locale)}#examples`],
+      ],
+    },
+    {
+      id: "agents",
+      title: copy.agents,
+      links: [
+        [copy.agentRules, "/docs/packages/agent-rules"],
+        ["llms.txt", "/llms.txt"],
+        ["llms-full.txt", "/llms-full.txt"],
+        [copy.registryMcp, "/mcp"],
+      ],
+    },
+    {
+      id: "community",
+      title: copy.community,
+      links: [
+        ["GitHub", REPO_URL],
+        [copy.issues, `${REPO_URL}/issues`],
+        [copy.migrating, "/docs/migrating-from-hyper"],
+      ],
+    },
+  ] as const
+}
 
-/** Shared by the landing page and the docs. `immersive` lets the landing canvas show through. */
-export function Footer({ immersive = false }: { readonly immersive?: boolean } = {}) {
+/**
+ * Shared by the landing page and the docs. `immersive` lets the landing canvas show through.
+ * The text is English unless a translated landing page passes its own.
+ */
+export function Footer({
+  immersive = false,
+  copy = en.footer,
+  motion = en.motion,
+  locale = DEFAULT_LOCALE,
+}: {
+  readonly immersive?: boolean
+  readonly copy?: FooterCopy
+  readonly motion?: MotionCopy
+  readonly locale?: LocaleCode
+} = {}) {
+  const [beforeUpstream = "", afterUpstream = ""] = copy.forkOf.split("{upstream}")
   return (
     <footer className="site-footer" data-immersive={immersive ? "" : undefined}>
       <div className="landing-shell site-footer-grid">
         <div className="site-footer-brand">
-          <BunnyLogo />
-          <p className="site-footer-tagline">Build high-performance APIs with code you own.</p>
+          <BunnyLogo href={landingPath(locale)} />
+          <p className="site-footer-tagline">{copy.tagline}</p>
         </div>
-        <nav aria-label="Footer" className="site-footer-nav">
-          {groups.map(({ title, links }) => (
-            <div key={title} className="site-footer-group">
+        <nav aria-label={copy.navLabel} className="site-footer-nav">
+          {footerGroups(copy, locale).map(({ id, title, links }) => (
+            <div key={id} className="site-footer-group">
               <h2 className="site-footer-heading">{title}</h2>
               {links.map(([label, href]) => (
                 <Link
@@ -62,19 +84,20 @@ export function Footer({ immersive = false }: { readonly immersive?: boolean } =
                   )}
                 </Link>
               ))}
-              {title === "Community" && <BrandAssetsButton />}
+              {id === "community" && <BrandAssetsButton label={copy.brandAssets} />}
             </div>
           ))}
         </nav>
       </div>
       <div className="landing-shell site-footer-legal">
         <span>
-          © {new Date().getFullYear()} BunnyTS · MIT · a fork of{" "}
+          © {new Date().getFullYear()} BunnyTS · MIT · {beforeUpstream}
           <a href={UPSTREAM_URL} target="_blank" rel="noreferrer" className="underline">
             {UPSTREAM_NAME}
           </a>
+          {afterUpstream}
         </span>
-        {immersive ? <MotionToggle /> : <ThemeToggle />}
+        {immersive ? <MotionToggle copy={motion} /> : <ThemeToggle />}
       </div>
     </footer>
   )

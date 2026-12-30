@@ -1,24 +1,28 @@
 // The developer-experience section header: what one route table gives you, in the README's own terms.
 
+import type { LandingCopy } from "@/lib/landing-copy"
 import { PillLink } from "./landing/pill-link"
 import { SectionHeader } from "./landing/section-header"
 
-export function DeveloperExperience() {
+export function DeveloperExperience({
+  copy,
+}: {
+  readonly copy: LandingCopy["developerExperience"]
+}) {
   return (
     <SectionHeader
       id="developer-experience"
       scene="ecosystem"
-      eyebrow="Developer experience"
-      title="One route table"
+      eyebrow={copy.eyebrow}
+      title={copy.title}
       action={
         <PillLink href="/docs" dot>
-          Documentation
+          {copy.action}
         </PillLink>
       }
-      discover={{ label: "Community", href: "#community" }}
+      discover={{ label: copy.discover, href: "#community" }}
     >
-      OpenAPI specs, typed RPC clients, OpenTelemetry spans and MCP servers are generated from the
-      same route definitions, validated with any Standard Schema library and served by Bun.serve.
+      {copy.body}
     </SectionHeader>
   )
 }

@@ -837,13 +837,17 @@ html[data-motion="full"] .landing :is([data-split], [data-fade], [data-scrub]):n
   margin-left: clamp(1.5rem, 4vw, 4.5rem);
 }
 
-/* On the landing page the section links spread out under the progress line, one column each. */
-@media (min-width: 900px) {
+/*
+ * On the landing page the section links spread out under the progress line, one column each.
+ * A column is never narrower than its label, so a long word in another language cannot run
+ * into the next link.
+ */
+@media (min-width: 1100px) {
   .site-nav.navbar:not([data-bordered]) .site-nav-links {
     display: grid;
     flex: 0 1 46vw;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
+    grid-template-columns: repeat(3, minmax(max-content, 1fr));
+    gap: 0 1rem;
     margin-left: clamp(2rem, 7vw, 9rem);
   }
 
@@ -1070,6 +1074,17 @@ html[data-motion="full"] .landing :is([data-split], [data-fade], [data-scrub]):n
   }
 }
 
+/* The landing header also carries the section links and the language button, so it needs more room. */
+@media (max-width: 1099px) {
+  .site-nav.navbar:not([data-bordered]) :is(.site-nav-links, .site-nav-actions) {
+    display: none;
+  }
+
+  .site-nav.navbar:not([data-bordered]) .site-nav-toggle {
+    display: flex;
+  }
+}
+
 @media (max-width: 767px) {
   .landing-container {
     max-width: calc(100vw - 60px);
@@ -1281,4 +1296,53 @@ html[data-motion="reduce"] .landing-collapse-title {
 
 html[data-motion="reduce"] .landing-scroll-cue {
   display: none;
+}
+
+/* ---------- Languages ---------- */
+
+.site-nav .site-nav-language {
+  gap: 0.375rem;
+  cursor: pointer;
+}
+
+.site-language-popover {
+  min-width: 13rem;
+  font-family: var(--font-display);
+}
+
+.site-language-item {
+  cursor: pointer;
+}
+
+/* In the full-screen menu the languages are a row of plain links under the pages. */
+.site-nav .site-nav-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line-strong);
+  font-size: 0.9375rem;
+}
+
+.site-nav .site-nav-language-link {
+  opacity: 0.55;
+  transition: opacity 0.3s;
+}
+
+.site-nav .site-nav-language-link:is(:hover, :focus-visible, [aria-current="page"]) {
+  opacity: 1;
+}
+
+/*
+ * Scripts with tall letterforms: Devanagari's headline and vowel signs, and Han characters,
+ * need more room than the Latin line height the display sizes were tuned for.
+ */
+.landing:is(:lang(hi), :lang(zh))
+  :is(.landing-st1, .landing-st2, .landing-hero-title, .landing-sphere-title) {
+  line-height: 1.25;
+}
+
+.landing:is(:lang(hi), :lang(zh)) [data-split] .split-word {
+  clip-path: inset(-0.3em -0.5em -0.3em -0.12em);
 }
