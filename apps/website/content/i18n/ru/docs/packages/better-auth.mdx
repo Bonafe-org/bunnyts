@@ -1,0 +1,57 @@
+---
+sourceHash: 97597d492102
+title: '@bunnyts/better-auth'
+seoTitle: Better Auth с Bun и TypeScript
+description: Обслуживайте Better Auth из API на BunnyTS, читайте его типизированную сессию в ctx.auth и защищайте приватные маршруты.
+---
+
+`@bunnyts/better-auth` обслуживает маршруты входа [Better Auth](https://better-auth.com) и помещает его сессию в `ctx.auth`, типизированную полями из вашей конфигурации и плагинов.
+
+## Установка
+
+```bash title="Terminal"
+bunny add better-auth
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {betterAuth, requireSession, withAuth} from '@bunnyts/better-auth';
+import {Bunny} from '@bunnyts/core';
+import {auth} from './auth';
+
+const account = new Bunny()
+  .use(withAuth(auth))
+  .use(requireSession())
+  .get('/me', async ({ctx}) => ({user: (await ctx.auth.require()).user}));
+
+export default new Bunny().use(betterAuth(auth)).use(account);
+```
+
+```ts title="src/auth.ts"
+import {Database} from 'bun:sqlite';
+import {betterAuth} from 'better-auth';
+
+export const auth = betterAuth({
+  database: new Database('auth.sqlite'),
+  emailAndPassword: {enabled: true}
+});
+```
+
+Задайте `BETTER_AUTH_SECRET` и `BETTER_AUTH_URL`, затем создайте таблицы командой `bunx --bun auth@latest migrate`.
+
+Маршруты находятся по адресу `/api/auth/*` или там, где указывает `basePath` в Better Auth. Если у приложения есть префикс, который с ним не совпадает, оно завершается с ошибкой при запуске.
+
+Подприложение не знает, что корневое приложение добавляет в `ctx`. `withAuth(auth)` даёт ему типизированный `ctx.auth` и использует общий с корневым приложением поиск сессии.
+
+## `ctx.auth`
+
+`session()` возвращает `{ user, session }` или `null`, а `require()` отвечает `401`, если вход не выполнен. См. [`@bunnyts/auth`](/docs/packages/auth).
+
+## Параметры
+
+| Параметр   | По умолчанию | Описание                                                                                                                        |
+| ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `clientIp` | Адрес сокета | Как определять адрес клиента [за прокси](/docs/auth#behind-a-proxy). Better Auth ограничивает частоту запросов по этому адресу. |
+
+За прокси задайте `clientIp`. Иначе все посетители делят один лимит частоты запросов — лимит прокси. `X-Forwarded-For` от клиента отбрасывается, потому что его может отправить кто угодно.

@@ -1,0 +1,87 @@
+---
+sourceHash: 374724fda864
+title: '@bunnyts/effect-otel'
+seoTitle: Pacote Effect OpenTelemetry
+description: Exporte spans do Effect através do seu tracer OpenTelemetry, aninhados sob o span do pedido que @bunnyts/otel abre.
+---
+
+[`@bunnyts/otel`](/docs/packages/otel) abre um span por pedido. O [Effect](https://effect.website) mantém os seus próprios spans — `Effect.withSpan`, `Effect.fn` — num tracer que, por omissão, não exporta nada. `@bunnyts/effect-otel` junta os dois: dentro de um pedido, os spans do Effect são criados pelo seu tracer OpenTelemetry, como filhos do span do pedido.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add effect-otel
+bun add effect @opentelemetry/api
+```
+
+Adiciona [`effect`](/docs/packages/effect) e [`otel`](/docs/packages/otel) se o projeto não os tiver. A configuração do SDK e do exportador OpenTelemetry fica a seu cargo; este pacote só precisa de um tracer.
+
+## Utilização
+
+Registe `effectOtel()` depois de `otel()`, com o mesmo tracer:
+
+```ts title="src/app.ts"
+import {ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {effectOtel} from '@bunnyts/effect-otel';
+import {otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
+
+const tracer = trace.getTracer('billing-api');
+
+const loadInvoice = (id: string) =>
+  Effect.succeed({id, total: 4200}).pipe(
+    Effect.tap(() => Effect.annotateCurrentSpan('invoice.id', id)),
+    Effect.withSpan('db.loadInvoice')
+  );
+
+export default bunnyEffect()
+  .use(otel({tracer}))
+  .use(effectOtel({tracer}))
+  .get('/invoices/:id', function* ({params}) {
+    return ok(yield* loadInvoice(params.id));
+  });
+```
+
+Um pedido a `/invoices/inv_1` exporta dois spans num só trace: `GET /invoices/:id`, e `db.loadInvoice` como seu filho, com o atributo `invoice.id`.
+
+- **Erros:** um span cujo Effect falha termina com um estado de erro e com a exceção registada. Um span interrompido não é um erro; recebe `effect.interrupted: true`.
+- **Atributos:** strings, números, booleanos e arrays de um desses tipos são enviados tal como estão. Tudo o resto é enviado como texto JSON, uma vez que o OpenTelemetry o descartaria.
+- **Amostragem:** quem decide é o seu sampler OpenTelemetry. Um span que ele descarta também aparece no Effect como não amostrado.
+
+## Fora de um pedido
+
+Uma tarefa em segundo plano não tem um span de pedido ao qual se ligar. Dê o tracer diretamente ao Effect, com `otelTracerLayer(tracer)` ou `Effect.withTracer(otelTracer(tracer))`:
+
+```ts title="src/jobs/reconcile.ts"
+import {otelTracerLayer} from '@bunnyts/effect-otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
+
+const reconcile = Effect.log('reconciling').pipe(Effect.withSpan('jobs.reconcile'));
+
+await Effect.runPromise(
+  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer('billing-jobs'))))
+);
+```
+
+## Confiança
+
+O pai dos spans do Effect de um pedido é aquele que `otel()` tiver decidido, pelo que se aplica a mesma regra: o cabeçalho `traceparent` de quem chama é ignorado, a menos que defina `otel({ acceptTraceparent: true })`. `effectOtel()` nunca lê o cabeçalho por si.
+
+## Limites
+
+- `effectOtel()` sem `otel()` antes, ou com um `otel()` que não tem tracer, continua a exportar spans do Effect, mas cada span de topo inicia o seu próprio trace.
+- Não precisa de `bunnyEffect({ trace: true })` com este pacote. Essa opção envolve o pedido num span do Effect fora da cadeia de middleware, pelo que não é exportado e apenas repetiria o span que `otel()` já abre.
+- As ligações adicionadas a um span depois de este começar (`span.addLinks`) não são exportadas: o OpenTelemetry fixa as ligações de um span quando este é criado. As ligações passadas a `Effect.withSpan(name, { links })` são.
+- As métricas e os logs do Effect não são encaminhados, apenas os spans.
+
+## Exportações
+
+| Exportação                | Finalidade                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `effectOtel({ tracer })`  | Middleware: os spans do Effect de um pedido vão para `tracer`, sob o span do pedido. |
+| `otelTracer(tracer)`      | Um `Tracer` do Effect assente num tracer OpenTelemetry.                              |
+| `otelTracerLayer(tracer)` | O mesmo, como `Layer`.                                                               |
+| `OtelTracer`, `OtelSpan`  | A parte da API do OpenTelemetry que a ponte usa.                                     |

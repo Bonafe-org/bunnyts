@@ -1,0 +1,67 @@
+---
+sourceHash: 899c9087df7c
+title: '@bunnyts/testing'
+seoTitle: Хелперы для тестирования API в Bun
+description: Хелперы для HTTP-тестов внутри процесса, цепочки проверок ответа, фиктивные часы, заменители в памяти, захват событий и фаззинг маршрутов.
+---
+
+`@bunnyts/testing` тестирует приложения BunnyTS напрямую через `app.fetch()` внутри `bun test` — без открытых сокетов и mock-серверов.
+
+## Установка
+
+```bash title="Terminal"
+bunny add testing
+# or
+bun add -d @bunnyts/testing
+```
+
+## Использование
+
+```ts title="test/users.test.ts"
+import {describe, expect, test} from 'bun:test';
+import {testApp} from '@bunnyts/core';
+import {
+  assertResponse,
+  call,
+  memoryDb,
+  snapshotManifest,
+  testClock,
+  useTestClock
+} from '@bunnyts/testing';
+import api from '../src/app';
+
+describe('users', () => {
+  test('creates a user and returns 201', async () => {
+    await using clone = testApp(api, {
+      decorate: [() => ({db: memoryDb()})]
+    });
+
+    const res = await call(clone, 'POST', '/users', {
+      json: {email: 'ada@example.com'}
+    });
+
+    await assertResponse(res)
+      .hasStatus(201)
+      .hasHeader('x-content-type-options', 'nosniff')
+      .hasJson({email: 'ada@example.com'});
+  });
+
+  test('advances test clock deterministically', () => {
+    const clock = useTestClock(testClock(0));
+    clock.advance(5_000);
+    expect(clock.now()).toBe(5_000);
+  });
+});
+```
+
+## Основные экспорты
+
+| Экспорт                                         | Назначение                                                                                                                                         |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `call(app, method, path, init?)`                | Вызывает `app.fetch()` с `fakeRequest` (`json`, `query`, `auth`, `cookie`, `headers`, `ip`).                                                       |
+| `assertResponse(res)`                           | Цепочка проверок: `.hasStatus()`, `.hasHeader()`, `.hasCookie()`, `.hasJson()`, `.hasText()`, `.isError()`.                                        |
+| `asUser(id \| user)` / `mockCtx` / `mockPlugin` | `asUser()` выполняет вход для `invoke(api, { ..., ctx })`. Остальные подменяют `ctx` и плагины в `testApp(api, ...)`.                              |
+| `useTestClock` / `advanceTime`                  | Детерминированная подмена часов для тестов TTL и истечения срока действия.                                                                         |
+| `memoryDb` / `memoryKv` / `memoryRateLimiter`   | Быстрые тестовые заменители в памяти.                                                                                                              |
+| `captureEvents(app)`                            | Записывает метод, маршрут и статус каждого ответа, включая ошибки и `404`.                                                                         |
+| `snapshotManifest(app, { converters? })`        | Контракты OpenAPI, MCP и клиента в одном снимке. Для валидаторов без JSON Schema передайте конвертер; иначе записывается их собственная структура. |

@@ -1,0 +1,45 @@
+---
+sourceHash: d1cbafc47e4c
+title: '@bunnyts/compress'
+seoTitle: Middleware Zstd, Brotli e gzip para Bun
+description: Middleware de compressão de respostas em Zstd, Brotli e gzip com negociação de conteúdo, que usa o zlib nativo do Bun.
+---
+
+`@bunnyts/compress` negoceia `Accept-Encoding` (`zstd` → `br` → `gzip`), ignora conteúdos já comprimidos ou binários e emite sempre `Vary: Accept-Encoding`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add compress
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {compress} from '@bunnyts/compress';
+
+export default new Bunny()
+  .use(
+    compress({
+      threshold: 1024,
+      zstd: true,
+      brotli: true
+    })
+  )
+  .get('/data', () => ok({items: Array.from({length: 200}, (_, i) => i)}));
+```
+
+## Opções
+
+| Opção       | Predefinição                       | Descrição                                                       |
+| ----------- | ---------------------------------- | --------------------------------------------------------------- |
+| `threshold` | `1024`                             | Tamanho mínimo da resposta, em bytes, para que seja comprimida. |
+| `zstd`      | `true`                             | Prefere `zstd` quando o cliente o anuncia.                      |
+| `brotli`    | `true`                             | Recorre a `br` quando `zstd` não está disponível.               |
+| `types`     | `text/*`, JSON, JS, XML, SVG, WASM | Prefixos MIME adicionais a tratar como compressíveis.           |
+| `level`     | `{ zstd: 3, brotli: 5, gzip: 6 }`  | Níveis de compressão por codec.                                 |
+
+Uma resposta que ainda está a ser produzida, como `stream()`, é comprimida bloco a bloco, e cada bloco é enviado de imediato. `threshold` não se lhe aplica, porque o seu tamanho não é conhecido.
+
+As codificações que o cliente recusa com `q=0` não são usadas. Os fluxos de eventos, as respostas parciais (`206`) e as respostas marcadas como `no-transform` ou já codificadas são enviados tal como estão. Um `ETag` forte passa a fraco, uma vez que os bytes são diferentes.

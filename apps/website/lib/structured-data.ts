@@ -12,7 +12,14 @@ const author = {
   sameAs: ["https://github.com/Bonafe-org"],
 }
 
-export function homeJsonLd() {
+/** The homepage's structured data; a translated landing page passes its own language and description. */
+export function homeJsonLd({
+  description = DESCRIPTION,
+  inLanguage = "en",
+}: {
+  readonly description?: string
+  readonly inLanguage?: string
+} = {}) {
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -23,15 +30,15 @@ export function homeJsonLd() {
         name: SITE_NAME,
         alternateName: ["Bunny TS", "bunnyts"],
         url: SITE_URL,
-        description: DESCRIPTION,
-        inLanguage: "en",
+        description,
+        inLanguage,
         publisher: { "@id": AUTHOR_ID },
       },
       {
         "@type": "SoftwareSourceCode",
         "@id": SOFTWARE_ID,
         name: SITE_NAME,
-        description: DESCRIPTION,
+        description,
         url: SITE_URL,
         codeRepository: REPO_URL,
         programmingLanguage: "TypeScript",

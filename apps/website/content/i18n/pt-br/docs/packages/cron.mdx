@@ -1,0 +1,66 @@
+---
+sourceHash: bf51a4751574
+title: '@bunnyts/cron'
+seoTitle: Agendador de cron jobs para Bun
+description: Agendador de cron jobs e plugin sem dependências, com correspondência por bitmask pré-compilado, prevenção de sobreposição e suporte a fusos horários.
+---
+
+`@bunnyts/cron` interpreta expressões cron padrão de 5 e 6 campos, intervalos nomeados (`MON-FRI`, `JAN-DEC`) e atalhos (`@daily`, `@hourly`, `@every 30s`), e as pré-compila em agendas de bitmask para calcular a próxima execução em microssegundos.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add cron
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {cron} from '@bunnyts/cron';
+
+export default new Bunny()
+  .use(
+    cron([
+      {
+        name: 'prune-sessions',
+        schedule: '*/15 * * * *',
+        timezone: 'UTC',
+        run: async () => {
+          await pruneExpiredSessions();
+        }
+      },
+      {
+        name: 'heartbeat',
+        schedule: '@every 30s',
+        run: () => console.log('tick')
+      }
+    ])
+  )
+  .get('/jobs', ({ctx}) => ok({jobs: ctx.cron?.status()}));
+```
+
+## Exports e opções
+
+| Export               | Finalidade                                                                                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cron(jobs)`         | Inicia os jobs configurados na inicialização, interrompe-os quando o app é fechado e expõe `ctx.cron` (`get`, `trigger`, `stopAll`, `status`). |
+| `createCron(config)` | Cria um `CronJob` independente e controlável (`start`, `stop`, `trigger`, `stats`).                                                            |
+| `parseCron(expr)`    | Compila uma expressão cron em um `CronSchedule` com `.nextRun(from, tz)`.                                                                      |
+
+| Opção            | Padrão         | Descrição                                                                                                           |
+| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `name`           | Obrigatório    | Identificador único do job.                                                                                         |
+| `schedule`       | Obrigatório    | Expressão cron de 5/6 campos, predefinição (`@daily`, `@hourly`) ou `@every <dur>`.                                 |
+| `run`            | Obrigatório    | Handler do job, síncrono ou assíncrono.                                                                             |
+| `timezone`       | Fuso local     | Fuso horário IANA, como `"UTC"` ou `"America/New_York"`.                                                            |
+| `preventOverlap` | `true`         | Pula um tick enquanto a execução anterior ainda está em andamento. `false` permite que as execuções se sobreponham. |
+| `runOnInit`      | `false`        | Executa uma vez imediatamente ao ser iniciado.                                                                      |
+| `maxRuns`        | Ilimitado      | Interrompe o job automaticamente após N execuções.                                                                  |
+| `unref`          | `true`         | Chama `.unref()` nos timers internos para que testes e CLIs encerrem sem pendências.                                |
+| `autoStart`      | `true`         | Inicia o job automaticamente quando montado via `cron`.                                                             |
+| `onError`        | Imprime o erro | Callback `(error, name) => void` chamado quando `run()` lança um erro ou rejeita.                                   |
+
+## Horário de verão
+
+Com um `timezone`, um job definido para um horário que é pulado na primavera roda logo depois da hora pulada, e um definido para um horário que se repete no outono roda uma única vez. Jobs que rodam a cada poucos minutos ou a cada hora mantêm o ritmo.

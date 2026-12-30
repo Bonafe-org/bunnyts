@@ -1,0 +1,86 @@
+---
+sourceHash: 56403f1ac4ae
+title: Next.js
+seoTitle: Next.js से End-to-End Types के साथ Bun API इस्तेमाल करें
+description: BunnyTS API के आगे Next.js App Router frontend लगाएँ, server और browser दोनों से typed calls, first-party sessions और साझा schemas के साथ।
+---
+
+API और Next.js app एक ही repository में दो अलग deployables हैं। Web app, API के **types** और दोनों पक्षों के साझा schemas को import करता है, उसका server code कभी नहीं।
+
+## शुरुआत
+
+नया project:
+
+```bash title="Terminal"
+bunx create-bunnyts my-app --template next
+cd my-app
+bun run dev
+```
+
+`http://localhost:3000` खोलें। `bun run dev` API को port 3001 पर और Next.js को port 3000 पर start करता है।
+
+`next` के pages सादे HTML और CSS की कुछ पंक्तियों से बने हैं। वही app, जिसके pages [HeroUI](https://heroui.com) v3 components और Tailwind CSS v4 से बने हों, पाने के लिए `--template next-heroui` इस्तेमाल करें। केवल `web/app` के नीचे की files, web app की dependencies और उसका PostCSS config अलग होते हैं। HeroUI का theme light रहता है जब तक किसी element पर `dark` class न हो, इसलिए dark page के लिए इसे `web/app/layout.tsx` में `<html>` पर जोड़ें।
+
+वही layout किसी ऐसे BunnyTS app में जोड़ने के लिए जो आपके पास पहले से है:
+
+```bash title="Terminal"
+bunny add --template next
+bun install
+```
+
+यह आपकी files को कभी replace नहीं करता। जो files आपके पास पहले से हैं, जैसे `src/app.ts`, उनकी सूची दिखाई जाती है ताकि आप उन्हें merge कर सकें: web app को चाहिए कि आपका API port 3001 पर `session()`, `csrfGuard()` और export किया हुआ `router` इस्तेमाल करे।
+
+## API को call करने के दो तरीके
+
+| कहाँ से          | कहाँ जाता है                       | किसके रूप में                                          |
+| ---------------- | ---------------------------------- | ------------------------------------------------------ |
+| Server Component | `API_URL` पर, सीधे                 | Visitor के रूप में, उनकी cookies आगे भेजकर             |
+| Browser          | Web app के अपने origin पर `/api/*` | Visitor के रूप में, browser के पास मौजूद cookie के साथ |
+
+दोनों [inferred client](/docs/packages/client) इस्तेमाल करते हैं, इसलिए call दोनों जगह एक जैसा होता है:
+
+```tsx title="web/app/notes/page.tsx"
+import {api} from '../../lib/api/server.ts';
+
+export default async function NotesPage() {
+  const notes = await api.notes.list();
+  return (
+    <ul>
+      {notes.map((note) => (
+        <li key={note.id}>{note.title}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+`next.config.ts` का rewrite `/api/*` को API की ओर forward करता है। Cookies first-party रहती हैं, और CORS का कोई setup नहीं चाहिए।
+
+Next.js rewrites को **build** के समय तय कर देता है, इसलिए `API_URL` को `next start` के साथ-साथ `next build` के लिए भी set करें।
+
+## Sessions
+
+Session का मालिक API है। Web app `api.auth.me()` से पूछता है कि कौन sign in है और cookie को कभी decode नहीं करता। `401` visitor को login page पर भेज देता है; बाकी सब कुछ `error.tsx` पर जाता है।
+
+Browser से होने वाले writes वह CSRF token भेजते हैं जिसे `csrfGuard()` एक cookie में set करता है। `web/lib/api/browser.ts` हर call के लिए यह करता है।
+
+## साझा schemas
+
+`src/contracts.ts` में वह सब है जो दोनों पक्ष इस्तेमाल करते हैं: API इससे requests को validate करता है, और forms भेजने से पहले इससे input जाँचते हैं। दो नियम इसे browser से import करने के लिए सुरक्षित रखते हैं:
+
+- यह बाकी project से कुछ भी import नहीं करता, केवल schema library।
+- Project के दूसरे modules इसे import करते हैं, इसका उल्टा कभी नहीं।
+
+एक से ज़्यादा frontend हों तो इसे इसके अपने workspace package, `packages/contracts`, में ले जाएँ। नियम वही रहते हैं।
+
+## Route table
+
+Browser client को हर route का method और path चाहिए, और इसके लिए router को import करने से server भी bundle में आ जाता। `bun run routes` उन्हें `web/lib/api/routes.json` में लिख देता है। जब वह file पुरानी पड़ जाती है, तो template का एक test fail होता है।
+
+## अलग-अलग repositories
+
+साझा workspace के बिना import करने के लिए कोई types नहीं होते। इसकी जगह API से एक client generate करें, और उसे publish या commit करें: [Typed Client](/docs/client) देखें। दोनों clients अपने methods के नाम एक ही तरीके से रखते हैं।
+
+## Static export
+
+`output: "export"` के साथ Next.js files लिखता है और उसका कोई server नहीं होता। Rewrites, Server Actions, middleware और render के दौरान cookies या headers पढ़ना, सब काम करना बंद कर देते हैं, इसलिए यह layout लागू नहीं होता। Browser से API को उसके पूरे URL से call करें, [`cors`](/docs/packages/cors) के साथ। [`desktop-next` template](/docs/desktop#with-nextjs) इसी तरह काम करता है।

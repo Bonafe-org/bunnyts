@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/webhook"
+title: '@bunnyts/webhook'
 seoTitle: Webhook Signature Verification for Bun
 description: Zero-dependency HMAC webhook signature verification for Stripe, GitHub, Slack, Standard Webhooks (Svix), and custom providers.
 ---
@@ -15,22 +15,22 @@ bunny add webhook
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { webhook } from "@bunnyts/webhook"
+import {Bunny, ok} from '@bunnyts/core';
+import {webhook} from '@bunnyts/webhook';
 
 export default new Bunny()
   .use(
     webhook({
-      path: "/webhooks/stripe",
-      provider: "stripe",
+      path: '/webhooks/stripe',
+      provider: 'stripe',
       secret: [process.env.STRIPE_WEBHOOK_SECRET!, process.env.STRIPE_WEBHOOK_SECRET_PREV!],
-      toleranceSec: 300,
-    }),
+      toleranceSec: 300
+    })
   )
-  .post("/webhooks/stripe", ({ ctx }) => {
-    const event = ctx.webhook?.json<{ type: string }>()
-    return ok({ received: event?.type })
-  })
+  .post('/webhooks/stripe', ({ctx}) => {
+    const event = ctx.webhook?.json<{type: string}>();
+    return ok({received: event?.type});
+  });
 ```
 
 For one typed handler per event type, use `webhookEvents()`. It accepts any Standard Webhooks sender, such as Resend, Clerk, or Supabase. See [Webhooks](/docs/integrations/webhooks).

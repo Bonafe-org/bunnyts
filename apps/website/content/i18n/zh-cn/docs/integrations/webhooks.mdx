@@ -1,0 +1,58 @@
+---
+sourceHash: 497e9f2e7852
+title: Webhooks
+seoTitle: 在 Bun 中接收带类型、经过验证的 Webhook
+description: 在 BunnyTS API 中接收来自 Resend、Clerk、Supabase、Svix 等服务的已签名 webhook，每种事件都有一个带类型的处理函数。
+---
+
+[`@bunnyts/webhook`](/docs/packages/webhook) 中的 `webhookEvents()` 会添加一个路由，它验证每一次投递，并调用与其类型对应的处理函数：
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {webhookEvents} from '@bunnyts/webhook';
+
+type MailEvent =
+  | {type: 'email.delivered'; data: {email_id: string}}
+  | {type: 'email.bounced'; data: {email_id: string; to: string[]}};
+
+export default new Bunny().use(
+  webhookEvents<MailEvent>({
+    path: '/webhooks/resend',
+    secret: process.env.RESEND_WEBHOOK_SECRET!,
+    on: {
+      'email.bounced': async (event) => {
+        await stopMailing(event.data.to);
+      }
+    }
+  })
+);
+```
+
+## 服务
+
+| 服务                                                                                                   | 方式                                                                 |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Resend、Clerk、OpenAI、Svix，以及其他任何 [Standard Webhooks](https://www.standardwebhooks.com) 发送方 | `webhookEvents({ secret })`                                          |
+| Supabase                                                                                               | [`@bunnyts/supabase`](/docs/packages/supabase)                       |
+| WorkOS                                                                                                 | [`@bunnyts/workos`](/docs/packages/workos)                           |
+| Stripe                                                                                                 | [`@bunnyts/stripe`](/docs/packages/stripe)                           |
+| Polar                                                                                                  | [`@bunnyts/polar`](/docs/packages/polar)                             |
+| GitHub、Slack 以及自定义的 HMAC 签名                                                                   | [`webhook({ provider })`](/docs/packages/webhook#built-in-providers) |
+| 由自身 SDK 验证事件的服务                                                                              | `webhookEvents({ verify })`                                          |
+
+## 用 SDK 验证
+
+`verify` 拿到的是原始字节，一字不差。返回事件以及一个被签名覆盖的 ID；如果签名不正确，则抛出异常：
+
+```ts
+webhookEvents<AcmeEvent>({
+  path: '/webhooks/acme',
+  verify: async (body, headers) => {
+    const event = await acme.webhooks.verify(body, headers.get('acme-signature'));
+    return {event, id: event.id};
+  },
+  on: {}
+});
+```
+
+每个处理函数还会拿到 `{ id, req, ctx }`。同一次投递被重新发送时，`id` 保持不变，所以可以用它来[跳过重复的投递](/docs/integrations/billing#duplicates-and-order)。

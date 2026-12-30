@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/effect-otel"
+title: '@bunnyts/effect-otel'
 seoTitle: Effect OpenTelemetry Package
 description: Export Effect spans through your OpenTelemetry tracer, nested under the request span that @bunnyts/otel opens.
 ---
@@ -20,27 +20,27 @@ It adds [`effect`](/docs/packages/effect) and [`otel`](/docs/packages/otel) if t
 Register `effectOtel()` after `otel()`, with the same tracer:
 
 ```ts title="src/app.ts"
-import { ok } from "@bunnyts/core"
-import { bunnyEffect } from "@bunnyts/effect"
-import { effectOtel } from "@bunnyts/effect-otel"
-import { otel } from "@bunnyts/otel"
-import { trace } from "@opentelemetry/api"
-import { Effect } from "effect"
+import {ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {effectOtel} from '@bunnyts/effect-otel';
+import {otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
 
-const tracer = trace.getTracer("billing-api")
+const tracer = trace.getTracer('billing-api');
 
 const loadInvoice = (id: string) =>
-  Effect.succeed({ id, total: 4200 }).pipe(
-    Effect.tap(() => Effect.annotateCurrentSpan("invoice.id", id)),
-    Effect.withSpan("db.loadInvoice"),
-  )
+  Effect.succeed({id, total: 4200}).pipe(
+    Effect.tap(() => Effect.annotateCurrentSpan('invoice.id', id)),
+    Effect.withSpan('db.loadInvoice')
+  );
 
 export default bunnyEffect()
-  .use(otel({ tracer }))
-  .use(effectOtel({ tracer }))
-  .get("/invoices/:id", function* ({ params }) {
-    return ok(yield* loadInvoice(params.id))
-  })
+  .use(otel({tracer}))
+  .use(effectOtel({tracer}))
+  .get('/invoices/:id', function* ({params}) {
+    return ok(yield* loadInvoice(params.id));
+  });
 ```
 
 A request to `/invoices/inv_1` exports two spans in one trace: `GET /invoices/:id`, and `db.loadInvoice` as its child with the `invoice.id` attribute.
@@ -54,15 +54,15 @@ A request to `/invoices/inv_1` exports two spans in one trace: `GET /invoices/:i
 A background job has no request span to hang from. Give the Effect the tracer directly, with `otelTracerLayer(tracer)` or `Effect.withTracer(otelTracer(tracer))`:
 
 ```ts title="src/jobs/reconcile.ts"
-import { otelTracerLayer } from "@bunnyts/effect-otel"
-import { trace } from "@opentelemetry/api"
-import { Effect } from "effect"
+import {otelTracerLayer} from '@bunnyts/effect-otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
 
-const reconcile = Effect.log("reconciling").pipe(Effect.withSpan("jobs.reconcile"))
+const reconcile = Effect.log('reconciling').pipe(Effect.withSpan('jobs.reconcile'));
 
 await Effect.runPromise(
-  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer("billing-jobs")))),
-)
+  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer('billing-jobs'))))
+);
 ```
 
 ## Trust

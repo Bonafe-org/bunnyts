@@ -1,0 +1,94 @@
+---
+sourceHash: 0630412c5b4f
+title: Docker 与 VPS
+seoTitle: 使用 Docker 或 VPS 自托管 BunnyTS API
+description: 在精简的 oven/bun:1.5-alpine 容器或任意 Linux VPS 上发布 BunnyTS，支持多核 reusePort、优雅的 SIGTERM 排空，以及 Caddy 或 Nginx 代理信任。
+---
+
+BunnyTS 会构建成一个紧凑的 bundle（`bunny build`），可以运行在 `oven/bun:1.5-alpine` 上，也可以直接运行在任意 Linux VPS（Hetzner、DigitalOcean、AWS EC2、裸金属）上，不需要任何外部运行时依赖。
+
+## 1. 多阶段 Dockerfile
+
+```dockerfile title="Dockerfile"
+FROM oven/bun:1.5-alpine AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bunx bunny build src/app.ts --bundle --minify
+
+FROM oven/bun:1.5-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+COPY --from=build /app/dist ./dist
+EXPOSE 3000
+USER bun
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
+  CMD bun -e "const r = await fetch('http://127.0.0.1:3000/readyz'); if (!r.ok) process.exit(1)"
+CMD ["bun", "run", "dist/app.js"]
+```
+
+## 2. 使用 `reusePort` 的多核集群
+
+在多核 Linux 主机上，为每个 CPU 核心启动一个 Bun worker，通过 `SO_REUSEPORT` 共享同一个 socket：
+
+```ts title="src/cluster.ts"
+import {availableParallelism} from 'node:os';
+
+const workers = Math.max(1, availableParallelism());
+
+for (let i = 0; i < workers; i++) {
+  Bun.spawn(['bun', 'run', 'dist/app.js'], {
+    env: {...process.env, BUNNY_REUSE_PORT: '1'},
+    stdout: 'inherit',
+    stderr: 'inherit'
+  });
+}
+```
+
+在你的应用上启用 `reusePort`：
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+
+export default new Bunny({
+  port: Number(process.env.PORT ?? 3000),
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
+})
+  .use(log())
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true}));
+```
+
+## 3. 反向代理信任（Caddy / Nginx）
+
+如果应用运行在同一主机上的**一层**反向代理（Caddy 或 Nginx）之后，并且该代理会把调用方的 socket IP 追加到 `X-Forwarded-For`，请设置 `trustedProxies: 1`。如果 Caddy 前面还有 Cloudflare，可以设置 `trustedProxies: 2`，也可以把源站防火墙限制为只允许 Cloudflare 的 IP，并设置 `trustedHeader: "cf-connecting-ip"`。
+
+```caddy title="Caddyfile"
+api.example.com {
+  reverse_proxy 127.0.0.1:3000 {
+    health_uri /readyz
+    health_interval 10s
+  }
+}
+```
+
+## 4. 优雅排空（`SIGTERM`）
+
+Docker 在发送 `SIGKILL` 之前给容器 10 秒时间（Kubernetes 给 30 秒）。BunnyTS 默认用 9 秒排空未关闭的连接，然后释放插件和 decorate 资源（`[Symbol.asyncDispose]()`）。对于耗时更长的流式端点，请同时调高编排器的停止宽限期和 BunnyTS 的排空窗口：
+
+```ts title="src/server.ts"
+import app from './app';
+
+app.listen({
+  port: Number(process.env.PORT ?? 3000),
+  hostname: '0.0.0.0',
+  drainTimeoutMs: 25_000
+});
+```

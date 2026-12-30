@@ -1,0 +1,204 @@
+---
+sourceHash: 6fa709dd29b9
+title: Routing
+seoTitle: Bun में Routing और Typed Path Params
+description: Chainable verb methods, typed path parameters, static responses, route builders और sub-app composition।
+related: [context, validation, middleware, errors]
+---
+
+## Verb methods
+
+`new Bunny()` पर `.get()`, `.post()`, `.put()`, `.patch()`, `.delete()`, `.head()` और `.options()` उपलब्ध हैं। हर method builder को mutate करता है और `this` लौटाता है।
+
+```ts title="src/app.ts"
+import {Bunny, created, noContent, ok} from '@bunnyts/core';
+
+const api = new Bunny()
+  .get('/health', 'ok')
+  .get('/users/:id', ({params}) => ok({id: params.id}))
+  .post('/users', () => created({id: 'u_1'}))
+  .delete('/users/:id', () => noContent());
+```
+
+दूसरे argument के रूप में string literal देने (जैसे `.get("/health", "ok")`) या `route.<verb>(path).staticResponse(res)` call करने से एक static `Response` register होता है, जिसमें default security headers build time पर ही जोड़ दिए जाते हैं। हर request को method-override check के बाद उसकी एक copy मिलती है, बिना कोई handler चलाए। Middleware, plugin hooks या `.derive()` मौजूद होने पर, यह किसी भी दूसरे route की तरह उनसे होकर गुज़रता है।
+
+Bun उस `Response` को खुद भी serve कर सकता है, BunnyTS को बिल्कुल call किए बिना। ऐसा केवल तब होता है जब किसी चीज़ को request पढ़ने की ज़रूरत न हो: `security: { rejectMethodOverride: false, hstsEnv: false }` set करें, और यह स्वीकार करें कि ऐसा route अब method overrides को अस्वीकार नहीं करता और HSTS नहीं जोड़ता।
+
+Paths हूबहू match होते हैं: `/users/`, `/users` नहीं है।
+
+`.all(path, handler)` एक ही handler को सातों methods पर register करता है। यह वही options और static string लेता है जो verb methods लेते हैं।
+
+## Path parameter inference
+
+`:param` tokens सीधे path literal से type level पर infer होते हैं:
+
+```ts title="src/routes/registry.ts"
+import {Bunny} from '@bunnyts/core';
+
+const api = new Bunny()
+  // params: { org: string; repo: string }
+  .get('/orgs/:org/repos/:repo', ({params}) => ({
+    org: params.org,
+    repo: params.repo
+  }))
+  // Delimiters like `@` and `.` terminate param names:
+  // params: { name: string; version: string }
+  .get('/r/:name@:version.json', ({params}) => params);
+```
+
+Params को coerce या validate करने के लिए (उदाहरण के लिए numeric IDs या UUIDs), options object में एक `params` Standard Schema दें — [Validation](/docs/validation) देखें।
+
+## Sub-apps और prefixes
+
+Modular `Bunny` instances को constructor के `prefix` से या दो arguments वाले `.use(prefix, sub)` से mount करें:
+
+```ts title="src/routes/users.ts"
+import {Bunny, ok} from '@bunnyts/core';
+
+export const users = new Bunny()
+  .get('/', () => ok([]))
+  .get('/:id', ({params}) => ok({id: params.id}));
+```
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {users} from './routes/users';
+
+export default new Bunny().use('/api/v1/users', users);
+```
+
+Sub-app को mount करने पर उसका middleware, `.derive()`, `.decorate()`, plugin `dispose` और प्रति-route plugin hooks (`request.before`, `request.after`, `request.onError` — जैसे `authRateLimit()`) साथ आते हैं, और sub-app के routes तक सीमित रहते हैं। पूरे app के plugins (`preRoute`, `onResponse`, `onNotFound`, `context`, `build` — जैसे `cors()`, `csp()`, `webhook({ path })`, `log()`, `staticFiles()`), `env` और `security` root app पर ही register होने चाहिए; इन्हें declare करने वाले sub-app को mount करने पर startup पर throw होता है, बजाय इसके कि उन्हें चुपचाप छोड़ दिया जाए।
+
+## Fetch handler mount करना
+
+`.mount(prefix, handler)` ऐसी किसी भी चीज़ को serve करता है जो `Request` का जवाब `Response` से देती है: कोई function, या `fetch` method वाला कोई object, जैसे Hono app, GraphQL Yoga या कोई दूसरा BunnyTS app। Better Auth के लिए, [`@bunnyts/better-auth`](/docs/packages/better-auth) उसे mount करता है और typed session जोड़ता है।
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+
+const legacy = {
+  fetch: (req: Request) => Response.json({path: new URL(req.url).pathname})
+};
+
+const api = new Bunny()
+  .get('/health', 'ok')
+  .mount('/legacy', legacy)
+  .mount('/hooks', (req) => new Response(req.method), {bodyLimitBytes: 5_000_000});
+```
+
+`GET /legacy/users/42` handler तक `/users/42` के रूप में पहुँचता है, query string और percent-encoding ठीक वैसे ही जैसे वे आए थे। `/legacy` और `/legacy/` उस तक `/` के रूप में पहुँचते हैं। Prefix के नीचे आपका अपना कोई route, जैसे `.get("/legacy/status", ...)`, mount पर भारी पड़ता है।
+
+Mount हर method पर साधारण routes से बना होता है, इसलिए जो आपके routes की रक्षा करता है वही इसकी भी करता है: app middleware और `.derive()` पहले चलते हैं, body limit और timeout लागू होते हैं, throw किया गया error अपने message के बिना `500` बन जाता है, और response को security headers मिलते हैं और उससे कोई भी `server` header हट जाता है।
+
+| Option                  | Default                     | यह क्या करता है                                                                         |
+| ----------------------- | --------------------------- | --------------------------------------------------------------------------------------- |
+| `stripPrefix`           | `true`                      | `false` होने पर handler को पूरा path मिलता है।                                          |
+| `use`                   | कोई नहीं                    | इस mount के लिए middleware, app के middleware के बाद।                                   |
+| `bodyLimitBytes`        | `security.bodyLimitBytes`   | सबसे बड़ी request body।                                                                 |
+| `timeoutMs`             | `security.requestTimeoutMs` | Handler के लिए समय सीमा।                                                                |
+| `meta`                  | `{ internal: true }`        | Route metadata। Mounted routes OpenAPI और MCP से बाहर रहते हैं, जब तक आप अलग से न कहें। |
+| `clientIp`              | socket address              | Proxy के पीछे caller का address कैसे पता करें, जैसा `clientIp()` के लिए।                |
+| `trustForwardedHeaders` | `false`                     | `true` होने पर client के forwarding headers बिना बदले आगे भेजे जाते हैं।                |
+
+Handler को client के भेजे हुए `X-Forwarded-For`, `X-Real-IP` या `Forwarded` headers कभी नहीं दिखते। `X-Forwarded-For` को उस address से दोबारा लिखा जाता है जो `clientIp()` को मिला और बाकी दो हटा दिए जाते हैं, क्योंकि जो mounted app इनके आधार पर rate limit या log करता है वह client का लिखा कोई भी address मान लेगा। `trustForwardedHeaders: true` केवल तब set करें जब mounted handler को मूल headers चाहिए हों और वह अपनी proxy जाँचें खुद करता हो।
+
+BunnyTS को mounted handler के routes की जानकारी नहीं होती: वे `bunny routes`, OpenAPI document या typed client में नहीं होते। किसी दूसरे BunnyTS app के लिए [`.use(prefix, sub)`](#sub-apps--prefixes) को प्राथमिकता दें, जो यह सब बनाए रखता है।
+
+## Standalone `route.<verb>` builders
+
+बड़े codebases या plain-object RPC routers के लिए, routes को `route` से immutable values के रूप में declare करें और उन्हें `.use()` या `.router()` से compose करें:
+
+```ts title="src/routes/posts.ts"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export const listPosts = route
+  .get('/posts')
+  .query(v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}))
+  .meta({name: 'posts.list', summary: 'List recent posts'})
+  .handle(({query}) => ok({limit: query.limit, items: []}));
+
+export const getPost = route
+  .get('/posts/:id')
+  .params(v.object({id: v.pipe(v.string(), v.uuid())}))
+  .handle(({params}) => ok({id: params.id}));
+```
+
+अलग-अलग routes, routes के arrays, `group("/prefix")` या पूरा ESM namespace mount करें:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import * as posts from './routes/posts';
+
+export default new Bunny().use(posts);
+```
+
+## Polymorphic `.use()`
+
+| Argument                      | व्यवहार                                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `(prefix, subApp)`            | `subApp` के सभी routes और middleware को `prefix` के नीचे mount करता है।                   |
+| `subApp` (`Bunny`)            | `subApp` को उसके अपने `prefix` के साथ merge करता है।                                      |
+| `Route` या `Route[]`          | Standalone `route.<verb>` handlers जोड़ता है।                                             |
+| `GroupBuilder` / `RouteGroup` | `group("/prefix")` tree को flatten करके app में मिलाता है।                                |
+| `BunnyPlugin`                 | Lifecycle hooks install करता है (`preRoute`, `before`, `after`, `onError`, `onNotFound`)। |
+| `Middleware` function         | इस instance पर register किए गए routes में route middleware जोड़ता है।                     |
+| ESM namespace object          | Export की गई सभी `Route` values को recursively इकट्ठा करता है।                            |
+
+## WebSockets (`.ws()`)
+
+Bun-native WebSocket routes को `.ws(path, opts)` से register करें। BunnyTS `server.upgrade()` call करने से **पहले** middleware, `.derive()` और schema validation चलाता है, और `.listen()` तथा Bun के default-export server के लिए `app.websocket` को अपने आप expose करता है:
+
+```ts title="src/routes/chat.ts"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const ChatMessage = v.object({text: v.pipe(v.string(), v.minLength(1))});
+
+export default new Bunny().ws('/chat/:room', {
+  message: ChatMessage,
+  open({ws, params}) {
+    ws.subscribe(params.room);
+  },
+  onMessage({ws, params, message}) {
+    ws.publish(params.room, JSON.stringify({text: message.text}));
+    return {ack: true};
+  },
+  close({ws, params}) {
+    ws.unsubscribe(params.room);
+  }
+});
+```
+
+`.ws()` में built-in security defaults:
+
+- **Cross-Site WebSocket Hijacking (CSWSH) से सुरक्षा:** जिन requests में browser का `Origin` header होता है, उनका request origin से, `allowedOrigins` से, या loopback से match होना ज़रूरी है जब client और server दोनों loopback हों (local dev)। `allowAnyOrigin: true` केवल जान-बूझकर public रखे गए cross-origin sockets के लिए दें।
+- **सीमित frames और backpressure:** `maxPayloadLength` को `security.bodyLimitBytes` (`1 MB`) विरासत में मिलता है, `idleTimeout` का default `120s` है, `backpressureLimit` का default `1 MB` है `closeOnBackpressureLimit: true` के साथ, और `sendPings: true`। पूरे server के लिए `new Bunny({ websocket: { ... } })` से override करें।
+- **Validated और crash-isolated callbacks:** `message` से validate किए गए JSON messages core के depth और prototype-pollution guards से गुज़रते हैं, और `open`, `onMessage`, `drain` या `close` के अंदर sync throws या async rejections, Bun को crash करने की जगह `error()` पर जाते हैं।
+
+## Server options
+
+Bun `export default new Bunny(...)` को बिना किसी `.listen()` call के natively `process.env.PORT ?? 3000` पर serve करता है। Server options सीधे `new Bunny({ ... })` को दें (या programmatically शुरू करते समय `.listen(...)` call करें):
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+
+export default new Bunny({
+  port: 3000,
+  hostname: '0.0.0.0',
+  idleTimeout: 10,
+  reusePort: true
+}).get('/health', 'ok');
+```
+
+| Option                    | Default                                              | टिप्पणियाँ                                                                                                                                                   |
+| ------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `port`                    | `process.env.PORT ?? 3000`                           | Listening port।                                                                                                                                              |
+| `hostname`                | prod में `"0.0.0.0"`, dev में `"localhost"`          | Bind address।                                                                                                                                                |
+| `idleTimeout`             | `10`                                                 | Bun का `idleTimeout`, सेकंड में।                                                                                                                             |
+| `maxRequestBodySize`      | किसी भी route का सबसे बड़ा `bodyLimitBytes` (`1 MB`) | पूरे server के लिए hard limit, जिसे `Bun.serve` लागू करता है।                                                                                                |
+| `reusePort`               | `false`                                              | Multi-worker scaling के लिए `SO_REUSEPORT` चालू करता है।                                                                                                     |
+| `http2` / `http3` / `tls` | `undefined`                                          | `Bun.serve` को दिए जाते हैं। HTTP/3 के लिए `tls` और एक खुला UDP port चाहिए।                                                                                  |
+| `drain`                   | `true`                                               | `SIGTERM`/`SIGINT` को trap करता है और in-flight requests को drain करता है।                                                                                   |
+| `drainTimeoutMs`          | `9000`                                               | कोई signal खुली requests के लिए कितनी देर इंतज़ार करता है। केवल `.listen()` के लिए।                                                                          |
+| `startup`                 | `"strict"`                                           | `.listen()` के लिए startup failure policy: `"strict"` (port खोलने से पहले boot, fail fast) या `"retry"` (port खोलें, background में 1s–30s backoff + `503`)। |

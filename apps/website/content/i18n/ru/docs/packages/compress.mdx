@@ -1,0 +1,45 @@
+---
+sourceHash: d1cbafc47e4c
+title: '@bunnyts/compress'
+seoTitle: Middleware Zstd, Brotli и gzip для Bun
+description: Middleware сжатия ответов Zstd, Brotli и gzip с согласованием содержимого на нативном zlib из Bun.
+---
+
+`@bunnyts/compress` согласует `Accept-Encoding` (`zstd` → `br` → `gzip`), пропускает уже сжатые и бинарные данные и всегда отправляет `Vary: Accept-Encoding`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add compress
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {compress} from '@bunnyts/compress';
+
+export default new Bunny()
+  .use(
+    compress({
+      threshold: 1024,
+      zstd: true,
+      brotli: true
+    })
+  )
+  .get('/data', () => ok({items: Array.from({length: 200}, (_, i) => i)}));
+```
+
+## Параметры
+
+| Параметр    | По умолчанию                       | Описание                                                             |
+| ----------- | ---------------------------------- | -------------------------------------------------------------------- |
+| `threshold` | `1024`                             | Минимальный размер ответа в байтах, начиная с которого он сжимается. |
+| `zstd`      | `true`                             | Предпочитать `zstd`, когда клиент объявляет его поддержку.           |
+| `brotli`    | `true`                             | Переходить на `br`, когда `zstd` недоступен.                         |
+| `types`     | `text/*`, JSON, JS, XML, SVG, WASM | Дополнительные префиксы MIME, которые считаются сжимаемыми.          |
+| `level`     | `{ zstd: 3, brotli: 5, gzip: 6 }`  | Уровни сжатия для каждого кодека.                                    |
+
+Ответ, который ещё формируется, например `stream()`, сжимается по частям, и каждая часть отправляется сразу. `threshold` к нему не применяется, потому что его размер неизвестен.
+
+Кодировки, от которых клиент отказывается через `q=0`, не используются. Потоки событий, частичные ответы (`206`), а также ответы, помеченные `no-transform` или уже закодированные, отправляются как есть. Сильный `ETag` становится слабым, поскольку байты отличаются.

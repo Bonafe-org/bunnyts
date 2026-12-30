@@ -13,6 +13,7 @@ import {
   type PreparedRoute,
   type RuntimeConfig,
   finishOutput,
+  runHandler,
   handleErrorSync,
   rejectOverrideIfNeeded,
 } from "./dispatch.ts"
@@ -44,8 +45,14 @@ function compileMinimalHandler(
         isParam ? ((req as BunReq).params ?? EMPTY_PARAMS) : EMPTY_PARAMS,
         staticCtx,
       )
-      const out = fn(ictx)
-      if (!ictx.hasResponseSideEffects) {
+      let out: ReturnType<typeof fn>
+      try {
+        out = fn(ictx)
+      } catch (e) {
+        if (ictx.hasDeferred) ictx.flushDeferred(rt.trackDeferred)
+        throw e
+      }
+      if (!ictx.hasResponseSideEffects && !ictx.hasDeferred) {
         if (typeof out === "string") return new Response(out)
         if (out !== null && typeof out === "object" && isPlainJsonObject(out)) {
           return Response.json(out)
@@ -135,7 +142,7 @@ export function buildBunRoutes(
       if (directSync && staticCtx !== undefined) {
         try {
           const ictx = new RequestContext(req, params, staticCtx)
-          return finishOutput(fn(ictx), https, rt, cr, req, ictx)
+          return runHandler(ictx, https, rt, cr, req)
         } catch (e) {
           return handleErrorSync(e, https, rt, false, req, cr.headers)
         }

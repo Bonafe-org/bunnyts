@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/health"
+title: '@bunnyts/health'
 seoTitle: Kubernetes Health Checks for Bun
 description: Kubernetes-grade /healthz, /livez, and /readyz probes with parallel dependency checks, timeouts, caching, and graceful drain mode.
 ---
@@ -15,8 +15,8 @@ bunny add health
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { health } from "@bunnyts/health"
+import {Bunny, ok} from '@bunnyts/core';
+import {health} from '@bunnyts/health';
 
 export default new Bunny()
   .use(
@@ -25,18 +25,18 @@ export default new Bunny()
       timeoutMs: 3_000,
       checks: {
         postgres: async () => {
-          await db`SELECT 1`
+          await db`SELECT 1`;
         },
         redis: async () => {
-          await redis.ping()
-        },
-      },
-    }),
+          await redis.ping();
+        }
+      }
+    })
   )
-  .post("/admin/drain", ({ ctx }) => {
-    ctx.health?.setDraining(true)
-    return ok({ draining: true })
-  })
+  .post('/admin/drain', ({ctx}) => {
+    ctx.health?.setDraining(true);
+    return ok({draining: true});
+  });
 ```
 
 Put auth in front of a route like `/admin/drain`, since anyone who can call it takes the instance out of rotation.
@@ -46,7 +46,7 @@ When `setDraining(true)` is called during rolling deploys, `/readyz` immediately
 A check that shouldn't take the instance out of rotation, such as one for a cache, can be optional. It's reported, but `/readyz` stays `200` when it fails:
 
 ```ts
-health({ checks: { redis: { check: () => redis.ping(), required: false } } })
+health({checks: {redis: {check: () => redis.ping(), required: false}}});
 ```
 
 ## Options
