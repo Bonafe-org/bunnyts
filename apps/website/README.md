@@ -118,6 +118,16 @@ default command, followed by its PowerShell form when that differs. Checkpoints 
 curriculum are written with the defaults (`my-api`, port 3000) and rewritten by
 `personalizeText`. A project name is only accepted if a shell would not interpret it.
 
+## Code style of the examples
+
+Code shown on the site is written in a different style from the repository's own: single
+quotes, semicolons, no space inside braces, no trailing commas, two-space indent.
+`content/bunfig.toml` holds it, and `bun run fmt` (and `fmt:check`) formats the code
+blocks of `content/**/*.mdx` with it after formatting the rest of the repository. The
+translations hold the same code blocks, so format before stamping them. Lesson exercises in
+`lib/learn/lessons/` are strings in that style, kept by hand. Playground templates stay as
+`bunny init` writes them.
+
 ## Languages
 
 The docs and the lessons are published in English, Brazilian Portuguese, Portuguese,
