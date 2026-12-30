@@ -134,6 +134,18 @@
         "@types/bun": "1.5.0",
       },
     },
+    "apps/warren-compute": {
+      "name": "bunny-warren-compute",
+      "version": "0.0.0",
+      "dependencies": {
+        "@opentelemetry/api": "1.10.0",
+        "bunny-warren": "workspace:*",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@types/bun": "1.5.0",
+      },
+    },
     "apps/warren-langgraph": {
       "name": "bunny-warren-langgraph",
       "version": "0.0.0",
@@ -1847,6 +1859,8 @@
     "bundle-name": ["bundle-name@4.1.1", "", { "dependencies": { "run-applescript": "^7.0.0" } }, "sha512-DdH81/zPLVS11EUgWq3tEu/xn+EzljlMYooDNdzWEnFha3R3NBMpMV1UqYIpjYHV/SgpFKMIX1Oh7o06SjM/oA=="],
 
     "bunny-warren": ["bunny-warren@workspace:apps/warren"],
+
+    "bunny-warren-compute": ["bunny-warren-compute@workspace:apps/warren-compute"],
 
     "bunny-warren-langgraph": ["bunny-warren-langgraph@workspace:apps/warren-langgraph"],
 

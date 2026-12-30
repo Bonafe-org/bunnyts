@@ -83,6 +83,9 @@ MessagePack, one frame per binary WebSocket message, at most 256 KiB. Schemas:
 `src/domain/worker-protocol.ts`. Lease-scoped frames from the worker carry `leaseId`,
 `fencing` and a `seq` that the acknowledgement echoes.
 
+A result that would not fit in one frame is not sent: the worker client fails the task
+permanently, saying so. Keep results small and put bulk output elsewhere.
+
 | From worker | Fields                                                             |
 | ----------- | ------------------------------------------------------------------ |
 | `hello`     | `protocol: 1`, `labels`, `slots`, `leases: [{ leaseId, fencing }]` |
