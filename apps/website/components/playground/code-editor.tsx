@@ -32,23 +32,37 @@ export interface CodeEditorProps {
   readonly onRun: () => void
 }
 
-/** The same token colours as the docs' code blocks, from the variables Shiki uses. */
+/**
+ * GitHub's default colors, as in the docs' code blocks (`--code-*` in `app/platform.css`).
+ * The mapping follows GitHub's themes: operators take the keyword color, type and class names
+ * the entity color, and plain variables, properties and punctuation the foreground.
+ */
 const HIGHLIGHT = HighlightStyle.define([
-  { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: "var(--code-token-keyword)" },
-  { tag: [tags.string, tags.special(tags.string), tags.regexp], color: "var(--code-token-string)" },
-  { tag: [tags.comment], color: "var(--code-token-comment)", fontStyle: "italic" },
-  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "var(--code-token-constant)" },
+  {
+    tag: [tags.keyword, tags.operatorKeyword, tags.modifier, tags.operator],
+    color: "var(--code-keyword)",
+  },
+  { tag: [tags.string, tags.special(tags.string), tags.regexp], color: "var(--code-string)" },
+  { tag: [tags.comment], color: "var(--code-comment)" },
+  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: "var(--code-constant)" },
   {
     tag: [tags.function(tags.variableName), tags.function(tags.propertyName)],
-    color: "var(--code-token-function)",
+    color: "var(--code-function)",
   },
-  { tag: [tags.typeName, tags.className, tags.namespace], color: "var(--code-token-function)" },
-  { tag: [tags.propertyName, tags.variableName], color: "var(--code-token-parameter)" },
-  { tag: [tags.punctuation, tags.bracket, tags.operator], color: "var(--code-token-punctuation)" },
+  { tag: [tags.typeName, tags.className, tags.namespace], color: "var(--code-entity)" },
+  {
+    tag: [tags.propertyName, tags.variableName, tags.punctuation, tags.bracket],
+    color: "var(--code-foreground)",
+  },
 ])
 
 const THEME = EditorView.theme({
-  "&": { height: "100%", color: "var(--p-text)", backgroundColor: "transparent", fontSize: "13px" },
+  "&": {
+    height: "100%",
+    color: "var(--code-foreground)",
+    backgroundColor: "transparent",
+    fontSize: "13px",
+  },
   "&.cm-focused": { outline: "none" },
   ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.65" },
   ".cm-content": { padding: "0.75rem 0", caretColor: "var(--p-accent)" },

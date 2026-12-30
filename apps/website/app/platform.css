@@ -440,34 +440,44 @@ html[data-theme="light"] .platform {
   padding: 0.25rem 0.875rem 0.875rem;
 }
 
-/* Code: Shiki and the playground's editor write `var(--code-token-*)`; the palette lives here. */
+/*
+ * Code is shown in GitHub's default colors (the `github-dark-default` and
+ * `github-light-default` themes). Shiki writes both themes' colors on every token of a docs
+ * code block; the playground's editor uses the same palette through these variables.
+ */
 .code-block,
 .pg-shell,
 .lr-shell {
-  --code-foreground: #e4e4e7;
-  --code-token-constant: #ffffff;
-  --code-token-string: #ffb3b9;
-  --code-token-string-expression: #ffb3b9;
-  --code-token-comment: #71717a;
-  --code-token-keyword: #ff4d5b;
-  --code-token-parameter: #d4d4d8;
-  --code-token-function: #ffffff;
-  --code-token-punctuation: #8b8b94;
-  --code-token-link: #ffb3b9;
+  --code-foreground: #f0f6fc;
+  --code-comment: #9198a1;
+  --code-keyword: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-constant: #79c0ff;
+  --code-function: #d2a8ff;
+  --code-entity: #ffa657;
 }
 html[data-theme="light"] .code-block,
 html[data-theme="light"] .pg-shell,
 html[data-theme="light"] .lr-shell {
-  --code-foreground: #262421;
-  --code-token-constant: #181715;
-  --code-token-string: #8f3b12;
-  --code-token-string-expression: #8f3b12;
-  --code-token-comment: #827c72;
-  --code-token-keyword: #b80f1c;
-  --code-token-parameter: #403d38;
-  --code-token-function: #181715;
-  --code-token-punctuation: #6f6a61;
-  --code-token-link: #8f3b12;
+  --code-foreground: #1f2328;
+  --code-comment: #59636e;
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-constant: #0550ae;
+  --code-function: #6639ba;
+  --code-entity: #953800;
+}
+.code-block .line span {
+  color: var(--shiki-dark);
+  font-style: var(--shiki-dark-font-style);
+  font-weight: var(--shiki-dark-font-weight);
+  text-decoration: var(--shiki-dark-text-decoration);
+}
+html[data-theme="light"] .code-block .line span {
+  color: var(--shiki-light);
+  font-style: var(--shiki-light-font-style);
+  font-weight: var(--shiki-light-font-weight);
+  text-decoration: var(--shiki-light-text-decoration);
 }
 
 .code-block pre {
@@ -499,6 +509,12 @@ html[data-theme="light"] .lr-shell {
 @media (prefers-reduced-motion: reduce) {
   .p-sheet[open] {
     animation: none;
+  }
+  /* State changes still happen, at once. The reading bar follows the scroll, so it stays. */
+  .platform *,
+  .platform *::before,
+  .platform *::after {
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -1252,7 +1268,7 @@ html[data-theme="light"] .pg-status {
 }
 .pg-status[data-tone="client"],
 html[data-theme="light"] .pg-status[data-tone="client"] {
-  color: var(--code-token-string);
+  color: var(--code-entity);
 }
 .pg-status[data-tone="server"],
 html[data-theme="light"] .pg-status[data-tone="server"] {
@@ -1325,7 +1341,7 @@ html[data-theme="light"] .pg-status[data-tone="server"] {
   color: var(--p-text);
 }
 .pg-console li[data-level="warn"] {
-  color: var(--code-token-string);
+  color: var(--code-entity);
 }
 .pg-console li[data-level="error"] {
   color: var(--p-accent);

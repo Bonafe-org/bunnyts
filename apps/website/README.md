@@ -165,5 +165,7 @@ apps/website/
     ├── search.test.ts          Content registry, search ranking, command grammar
     ├── architecture.test.ts    Explorer graphs against the registry and core's source
     ├── playground.test.ts      Templates on real core, sandbox policy, shims, share links
-    └── learn.test.ts           Every lesson's solution against its checks, on real core
+    ├── learn.test.ts           Every lesson's solution against its checks, on real core
+    ├── ai.test.ts              llms.txt, the docs manifest and lesson Markdown against the registry
+    └── links.test.ts           Every internal link and anchor in the docs, lessons and Explorer
 ```

@@ -44,6 +44,11 @@ Red is an accent, not a fill: one red thing per view is the target, and body
 text is never red. Raw `blood` on paper is too bright to read, which is why the
 light theme swaps it for `blood-deep`.
 
+Code is the exception. Syntax highlighting on the website uses GitHub's default
+colors (`github-dark-default` and `github-light-default`) everywhere code is
+shown: docs, lessons, and the playground editor. Code keeps the page's own
+surface behind it.
+
 In the terminal: exact colors at 24-bit, `231`/`197` at 256 colors, bold white
 and bold red at 16 colors, and plain text under `NO_COLOR`.
 
