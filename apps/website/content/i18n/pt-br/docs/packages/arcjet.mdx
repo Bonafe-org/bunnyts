@@ -1,0 +1,46 @@
+---
+sourceHash: b9db348ca573
+title: "@bunnyts/arcjet"
+seoTitle: Detecção de bots e Shield WAF da Arcjet para APIs BunnyTS
+description: Proteja rotas BunnyTS com a detecção de bots, o shield WAF, a validação de e-mail e o rate limiting da Arcjet, conectados com segurança a clientIp().
+---
+
+`@bunnyts/arcjet` executa regras da [Arcjet](https://arcjet.com) (`shield`, `detectBot`, `tokenBucket`, `fixedWindow`, `validateEmail` e outras) como middleware do BunnyTS. Ele resolve o endereço de quem chama por meio do `clientIp()` do BunnyTS e o repassa via `ipSrc` — removendo cabeçalhos de encaminhamento não confiáveis sempre que não há um IP verificado — para que os clientes não consigam falsificar o `X-Forwarded-For`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add arcjet
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import arcjetBun, { detectBot, shield, tokenBucket } from "@arcjet/bun"
+import { arcjet } from "@bunnyts/arcjet"
+import { Bunny } from "@bunnyts/core"
+
+const aj = arcjetBun({
+  key: process.env.ARCJET_KEY!,
+  rules: [
+    shield({ mode: "LIVE" }),
+    detectBot({ mode: "LIVE", allow: ["CATEGORY:SEARCH_ENGINE"] }),
+    tokenBucket({ mode: "LIVE", refillRate: 5, interval: 10, capacity: 10 }),
+  ],
+})
+
+export default new Bunny()
+  .use(arcjet(aj, { props: () => ({ requested: 1 }) }))
+  .get("/api/data", () => ({ ok: true }))
+```
+
+Recusas por rate limit retornam `429` com `Retry-After`; recusas por bot, shield e e-mail retornam `403`. As requisições são inspecionadas usando uma cópia sem corpo, para que os handlers de JSON/formulário que vêm depois continuem lendo o corpo normalmente.
+
+## Opções
+
+| Opção        | Padrão             | Descrição                                                                               |
+| ------------ | ------------------ | --------------------------------------------------------------------------------------- |
+| `clientIp`   | Endereço do socket | Opções de confiança em proxy repassadas ao `clientIp()` do BunnyTS.                     |
+| `props`      | —                  | Propriedades por requisição passadas para `aj.protect()`, como `{ requested: 1 }`.      |
+| `failClosed` | `false`            | Retorna `503` em vez de permitir o tráfego quando a API de decisão da Arcjet falha.     |
+| `onDenied`   | `429` / `403`      | Handler personalizado que retorna uma `Response` quando `decision.isDenied()` é `true`. |

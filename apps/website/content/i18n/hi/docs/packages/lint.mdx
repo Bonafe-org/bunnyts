@@ -1,0 +1,78 @@
+---
+sourceHash: bc12b356783a
+title: "@bunnyts/lint"
+seoTitle: Bun APIs के लिए Security Lint Rules
+description: bun lint के rules जो spoof किए जा सकने वाले client addresses, leak हुए errors, public secrets, खोई हुई cookies और असुरक्षित comparisons पकड़ते हैं।
+---
+
+`@bunnyts/lint` `bun lint` में BunnyTS के rules जोड़ता है। इसकी कोई dependency नहीं है, और आपके server में कुछ भी नहीं चलता।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add lint
+```
+
+## इस्तेमाल करें
+
+`bunny init` यह setup कर देता है। किसी मौजूदा app में, plugin को `bunfig.toml` से load करें और हर rule को उसके नाम से चालू करें:
+
+```toml
+[lint]
+plugins = ["./src/bunny/lint/index.ts"]
+ignorePatterns = ["src/bunny"]
+
+[lint.rules]
+"bunny/client-ip" = "error"
+"bunny/no-error-leak" = "error"
+"bunny/no-secret-fallback" = "error"
+"bunny/preserve-set-cookie" = "error"
+"bunny/timing-safe-secret" = "error"
+```
+
+फिर `bun lint` चलाएँ, या इसे बाकी gates के साथ चलाने के लिए `bunny check`। ये rules उस editor में भी दिखते हैं जो `bun lint` चलाता है।
+
+## Rules
+
+| Rule                        | क्या report करता है                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `bunny/client-ip`           | `X-Forwarded-For` और ऐसे ही headers को पढ़ना, जिन्हें client किसी भी value पर set कर सकता है। `clientIp()` इस्तेमाल करें। |
+| `bunny/import-boundaries`   | ऐसा import जो उन folder boundaries को पार करता है जो आप `bunfig.toml` में बताते हैं। जब तक आप नहीं बताते, यह बंद रहता है। |
+| `bunny/no-error-leak`       | पकड़े गए error का message या stack किसी response में भेजना। आपकी अपनी class तक narrow किया गया error चलता है।             |
+| `bunny/no-secret-fallback`  | `process.env.SESSION_SECRET ?? "dev"`, जो variable के न होने पर एक public secret के साथ चलता है।                          |
+| `bunny/preserve-set-cookie` | Headers को `set()` से copy करना, जो सिर्फ़ आख़िरी `Set-Cookie` रखता है।                                                   |
+| `bunny/timing-safe-secret`  | Secret की तुलना `===` से करना। `timingSafeEqualStr()` इस्तेमाल करें।                                                      |
+
+## Import boundaries
+
+`bunny/import-boundaries` एक folder को दूसरे folder को import करने से रोकता है। जब तक आप अपने folders के बारे में नहीं बताते, यह कुछ नहीं करता:
+
+```toml
+[lint.rules]
+"bunny/import-boundaries" = [
+  "error",
+  { boundaries = [
+    { from = "web/**", deny = "src/**", allow = "src/contracts.ts", allowTypes = true, reason = "Server code must not reach the browser." },
+    { from = "src/domain/**", deny = ["src/http/**", "@bunnyts/*"], except = "**/*.test.ts" },
+  ] },
+]
+```
+
+| Key          | मतलब                                                                       |
+| ------------ | -------------------------------------------------------------------------- |
+| `from`       | वे files जिन पर boundary लागू होती है                                      |
+| `deny`       | वे क्या import नहीं कर सकतीं: project paths, या package names              |
+| `allow`      | वे imports जो ठीक हैं, भले ही `deny` उन्हें cover करता हो                  |
+| `except`     | वे files जिन्हें boundary छोड़ देती है, भले ही `from` उन्हें cover करता हो |
+| `allowTypes` | `import type` को जाने दें, क्योंकि वह output में कुछ नहीं छोड़ता           |
+| `reason`     | Message में जोड़ा जाता है                                                  |
+
+आख़िरी दो को छोड़कर, हर एक में एक glob या एक list दी जा सकती है। Paths उस folder से शुरू होते हैं जिसमें `bun lint` चलता है। Relative import को उस file से match किया जाता है जिसकी ओर वह इशारा करता है, और बाकी हर import को उसके नाम से, इसलिए `@/db` जैसा alias `@/db` के रूप में ही match होता है।
+
+## सीमाएँ
+
+- Rules एक ही file के भीतर के नामों और shapes के आधार पर चलते हैं। वे किसी value का variables या दूसरी files के पार पीछा नहीं करते, इसलिए बिना किसी report वाला run इस बात का सबूत नहीं है कि app सुरक्षित है।
+- `timing-safe-secret` सिर्फ़ `token` नाम वाले variable को छोड़ देता है, क्योंकि वह जितनी बार secret होता है उतनी ही बार parser token भी होता है।
+- इनमें से किसी का भी automatic fix नहीं है, क्योंकि हर fix यह बदल देता है कि code क्या करता है।
+
+किसी rule को एक लाइन के लिए `// eslint-disable-next-line bunny/client-ip` से बंद करें।

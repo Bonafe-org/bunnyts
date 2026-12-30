@@ -1,0 +1,57 @@
+---
+sourceHash: 771b869bd439
+---
+
+As suas rotas já dizem o que a API aceita: os caminhos, os métodos, os esquemas. `@bunnyts/openapi` transforma isso num documento OpenAPI, pelo que a descrição não pode divergir do código.
+
+## Descrever uma rota
+
+`meta` contém o que um esquema não consegue dizer, como um resumo de uma linha:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+export const api = new Bunny().get(
+  "/users",
+  {
+    query: v.object({ limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20) }),
+    meta: { summary: "List users" },
+  },
+  ({ query }) => ok({ limit: query.limit, items: [] }),
+)
+```
+
+## Construir o documento
+
+`openapiHandlers()` lê a aplicação já construída. Um conversor indica-lhe como transformar os esquemas do seu validador em JSON Schema:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
+
+const api = new Bunny().get("/health", () => ok({ ok: true }))
+
+const oa = openapiHandlers(api.build(), {
+  title: "My API",
+  version: "1.0.0",
+  specUrl: "/openapi.json",
+  converters: [valibotConverter],
+})
+
+api.get("/openapi.json", ({ req }) => oa.spec(req))
+
+export default api
+```
+
+`oa.spec(req)` responde com o documento. O [guia de OpenAPI](/docs/openapi) aborda também uma página `/docs` navegável, os esquemas de resposta e a escrita do ficheiro a partir da CLI.
+
+## A sua tarefa
+
+A aplicação tem uma rota e os handlers estão construídos, mas nada serve o documento.
+
+1. Adicione `meta: { summary: "Create user" }` à rota `POST /users`.
+2. Adicione `GET /openapi.json` que responda com `oa.spec(req)`.
+
+Depois de as verificações passarem, abra o projeto no playground e leia o documento: a regra de `email` do esquema Valibot está lá.

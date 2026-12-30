@@ -1,0 +1,152 @@
+---
+sourceHash: 08f027544c33
+title: Contexto e respostas
+seoTitle: Contexto do pedido e helpers de resposta
+description: Argumentos do handler, coerção do valor de retorno, helpers de resposta, cookies, streaming, SSE e ficheiros zero-copy.
+related: [routing, validation, errors]
+---
+
+## Contexto do handler
+
+Cada handler recebe um único objeto tipado:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cookies, ctx }) => {
+  const session = cookies().get("sid")
+  return ok({
+    method: req.method,
+    pathname: url.pathname,
+    id: params.id,
+    session,
+    query,
+    body,
+    headers,
+    requestId: ctx.requestId,
+  })
+})
+```
+
+| Propriedade       | Tipo              | Descrição                                                                                                                             |
+| ----------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `req`             | `Request`         | Instância nativa de `Request` da Web/do Bun.                                                                                          |
+| `url`             | `URL`             | URL do pedido já analisado (construído de forma diferida, apenas quando é acedido).                                                   |
+| `params`          | `Inferred`        | Mapa tipado de `:param` (ou o resultado validado do esquema `params`).                                                                |
+| `query`           | `Inferred`        | Objeto de query analisado (ou o resultado validado do esquema `query`).                                                               |
+| `body`            | `Inferred`        | Corpo JSON/texto analisado (ou o resultado validado do esquema `body`).                                                               |
+| `headers`         | `Inferred`        | Cabeçalhos do pedido (ou o resultado validado do esquema `headers`).                                                                  |
+| `cookies`         | `() => CookieMap` | Acessor diferido para o `CookieMap` nativo do Bun; as mutações (`set`, `delete`) são escritas em `Set-Cookie` automaticamente.        |
+| `responseHeaders` | `Headers`         | Cabeçalhos de resposta de saída, diferidos, escritos na `Response` devolvida (`server` removido, múltiplos `Set-Cookie` preservados). |
+| `ctx`             | `AppContext`      | Valores de contexto decorados e derivados (db, logger, user, etc.).                                                                   |
+| `defer`           | `(task) => void`  | Executa `task` depois de a resposta ser produzida. Consulte [Depois da resposta](#after-the-response).                                |
+
+Um cabeçalho que a rota declara em `meta.headers` prevalece sobre o mesmo cabeçalho definido através de `responseHeaders`, e é enviado também nas respostas de erro da rota. Use `meta.headers` para o que tem de se manter faça o handler o que fizer, como `cache-control: no-store`.
+
+## Depois da resposta
+
+`defer(task)` põe em fila trabalho pelo qual o cliente não deve esperar, como um registo de auditoria, um webhook ou uma métrica:
+
+```ts
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny().post("/orders", async ({ body, defer }) => {
+  const order = { id: crypto.randomUUID(), items: body }
+  defer(async () => {
+    await fetch("https://hooks.example.com/orders", {
+      method: "POST",
+      body: JSON.stringify(order),
+    })
+  })
+  return order
+})
+```
+
+- As tarefas começam assim que a resposta é produzida e são executadas uma após a outra, pela ordem em que foram postas em fila.
+- Uma tarefa que lança um erro é registada em log com `bunny: deferred task failed`; as que se seguem são executadas na mesma.
+- São executadas também quando o handler lança um erro ou excede o tempo limite. Se uma tarefa não o dever ser, ponha-a em fila depois do passo de que depende.
+- Um pedido pode pôr em fila 64 tarefas. O 65.º `defer()` lança um erro, tal como uma chamada depois da resposta.
+- `close()` e `dispose()` esperam até 10 segundos pelas tarefas ainda em execução e, depois, prosseguem. Um processo que é morto perde-as: coloque numa fila de jobs o trabalho que não pode ser perdido.
+
+## Coerção do valor de retorno
+
+Os handlers devolvem valores em vez de chamarem `res.send()`. O BunnyTS converte os valores de retorno automaticamente:
+
+| Valor devolvido                            | Resposta HTTP                                                                                    |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `Response`                                 | Passada diretamente (com os cabeçalhos de segurança aplicados, a menos que seja pré-construída). |
+| Objeto simples / array / número / booleano | JSON `200 OK` (`application/json; charset=utf-8`).                                               |
+| `string`                                   | Texto simples `200 OK` (`text/plain; charset=utf-8`).                                            |
+| `null` / `undefined`                       | `204 No Content`.                                                                                |
+| `Bun.file(...)`                            | Transmitido diretamente através do `sendfile` zero-copy do Bun.                                  |
+
+## Helpers de resposta
+
+Importe helpers explícitos de `@bunnyts/core` para definir códigos de estado e cabeçalhos, mantendo exata a inferência de retorno do TypeScript:
+
+```ts title="src/routes/users.ts"
+import {
+  accepted,
+  badRequest,
+  conflict,
+  created,
+  forbidden,
+  html,
+  noContent,
+  notFound,
+  ok,
+  redirect,
+  text,
+  tooManyRequests,
+  unauthorized,
+  unprocessable,
+} from "@bunnyts/core"
+```
+
+| Helper                   | Estado | Content-Type predefinido          |
+| ------------------------ | ------ | --------------------------------- |
+| `ok(data, init?)`        | `200`  | `application/json; charset=utf-8` |
+| `created(data, init?)`   | `201`  | `application/json; charset=utf-8` |
+| `accepted(data, init?)`  | `202`  | `application/json; charset=utf-8` |
+| `noContent(init?)`       | `204`  | —                                 |
+| `redirect(url, status?)` | `302`  | Cabeçalho `Location`              |
+| `text(body, init?)`      | `200`  | `text/plain; charset=utf-8`       |
+| `html(body, init?)`      | `200`  | `text/html; charset=utf-8`        |
+| `badRequest(body?)`      | `400`  | `application/json; charset=utf-8` |
+| `unauthorized(body?)`    | `401`  | `application/json; charset=utf-8` |
+| `forbidden(body?)`       | `403`  | `application/json; charset=utf-8` |
+| `notFound(body?)`        | `404`  | `application/json; charset=utf-8` |
+| `conflict(body?)`        | `409`  | `application/json; charset=utf-8` |
+| `unprocessable(body?)`   | `422`  | `application/json; charset=utf-8` |
+| `tooManyRequests(body?)` | `429`  | `application/json; charset=utf-8` |
+
+## Streaming, SSE e ficheiros estáticos
+
+```ts title="src/routes/media.ts"
+import { Bunny, file, sse, stream } from "@bunnyts/core"
+
+export const media = new Bunny()
+  .get("/events", () =>
+    sse(
+      (async function* () {
+        for (let i = 0; i < 3; i++) {
+          yield { event: "tick", data: JSON.stringify({ step: i }) }
+        }
+      })(),
+    ),
+  )
+  .get("/export", () =>
+    stream(
+      (async function* () {
+        yield "id,name\n"
+        yield "1,alice\n"
+      })(),
+      { headers: { "content-type": "text/csv; charset=utf-8" } },
+    ),
+  )
+  .get("/logo.png", () => file("./public/logo.png"))
+```
+
+Enquanto `sse()` não tem nada para enviar, envia um comentário a cada 5 segundos, para que o Bun e os proxies não fechem a ligação por inatividade. `sse(events, { keepAliveMs })` altera esse intervalo, e `0` desativa-o. Um evento também pode ter um `id`, que os browsers devolvem como `Last-Event-ID` quando voltam a ligar-se, e `retry`, os milissegundos a esperar antes disso. Com [`@bunnyts/subscribe`](/docs/packages/subscribe), esse ID é passado ao seu handler.
+
+`file(path)` delega em `Bun.file(path)`, pelo que o Bun trata nativamente dos pedidos de intervalo, da deteção de MIME, do `sendfile` do kernel e das respostas `404` para ficheiros em falta.

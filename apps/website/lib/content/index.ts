@@ -2,13 +2,13 @@
  * The content registry: one typed list of everything the platform can point at. Search, the
  * command palette and the machine-readable outputs all read it, so a page is described once.
  */
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
-import { contentDir } from "../content-dir"
-import { DOCS_NAV, extractToc } from "../docs"
+import { extractToc, localizedDocsNav, translatedToc } from "../docs"
 import { docMarkdownHref } from "../docs-raw"
-import { FLAT_LESSONS } from "../learn/curriculum"
+import { type LocalizedSource, readLocalizedSource } from "../i18n/content"
+import { localizedTracks } from "../i18n/ui"
+import { flattenTracks } from "../learn/curriculum"
 import { expandPersonalParts } from "../learn/personalize"
+import { DEFAULT_LOCALE, type LocaleCode } from "../locales"
 
 export type ContentKind = "doc" | "package" | "lesson"
 
@@ -61,7 +61,8 @@ interface ParsedSource {
   readonly sections: readonly ContentSection[]
 }
 
-export function parseDocSource(source: string): ParsedSource {
+/** `english` is the page a translation was made from: its heading ids are the ones rendered. */
+export function parseDocSource(source: string, english?: string): ParsedSource {
   const normalized = source.replace(/\r\n?/g, "\n")
   const frontmatter: Record<string, string> = {}
   let body = normalized
@@ -81,7 +82,7 @@ export function parseDocSource(source: string): ParsedSource {
   }
 
   // `extractToc` owns heading ids; the same walk here keeps each section's text with its id.
-  const headings = extractToc(normalized)
+  const headings = english ? translatedToc(normalized, english) : extractToc(normalized)
   const chunks: string[][] = [[]]
   let inFence = false
   for (const line of body.split("\n")) {
@@ -110,14 +111,23 @@ function relatedSlugs(value: string | undefined): readonly string[] {
     .filter(Boolean)
 }
 
-let entries: Promise<readonly ContentEntry[]> | undefined
+const entries = new Map<LocaleCode, Promise<readonly ContentEntry[]>>()
 
-async function loadEntries(): Promise<readonly ContentEntry[]> {
+function parseLocalized(localized: LocalizedSource, expand = (source: string) => source) {
+  const isTranslation = localized.state === "translated" || localized.state === "behind"
+  return parseDocSource(
+    expand(localized.source),
+    isTranslation ? expand(localized.english) : undefined,
+  )
+}
+
+/** `href` and `markdownHref` are English paths in every locale; callers add the prefix. */
+async function loadEntries(locale: LocaleCode): Promise<readonly ContentEntry[]> {
   const result: ContentEntry[] = []
-  for (const group of DOCS_NAV) {
+  for (const group of localizedDocsNav(locale)) {
     for (const item of group.items) {
       const file = item.slug === "" ? "index.mdx" : `${item.slug}.mdx`
-      const parsed = parseDocSource(await readFile(join(contentDir("docs"), file), "utf8"))
+      const parsed = parseLocalized(await readLocalizedSource("docs", file, locale))
       result.push({
         kind: group.section === "packages" ? "package" : "doc",
         slug: item.slug,
@@ -134,9 +144,11 @@ async function loadEntries(): Promise<readonly ContentEntry[]> {
       })
     }
   }
-  for (const lesson of FLAT_LESSONS) {
-    const file = join(contentDir("learn"), lesson.track.id, `${lesson.id}.mdx`)
-    const parsed = parseDocSource(expandPersonalParts(await readFile(file, "utf8")))
+  for (const lesson of flattenTracks(localizedTracks(locale))) {
+    const parsed = parseLocalized(
+      await readLocalizedSource("learn", `${lesson.track.id}/${lesson.id}.mdx`, locale),
+      expandPersonalParts,
+    )
     result.push({
       kind: "lesson",
       slug: lesson.href.slice(1),
@@ -154,8 +166,14 @@ async function loadEntries(): Promise<readonly ContentEntry[]> {
   return result
 }
 
-/** Every entry, read once per process. */
-export function getContentEntries(): Promise<readonly ContentEntry[]> {
-  entries ??= loadEntries()
-  return entries
+/** Every entry in a locale, read once per process. */
+export function getContentEntries(
+  locale: LocaleCode = DEFAULT_LOCALE,
+): Promise<readonly ContentEntry[]> {
+  let loaded = entries.get(locale)
+  if (!loaded) {
+    loaded = loadEntries(locale)
+    entries.set(locale, loaded)
+  }
+  return loaded
 }

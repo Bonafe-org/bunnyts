@@ -1,0 +1,75 @@
+---
+sourceHash: 8e2edfcdfac7
+title: "@bunnyts/stripe"
+seoTitle: Stripe Checkout и вебхуки для Bun
+description: Добавьте в API на BunnyTS Stripe checkout, клиентский портал и проверенные типизированные вебхуки.
+---
+
+`@bunnyts/stripe` добавляет checkout [Stripe](https://stripe.com), клиентский портал и вебхуки с одним типизированным обработчиком на событие.
+
+## Установка
+
+```bash title="Terminal"
+bunny add stripe
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { stripe } from "@bunnyts/stripe"
+import Stripe from "stripe"
+
+const client = new Stripe(process.env.STRIPE_SECRET_KEY!)
+
+export default new Bunny()
+  // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
+  .use(
+    stripe(client, {
+      products: { pro: { price: "price_123", mode: "subscription" } },
+      successUrl: "https://example.com/welcome",
+      returnUrl: "https://example.com/settings",
+      customer: async ({ ctx }) => {
+        const session = await ctx.auth.session()
+        return session && { id: session.user.id, stripeId: session.user.stripeId }
+      },
+      webhook: {
+        secret: process.env.STRIPE_WEBHOOK_SECRET!,
+        on: {
+          "checkout.session.completed": async (event) => {
+            const { client_reference_id: userId, customer } = event.data.object
+            await saveStripeId(userId, customer)
+          },
+          "customer.subscription.updated": async (event) => {
+            const { metadata, status } = event.data.object
+            await setPlan(metadata.user_id, status)
+          },
+        },
+      },
+    }),
+  )
+```
+
+Ставьте ссылку на `/checkout/pro`, чтобы продавать тариф, и на `/portal`, чтобы им управлять. В Stripe добавьте эндпоинт вебхука на `/webhooks/stripe` или пересылайте события во время разработки:
+
+```bash title="Terminal"
+stripe listen --forward-to localhost:3000/webhooks/stripe
+```
+
+ID вашего пользователя находится в `client_reference_id` у checkout и в `metadata.user_id` у checkout и его подписки. Сохраните ID клиента Stripe из `checkout.session.completed` и возвращайте его как `stripeId`. Без него портала нет, а повторная покупка создаёт второго клиента.
+
+Выдавайте доступ из вебхука, а не со страницы успешной оплаты, которую может открыть кто угодно. О повторных попытках и дубликатах см. в разделе [Биллинг](/docs/integrations/billing).
+
+## Параметры
+
+| Параметр     | По умолчанию          | Описание                                                                                                      |
+| ------------ | --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `products`   | Нет                   | `{ price, mode, quantity? }` по имени, которое используется в URL. `mode` — `"subscription"` или `"payment"`. |
+| `customer`   | Нет                   | Вошедший пользователь в виде `{ id, email?, stripeId? }`. Берите его из сессии.                               |
+| `successUrl` | Обязателен для продаж | Куда перейти после оплаты. `{CHECKOUT_SESSION_ID}` заменяется.                                                |
+| `returnUrl`  | Нет                   | Куда ведут кнопки «Назад».                                                                                    |
+| `checkout`   | Нет                   | Дополнительные опции Stripe для каждого checkout, например `{ automatic_tax: { enabled: true } }`.            |
+| `webhook`    | Нет                   | `secret` начинается с `whsec_` (или массив на время ротации). В `on` — по обработчику на тип события.         |
+| `paths`      | См. выше              | Пути `checkout`, `portal` и `webhook`.                                                                        |
+
+Вебхук ожидает snapshot-события — это вариант по умолчанию в Stripe. Thin-события не поддерживаются.

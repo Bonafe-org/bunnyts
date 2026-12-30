@@ -10,6 +10,7 @@ import sitemap from "../app/sitemap"
 import { getExplorerViews } from "../lib/architecture"
 import { getContentEntries } from "../lib/content"
 import { extractToc, FLAT_DOCS } from "../lib/docs"
+import { splitLocale } from "../lib/i18n/paths"
 import { TRACKS } from "../lib/learn/curriculum"
 import { LOCALES, landingPath } from "../lib/locales"
 import { PLAYGROUND_TEMPLATES as TEMPLATES } from "../lib/playground/templates"
@@ -66,7 +67,9 @@ function problem(link: string, from: string): string | undefined {
   if (!target.startsWith("/")) return "is relative; write the path from the site root"
 
   const [pathAndQuery = "", anchor] = target.split("#")
-  const [path = "", query] = pathAndQuery.split("?")
+  const [prefixed = "", query] = pathAndQuery.split("?")
+  // A translated page has the pages and anchors of its English original.
+  const { path } = splitLocale(prefixed)
   const clean = path.length > 1 ? path.replace(/\/$/, "") : path
 
   if (clean === "/explorer" && query) {
@@ -122,6 +125,10 @@ describe("internal links", () => {
     expect(problem(`${ORIGIN}/docs/routing.md`, "/docs")).toBeUndefined()
     expect(problem("https://bun.sh/docs", "/docs")).toBeUndefined()
     expect(problem("/explorer?view=lifecycle", "/docs")).toBeUndefined()
+    expect(problem("/pt-br/docs/routing#verb-methods", "/docs")).toBeUndefined()
+    expect(problem("/zh-cn/learn.md", "/docs")).toBeUndefined()
+    expect(problem("/pt-br/explorer", "/docs")).toContain("does not exist")
+    expect(problem("/de/docs/routing", "/docs")).toContain("does not exist")
     expect(problem("/docs/routing#no-such-heading", "/docs")).toContain("heading")
     expect(problem("/docs/no-such-page", "/docs")).toContain("does not exist")
     expect(problem("routing", "/docs")).toContain("relative")
@@ -151,7 +158,8 @@ describe("internal links", () => {
     const orphans: string[] = []
     for await (const file of new Glob("**/*.mdx").scan(join(SITE, "content"))) {
       const path = file.replaceAll("\\", "/")
-      if (!known.has(path)) orphans.push(path)
+      // Translations mirror these files; `i18n.test.ts` checks each has an English original.
+      if (!path.startsWith("i18n/") && !known.has(path)) orphans.push(path)
     }
     expect(orphans).toEqual([])
   })

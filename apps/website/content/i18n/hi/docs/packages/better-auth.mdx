@@ -1,0 +1,57 @@
+---
+sourceHash: b28716d38379
+title: "@bunnyts/better-auth"
+seoTitle: Bun और TypeScript के साथ Better Auth
+description: BunnyTS API से Better Auth serve करें, ctx.auth पर उसका typed session पढ़ें और private routes की सुरक्षा करें।
+---
+
+`@bunnyts/better-auth` [Better Auth](https://better-auth.com) के sign-in routes serve करता है और उसका session `ctx.auth` पर रखता है, जो आपके config और plugins के fields के साथ typed होता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add better-auth
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { betterAuth, requireSession, withAuth } from "@bunnyts/better-auth"
+import { Bunny } from "@bunnyts/core"
+import { auth } from "./auth"
+
+const account = new Bunny()
+  .use(withAuth(auth))
+  .use(requireSession())
+  .get("/me", async ({ ctx }) => ({ user: (await ctx.auth.require()).user }))
+
+export default new Bunny().use(betterAuth(auth)).use(account)
+```
+
+```ts title="src/auth.ts"
+import { Database } from "bun:sqlite"
+import { betterAuth } from "better-auth"
+
+export const auth = betterAuth({
+  database: new Database("auth.sqlite"),
+  emailAndPassword: { enabled: true },
+})
+```
+
+`BETTER_AUTH_SECRET` और `BETTER_AUTH_URL` set करें, फिर `bunx --bun auth@latest migrate` से tables बनाएँ।
+
+Routes `/api/auth/*` पर होते हैं, या वहाँ जहाँ Better Auth का `basePath` बताता है। अगर app का कोई ऐसा prefix है जो मेल नहीं खाता, तो वह startup पर fail हो जाता है।
+
+Sub-app को नहीं पता होता कि root app `ctx` में क्या जोड़ता है। `withAuth(auth)` उसे typed `ctx.auth` देता है, और lookup को root app के साथ साझा करता है।
+
+## `ctx.auth`
+
+`session()` `{ user, session }` या `null` लौटाता है, और `require()` signed out होने पर `401` के साथ जवाब देता है। [`@bunnyts/auth`](/docs/packages/auth) देखें।
+
+## विकल्प
+
+| Option     | Default        | विवरण                                                                                                                         |
+| ---------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `clientIp` | Socket address | [Proxy के पीछे](/docs/auth#behind-a-proxy) caller का address कैसे निकाला जाए। Better Auth इसी के आधार पर rate limit लगाता है। |
+
+Proxy के पीछे, `clientIp` set करें। नहीं तो सभी visitors proxy की rate limit साझा करते हैं। Client से आया `X-Forwarded-For` हटा दिया जाता है, क्योंकि उसे कोई भी भेज सकता है।

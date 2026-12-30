@@ -1,0 +1,45 @@
+---
+sourceHash: 9b790fca23b6
+title: "@bunnyts/inngest"
+seoTitle: BunnyTS APIs के लिए Inngest Durable Functions
+description: Bun पर चल रहे BunnyTS API से durable Inngest background jobs, retries और multi-step workflows serve करें।
+---
+
+`@bunnyts/inngest` आपके BunnyTS app से durable [Inngest](https://inngest.com) functions को `GET`, `POST` और `PUT` पर serve करता है, Inngest के signature verification के लिए raw request bodies को जस का तस रखता है, और यह सब BunnyTS के middleware और security-header chain के भीतर चलता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add inngest
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { inngest } from "@bunnyts/inngest"
+import { Inngest } from "inngest"
+
+const client = new Inngest({ id: "my-app" })
+
+const sendWelcome = client.createFunction(
+  { id: "send-welcome", triggers: [{ event: "app/user.created" }] },
+  async ({ event, step }) => {
+    await step.sleep("wait-a-bit", "5m")
+    return { sentTo: event.data.email }
+  },
+)
+
+export default new Bunny().use(inngest({ client, functions: [sendWelcome] }))
+```
+
+Production में `INNGEST_SIGNING_KEY` configure करें (या `new Inngest(...)` को `signingKey` पास करें) ताकि Inngest बिना sign किए गए invocations को reject करे।
+
+## विकल्प
+
+| Option      | Default          | विवरण                                                       |
+| ----------- | ---------------- | ----------------------------------------------------------- |
+| `client`    | ज़रूरी           | `new Inngest(...)` से बना आपका `Inngest` instance।          |
+| `functions` | ज़रूरी           | `client.createFunction(...)` से बनाए गए functions का array। |
+| `path`      | `"/api/inngest"` | `GET`, `POST` और `PUT` के लिए register किया गया route path। |
+| `maxBytes`  | `4194304`        | Step payload का अधिकतम size, bytes में (default 4 MiB)।     |

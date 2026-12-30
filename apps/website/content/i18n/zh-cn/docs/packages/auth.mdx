@@ -1,0 +1,52 @@
+---
+sourceHash: a5ff6a9178de
+title: "@bunnyts/auth"
+seoTitle: BunnyTS API 的会话上下文与路由守卫
+description: ctx.auth 上的共享会话，以及 Better Auth 和 Clerk 支持所依托的路由守卫。
+---
+
+`@bunnyts/auth` 把会话放到 `ctx.auth` 上，并守卫私有路由。[`@bunnyts/better-auth`](/docs/packages/better-auth) 和 [`@bunnyts/clerk`](/docs/packages/clerk) 都建立在它之上，并会替你安装它。只有在接入其他提供方时才需要自己添加。
+
+## 安装
+
+```bash title="Terminal"
+bunny add auth
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { authContext, requireSession } from "@bunnyts/auth"
+import { Bunny } from "@bunnyts/core"
+
+const sessions = {}
+
+const auth = authContext<{ userId: string }>({
+  key: sessions,
+  lookup: async (req) => findSession(req.headers.get("cookie")), // null when signed out
+})
+
+export default new Bunny()
+  .use(auth)
+  .use(requireSession())
+  .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
+```
+
+会话在请求第一次需要它时才查找，并且最多查找一次。查找时抛出错误会得到 `500`，绝不会被当作已登录的用户。
+
+## `ctx.auth`
+
+| 成员        | 说明                                                             |
+| ----------- | ---------------------------------------------------------------- |
+| `session()` | 会话；未登录时为 `null`。                                        |
+| `require()` | 会话。未登录时以 `401` 响应。                                    |
+| `current`   | 已经查找过的会话（如果有）。它从不触发查找，因此适合用在日志中。 |
+
+`requireSession()` 是一个中间件，除非调用方已登录，否则以 `401` 响应。它守卫在它之后添加的路由。MCP 审计和 `bunny security --check` 都能识别它。
+
+## 选项
+
+| 选项     | 默认值 | 说明                                                                |
+| -------- | ------ | ------------------------------------------------------------------- |
+| `key`    | 必填   | 用于标识提供方的对象，使挂载的子应用共用同一次查找。                |
+| `lookup` | 必填   | 为请求查找会话。客户端发来的任何内容都要验证。未登录时返回 `null`。 |

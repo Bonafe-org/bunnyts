@@ -1,0 +1,52 @@
+---
+sourceHash: 34d1c7c71e4e
+title: "@bunnyts/ip-filter"
+seoTitle: Bun के लिए IP Allowlist और Denylist
+description: पहले से compile किया गया IPv4 और IPv6 CIDR allowlist और denylist plugin और middleware, trusted-proxy support के साथ।
+---
+
+`@bunnyts/ip-filter` boot पर IP addresses और CIDR blocks को 32-bit unsigned masks (IPv4) और 128-bit `BigInt` masks (IPv6, जिसमें IPv4-mapped `::ffff:a.b.c.d` अपने-आप normalize होता है) में compile करता है, ताकि hot path पर बिना किसी regex के nanoseconds में bitwise matching हो सके।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add ip-filter
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { ipFilterPlugin } from "@bunnyts/ip-filter"
+
+export default new Bunny()
+  .use(
+    ipFilterPlugin({
+      allow: ["127.0.0.1", "10.0.0.0/8", "::1", "2001:db8::/32"],
+      deny: ["10.0.0.99"],
+      trustedProxies: 1,
+    }),
+  )
+  .get("/internal", () => ok({ ok: true }))
+```
+
+`ipFilterPlugin()` हर request को routing से पहले जाँचता है, उन routes समेत जो इससे पहले register हुए हैं और उन paths समेत जो मौजूद ही नहीं हैं। केवल किसी sub-app या एक route को सीमित करने के लिए `ipFilter()` middleware इस्तेमाल करें। Compile किए गए CIDR matcher को कहीं भी दोबारा इस्तेमाल करने के लिए `compileIpMatcher(rules)` इस्तेमाल करें।
+
+जो rule कोई valid address या range नहीं है, जैसे `10.0.0.0/`, वह startup पर throw करता है।
+
+## विकल्प
+
+| विकल्प           | Default         | विवरण                                                                                                   |
+| ---------------- | --------------- | ------------------------------------------------------------------------------------------------------- |
+| `allow`          | `undefined`     | IPs/CIDRs की allowlist। सेट होने पर, जो भी IP किसी allow rule से match नहीं करता, वह अस्वीकार होता है।  |
+| `deny`           | `undefined`     | IPs/CIDRs की denylist। हमेशा `allow` से पहले जाँची जाती है।                                             |
+| `trustedProxies` | `0`             | `X-Forwarded-For` में जोड़ने वाले trusted reverse proxies की संख्या (`0` होने पर `XFF` अनदेखा होता है)। |
+| `trustedHeader`  | `undefined`     | एक address वाला header जिसे आपका edge हमेशा overwrite करता है, जैसे `cf-connecting-ip`।                 |
+| `getIp`          | Built-in lookup | Custom `(req: Request) => string \| null` lookup, जो ऊपर के विकल्पों की जगह इस्तेमाल होता है।           |
+| `onDenied`       | `403` JSON      | Request block होने पर custom response builder `(req, ip) => Response`।                                  |
+
+<Callout title="Spoofing से सुरक्षा" tone="warn">
+  Default रूप से socket address जाँचा जाता है, और कोई proxy header नहीं पढ़ा जाता, क्योंकि clients
+  कोई भी value भेज सकते हैं। `trustedProxies` को अपने server के आगे लगे reverse proxies की ठीक-ठीक
+  संख्या पर सेट करें।
+</Callout>

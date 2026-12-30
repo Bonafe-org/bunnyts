@@ -1,0 +1,57 @@
+---
+sourceHash: b28716d38379
+title: "@bunnyts/better-auth"
+seoTitle: 在 Bun 和 TypeScript 中使用 Better Auth
+description: 在 BunnyTS API 中提供 Better Auth 服务，在 ctx.auth 上读取其带类型的会话，并守卫私有路由。
+---
+
+`@bunnyts/better-auth` 提供 [Better Auth](https://better-auth.com) 的登录路由，并把它的会话放到 `ctx.auth` 上，其类型包含你的配置和插件中的字段。
+
+## 安装
+
+```bash title="Terminal"
+bunny add better-auth
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { betterAuth, requireSession, withAuth } from "@bunnyts/better-auth"
+import { Bunny } from "@bunnyts/core"
+import { auth } from "./auth"
+
+const account = new Bunny()
+  .use(withAuth(auth))
+  .use(requireSession())
+  .get("/me", async ({ ctx }) => ({ user: (await ctx.auth.require()).user }))
+
+export default new Bunny().use(betterAuth(auth)).use(account)
+```
+
+```ts title="src/auth.ts"
+import { Database } from "bun:sqlite"
+import { betterAuth } from "better-auth"
+
+export const auth = betterAuth({
+  database: new Database("auth.sqlite"),
+  emailAndPassword: { enabled: true },
+})
+```
+
+设置 `BETTER_AUTH_SECRET` 和 `BETTER_AUTH_URL`，然后用 `bunx --bun auth@latest migrate` 创建数据表。
+
+路由位于 `/api/auth/*`，或 Better Auth 中 `basePath` 指定的位置。如果应用设置了与之不匹配的前缀，启动时就会失败。
+
+子应用不知道根应用往 `ctx` 上添加了什么。`withAuth(auth)` 为它提供带类型的 `ctx.auth`，并与根应用共用同一次查找。
+
+## `ctx.auth`
+
+`session()` 返回 `{ user, session }` 或 `null`，`require()` 在未登录时以 `401` 响应。参见 [`@bunnyts/auth`](/docs/packages/auth)。
+
+## 选项
+
+| 选项       | 默认值     | 说明                                                                                  |
+| ---------- | ---------- | ------------------------------------------------------------------------------------- |
+| `clientIp` | 套接字地址 | [在代理之后](/docs/auth#behind-a-proxy)如何获取调用方地址。Better Auth 按该地址限流。 |
+
+在代理之后，请设置 `clientIp`。否则所有访问者会共用代理的限流额度。客户端发来的 `X-Forwarded-For` 会被丢弃，因为任何人都可以发送它。

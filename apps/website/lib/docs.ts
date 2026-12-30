@@ -1,12 +1,13 @@
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
 import { compileMDX } from "next-mdx-remote/rsc"
 import type { ReactElement } from "react"
 import rehypeSlug from "rehype-slug"
 import remarkGfm from "remark-gfm"
 import { mdxComponents } from "@/components/mdx-components"
-import { contentDir } from "./content-dir"
 import { CATEGORY_ORDER, categoryOf } from "../../../packages/cli/src/ui/categories"
+import { readLocalizedSource, type TranslationState } from "./i18n/content"
+import { localizeMdxLinks } from "./i18n/paths"
+import { uiCopy } from "./i18n/ui"
+import { DEFAULT_LOCALE, type LocaleCode } from "./locales"
 import { packageId, packageTitle } from "./package-titles"
 
 export interface DocNavItem {
@@ -192,6 +193,29 @@ export const DOCS_NAV: readonly DocNavGroup[] = [
 
 export const FLAT_DOCS: readonly DocNavItem[] = DOCS_NAV.flatMap((g) => g.items)
 
+const navByLocale = new Map<LocaleCode, readonly DocNavGroup[]>()
+
+/**
+ * The sidebar in a locale: group names and guide titles translated, package names and every
+ * `href` as in English. Links get their locale prefix where they are rendered.
+ */
+export function localizedDocsNav(locale: LocaleCode): readonly DocNavGroup[] {
+  if (locale === DEFAULT_LOCALE) return DOCS_NAV
+  let nav = navByLocale.get(locale)
+  if (!nav) {
+    const { groups, titles } = uiCopy(locale).nav
+    nav = DOCS_NAV.map((group) => ({
+      ...group,
+      title: groups[group.title] ?? group.title,
+      items: group.items.map((item) =>
+        item.packageId ? item : { ...item, title: titles[item.slug] ?? item.title },
+      ),
+    }))
+    navByLocale.set(locale, nav)
+  }
+  return nav
+}
+
 export interface DocFrontmatter {
   readonly title: string
   /** Search result title. Falls back to `title`, which is the visible H1. */
@@ -210,6 +234,9 @@ export interface TocHeading {
 }
 
 export interface CompiledDoc {
+  readonly locale: LocaleCode
+  /** Whether `content` is a translation, and whether it is current. */
+  readonly translation: TranslationState
   readonly slug: string
   readonly href: string
   readonly group: string
@@ -323,35 +350,79 @@ export function normalizeSlug(parts?: readonly string[]): string {
   return parts.join("/")
 }
 
-export function findNavEntry(slug: string): {
+export function findNavEntry(
+  slug: string,
+  locale: LocaleCode = DEFAULT_LOCALE,
+): {
   readonly item: DocNavItem
   readonly group: string
   readonly section: DocNavGroup["section"]
   readonly prev: DocNavItem | null
   readonly next: DocNavItem | null
 } | null {
-  const idx = FLAT_DOCS.findIndex((d) => d.slug === slug)
+  const nav = localizedDocsNav(locale)
+  const flat = nav.flatMap((group) => group.items)
+  const idx = flat.findIndex((d) => d.slug === slug)
   if (idx === -1) return null
-  const item = FLAT_DOCS[idx]!
-  const group = DOCS_NAV.find((g) => g.items.some((i) => i.slug === slug))
+  const item = flat[idx]!
+  const group = nav.find((g) => g.items.some((i) => i.slug === slug))
   return {
     item,
     group: group?.title ?? "Docs",
     section: group?.section ?? "guides",
-    prev: idx > 0 ? (FLAT_DOCS[idx - 1] ?? null) : null,
-    next: idx < FLAT_DOCS.length - 1 ? (FLAT_DOCS[idx + 1] ?? null) : null,
+    prev: idx > 0 ? (flat[idx - 1] ?? null) : null,
+    next: idx < flat.length - 1 ? (flat[idx + 1] ?? null) : null,
   }
 }
 
 /** Resolves `related` slugs to nav items; unknown slugs are dropped here and fail `seo.test.ts`. */
-export function relatedDocs(slugs: unknown): readonly DocNavItem[] {
+export function relatedDocs(
+  slugs: unknown,
+  locale: LocaleCode = DEFAULT_LOCALE,
+): readonly DocNavItem[] {
   if (!Array.isArray(slugs)) return []
-  return slugs.flatMap((slug) => FLAT_DOCS.find((doc) => doc.slug === slug) ?? [])
+  const flat = localizedDocsNav(locale).flatMap((group) => group.items)
+  return slugs.flatMap((slug) => flat.find((doc) => doc.slug === slug) ?? [])
 }
 
-/** MDX to React with the site's components, heading ids and code-block titles. */
+interface HastNode {
+  readonly type: string
+  readonly tagName?: string
+  properties?: Record<string, unknown>
+  readonly children?: readonly HastNode[]
+}
+
+/**
+ * Gives the `h2` and `h3` elements the ids listed, in order. A translated page uses the
+ * English page's ids, so an anchor is the same address in every language.
+ */
+function rehypeHeadingIds(ids: readonly string[]) {
+  return (tree: HastNode) => {
+    let index = 0
+    const walk = (node: HastNode): void => {
+      if (node.type === "element" && (node.tagName === "h2" || node.tagName === "h3")) {
+        const id = ids[index]
+        index += 1
+        if (id) {
+          node.properties ??= {}
+          node.properties.id = id
+        }
+      }
+      if (node.children) {
+        for (const child of node.children) walk(child)
+      }
+    }
+    walk(tree)
+  }
+}
+
+/**
+ * MDX to React with the site's components, heading ids and code-block titles. `headingIds`
+ * replaces the ids generated from the headings' own text.
+ */
 export function compileMdxSource(
   source: string,
+  headingIds?: readonly string[],
 ): Promise<{ content: ReactElement; frontmatter: Partial<DocFrontmatter> }> {
   return compileMDX<Partial<DocFrontmatter>>({
     source,
@@ -360,30 +431,50 @@ export function compileMdxSource(
       parseFrontmatter: true,
       mdxOptions: {
         remarkPlugins: [remarkGfm, remarkCodeTitle],
-        rehypePlugins: [rehypeSlug],
+        rehypePlugins: headingIds ? [rehypeSlug, [rehypeHeadingIds, headingIds]] : [rehypeSlug],
       },
     },
   })
 }
 
-export async function compileDoc(slugParts?: readonly string[]): Promise<CompiledDoc | null> {
+/**
+ * A translated page's headings with the English page's ids. The translation checker keeps
+ * the two lists the same length; if they are not, the translation keeps its own ids.
+ */
+export function translatedToc(translated: string, english: string): TocHeading[] {
+  const own = extractToc(translated)
+  const source = extractToc(english)
+  if (own.length !== source.length) return own
+  return own.map((heading, index) => ({ ...heading, id: source[index]?.id ?? heading.id }))
+}
+
+export async function compileDoc(
+  slugParts?: readonly string[],
+  locale: LocaleCode = DEFAULT_LOCALE,
+): Promise<CompiledDoc | null> {
   const slug = normalizeSlug(slugParts)
-  const nav = findNavEntry(slug)
+  const nav = findNavEntry(slug, locale)
   if (!nav) return null
 
   const file = slug === "" ? "index.mdx" : `${slug}.mdx`
-  const filePath = join(contentDir("docs"), file)
-  let source: string
+  let localized: Awaited<ReturnType<typeof readLocalizedSource>>
   try {
-    source = await readFile(filePath, "utf8")
+    localized = await readLocalizedSource("docs", file, locale)
   } catch {
     return null
   }
-
-  const toc = extractToc(source)
-  const { content, frontmatter } = await compileMdxSource(source)
+  const isTranslation = localized.state === "translated" || localized.state === "behind"
+  const toc = isTranslation
+    ? translatedToc(localized.source, localized.english)
+    : extractToc(localized.source)
+  const { content, frontmatter } = await compileMdxSource(
+    localizeMdxLinks(localized.source, locale),
+    isTranslation ? toc.map((heading) => heading.id) : undefined,
+  )
 
   return {
+    locale,
+    translation: localized.state,
     slug,
     href: nav.item.href,
     group: nav.group,
@@ -396,7 +487,7 @@ export async function compileDoc(slugParts?: readonly string[]): Promise<Compile
     },
     content,
     toc,
-    related: relatedDocs(frontmatter.related),
+    related: relatedDocs(frontmatter.related, locale),
     prev: nav.prev,
     next: nav.next,
   }

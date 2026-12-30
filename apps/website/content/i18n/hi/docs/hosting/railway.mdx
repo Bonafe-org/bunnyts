@@ -1,0 +1,98 @@
+---
+sourceHash: e049bceb9e56
+title: Railway
+seoTitle: BunnyTS API को Railway पर Deploy करें
+description: Zero-config Railpack Bun detection, railway.json के /readyz health checks, trustedProxies और railway() env preset के साथ BunnyTS को Railway पर deploy करें।
+---
+
+Railway का Railpack builder `bun.lock` को अपने आप पहचान लेता है और आपकी BunnyTS service को लंबे समय तक चलने वाले container में चलाता है — WebSockets, `@bunnyts/cron` और persistent volumes के support के साथ, बिना किसी Dockerfile के।
+
+## 1. `railway()` से env validate करें
+
+```ts title="src/env.ts"
+import { createEnv, e, railway, secret } from "@bunnyts/env"
+
+export const env = createEnv({
+  extends: [railway()],
+  server: {
+    PORT: e.port({ default: 3000 }),
+    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
+  },
+})
+```
+
+`railway()` preset `RAILWAY_ENVIRONMENT`, `RAILWAY_ENVIRONMENT_NAME`, `RAILWAY_SERVICE_NAME`, `RAILWAY_PROJECT_ID`, `RAILWAY_PUBLIC_DOMAIN`, `RAILWAY_PRIVATE_DOMAIN` और `RAILWAY_GIT_COMMIT_SHA` को type करता है।
+
+## 2. `0.0.0.0` पर bind करें, `/readyz` जोड़ें, और Railway के proxy पर trust करें
+
+Railway runtime पर `PORT` inject करता है और traffic को अपने edge proxy (1 hop) से होकर आगे भेजता है:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { bunnyEnv } from "@bunnyts/env"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { env } from "./env"
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: "0.0.0.0",
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health({ cacheMs: 2_000 }))
+  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
+  .get("/hello", () =>
+    ok({
+      ok: true,
+      service: env.RAILWAY_SERVICE_NAME ?? "local",
+    }),
+  )
+```
+
+## 3. `railway.json` और `package.json` configure करें
+
+```json title="package.json"
+{
+  "scripts": {
+    "build": "bunny build src/app.ts --bundle --minify",
+    "start": "bun run dist/app.js"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  }
+}
+```
+
+```json title="railway.json"
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK",
+    "buildCommand": "bun run build"
+  },
+  "deploy": {
+    "startCommand": "bun run start",
+    "healthcheckPath": "/readyz",
+    "healthcheckTimeout": 30,
+    "restartPolicyType": "ON_FAILURE"
+  }
+}
+```
+
+## 4. Deploy करें
+
+Railway dashboard में अपनी Git repository connect करें या सीधे CLI से deploy करें:
+
+```bash title="Terminal"
+railway init
+railway variables set DATABASE_URL="postgres://..."
+railway up
+```
+
+<Callout title="Private networking">
+  Private networking पर किसी Railway Postgres या Redis service से connect करते समय, अपने app को `::`
+  (dual-stack) या `0.0.0.0` पर bind करें और `DATABASE_URL` में private `.railway.internal` URL
+  इस्तेमाल करें।
+</Callout>

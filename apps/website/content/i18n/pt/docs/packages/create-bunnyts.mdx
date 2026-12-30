@@ -1,0 +1,33 @@
+---
+sourceHash: d4c16299b259
+title: "create-bunnyts"
+seoTitle: create-bunnyts, o gerador de projetos
+description: Gerador de projetos invocado através de bun create bunnyts <dir> para criar novas APIs BunnyTS.
+---
+
+`create-bunnyts` é o pequeno pacote de arranque por detrás de `bun create bunnyts`, que delega nos modelos `init` do `@bunnyts/cli` e instala automaticamente em `src/bunny/` os componentes selecionados, cujo código-fonte fica no projeto.
+
+## Utilização
+
+<CreateCommand command="bun create bunnyts my-api" />
+
+`bun create bunny my-api` faz o mesmo, através do pacote `create-bunny`.
+
+Passe diretamente o nome de um modelo para saltar as perguntas:
+
+```bash title="Terminal"
+bun create bunnyts my-api --template api
+```
+
+## Modelos
+
+| Modelo         | Conteúdo                                                                            |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `minimal`      | Apenas `@bunnyts/core`: `/health` e `/hello/:name`.                                 |
+| `api`          | Adiciona logging estruturado.                                                       |
+| `ai`           | Adiciona OpenAPI 3.1, uma página de documentação em `/docs` e ferramentas MCP.      |
+| `production`   | Logging, CORS, rate limits, health checks e uma página de documentação.             |
+| `next`         | Uma API com sessões e uma aplicação [Next.js](/docs/nextjs) tipada a partir dela.   |
+| `next-heroui`  | A mesma aplicação Next.js, com as páginas construídas com componentes HeroUI.       |
+| `desktop`      | Uma [aplicação Tauri](/docs/desktop) com a API no seu interior, ou no seu servidor. |
+| `desktop-next` | A mesma aplicação Tauri, com a página exportada a partir do Next.js.                |

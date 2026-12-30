@@ -1,0 +1,41 @@
+---
+sourceHash: 35975d457da8
+title: "@bunnyts/openapi-valibot"
+seoTitle: Valibot 到 OpenAPI 的转换器
+description: 用于 @bunnyts/openapi 的轻量 Valibot SchemaConverter 插件。
+---
+
+`@bunnyts/openapi-valibot` 把 Valibot schema 转换为供 OpenAPI 使用的 JSON Schema。结果描述的是输入，也就是客户端发送的内容。
+
+## 安装
+
+```bash title="Terminal"
+bunny add openapi-valibot
+```
+
+## 用法
+
+```ts title="src/openapi.ts"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
+import { api } from "./app"
+
+export const oa = openapiHandlers(api.build(), {
+  title: "Orders API",
+  version: "1.0.0",
+  converters: [valibotConverter],
+})
+```
+
+| 导出               | 类型              | 说明                                                              |
+| ------------------ | ----------------- | ----------------------------------------------------------------- |
+| `valibotConverter` | `SchemaConverter` | 识别 Valibot 的 `kind: "schema"` 节点并把它们投影为 JSON Schema。 |
+
+## 会转换哪些内容
+
+- **Schema**：对象（包括 strict、loose 和带 rest 的对象）、数组、元组、record、联合、variant、交叉、字面量、picklist、枚举，以及 optional 或 nullable 包装。
+- **限制**：`minLength`、`maxLength`、`length`、`nonEmpty`、`minValue`、`maxValue`、`gtValue`、`ltValue`、`integer`、`multipleOf`，以及不带标志的 `regex`。
+- **格式**：`email`、`url`、`uuid`、`ipv4`、`ipv6`、`isoDate` 和 `isoTimestamp`。
+- **元数据**：`title`、`description`、`examples` 和静态默认值。
+
+`v.pipe(v.unknown(), v.toNumber(), ...)` 在文档中记为 number。在 `v.transform` 之后运行的检查会被省略，因为它们作用于转换后的值。`v.check` 规则、`lazy` 和 `date` 在这里没有对应的 JSON Schema 表示，因此不会被描述。

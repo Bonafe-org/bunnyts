@@ -1,0 +1,33 @@
+---
+sourceHash: d4c16299b259
+title: "create-bunnyts"
+seoTitle: create-bunnyts Project Scaffolder
+description: Project scaffolder जो bun create bunnyts <dir> से चलता है और नए BunnyTS APIs खड़े करता है।
+---
+
+`create-bunnyts` वह starter shim है जो `bun create bunnyts` के पीछे काम करता है; यह `@bunnyts/cli` के `init` templates को काम सौंपता है और चुने हुए source-owned components को अपने आप `src/bunny/` में install करता है।
+
+## उपयोग
+
+<CreateCommand command="bun create bunnyts my-api" />
+
+`bun create bunny my-api` भी यही करता है, package `create-bunny` के ज़रिए।
+
+Prompts छोड़ने के लिए template का नाम सीधे पास करें:
+
+```bash title="Terminal"
+bun create bunnyts my-api --template api
+```
+
+## Templates
+
+| Template       | सामग्री                                                                       |
+| -------------- | ----------------------------------------------------------------------------- |
+| `minimal`      | सिर्फ़ `@bunnyts/core`: `/health` और `/hello/:name`।                          |
+| `api`          | Structured logging जोड़ता है।                                                 |
+| `ai`           | OpenAPI 3.1, `/docs` पर एक docs page और MCP tools जोड़ता है।                  |
+| `production`   | Logging, CORS, rate limits, health checks और एक docs page।                    |
+| `next`         | Sessions वाला एक API, और उससे typed एक [Next.js](/docs/nextjs) app।           |
+| `next-heroui`  | वही Next.js app, जिसके pages HeroUI components से बने हैं।                    |
+| `desktop`      | एक [Tauri app](/docs/desktop) जिसका API उसके भीतर होता है, या आपके server पर। |
+| `desktop-next` | वही Tauri app, जिसका page Next.js से export होता है।                          |

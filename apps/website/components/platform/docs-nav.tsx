@@ -8,18 +8,19 @@ import { ChevronUp, Search } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useUi } from "@/components/i18n/locale-context"
 import type { DocNavGroup, DocNavItem } from "@/lib/docs"
+import { fill, splitLocale } from "@/lib/i18n/paths"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { PACKAGE_ICON_PATHS } from "@/lib/package-icons"
 import { REPO_URL } from "@/lib/site"
 
 type Section = DocNavGroup["section"]
 
-const SECTIONS: readonly { readonly id: Section; readonly label: string; readonly href: string }[] =
-  [
-    { id: "guides", label: "Guides", href: "/docs" },
-    { id: "packages", label: "Packages", href: "/docs/packages" },
-  ]
+const SECTIONS: readonly { readonly id: Section; readonly href: string }[] = [
+  { id: "guides", href: "/docs" },
+  { id: "packages", href: "/docs/packages" },
+]
 
 const RESOURCES = [
   { label: "llms.txt", href: "/llms.txt" },
@@ -67,6 +68,8 @@ function NavContent({
   readonly pathname: string
   readonly onNavigate?: () => void
 }) {
+  const { copy, href } = useUi()
+  const nav = copy.nav
   const section = sectionOf(pathname)
   const [filter, setFilter] = useState("")
   const query = section === "packages" ? filter.trim().toLowerCase() : ""
@@ -85,16 +88,16 @@ function NavContent({
 
   return (
     <div className="space-y-6">
-      <div className="p-segment" role="group" aria-label="Documentation section">
+      <div className="p-segment" role="group" aria-label={nav.sectionLabel}>
         {SECTIONS.map((entry) => (
           <Link
             key={entry.id}
-            href={entry.href}
+            href={href(entry.href)}
             onClick={onNavigate}
             aria-current={entry.id === section ? "true" : undefined}
             className="p-segment-item"
           >
-            {entry.label}
+            {nav[entry.id]}
           </Link>
         ))}
       </div>
@@ -102,27 +105,27 @@ function NavContent({
       {section === "packages" ? (
         <label className="p-filter">
           <Search aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-          <span className="sr-only">Filter packages</span>
+          <span className="sr-only">{nav.filterPackages}</span>
           <input
             type="search"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder="Filter packages"
+            placeholder={nav.filterPackages}
             autoComplete="off"
             spellCheck={false}
           />
         </label>
       ) : null}
 
-      <nav aria-label={section === "packages" ? "Packages" : "Guides"} className="space-y-6">
+      <nav aria-label={nav[section]} className="space-y-6">
         {section === "packages" && !query ? (
           <Link
-            href="/docs/packages"
+            href={href("/docs/packages")}
             onClick={onNavigate}
             aria-current={pathname === "/docs/packages" ? "page" : undefined}
             className="p-nav-link"
           >
-            All packages
+            {nav.allPackages}
           </Link>
         ) : null}
         {visible.map((group) => (
@@ -132,7 +135,7 @@ function NavContent({
               {group.items.map((item) => (
                 <li key={item.href}>
                   <Link
-                    href={item.href}
+                    href={href(item.href)}
                     onClick={onNavigate}
                     aria-current={pathname === item.href ? "page" : undefined}
                     title={item.packageId}
@@ -147,12 +150,12 @@ function NavContent({
           </div>
         ))}
         {visible.length === 0 ? (
-          <p className="p-nav-empty">No package matches “{filter.trim()}”.</p>
+          <p className="p-nav-empty">{fill(nav.noPackage, { query: filter.trim() })}</p>
         ) : null}
       </nav>
 
       <div className="p-nav-footer">
-        <div className="p-nav-heading">Resources</div>
+        <div className="p-nav-heading">{nav.resources}</div>
         <div className="flex flex-wrap gap-1.5 px-3">
           {RESOURCES.map((resource) => (
             <a
@@ -172,7 +175,10 @@ function NavContent({
 }
 
 export function DocsNav({ groups }: { readonly groups: readonly DocNavGroup[] }) {
-  const pathname = usePathname()
+  const { copy } = useUi()
+  const nav = copy.nav
+  // Nav items carry English paths; the locale prefix is added where a link is rendered.
+  const pathname = splitLocale(usePathname()).path
   const railRef = useRef<HTMLElement>(null)
   const sheetRef = useRef<HTMLDialogElement>(null)
 
@@ -185,7 +191,7 @@ export function DocsNav({ groups }: { readonly groups: readonly DocNavGroup[] })
 
   const current =
     groups.flatMap((group) => group.items).find((item) => item.href === pathname)?.title ??
-    (pathname === "/docs/packages" ? "All packages" : "Docs")
+    (pathname === "/docs/packages" ? nav.allPackages : nav.docs)
 
   return (
     <>
@@ -200,9 +206,7 @@ export function DocsNav({ groups }: { readonly groups: readonly DocNavGroup[] })
         onClick={() => sheetRef.current?.showModal()}
       >
         <span className="truncate">
-          <span className="p-sheet-trigger-label">
-            {sectionOf(pathname) === "packages" ? "Packages" : "Guides"}
-          </span>
+          <span className="p-sheet-trigger-label">{nav[sectionOf(pathname)]}</span>
           {current}
         </span>
         <ChevronUp aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -210,7 +214,7 @@ export function DocsNav({ groups }: { readonly groups: readonly DocNavGroup[] })
 
       <dialog
         ref={sheetRef}
-        aria-label="Documentation navigation"
+        aria-label={nav.navigationLabel}
         className="p-sheet lg:hidden"
         onClick={(event) => {
           // A click on the backdrop lands on the dialog element itself.
@@ -219,9 +223,9 @@ export function DocsNav({ groups }: { readonly groups: readonly DocNavGroup[] })
       >
         <div className="p-sheet-body">
           <div className="p-sheet-head">
-            <span>Documentation</span>
+            <span>{nav.documentation}</span>
             <button type="button" onClick={() => sheetRef.current?.close()}>
-              Close
+              {nav.close}
             </button>
           </div>
           <NavContent

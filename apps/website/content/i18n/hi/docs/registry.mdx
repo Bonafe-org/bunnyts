@@ -1,0 +1,63 @@
+---
+sourceHash: 5b9d986f7836
+title: Registry
+seoTitle: Source-Owned Component Registry
+description: Source-owned TypeScript components को src/bunny/ में जोड़ें, local diffs देखें, और जब आप चाहें तब update करें।
+---
+
+Middleware और infrastructure को अपारदर्शी `node_modules` packages के पीछे छिपाने की जगह, BunnyTS registry साफ़ TypeScript source files को सीधे आपकी repository (`src/bunny/`) में copy करती है। आप हर line को पढ़, debug, type-check और बदल सकते हैं।
+
+## Components जोड़ें
+
+```bash title="Terminal"
+bunny add auth-jwt rate-limit cors log
+```
+
+उपलब्ध modules को CLI से या [Packages](/docs/packages) page पर देखें:
+
+```bash title="Terminal"
+bunny list
+bunny search redis
+```
+
+## बदलाव track करें और update करें
+
+BunnyTS install किए गए components के versions और checksums को `bunny.lock.json` में दर्ज करता है।
+
+```bash title="Terminal"
+# See your local edits compared to the upstream registry source
+bunny diff auth-jwt
+
+# Pull upstream updates without silently clobbering local modifications
+bunny update auth-jwt
+```
+
+## Versions
+
+Components केवल तब बदलते हैं जब आप `bunny update` चलाते हैं, और उनका source आपकी repository में है, इसलिए आपको versions pin करने की ज़रूरत नहीं। `bunny.lock.json` को commit करें: इसी से CLI आपके edits को अपनी files से अलग पहचानता है। किसी पुराने version पर लौटने के लिए files और lockfile को Git से restore करें।
+
+Folder, import alias और registry `bunny.config.json` में set होते हैं:
+
+```json title="bunny.config.json"
+{
+  "registryUrl": "https://bunnyts.bonafe.org",
+  "baseDir": "src/bunny",
+  "alias": "@bunnyts"
+}
+```
+
+## उपलब्ध component categories
+
+| Category             | Components                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| Auth और Security     | `auth-jwt`, `api-key`, `basic-auth`, `session`, `cors`, `csp`, `rate-limit`, `ip-filter`, `webhook` |
+| Integrations         | `better-auth`, `clerk`, `stripe`, `polar`, `sentry`, `posthog`, `flags`, `auth`, `billing`          |
+| Performance और Data  | `static`, `cache`, `compress`, `etag`, `timing`, `circuit-breaker`, `idempotency`, `msgpack`        |
+| Operations और Tools  | `log`, `otel`, `health`, `cron`, `context-storage`, `testing`                                       |
+| Contracts, API और AI | `openapi`, `client`, `proxy`, `subscribe`, `trpc`, `mcp`, `dev-mcp`, `llms-txt`, `agent-rules`      |
+
+<Callout title="Source ownership">
+  `bunny add` से install किया गया हर component `src/bunny/` में पढ़ने लायक TypeScript के रूप में
+  रहता है, जो `tsconfig.json` के ज़रिए `@bunnyts/*` से map होता है। Diffs `bunny diff` से देखें और
+  updates `bunny update` से लाएँ।
+</Callout>

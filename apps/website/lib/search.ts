@@ -29,10 +29,28 @@ function snippetFor(text: string, terms: readonly string[]): string {
   return `${start > 0 ? "…" : ""}${slice}${start + SNIPPET_CHARS < text.length ? "…" : ""}`
 }
 
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
+
+/**
+ * Words for Latin, Cyrillic and Devanagari text; one token per character for Chinese, which
+ * has no spaces between words. A Chinese query then matches text holding all its characters.
+ */
+export function tokenize(text: string): string[] {
+  return text.split(/[\s\p{Z}\p{P}\p{S}]+/u).flatMap((word) => {
+    if (!CJK.test(word)) return word ? [word] : []
+    return (
+      word.match(
+        /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu,
+      ) ?? []
+    )
+  })
+}
+
 export function createSearchIndex(records: readonly SearchRecord[]): SearchIndex {
   const byId = new Map(records.map((record) => [record.id, record]))
   const index = new MiniSearch<SearchRecord>({
     fields: ["title", "heading", "keywords", "text"],
+    tokenize,
     searchOptions: {
       boost: { title: 6, keywords: 6, heading: 3 },
       prefix: true,

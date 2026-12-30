@@ -1,0 +1,152 @@
+---
+sourceHash: 08f027544c33
+title: Контекст и ответы
+seoTitle: Контекст запроса и хелперы ответов
+description: Аргументы обработчика, преобразование возвращаемых значений, хелперы ответов, cookie, стриминг, SSE и файлы без копирования.
+related: [routing, validation, errors]
+---
+
+## Контекст обработчика
+
+Каждый обработчик получает один типизированный объект:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cookies, ctx }) => {
+  const session = cookies().get("sid")
+  return ok({
+    method: req.method,
+    pathname: url.pathname,
+    id: params.id,
+    session,
+    query,
+    body,
+    headers,
+    requestId: ctx.requestId,
+  })
+})
+```
+
+| Свойство          | Тип               | Описание                                                                                                                             |
+| ----------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `req`             | `Request`         | Нативный экземпляр `Request` из Web/Bun.                                                                                             |
+| `url`             | `URL`             | Разобранный URL запроса (создаётся лениво, только при обращении).                                                                    |
+| `params`          | `Inferred`        | Типизированная карта `:param` (или результат валидации по схеме `params`).                                                           |
+| `query`           | `Inferred`        | Разобранный объект query (или результат валидации по схеме `query`).                                                                 |
+| `body`            | `Inferred`        | Разобранное тело JSON/текст (или результат валидации по схеме `body`).                                                               |
+| `headers`         | `Inferred`        | Заголовки запроса (или результат валидации по схеме `headers`).                                                                      |
+| `cookies`         | `() => CookieMap` | Ленивый доступ к нативному `CookieMap` из Bun; изменения (`set`, `delete`) автоматически попадают в `Set-Cookie`.                    |
+| `responseHeaders` | `Headers`         | Ленивые заголовки исходящего ответа, переносимые в возвращённый `Response` (`server` удаляется, несколько `Set-Cookie` сохраняются). |
+| `ctx`             | `AppContext`      | Значения контекста, добавленные через decorate и derive (db, logger, user и т. д.).                                                  |
+| `defer`           | `(task) => void`  | Выполняет `task` после того, как ответ сформирован. См. [После ответа](#after-the-response).                                         |
+
+Заголовок, который маршрут объявляет в `meta.headers`, имеет приоритет над тем же заголовком, заданным через `responseHeaders`, и отправляется также в ответах маршрута с ошибкой. Используйте `meta.headers` для того, что должно соблюдаться, что бы ни делал обработчик, например `cache-control: no-store`.
+
+## После ответа
+
+`defer(task)` ставит в очередь работу, которой клиент не должен дожидаться, например запись в журнал аудита, вебхук или метрику:
+
+```ts
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny().post("/orders", async ({ body, defer }) => {
+  const order = { id: crypto.randomUUID(), items: body }
+  defer(async () => {
+    await fetch("https://hooks.example.com/orders", {
+      method: "POST",
+      body: JSON.stringify(order),
+    })
+  })
+  return order
+})
+```
+
+- Задачи запускаются, как только ответ сформирован, и выполняются одна за другой в том порядке, в котором были поставлены в очередь.
+- Задача, которая выбрасывает ошибку, записывается в лог с сообщением `bunny: deferred task failed`; следующие за ней всё равно выполняются.
+- Они выполняются и тогда, когда обработчик выбрасывает ошибку или превышает таймаут. Если задача в таком случае выполняться не должна, ставьте её в очередь после шага, от которого она зависит.
+- Один запрос может поставить в очередь 64 задачи. 65-й вызов `defer()` выбрасывает ошибку, как и вызов после ответа.
+- `close()` и `dispose()` ждут ещё выполняющиеся задачи до 10 секунд, затем продолжают работу. Процесс, который убили, теряет их: работу, которую нельзя потерять, отправляйте в очередь заданий.
+
+## Преобразование возвращаемых значений
+
+Обработчики возвращают значения, а не вызывают `res.send()`. BunnyTS преобразует возвращаемые значения автоматически:
+
+| Возвращаемое значение                             | HTTP-ответ                                                                                     |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `Response`                                        | Передаётся как есть (с применением заголовков безопасности, если они не подготовлены заранее). |
+| Простой объект / массив / число / булево значение | `200 OK` с JSON (`application/json; charset=utf-8`).                                           |
+| `string`                                          | `200 OK` с простым текстом (`text/plain; charset=utf-8`).                                      |
+| `null` / `undefined`                              | `204 No Content`.                                                                              |
+| `Bun.file(...)`                                   | Отдаётся потоком напрямую через `sendfile` в Bun, без копирования.                             |
+
+## Хелперы ответов
+
+Импортируйте явные хелперы из `@bunnyts/core`, чтобы задавать коды состояния и заголовки, сохраняя точный вывод возвращаемого типа в TypeScript:
+
+```ts title="src/routes/users.ts"
+import {
+  accepted,
+  badRequest,
+  conflict,
+  created,
+  forbidden,
+  html,
+  noContent,
+  notFound,
+  ok,
+  redirect,
+  text,
+  tooManyRequests,
+  unauthorized,
+  unprocessable,
+} from "@bunnyts/core"
+```
+
+| Хелпер                   | Статус | Content-Type по умолчанию         |
+| ------------------------ | ------ | --------------------------------- |
+| `ok(data, init?)`        | `200`  | `application/json; charset=utf-8` |
+| `created(data, init?)`   | `201`  | `application/json; charset=utf-8` |
+| `accepted(data, init?)`  | `202`  | `application/json; charset=utf-8` |
+| `noContent(init?)`       | `204`  | —                                 |
+| `redirect(url, status?)` | `302`  | Заголовок `Location`              |
+| `text(body, init?)`      | `200`  | `text/plain; charset=utf-8`       |
+| `html(body, init?)`      | `200`  | `text/html; charset=utf-8`        |
+| `badRequest(body?)`      | `400`  | `application/json; charset=utf-8` |
+| `unauthorized(body?)`    | `401`  | `application/json; charset=utf-8` |
+| `forbidden(body?)`       | `403`  | `application/json; charset=utf-8` |
+| `notFound(body?)`        | `404`  | `application/json; charset=utf-8` |
+| `conflict(body?)`        | `409`  | `application/json; charset=utf-8` |
+| `unprocessable(body?)`   | `422`  | `application/json; charset=utf-8` |
+| `tooManyRequests(body?)` | `429`  | `application/json; charset=utf-8` |
+
+## Стриминг, SSE и статические файлы
+
+```ts title="src/routes/media.ts"
+import { Bunny, file, sse, stream } from "@bunnyts/core"
+
+export const media = new Bunny()
+  .get("/events", () =>
+    sse(
+      (async function* () {
+        for (let i = 0; i < 3; i++) {
+          yield { event: "tick", data: JSON.stringify({ step: i }) }
+        }
+      })(),
+    ),
+  )
+  .get("/export", () =>
+    stream(
+      (async function* () {
+        yield "id,name\n"
+        yield "1,alice\n"
+      })(),
+      { headers: { "content-type": "text/csv; charset=utf-8" } },
+    ),
+  )
+  .get("/logo.png", () => file("./public/logo.png"))
+```
+
+Пока `sse()` нечего отправлять, он каждые 5 секунд отправляет комментарий, чтобы Bun и прокси не закрыли соединение как простаивающее. `sse(events, { keepAliveMs })` меняет этот интервал, а `0` отключает его. У события также может быть `id`, который браузеры при переподключении присылают обратно как `Last-Event-ID`, и `retry` — сколько миллисекунд подождать перед этим. С [`@bunnyts/subscribe`](/docs/packages/subscribe) этот ID передаётся в ваш обработчик.
+
+`file(path)` делегирует работу `Bun.file(path)`, так что Bun сам обрабатывает range-запросы, определение MIME-типа, `sendfile` на уровне ядра и ответы `404` для отсутствующих файлов.

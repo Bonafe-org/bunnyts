@@ -1,0 +1,44 @@
+---
+sourceHash: 555a9df834cb
+title: "@bunnyts/dev-mcp"
+seoTitle: 面向编程智能体的 MCP 开发服务器
+description: 仅用于开发的 MCP 服务器，挂载在 /.bunny/mcp，用于实时查看路由、请求历史和进程内重放。
+---
+
+`@bunnyts/dev-mcp` 让编程智能体可以通过 MCP 直接查看正在运行的开发服务器的路由、最近的请求和错误，并调用处理函数，而在生产环境中它会被编译成空操作。
+
+## 安装
+
+```bash title="Terminal"
+bunny add dev-mcp
+# or
+bun add -d @bunnyts/dev-mcp
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { devMcp } from "@bunnyts/dev-mcp"
+
+export default new Bunny().use(devMcp()).get("/users/:id", ({ params }) => ok({ id: params.id }))
+```
+
+## 内置开发工具
+
+| 工具              | 用途                                                       |
+| ----------------- | ---------------------------------------------------------- |
+| `list_routes`     | 列出已注册的公开路由、方法和 schema 元数据。               |
+| `recent_requests` | 返回 `DevRecorder` 最近记录的请求、状态码和耗时。          |
+| `invoke_route`    | 通过 `invoke()` 在进程内调用路由处理函数，无需离开服务器。 |
+
+## 谁可以连接
+
+这些工具可以读取记录下来的流量并调用任何路由，因此只有你机器上的进程可以连接。套接字地址必须是回环地址，带有外部 `Host` 或 `Origin` 的请求会被拒绝，这样你访问的网页就无法访问到该服务器。记录的请求中的凭据在工具输出中会被掩码处理。
+
+在容器中，调用方是网关，因此需要显式允许它：`devMcp({ allowedHosts: ["172.17.0.1"] })`。
+
+<Callout title="生产环境零占用">
+  当 `NODE_ENV === "production"` 时，`devMcp()` 会自动变成空操作，除非显式传入 `enabled: true`，
+  并且 `bunny build` 会在 AOT 裁剪阶段将它移除。
+</Callout>

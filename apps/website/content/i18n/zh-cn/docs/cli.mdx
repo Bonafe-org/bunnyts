@@ -1,0 +1,88 @@
+---
+sourceHash: e79754512847
+title: CLI
+seoTitle: CLI 命令参考
+description: 脚手架、开发、AOT 构建、代码生成、审计和注册表管理的命令参考。
+---
+
+在安装了 `@bunnyts/cli` 的项目中（例如由 `bun create bunnyts` 创建的项目），使用 `bunx bunny <command>` 运行命令。在其他任何地方，请使用 `bunx @bunnyts/cli <command>`：在那里，`bunx bunny` 会下载一个名为 `bunny` 的无关 npm 包。
+
+在终端中，`bunny init` 和 `bunny add` 使用紧凑的选择器：每一行是一个简短的名称，只有高亮的那一行会显示提示。工作进行期间，状态行始终保持在一行内。
+
+## 核心命令
+
+| 命令                     | 说明                                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bunny init [template]`  | 在当前文件夹或 `--dir` 指定的位置生成项目脚手架（`minimal`、`api`、`ai`、`production`、`next`、`next-heroui`、`desktop`、`desktop-next`）。 |
+| `bunny dev [entry]`      | 启动带热重载和请求日志的开发服务器。                                                                                                        |
+| `bunny build [entry]`    | 编译独立的 AOT 二进制文件，并生成 `route-graph.json`。                                                                                      |
+| `bunny routes [entry]`   | 打印路由图。`--json` 的输出具有[稳定的结构](/schema/routes.json)。                                                                          |
+| `bunny test`             | 运行测试（`--aot`、`--fuzz`、`--types`）。                                                                                                  |
+| `bunny check [entry]`    | 同时运行 lint、格式检查、类型检查、`bunny security` 和 `bunny doctor`（`--fix`、`--skip`、`--json`）。                                      |
+| `bunny codemod [name]`   | 针对某个破坏性变更重写你的代码（`--dry-run`、`--force`、`--json`）。不带名称时列出所有 codemod。                                            |
+| `bunny typecheck`        | 对整个项目运行 TypeScript 类型检查。                                                                                                        |
+| `bunny env --check`      | 校验已声明的 `env` schema，并且只打印变量名（传入 `--unsafe-print` 可打印解析后的值）。                                                     |
+| `bunny security --check` | 审计安全基线设置和错误配置。                                                                                                                |
+| `bunny bench [entry]`    | 在进程内测量某个路由的延迟，并给出 95% 区间。                                                                                               |
+| `bunny compress <dir>`   | 为 `staticFiles({ precompressed: true })` 写出 `.zst`、`.br` 和 `.gz` 文件。                                                                |
+| `bunny version`          | 打印 CLI 和运行时的版本信息。                                                                                                               |
+
+## 代码生成与自省
+
+| 命令                            | 选项                           | 说明                                                   |
+| ------------------------------- | ------------------------------ | ------------------------------------------------------ |
+| `bunny client <outDir> [entry]` | `--baseUrl`, `--result-types`  | 根据路由图生成带类型的 `client.js` + `client.d.ts`。   |
+| `bunny openapi [out]`           | `--openapi-version`, `--title` | 将 OpenAPI 3.1 或 3.2 文档写入 `out`，或直接打印出来。 |
+| `bunny mcp [entry]`             | `--audit`, `--manifest`        | 检查或审计作为 MCP 工具暴露的路由。                    |
+
+## 注册表命令
+
+| 命令                       | 说明                                                              |
+| -------------------------- | ----------------------------------------------------------------- |
+| `bunny add <component...>` | 将源码归你所有的组件复制到 `src/bunny/`。                         |
+| `bunny list`               | 列出注册表中的组件。                                              |
+| `bunny search <query>`     | 按名称或标签搜索注册表中的组件。                                  |
+| `bunny diff <component>`   | 显示相对于注册表的本地修改、缺失文件和过时文件。                  |
+| `bunny update <component>` | 更新本地组件，并移除不再随组件发布且未被修改的文件。              |
+| `bunny remove <component>` | 删除组件，并清理空的组件目录。                                    |
+| `bunny doctor`             | 检查工具链、配置、类型、peer 依赖、lint 设置、env schema 和偏移。 |
+
+`bunny add`、`bunny update` 和 `bunny remove` 在改动磁盘之前，会先对照 `bunny.lock.json` 核对文件。新版本组件不再包含且未被修改的文件会被自动移除（`baseDir` 下的空子目录也会被清理）。如果有任何你在本地编辑过的文件将被覆盖或移除，命令会停止，不修改任何文件或 `bunny.lock.json`，列出有冲突的路径，并告诉你如何用 `bunny diff` 查看它们，或用 `--force` 继续。`--dry-run`（包括 `--dry-run --json`）会执行同样的预检，并预览计划中的写入、移除和冲突。
+
+当一次更新带来新的依赖组件、peer 包或环境变量时，`bunny update` 会明确告诉你。它会列出作为依赖被引入或升级的组件，把新的键添加到 `.env.local` 而不改动你已有的值，并提出安装 `package.json` 中尚未列出的 peer 包。`--install` 会不经询问直接安装；在没有终端的情况下，它会打印出 `bun add` 命令。`bunny add` 也以同样的方式跳过你已经有的 peer 包。对未安装的组件运行 `bunny update <name>` 会以 `2` 退出。
+
+如果之前的某次升级在 `src/bunny/<component>/` 中留下了已不在 `bunny.lock.json` 中列出的未跟踪文件，`bunny doctor` 会以非致命警告的形式把它们指出来，方便你检查并安全地删除。
+
+如果无法访问注册表，CLI 会使用它自带的那份副本。在 `init`、`add`、`diff` 或 `update` 上使用 `--offline`，则直接使用这份副本而不请求注册表。它绝不会用旧版本替换组件。如需回退，请先移除该组件。
+
+## 一条命令搞定 CI 检查
+
+`bunny check` 同时运行所有检查关卡，只要其中任何一项失败，就以 `1` 退出：
+
+| 步骤       | 等同于                        |
+| ---------- | ----------------------------- |
+| `lint`     | `bun lint --no-script`        |
+| `format`   | `bun fmt --no-script --check` |
+| `types`    | `bun check --no-script`       |
+| `security` | `bunny security`              |
+| `doctor`   | `bunny doctor --offline`      |
+
+`--fix` 会先修复 lint 和格式问题。`--skip lint,doctor` 会跳过相应步骤。`--json` 打印 `{ ok, steps }`，其中每个步骤都带有它的 `status`、`exitCode`、`durationMs`、`rerun` 命令和 `output`。当项目没有应用入口时，`security` 会被跳过。
+
+BunnyTS 添加的是规则，而不是一个 linter：`bunny init` 会写入一个 `bunfig.toml`，把 [`@bunnyts/lint`](/docs/packages/lint) 加载到 `bun lint` 中。
+
+## 构建选项
+
+```bash title="Terminal"
+bunny build src/app.ts --bundle --minify --strict --explain
+```
+
+| 选项        | 作用                                                 |
+| ----------- | ---------------------------------------------------- |
+| `--bundle`  | 将所有依赖打包成单个产物。                           |
+| `--minify`  | 压缩输出的 JS。                                      |
+| `--dts`     | 在 JS 输出旁生成 `.d.ts` 声明文件。                  |
+| `--strict`  | 遇到未声明的错误或无效的路由契约时让构建失败。       |
+| `--explain` | 打印 AOT 编译计划和所生成路由图的摘要。              |
+| `--no-trim` | 禁用 Bun 1.5 对未使用的中间件/插件的死代码裁剪。     |
+| `--smol`    | 使用更小的 GC 堆：RSS 更低，但对分配密集型应用更慢。 |

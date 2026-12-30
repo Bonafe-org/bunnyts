@@ -1,0 +1,127 @@
+---
+sourceHash: 245ce282fc72
+title: "@bunnyts/oauth"
+seoTitle: Сценарии входа OAuth 2.1 и OIDC для API на BunnyTS
+description: Сценарии входа OAuth 2.1 и OpenID Connect без зависимостей — с обязательным PKCE S256, подписанными cookie транзакции, проверкой ID-токена по JWKS и интеграцией с ctx.auth.
+---
+
+`@bunnyts/oauth` предоставляет стандартный клиент OAuth 2.1 и OpenID Connect для BunnyTS без зависимостей. В него входят пресеты для Google, GitHub, Microsoft, Discord и Linear, а также универсальный хелпер `oidc()` для любого провайдера с OpenID Connect Discovery 1.0 (Auth0, Okta, Keycloak, Cognito, Authentik).
+
+Каждый сценарий напрямую подключается к `@bunnyts/session` и `@bunnyts/auth`, поэтому `ctx.auth.session()`, `ctx.auth.require()` и `requireSession()` работают так же, как с Better Auth, Clerk, Supabase и WorkOS.
+
+## Установка
+
+```bash title="Terminal"
+bunny add oauth
+```
+
+Вместе с ним устанавливаются его peer-зависимости (`@bunnyts/auth`, `@bunnyts/auth-jwt`, `@bunnyts/session`).
+
+## Использование
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { github, google, oauth, oidc, requireSession } from "@bunnyts/oauth"
+import { memorySessions, session } from "@bunnyts/session"
+
+const auth = oauth({
+  providers: [
+    google({
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
+    github({
+      clientId: process.env.GITHUB_CLIENT_ID!,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET!,
+    }),
+    oidc({
+      id: "okta",
+      issuer: "https://acme.okta.com/oauth2/default",
+      clientId: process.env.OKTA_CLIENT_ID!,
+      clientSecret: process.env.OKTA_CLIENT_SECRET!,
+    }),
+  ],
+  redirectBase: "https://api.example.com",
+  cookieSecret: process.env.OAUTH_COOKIE_SECRET!, // >= 32 bytes
+  onSignIn: ({ provider, profile }) => ({
+    id: `${provider}:${profile.sub}`,
+    email: profile.email ?? null,
+    name: profile.name ?? null,
+  }),
+})
+
+export default new Bunny()
+  .use(session({ secret: process.env.SESSION_SECRET!, store: memorySessions() }))
+  .use(auth)
+  .get("/me", { use: [requireSession()] }, async ({ ctx }) => ({
+    user: await ctx.auth.require(),
+  }))
+```
+
+Это монтирует три маршрута под `basePath` (по умолчанию `/auth`):
+
+- `GET /auth/:provider` — перенаправляет браузер на URL авторизации провайдера с подписанной cookie транзакции `HttpOnly; SameSite=Lax`.
+- `GET /auth/:provider/callback` — проверяет `state`, `iss` (RFC 9207), `code_verifier` PKCE и `id_token` OIDC (JWKS + `nonce`), вызывает `onSignIn`, сменяет ID сессии и перенаправляет на `successRedirect`.
+- `POST /auth/logout` — уничтожает активную сессию и возвращает `204`.
+
+## Подприложения и свои пути
+
+Используйте `auth.withAuth` в смонтированных подприложениях, чтобы типизировать `ctx.auth`, не монтируя маршруты входа повторно, или `auth.handlers(providerId)`, чтобы смонтировать провайдера по своим путям:
+
+```ts title="src/routes.ts"
+import { Bunny } from "@bunnyts/core"
+import { github, oauth, requireSession } from "@bunnyts/oauth"
+import { memorySessions, session } from "@bunnyts/session"
+
+const auth = oauth({
+  providers: [github({ clientId: "id", clientSecret: "secret" })],
+  redirectBase: "https://api.example.com",
+  cookieSecret: "replace-with-at-least-32-bytes-of-secret-material",
+  onSignIn: ({ profile }) => ({ id: profile.sub }),
+})
+
+const custom = auth.handlers("github", {
+  redirectUri: "https://api.example.com/login/github/cb",
+})
+
+const account = new Bunny()
+  .use(auth.withAuth)
+  .use(requireSession())
+  .get("/profile", async ({ ctx }) => ({ user: await ctx.auth.require() }))
+
+export default new Bunny()
+  .use(
+    session({
+      secret: "replace-with-at-least-32-bytes-of-secret-material",
+      store: memorySessions(),
+    }),
+  )
+  .get("/login/github", custom.login)
+  .get("/login/github/cb", custom.callback)
+  .use("/account", account)
+```
+
+## Безопасные настройки по умолчанию
+
+- **Обязательный PKCE `S256`:** каждый запрос авторизации генерирует 256-битный `code_verifier` и challenge `S256`.
+- **Подписанная короткоживущая cookie транзакции:** `state`, `nonce`, `code_verifier`, ID провайдера и срок действия подписываются HMAC-SHA256 с помощью `cookieSecret` (при запуске требуется `>= 32` байт) и очищаются при каждом callback — успешном или неуспешном.
+- **Криптографическая проверка ID-токена:** OIDC-провайдеры проверяют подписи `id_token` по JWKS издателя через `@bunnyts/auth-jwt`, проверяя `iss`, `aud`, `exp`, `alg` и `nonce` (за постоянное время).
+- **Защита от фиксации сессии и CSRF:** callback вызывает `ctx.session.regenerate()` перед сохранением пользователя, сменяя и ID сессии, и любой CSRF-токен, привязанный к сессии.
+- **Защита от открытых редиректов:** query-параметры `?returnTo=` ограничены относительными путями того же origin (при `//`, `/\`, абсолютных URL и управляющих символах используется `successRedirect`). Заданные разработчиком `successRedirect`, `errorRedirect` и `logoutRedirect` принимают безопасные относительные пути или явные HTTPS-URL фронтенда (например, `https://app.example.com/dashboard`).
+- **Интеграция с ограничением частоты запросов для аутентификации:** смонтированные маршруты OAuth несут `meta: { internal: true, auth: false, authEndpoint: true }`, поэтому `authRateLimit()` из `@bunnyts/rate-limit` и `bunny security --check` защищают их автоматически.
+- **Обязательный HTTPS:** `redirectBase`, `issuer` и обнаруженные эндпоинты должны использовать `https://` вне loopback (`localhost` / `127.0.0.1` / `[::1]`), если явно не задано `allowInsecureHttp: true`.
+
+## Экспорты
+
+| Экспорт             | Назначение                                                                                            |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `oauth(config)`     | Создаёт расширение OAuth (`ctx.auth`, маршруты login/callback/logout, `withAuth`).                    |
+| `oidc(config)`      | Универсальный провайдер OpenID Connect Discovery 1.0 с проверкой ID-токена по JWKS.                   |
+| `oauthProvider(c)`  | Хелпер для своих провайдеров OAuth 2.0 без OIDC.                                                      |
+| `google(config)`    | Пресет Google OIDC.                                                                                   |
+| `github(config)`    | Пресет GitHub OAuth 2.0 (запрашивает основной подтверждённый email из `/user/emails`, если он скрыт). |
+| `microsoft(config)` | Пресет Microsoft Entra ID OIDC (`common`, `organizations`, `consumers` или ID тенанта).               |
+| `discord(config)`   | Пресет Discord OAuth 2.0.                                                                             |
+| `linear(config)`    | Пресет Linear OAuth 2.0.                                                                              |
+| `requireSession()`  | Реэкспортированный guard маршрута из `@bunnyts/auth` (`401`, если пользователь не вошёл).             |
+| `sanitizeReturnTo`  | Ограничивает цель редиректа после входа безопасным относительным путём того же origin.                |

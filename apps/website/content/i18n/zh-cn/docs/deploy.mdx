@@ -1,0 +1,142 @@
+---
+sourceHash: e91cdbe47e2f
+title: 构建与部署
+seoTitle: 使用 Docker 构建并部署 BunnyTS API
+description: 使用 Bun 1.5 编译单文件 AOT 二进制，通过 reusePort 扩展到多个 CPU 核心，并部署到精简的容器中。
+related: [hosting, security, packages/health]
+---
+
+## AOT 生产构建
+
+`bunny build` 会检查路由图，生成 `route-graph.json`，并使用 Bun 的 AOT 打包器编译你的应用：
+
+```bash title="Terminal"
+bunny build src/app.ts --bundle --minify --strict
+```
+
+发布之前，先查看生成的路由图和优化报告：
+
+```bash title="Terminal"
+bunny build src/app.ts --explain
+```
+
+| 产物                          | 用途                                                        |
+| ----------------------------- | ----------------------------------------------------------- |
+| `dist/app.js`（或二进制文件） | 打包后的生产入口，未使用的框架代码已被裁剪。                |
+| `dist/route-graph.json`       | 机器可读的路由清单，供 OpenAPI、客户端生成和 MCP 审计使用。 |
+
+## 多核扩展（`reusePort`）
+
+在生产环境的 Linux 容器中，为每个 CPU 核心启动一个 Bun worker，通过 `SO_REUSEPORT` 共享同一个端口：
+
+```ts title="src/cluster.ts"
+import { availableParallelism } from "node:os"
+
+const workers = Math.max(1, availableParallelism())
+
+for (let i = 0; i < workers; i++) {
+  Bun.spawn(["bun", "run", "dist/app.js"], {
+    env: { ...process.env, BUNNY_REUSE_PORT: "1" },
+    stdout: "inherit",
+    stderr: "inherit",
+  })
+}
+```
+
+直接在 `new Bunny({ ... })` 上启用 `reusePort`：
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny({
+  port: Number(process.env.PORT ?? 3000),
+  hostname: "0.0.0.0",
+  reusePort: process.env.BUNNY_REUSE_PORT === "1",
+}).get("/health", "ok")
+```
+
+## 优雅关闭
+
+编译后的二进制（`bunny build`）和以编程方式调用的 `.listen()` 默认会安装 `SIGTERM` 和 `SIGINT` 处理函数（`drain: true`）：
+
+1. 通过 `server.stop(false)` 停止接受新连接。
+2. 最多等待 9 秒让未完成的请求结束，然后关闭它们。否则事件流永远不会结束。
+3. 释放每个实现了 `[Symbol.asyncDispose]()` 或 `[Symbol.dispose]()` 的 decorate 资源，然后释放插件：cron 任务停止，日志 drain 发送它们持有的内容。
+
+Docker 会在 10 秒后杀掉容器，Kubernetes 是 30 秒。对于耗时更长的请求，请同时调高这个限制和 `.listen({ drainTimeoutMs: 25_000 })`。收到第二个信号会立即退出。
+
+`close()` 会连同服务器一起销毁应用，所以在它之后调用 `.listen()` 会重新构建并启动应用。在已经处于监听状态的服务器上调用 `.listen()` 会抛出异常：请先调用 `close()`。在另一次关闭进行期间发起的 `close()` 会等待同一次关闭完成。
+
+在 Windows 上，被另一个进程（`taskkill`、服务管理器、`process.kill()`）停止的进程会立即终止，上述步骤都不会执行，因为 Windows 不会向它发送 `SIGTERM`。请在通知你的服务关闭的地方自行调用 `app.close()`。
+
+## 启动失败时
+
+`.listen()` 会在**打开端口之前**启动 `defineEnv()`、`.decorate()` 和插件的 `build()` 钩子（`startup: "strict"`，默认值）。如果某个环境变量无效或某个插件启动失败，端口不会打开，进程会立即失败，而不是通过了 TCP 健康检查却让每个请求都失败。
+
+如果想立即开始监听，同时等待某个可能仍在启动的依赖（例如 `docker compose` 中的数据库），请选择启用 `startup: "retry"`：
+
+```ts title="src/app.ts"
+import { Bunny, defineEnv, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+
+export default new Bunny({ startup: "retry" })
+  .use(defineEnv({ schema: envSchema }))
+  .get("/health", () => ok({ up: true }))
+```
+
+| 模式                  | 行为                                                                                                                                                           | 适用场景                                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `"strict"` _（默认）_ | 在打开端口**之前**启动 env 和插件；失败时同步抛出异常（对于异步插件，则记录日志并以退出码 `1` 退出）。                                                         | 生产部署、环境变量缺失或无效、CI/CD 发布。 |
+| `"retry"`             | 立即打开端口，在后台重试启动（1 秒至 30 秒的指数退避），在就绪之前以 `503 Service Unavailable` 和 `Retry-After` 响应。每次重试之前，已经打开的资源都会被释放。 | 数据库等可能仍在启动的依赖。               |
+
+对于直接通过 Bun 的 `export default` 提供服务（不调用 `.listen()`）的应用，请在导出之前调用 `await app.ready()`，以便在 Bun 绑定端口之前以原始错误 reject：
+
+```ts title="src/server.ts"
+import { Bunny, defineEnv, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+
+const app = new Bunny().use(defineEnv({ schema: envSchema })).get("/health", () => ok({ up: true }))
+
+await app.ready()
+export default app
+```
+
+## 精简的 Dockerfile
+
+```dockerfile title="Dockerfile"
+FROM oven/bun:1.5-alpine AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bunx bunny build src/app.ts --bundle --minify
+
+FROM oven/bun:1.5-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+COPY --from=build /app/dist ./dist
+EXPOSE 3000
+USER bun
+CMD ["bun", "run", "dist/app.js"]
+```
+
+<Callout title="生产环境检查清单">
+  在构建容器镜像之前，请在 CI 流水线中运行 `bunny env --check` 和 `bunny security --check`。
+</Callout>
+
+## 平台指南
+
+分步讲解的 Bun 原生部署指南，涵盖健康探针、代理信任和 `@bunnyts/env` 预设：
+
+- [托管概览](/docs/hosting)
+- [Fly.io](/docs/hosting/fly)
+- [Railway](/docs/hosting/railway)
+- [Render](/docs/hosting/render)
+- [Unkey](/docs/hosting/unkey)
+- [Vercel](/docs/hosting/vercel)
+- [Docker 与 VPS](/docs/hosting/docker)

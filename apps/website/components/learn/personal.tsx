@@ -8,10 +8,13 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { CodePanel } from "@/components/code-panel"
+import { useUi } from "@/components/i18n/locale-context"
+import { fill } from "@/lib/i18n/paths"
 import {
   commandFor,
   conditionHolds,
   DEPLOY_TARGETS,
+  deployLabel,
   describePreferences,
   isCommandId,
 } from "@/lib/learn/personalize"
@@ -54,13 +57,16 @@ export function LearnWhen({
 /** Says what the commands on this page were written for, with a way to change it. */
 export function LearnSetupNote() {
   const prefs = usePreferences()
+  const { copy, href } = useUi()
+  const text = copy.learn.setup
   return (
     <p className="l-setup-note">
       <span>
-        {prefs.answered ? "Commands are written for" : "Commands assume"}{" "}
-        {describePreferences(prefs)}.
+        {fill(prefs.answered ? text.writtenFor : text.assume, {
+          setup: describePreferences(prefs, text),
+        })}
       </span>
-      <Link href="/learn#setup">{prefs.answered ? "Change" : "Set up your lessons"}</Link>
+      <Link href={href("/learn#setup")}>{prefs.answered ? text.change : text.setUpLessons}</Link>
     </p>
   )
 }
@@ -68,23 +74,26 @@ export function LearnSetupNote() {
 /** Where the deploy lesson sends the reader next: their host's guide, or all of them. */
 export function LearnDeployNext() {
   const { deploy } = usePreferences()
+  const { copy, href } = useUi()
+  const text = copy.learn.setup
   const chosen = DEPLOY_TARGETS.find((target) => target.id === deploy)
   if (chosen?.href) {
+    const host = deployLabel(chosen.id, text)
     return (
       <p>
-        You said you will deploy to {chosen.label}. The{" "}
-        <Link href={chosen.href}>{chosen.label} guide</Link> picks up from here, with the files and
-        settings that host needs.
+        {fill(text.deployChosenBefore, { host })}{" "}
+        <Link href={href(chosen.href)}>{fill(text.deployGuide, { host })}</Link>{" "}
+        {fill(text.deployChosenAfter, { host })}
       </p>
     )
   }
   const hosts = DEPLOY_TARGETS.filter((target) => target.href)
   return (
     <p>
-      Each host has its own guide:{" "}
+      {text.deployEach}{" "}
       {hosts.map((target, index) => (
         <span key={target.id}>
-          <Link href={target.href ?? "/docs/hosting"}>{target.label}</Link>
+          <Link href={href(target.href ?? "/docs/hosting")}>{deployLabel(target.id, text)}</Link>
           {index < hosts.length - 1 ? ", " : "."}
         </span>
       ))}

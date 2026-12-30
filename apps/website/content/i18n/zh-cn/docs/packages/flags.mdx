@@ -1,0 +1,65 @@
+---
+sourceHash: 2edf333edf18
+title: "@bunnyts/flags"
+seoTitle: 基于 OpenFeature 的 BunnyTS API 功能开关
+description: 在 BunnyTS API 中读取来自 LaunchDarkly、PostHog 或任何其他 OpenFeature 提供商的功能开关。
+---
+
+`@bunnyts/flags` 把功能开关放到 `ctx.flags` 上。它使用开放标准 [OpenFeature](https://openfeature.dev)，因此可以搭配 LaunchDarkly、PostHog、Datadog 等使用，切换提供商时也不需要修改路由。
+
+## 安装
+
+```bash title="Terminal"
+bunny add flags
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { flags } from "@bunnyts/flags"
+import { OpenFeature } from "@openfeature/server-sdk"
+import { provider } from "./flags"
+
+await OpenFeature.setProviderAndWait(provider)
+
+export default new Bunny()
+  .use(flags(OpenFeature, { context: ({ ctx }) => ({ targetingKey: ctx.auth?.current?.user.id }) }))
+  .get("/search", async ({ ctx }) => {
+    const beta = await ctx.flags!.boolean("new-search", false)
+    return { engine: beta ? "new" : "old" }
+  })
+```
+
+第二个参数是默认值。当开关不存在、类型不同或服务无法访问时，你会得到它。`string()`、`number()` 和 `object()` 的用法相同。
+
+## 提供商
+
+用 `bun add` 安装其中一个，并从 `src/flags.ts` 导出它：
+
+### PostHog
+
+```ts title="src/flags.ts"
+import { PostHogServerProvider } from "@posthog/openfeature-node-provider"
+import { PostHog } from "posthog-node"
+
+export const provider = new PostHogServerProvider(
+  new PostHog(process.env.POSTHOG_API_KEY!, { host: process.env.POSTHOG_HOST }),
+)
+```
+
+### LaunchDarkly
+
+```ts title="src/flags.ts"
+import { LaunchDarklyProvider } from "@launchdarkly/openfeature-node-server"
+
+export const provider = new LaunchDarklyProvider(process.env.LAUNCHDARKLY_SDK_KEY!)
+```
+
+OpenFeature 列出了[其他提供商](https://openfeature.dev/ecosystem)。
+
+## 选项
+
+| 选项      | 默认值 | 说明                                                                                       |
+| --------- | ------ | ------------------------------------------------------------------------------------------ |
+| `context` | 无     | 开关是为谁求值的。`targetingKey` 是用户的 ID。每个请求只读取一次，在第一次需要开关时读取。 |

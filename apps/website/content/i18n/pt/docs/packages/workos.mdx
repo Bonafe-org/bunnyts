@@ -1,0 +1,72 @@
+---
+sourceHash: cf9586ba1d10
+title: "@bunnyts/workos"
+seoTitle: WorkOS AuthKit e webhooks para APIs BunnyTS
+description: Verifique sessões seladas do WorkOS AuthKit em ctx.auth, com renovação opcional de tokens, e ainda webhooks assinados da WorkOS.
+---
+
+`@bunnyts/workos` verifica os cookies de sessão selados do AuthKit da [WorkOS](https://workos.com) em `ctx.auth`, usando o `Bun.CookieMap` nativo do Bun, e monta endpoints `POST` assinados para os eventos da WorkOS (`workos-signature`).
+
+## Instalação
+
+```bash title="Terminal"
+bunny add workos
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { requireSession, workosAuth, workosWebhook } from "@bunnyts/workos"
+import { WorkOS } from "@workos-inc/node"
+
+const workos = new WorkOS(process.env.WORKOS_API_KEY!, {
+  clientId: process.env.WORKOS_CLIENT_ID!,
+})
+
+export default new Bunny()
+  .use(
+    workosAuth(workos, {
+      cookiePassword: process.env.WORKOS_COOKIE_PASSWORD!,
+      autoRefresh: true,
+    }),
+  )
+  .use(
+    workosWebhook(workos, {
+      secret: process.env.WORKOS_WEBHOOK_SECRET!,
+      on: {
+        "user.created"(event) {
+          console.log(event.data.id, event.data.email)
+        },
+      },
+    }),
+  )
+  .use(requireSession())
+  .get("/me", async ({ ctx }) => {
+    const { user, organizationId, role } = await ctx.auth.require()
+    return { id: user.id, organizationId, role }
+  })
+```
+
+Quando `autoRefresh: true` está ativo, os access tokens expirados são renovados automaticamente e o cookie `HttpOnly; Secure; SameSite=Lax` atualizado é acrescentado através de `Set-Cookie`, sem substituir outros cookies da resposta.
+
+## Opções
+
+### `workosAuth(client, config)`
+
+| Opção            | Predefinição          | Descrição                                                                                         |
+| ---------------- | --------------------- | ------------------------------------------------------------------------------------------------- |
+| `cookiePassword` | Obrigatória           | Segredo com 32 ou mais caracteres (`WORKOS_COOKIE_PASSWORD`) usado para abrir as sessões seladas. |
+| `cookieName`     | `"wos-session"`       | Nome do cookie que contém a sessão selada do AuthKit.                                             |
+| `autoRefresh`    | `false`               | Renova automaticamente os access tokens expirados e persiste o novo cookie.                       |
+| `cookie`         | Predefinições seguras | Substitui `path`, `domain`, `secure`, `sameSite` ou `maxAge` na renovação.                        |
+
+### `workosWebhook(client, config)`
+
+| Opção       | Predefinição           | Descrição                                                                                         |
+| ----------- | ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `secret`    | Obrigatória            | Segredo de assinatura de webhooks da WorkOS, ou um array de segredos durante a rotação de chaves. |
+| `path`      | `"/webhooks/workos"`   | Caminho da rota montada como `POST`.                                                              |
+| `on`        | Obrigatória            | Handlers tipados indexados pelo nome do evento da WorkOS (por exemplo, `"user.created"`).         |
+| `tolerance` | Predefinição da WorkOS | Tolerância do timestamp, em milissegundos.                                                        |
+| `maxBytes`  | `1048576`              | Maior payload lido antes da verificação da assinatura.                                            |

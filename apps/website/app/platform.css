@@ -2019,3 +2019,57 @@ html[data-theme="light"] .pg-status[data-tone="server"] {
     margin-left: 0;
   }
 }
+
+/* Languages. The menu is shared with the landing page, which styles it as a pill there and
+   styles its popover in landing.css. */
+.p-header .site-nav-language {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2rem;
+  min-width: 0;
+  padding-inline: 0.625rem;
+  border: 0.5px solid var(--p-line-strong);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--p-muted);
+  cursor: pointer;
+  transition:
+    color 150ms,
+    border-color 150ms;
+}
+.p-header .site-nav-language::before {
+  content: none;
+}
+.p-header .site-nav-language:is(:hover, [data-hovered], [aria-expanded="true"]) {
+  border-color: var(--p-text);
+  background: transparent;
+  color: var(--p-text);
+}
+
+/* A page shown in English for lack of a translation, or whose translation is behind. */
+.p-translation-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-block: 1.25rem;
+  padding: 0.625rem 0.875rem;
+  border: 0.5px solid var(--p-line-strong);
+  border-left: 2px solid var(--p-accent);
+  background: var(--p-surface);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--p-muted);
+}
+.p-translation-note a {
+  color: var(--p-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.p-translation-note a:hover {
+  color: var(--p-accent);
+}

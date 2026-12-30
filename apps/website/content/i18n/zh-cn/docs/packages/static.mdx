@@ -1,0 +1,83 @@
+---
+sourceHash: d05f7fee0606
+title: "@bunnyts/static"
+seoTitle: 适用于 Bun 的静态文件服务器
+description: 零拷贝的静态文件与 SPA 服务器插件，基于 Bun.file()，支持 Range、ETag 304 和预压缩的 sidecar 文件。
+---
+
+`@bunnyts/static` 通过 `Bun.file()`（操作系统的 `sendfile`，零 JS 缓冲区拷贝）直接从磁盘提供文件和单页应用。路径相同时，文件优先于路由。其余的一切都交给你的路由。
+
+## 安装
+
+```bash title="Terminal"
+bunny add static
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { staticFiles } from "@bunnyts/static"
+
+export default new Bunny()
+  .use(
+    staticFiles({
+      root: "./public",
+      prefix: "/assets",
+      maxAge: 31536000,
+      immutable: true,
+      precompressed: true,
+    }),
+  )
+  .get("/api/health", () => ok({ ok: true }))
+```
+
+对于单页应用，启用 `spa: true`，这样既不匹配文件也不匹配路由、且不带文件扩展名的路径会得到 `index.html`：
+
+```ts title="src/app.ts"
+export default new Bunny().use(
+  staticFiles({
+    root: "./dist",
+    spa: true,
+  }),
+)
+```
+
+`/api` 下的未知路径同样会得到 `index.html`。如果希望那里返回 `404`，请为 `/api/*` 添加一个路由。
+
+`serveStatic()` 是同一个处理函数，供你在自己的代码中使用。它不了解你的路由，因此在 `spa: true` 时请最后调用它。
+
+## 预压缩文件
+
+设置 `precompressed: true` 后，会发送客户端接受的最小的 `.zst`、`.br` 或 `.gz` 文件来代替原文件。请在构建之后创建它们：
+
+```bash title="Terminal"
+bunny compress ./public
+```
+
+比原文件更旧的压缩文件会被忽略，因此忘记重新构建也不会提供旧内容。
+
+## 选项
+
+| 选项             | 默认值         | 说明                                                                               |
+| ---------------- | -------------- | ---------------------------------------------------------------------------------- |
+| `root`           | 必填           | 磁盘上用于提供文件的沙箱化目录。                                                   |
+| `prefix`         | `"/"`          | URL 挂载前缀（例如 `"/assets"`）。                                                 |
+| `index`          | `"index.html"` | 目录索引文件（一个或多个），或传入 `false` 禁用。                                  |
+| `spa`            | `false`        | `true` 表示在没有文件或路由匹配时以 `index.html` 作答，也可以传入另一个文件。      |
+| `dotfiles`       | `"deny"`       | 没有对应路由的点文件：`"deny"` → `403`，`"ignore"` → `404`，`"allow"` 则提供它们。 |
+| `etag`           | `true`         | 发出快速的 `size-mtime` 弱 ETag，并对 `If-None-Match` 响应 `304`。                 |
+| `lastModified`   | `true`         | 发出 `Last-Modified`，并对 `If-Modified-Since` 响应 `304`。                        |
+| `maxAge`         | `0`            | 设置 `Cache-Control: public, max-age=<n>`，单位为秒。                              |
+| `immutable`      | `false`        | 在 `Cache-Control` 后追加 `, immutable`。                                          |
+| `cacheControl`   | `undefined`    | 显式的 `Cache-Control` 字符串，或 `(relativePath) => string \| undefined` 钩子。   |
+| `precompressed`  | `false`        | 根据 `Accept-Encoding` 提供 `.zst`、`.br` 或 `.gz` sidecar 文件。                  |
+| `range`          | `true`         | 支持 `Range`（`206`），以及使用 `Last-Modified` 日期的 `If-Range`。                |
+| `followSymlinks` | `false`        | 为 `true` 时跟随指向 `root` 之外的符号链接。默认以 `403` 拒绝。                    |
+| `headers`        | `undefined`    | 添加到每个静态响应上的额外响应头。                                                 |
+
+<Callout title="路径穿越防护" tone="info">
+  包含空字节、反斜杠或逃出 `root` 的 `..` 段的路径会以 `400` / `403` 拒绝， 真实目标位于 `root`
+  之外的符号链接也会被拒绝，除非显式启用了 `followSymlinks: true`。 像 `.env` 和 `.git`
+  这样的点文件默认被拒绝。
+</Callout>

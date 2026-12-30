@@ -1,0 +1,63 @@
+---
+sourceHash: f2914400002b
+title: "@bunnyts/health"
+seoTitle: Bun के लिए Kubernetes Health Checks
+description: Kubernetes-स्तर के /healthz, /livez और /readyz probes, जिनमें parallel dependency checks, timeouts, caching और graceful drain mode है।
+---
+
+`@bunnyts/health` `/livez`, `/readyz` और `/healthz` probes को सीधे `preRoute` में serve करता है, dependency checks को हर check के अपने timeout के साथ parallel में चलाता है, probe storms को झेलने के लिए चाहें तो check के नतीजे cache करता है, और zero-downtime draining के लिए `ctx.health` उपलब्ध कराता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add health
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { health } from "@bunnyts/health"
+
+export default new Bunny()
+  .use(
+    health({
+      cacheMs: 2_000,
+      timeoutMs: 3_000,
+      checks: {
+        postgres: async () => {
+          await db`SELECT 1`
+        },
+        redis: async () => {
+          await redis.ping()
+        },
+      },
+    }),
+  )
+  .post("/admin/drain", ({ ctx }) => {
+    ctx.health?.setDraining(true)
+    return ok({ draining: true })
+  })
+```
+
+`/admin/drain` जैसे route के आगे auth रखें, क्योंकि जो भी इसे call कर सकता है वह instance को rotation से बाहर कर देता है।
+
+Rolling deploys के दौरान जब `setDraining(true)` call होता है, तो `/readyz` तुरंत `503 Service Unavailable` (`status: "draining"`) पर चला जाता है, जबकि `/livez` तब तक `200 OK` लौटाता रहता है जब तक in-flight traffic पूरा नहीं हो जाता।
+
+जिस check को instance को rotation से बाहर नहीं करना चाहिए, जैसे cache का check, वह optional हो सकता है। उसकी report होती है, लेकिन उसके fail होने पर `/readyz` `200` ही रहता है:
+
+```ts
+health({ checks: { redis: { check: () => redis.ping(), required: false } } })
+```
+
+## विकल्प
+
+| Option          | Default      | विवरण                                                                                                               |
+| --------------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `path`          | `"/healthz"` | Combined health report का path, या disable करने के लिए `false`।                                                     |
+| `livenessPath`  | `"/livez"`   | तेज़, बिना किसी check वाले liveness probe का path, या disable करने के लिए `false`।                                  |
+| `readinessPath` | `"/readyz"`  | Dependency और drain को ध्यान में रखने वाले readiness probe का path, या disable करने के लिए `false`।                 |
+| `checks`        | `{}`         | नाम वाले check functions जो `void`, `boolean` या `{ ok, message?, details? }` लौटाते हैं, या `{ check, required }`। |
+| `timeoutMs`     | `3000`       | हर check का timeout, milliseconds में।                                                                              |
+| `cacheMs`       | `0`          | Check के नतीजों को N ms के लिए cache करें ताकि databases आक्रामक probes से बचे रहें।                                |
+| `exposeErrors`  | `false`      | Fail हुए checks के messages और details को responses में शामिल करें। वे हमेशा log किए जाते हैं।                      |

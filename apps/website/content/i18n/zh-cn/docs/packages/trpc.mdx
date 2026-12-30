@@ -1,0 +1,40 @@
+---
+sourceHash: 3c8cf9554839
+title: "@bunnyts/trpc"
+seoTitle: 适用于 BunnyTS API 的 tRPC 适配器
+description: 双向桥接，可以在 BunnyTS 中挂载 tRPC router，或把 tRPC procedure 转换为原生的 BunnyTS 路由。
+---
+
+`@bunnyts/trpc` 把现有的 tRPC router 与 BunnyTS 应用桥接起来，导入时不需要 `@trpc/server`。
+
+## 安装
+
+```bash title="Terminal"
+bunny add trpc
+```
+
+## 用法
+
+通过普通 JSON 调用 tRPC router 的 procedure，或者把它们转换为 BunnyTS 的 `Route` 定义：
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { trpcHandler, trpcToBunny } from "@bunnyts/trpc"
+import { appRouter } from "./trpc/router"
+
+// Option 1: One POST route for every procedure
+const bridged = new Bunny().post("/trpc/:proc", trpcHandler(appRouter))
+
+// Option 2: Project tRPC procedures into native BunnyTS routes
+export default new Bunny().use(trpcToBunny(appRouter, { prefix: "/rpc" }))
+```
+
+两者都接收 `{ "input": … }` 并返回 `{ "result": { "data": … } }`。它们不使用 tRPC 客户端协议；要让现有的 tRPC 客户端继续工作，请按 [tRPC recipe](https://github.com/Bonafe-org/bunnyts/blob/main/docs/recipes/trpc-bridge.md) 所示把请求转发给 tRPC 自己的适配器。
+
+## 导出
+
+| 导出                         | 用途                                                                   |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `trpcHandler(router, opts?)` | 把 tRPC router 适配为 BunnyTS 路由处理函数。                           |
+| `trpcToBunny(router, opts?)` | 把 tRPC router 的 procedure 转换为原生 BunnyTS `Route` 对象的数组。    |
+| `sharedCtxMiddleware`        | 在 tRPC procedure 之间共享 BunnyTS 的 `ctx` 字段（auth、db、logger）。 |

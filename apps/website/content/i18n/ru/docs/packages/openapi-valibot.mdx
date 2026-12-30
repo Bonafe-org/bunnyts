@@ -1,0 +1,41 @@
+---
+sourceHash: 35975d457da8
+title: "@bunnyts/openapi-valibot"
+seoTitle: Конвертер Valibot в OpenAPI
+description: Лёгкий плагин SchemaConverter для Valibot — для @bunnyts/openapi.
+---
+
+`@bunnyts/openapi-valibot` преобразует схемы Valibot в JSON Schema для OpenAPI. Результат описывает входные данные, то есть то, что отправляет клиент.
+
+## Установка
+
+```bash title="Terminal"
+bunny add openapi-valibot
+```
+
+## Использование
+
+```ts title="src/openapi.ts"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
+import { api } from "./app"
+
+export const oa = openapiHandlers(api.build(), {
+  title: "Orders API",
+  version: "1.0.0",
+  converters: [valibotConverter],
+})
+```
+
+| Экспорт            | Тип               | Описание                                                                  |
+| ------------------ | ----------------- | ------------------------------------------------------------------------- |
+| `valibotConverter` | `SchemaConverter` | Распознаёт узлы Valibot с `kind: "schema"` и проецирует их в JSON Schema. |
+
+## Что преобразуется
+
+- **Схемы:** объекты (включая strict, loose и с rest), массивы, кортежи, записи, объединения, варианты, пересечения, литералы, списки выбора (picklist), перечисления, а также обёртки optional и nullable.
+- **Ограничения:** `minLength`, `maxLength`, `length`, `nonEmpty`, `minValue`, `maxValue`, `gtValue`, `ltValue`, `integer`, `multipleOf` и `regex` без флагов.
+- **Форматы:** `email`, `url`, `uuid`, `ipv4`, `ipv6`, `isoDate` и `isoTimestamp`.
+- **Метаданные:** `title`, `description`, `examples` и статические значения по умолчанию.
+
+`v.pipe(v.unknown(), v.toNumber(), ...)` документируется как число. Проверки, которые выполняются после `v.transform`, не включаются, потому что они применяются к преобразованному значению. У правил `v.check`, `lazy` и `date` здесь нет эквивалента в JSON Schema, и они не описываются.

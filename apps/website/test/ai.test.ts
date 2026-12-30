@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test"
 import { VERSION } from "@bunnyts/core"
 import { GET as learnMarkdown } from "../app/api/learn-md/[[...slug]]/route"
-import { GET as manifestRoute } from "../app/docs/index.json/route"
+import { GET as manifestRoute } from "../app/(en)/docs/index.json/route"
 import { getContentEntries } from "../lib/content"
 import { buildDocsManifest, type DocsManifest } from "../lib/content/manifest"
 import { FLAT_LESSONS } from "../lib/learn/curriculum"

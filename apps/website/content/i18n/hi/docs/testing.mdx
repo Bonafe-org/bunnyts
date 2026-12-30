@@ -1,0 +1,96 @@
+---
+sourceHash: 677c6e5a4412
+title: Testing
+seoTitle: BunnyTS APIs की In-Process Testing
+description: BunnyTS apps को in-process test करें, app.fetch(), @bunnyts/testing helpers, fake clocks और scoped test clones के साथ।
+related: [errors, packages/testing, client]
+---
+
+BunnyTS routes `bun test` के साथ पूरी तरह in-process चलते हैं — न कोई bound socket, न supertest, न background server का orchestration।
+
+## सीधे `app.fetch()` वाले tests
+
+```ts title="test/app.test.ts"
+import { describe, expect, test } from "bun:test"
+import { Bunny, ok } from "@bunnyts/core"
+
+const api = new Bunny().get("/users/:id", ({ params }) => ok({ id: params.id }))
+
+describe("users", () => {
+  test("GET /users/:id returns 200", async () => {
+    const res = await api.fetch(new Request("http://test/users/42"))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ id: "42" })
+  })
+})
+```
+
+## `@bunnyts/testing` helpers
+
+`@bunnyts/testing` को dev dependency के रूप में install करें (या `bunny add testing` से जोड़ें):
+
+```ts title="test/orders.test.ts"
+import { describe, expect, test } from "bun:test"
+import { assertResponse, call, testClock, useTestClock } from "@bunnyts/testing"
+import api from "../src/app"
+
+describe("orders", () => {
+  test("creates an order for an authenticated user", async () => {
+    const res = await call(api, "POST", "/orders", {
+      json: { sku: "pro-seat", qty: 2 },
+      auth: "Bearer test-token",
+    })
+
+    await assertResponse(res).hasStatus(201).hasJson({ sku: "pro-seat", qty: 2 })
+  })
+
+  test("expires tokens deterministically", () => {
+    const clock = useTestClock(testClock(Date.parse("2026-01-01T00:00:00Z")))
+    clock.advance(60_000)
+    expect(clock.now()).toBe(Date.parse("2026-01-01T00:01:00Z"))
+  })
+})
+```
+
+| Helper                                                | उद्देश्य                                                                                                             |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `call(app, method, path, init?)`                      | `app.fetch()` को एक typed request (`json`, `query`, `auth`, `cookie`) भेजता है।                                      |
+| `fakeRequest(method, path, init?)`                    | JSON/form serialization, cookies और auth headers के साथ एक `Request` बनाता है।                                       |
+| `assertResponse(res)`                                 | Fluent matchers: `.hasStatus()`, `.hasHeader()`, `.hasCookie()`, `.hasJson()`।                                       |
+| `asUser(id \| user)`                                  | `invoke(api, { ..., ctx: asUser("ann") })` के लिए एक signed-in user। यह उसकी जगह लेता है जो `.derive()` set करता है। |
+| `useTestClock(testClock(start?))` / `advanceTime(ms)` | TTL, rate-limit और session tests के लिए deterministic clock।                                                         |
+| `memoryDb()` / `memoryKv()` / `memoryRateLimiter()`   | In-memory test doubles, जिनमें कोई external I/O नहीं होता।                                                           |
+| `captureEvents(app)`                                  | हर response का method, route और status record करता है, errors समेत।                                                  |
+| `mockPlugin(name, hooks)`                             | `testApp(api, ...)` में किसी production plugin की जगह लेता है।                                                       |
+| `snapshotManifest(app)`                               | Routes, OpenAPI और MCP manifest का snapshot लेता है, ताकि contract में अनचाहा drift पकड़ा जा सके।                    |
+
+## `testApp()` के साथ scoped clones
+
+Production singleton को mutate किए बिना अपने app का एक isolated clone बनाएँ, जिसमें env vars या decorators override किए गए हों या plugins बदले गए हों:
+
+```ts title="test/billing.test.ts"
+import { test, expect } from "bun:test"
+import { testApp } from "@bunnyts/core"
+import { memoryDb } from "@bunnyts/testing"
+import api from "../src/app"
+
+test("uses in-memory db override", async () => {
+  await using clone = testApp(api, {
+    env: { NODE_ENV: "test" },
+    decorate: [() => ({ db: memoryDb() })],
+    plugins: { skip: ["otel"] },
+  })
+
+  const res = await clone.fetch(new Request("http://test/health"))
+  expect(res.status).toBe(200)
+})
+```
+
+## CLI के test modes
+
+```bash title="Terminal"
+bun test                 # Standard fast unit & integration tests
+bunny test --types       # Type-level route & client assertions
+bunny test --fuzz        # Property-based fuzzing against route schemas
+bunny test --aot         # Verify compiled AOT binary passes the test suite
+```

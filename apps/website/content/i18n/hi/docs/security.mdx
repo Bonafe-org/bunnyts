@@ -1,0 +1,110 @@
+---
+sourceHash: 137eb18547ab
+title: Security Defaults
+seoTitle: API Security Defaults और Headers
+description: छह default security headers, 1 MB की body सीमा, prototype-pollution guard, method-override का अस्वीकार और audit checks।
+related: [middleware, auth, packages/csp, packages/cors, packages/rate-limit]
+---
+
+हर `Bunny` instance में `DEFAULT_SECURITY` enabled आता है। Security की सुरक्षाएँ opt-out हैं, opt-in कभी नहीं।
+
+## Default response headers
+
+ये हर response पर लगाए जाते हैं, जब तक कि इन्हें किसी route पर स्पष्ट रूप से override न किया गया हो या `security` में disable न किया गया हो:
+
+| Header                         | Default value                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------- |
+| `x-content-type-options`       | `nosniff`                                                                     |
+| `x-frame-options`              | `DENY`                                                                        |
+| `referrer-policy`              | `strict-origin-when-cross-origin`                                             |
+| `cross-origin-opener-policy`   | `same-origin`                                                                 |
+| `cross-origin-resource-policy` | `same-origin`                                                                 |
+| `permissions-policy`           | `camera=(), microphone=(), geolocation=(), interest-cohort=()`                |
+| `strict-transport-security`    | `max-age=15552000; includeSubDomains` (केवल HTTPS + `NODE_ENV=production` पर) |
+
+`server` header default रूप से हटा दिया जाता है (`serverHeader: false`)।
+
+## Request boundary की सुरक्षाएँ
+
+| Guard                  | Default            | व्यवहार                                                                                                                                           |
+| ---------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bodyLimitBytes`       | `1_048_576` (1 MB) | सबसे बड़ी request body। इससे बड़ी bodies को `413` मिलता है। इसे प्रति route set किया जा सकता है।                                                  |
+| `rejectProtoKeys`      | `true`             | `__proto__`, `constructor` या `prototype` नाम वाली JSON keys को `400` (`PrototypePollutionError`) के साथ अस्वीकार करता है।                        |
+| `maxJsonDepth`         | `64`               | Body parser द्वारा स्वीकार की जाने वाली JSON nesting की अधिकतम गहराई (`400 json_too_deep`)। Disable करने के लिए `0` set करें।                     |
+| `rejectMethodOverride` | `true`             | `X-HTTP-Method-Override`, `X-Method-Override`, `X-HTTP-Method` और `?_method=` से होने वाली smuggling की कोशिशों को `400` के साथ अस्वीकार करता है। |
+| `requestTimeoutMs`     | `30_000` (30 s)    | अटके हुए handlers को abort करता है और `504` लौटाता है। लंबे समय तक चलने वाली streams के लिए disable करने हेतु `0` set करें।                       |
+
+## Defaults को override करना
+
+अलग-अलग fields को `.security(...)` या constructor options से override करें:
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny({
+  security: {
+    bodyLimitBytes: 256 * 1024, // 256 KB
+    requestTimeoutMs: 60_000,
+  },
+}).get("/health", "ok")
+```
+
+### भरोसेमंद edge proxy के पीछे (`MINIMAL_SECURITY`)
+
+पूरे app के लिए limit बढ़ाने से वह login और दूसरे public routes के लिए भी बढ़ जाती है। Uploads के लिए इसे route पर set करें। Body को memory में रखने की बजाय stream करने के लिए `rawBody: true` जोड़ें:
+
+```ts title="src/videos.ts"
+import { Bunny, created } from "@bunnyts/core"
+
+export const videos = new Bunny().post(
+  "/videos",
+  { bodyLimitBytes: 50_000_000, rawBody: true },
+  async ({ req }) => {
+    await Bun.write("./video.mp4", new Response(req.body))
+    return created({ stored: true })
+  },
+)
+```
+
+`rawBody` के साथ `body` का value `undefined` होता है, `body` schema की अनुमति नहीं होती, और limit तब लागू होती है जब आप पढ़ते हैं। जब तक आपका handler `req.body` नहीं पढ़ता, client से कुछ भी नहीं पढ़ा जाता, इसलिए जो route पहले `401` से जवाब देता है, वह upload का कोई हिस्सा नहीं लेता।
+
+`GET`, `HEAD` और `OPTIONS` पर `rawBody` route को app पर declare करें, जैसे `app.options(path, { rawBody: true }, handler)` में, ताकि उसे limit मिले। `route.options(path).rawBody()` और किसी group के `meta` के पास bytes गिनने के लिए कोई body reader नहीं होता, इसलिए app start होने से इनकार कर देता है।
+
+[`.mount()`](/docs/routing#mounting-a-fetch-handler) से mount किया गया handler अपनी body खुद पढ़ता है, इसलिए उसके routes हर method पर `rawBody` routes होते हैं और वही limit लागू होती है।
+
+Limit उन bytes को गिनती है जो वास्तव में पहुँचते हैं, `Content-Length` header को नहीं: जो body अपने header में बताई गई लंबाई से बड़ी हो, उसे limit पर `413` के साथ काट दिया जाता है, उस `Request` पर भी जिसे आप खुद `app.fetch()` को pass करते हैं।
+
+अगर कोई edge proxy (Cloudflare, Envoy, nginx) पहले से response headers set करता है, timeouts लागू करता है और method overrides को block करता है, तो `MINIMAL_SECURITY` दें; इससे प्रति-request header का overhead हट जाता है, जबकि `bodyLimitBytes` और `rejectProtoKeys` सक्रिय रहते हैं:
+
+```ts title="src/app.ts"
+import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
+
+export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
+```
+
+## Static security audit
+
+CI में `bunny security --check` चलाएँ, ताकि disable किए गए guards, CSRF सुरक्षा के बिना cookie sessions, rate limit के बिना auth routes और auth के बिना data बदलने वाले MCP tools पकड़ में आ जाएँ:
+
+```bash title="Terminal"
+bunny security --check
+```
+
+छोटे JWT और session secrets, खाली API keys और passwords, और wildcard CORS के लिए किसी check की ज़रूरत नहीं: components start होने से इनकार कर देते हैं।
+
+## Errors कभी client तक नहीं पहुँचते
+
+केवल वह `BunnyError` जिसे आप throw करते हैं, या वह response जिसे आप लौटाते हैं, जैसा लिखा है वैसा भेजा जाता है। कोई भी दूसरा error `code: "internal_error"` वाला generic `500` बन जाता है, क्योंकि उसके message में SQL, paths या credentials हो सकते हैं। मूल error stderr पर जाता है, या `@bunnyts/log` install हो तो उस पर।
+
+## Client के addresses
+
+`X-Forwarded-For` और उस जैसे headers तब तक अनदेखे किए जाते हैं जब तक आप यह न बताएँ कि आप कौन से proxies चलाते हैं। [Proxy के पीछे](/docs/auth#behind-a-proxy) देखें।
+
+## Vulnerability की रिपोर्ट करें
+
+कृपया public issue की बजाय [GitHub की private reporting](https://github.com/Bonafe-org/bunnyts/security/advisories/new) इस्तेमाल करें।
+
+<Callout title="CORS, CSP और CSRF" tone="note">
+  Browser के लिए बने APIs में `bunny add cors csp session` के ज़रिए `@bunnyts/cors`, `@bunnyts/csp`
+  और `@bunnyts/session` (`csrfGuard()`) जोड़ें।
+</Callout>

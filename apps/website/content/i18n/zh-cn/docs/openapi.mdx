@@ -1,0 +1,112 @@
+---
+sourceHash: 959814e4793d
+title: OpenAPI
+seoTitle: 从 TypeScript 路由生成 OpenAPI 规范
+description: 直接根据声明的路由和 Standard Schema 校验器输出 OpenAPI 3.1 / 3.2 JSON 规范，并提供 Scalar API Reference。
+related: [validation, client, packages/openapi]
+---
+
+`@bunnyts/openapi` 把你的 BunnyTS 路由表和 Standard Schema 输入转换成 OpenAPI 3.1（`3.1.0` / `3.1.1`）或 OpenAPI `3.2.0` 文档，不需要另外维护 YAML 文件或装饰器。
+
+实现了 **Standard JSON Schema v1** 的 schema（`~standard.jsonSchema`，Zod v4+、`@bunnyts/effect` v4 和 ArkType v2.1+ 原生支持）会被自动转换，不需要任何额外配置。
+
+Valibot 没有实现 Standard JSON Schema，所以 Valibot schema 需要 [`valibotConverter`](/docs/packages/openapi-valibot)。没有它时，这些 schema 在规范中只会显示为一个普通的 `{ "type": "object" }`。
+
+## 安装
+
+```bash title="Terminal"
+bunny add openapi openapi-valibot
+# Zod v4 and ArkType v2.1+ only need `openapi`.
+# For older versions, add openapi-zod or openapi-arktype.
+```
+
+## 提供 `/openapi.json` 和 `/docs`
+
+使用 `openapiHandlers(app, config)` 挂载 JSON 规范和交互式的 [Scalar](https://github.com/scalar/scalar) API Reference（默认；传入 `ui: "swagger"` 可改用 Swagger UI）：
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
+import * as v from "valibot"
+
+const api = new Bunny().post(
+  "/users",
+  {
+    body: v.object({ email: v.pipe(v.string(), v.email()) }),
+    meta: { summary: "Create user", tags: ["users"] },
+  },
+  ({ body }) => ok({ id: crypto.randomUUID(), email: body.email }),
+)
+
+const oa = openapiHandlers(api.build(), {
+  title: "Acme API",
+  version: "1.0.0",
+  openapiVersion: "3.2.0", // or "3.1.0" (default) / "3.1.1"
+  specUrl: "/openapi.json",
+  converters: [valibotConverter],
+})
+
+api.get("/openapi.json", ({ req }) => oa.spec(req))
+api.get("/docs", ({ req }) => oa.docs(req))
+
+export default api
+```
+
+## 描述响应
+
+处理函数的返回类型在运行时是未知的，所以要用 `responses` 声明它发送的内容：
+
+```ts title="src/users.ts"
+import { Bunny, created } from "@bunnyts/core"
+import * as v from "valibot"
+
+const User = v.object({ id: v.string(), email: v.string() })
+const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
+
+export const users = new Bunny().post(
+  "/users",
+  { body: CreateUser, responses: { 201: User } },
+  ({ body }) => created({ id: crypto.randomUUID(), email: body.email }),
+)
+```
+
+它们会替换规范中默认的 `200`，[生成的客户端](/docs/client)也会把它们用作结果类型。在 `route.<verb>` 构建器上，对应的方法是 `.responses({ 201: User })`。这些 schema 只是文档：响应不会按它们进行检查，除非你添加来自 `@bunnyts/core` 的 `validateResponses()` 插件。
+
+`204` 或 `304` 无论其 schema 是什么，都会被描述为没有内容。OpenAPI 的路径中没有 `*`，所以 `/files/*` 会显示为 `/files/{wildcard}`，并带有一个 `wildcard` 路径参数。
+
+## 通过 CLI 生成静态规范
+
+在 CI 或发布构建期间导出 `openapi.json`，不需要运行服务器：
+
+```bash title="Terminal"
+bunny openapi ./openapi.json --openapi-version 3.2.0
+```
+
+该命令会使用已安装的 `openapi-valibot`、`openapi-zod` 和 `openapi-arktype` 转换器。
+
+## Schema 转换器
+
+| Schema 库                    | 转换器包                   | 导出                                  |
+| ---------------------------- | -------------------------- | ------------------------------------- |
+| Zod v4 / Effect v4 / ArkType | 内置（`@bunnyts/openapi`） | `standardJsonSchemaConverter`（自动） |
+| Zod v3 & v4                  | `@bunnyts/openapi-zod`     | `zodConverter`                        |
+| Valibot                      | `@bunnyts/openapi-valibot` | `valibotConverter`                    |
+| ArkType                      | `@bunnyts/openapi-arktype` | `arktypeConverter`                    |
+| Effect Schema                | `@bunnyts/effect`          | `effectSchemaConverter`               |
+
+如果你的应用在不同子应用中混用了多个 schema 库，请在 `converters` 数组中传入多个转换器；`@bunnyts/openapi` 会先检查显式传入的转换器，然后自动回退到 `standardJsonSchemaConverter`。
+
+使用 Zod 时，`z.date()` 和 `z.coerce.date()` 会被记录为 `date-time` 字符串，而 `z.bigint()` 这类没有 JSON Schema 形式的类型会被记录为 `{}`。
+
+## 路由元数据字段
+
+通过 `meta` 为路由添加标注，以丰富生成的规范：
+
+| `meta` 字段   | OpenAPI 映射                                                                  |
+| ------------- | ----------------------------------------------------------------------------- |
+| `name`        | `operationId`                                                                 |
+| `summary`     | `summary`                                                                     |
+| `description` | `description`                                                                 |
+| `tags`        | `tags`                                                                        |
+| `deprecated`  | `deprecated: true`，使用 `.deprecated({ sunset })` 时还会加上 `Sunset` 响应头 |

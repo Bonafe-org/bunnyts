@@ -1,0 +1,94 @@
+---
+sourceHash: 5537c89ed7bf
+title: Docker और VPS
+seoTitle: Docker या VPS पर BunnyTS API को Self-Host करें
+description: BunnyTS को छोटे oven/bun:1.5-alpine containers में या किसी भी Linux VPS पर ship करें, multi-core reusePort, graceful SIGTERM draining और Caddy या Nginx proxy trust के साथ।
+---
+
+BunnyTS एक compact bundle (`bunny build`) में build होता है, जो `oven/bun:1.5-alpine` पर या सीधे किसी भी Linux VPS (Hetzner, DigitalOcean, AWS EC2, Bare Metal) पर चलता है, और जिसकी कोई भी बाहरी runtime dependency नहीं होती।
+
+## 1. Multi-stage Dockerfile
+
+```dockerfile title="Dockerfile"
+FROM oven/bun:1.5-alpine AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bunx bunny build src/app.ts --bundle --minify
+
+FROM oven/bun:1.5-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+COPY --from=build /app/dist ./dist
+EXPOSE 3000
+USER bun
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
+  CMD bun -e "const r = await fetch('http://127.0.0.1:3000/readyz'); if (!r.ok) process.exit(1)"
+CMD ["bun", "run", "dist/app.js"]
+```
+
+## 2. `reusePort` के साथ multi-core clustering
+
+Multi-core Linux hosts पर हर CPU core के लिए एक Bun worker चलाएँ, जो `SO_REUSEPORT` के ज़रिए एक ही socket साझा करें:
+
+```ts title="src/cluster.ts"
+import { availableParallelism } from "node:os"
+
+const workers = Math.max(1, availableParallelism())
+
+for (let i = 0; i < workers; i++) {
+  Bun.spawn(["bun", "run", "dist/app.js"], {
+    env: { ...process.env, BUNNY_REUSE_PORT: "1" },
+    stdout: "inherit",
+    stderr: "inherit",
+  })
+}
+```
+
+अपने app पर `reusePort` enable करें:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+
+export default new Bunny({
+  port: Number(process.env.PORT ?? 3000),
+  hostname: "0.0.0.0",
+  reusePort: process.env.BUNNY_REUSE_PORT === "1",
+})
+  .use(log())
+  .use(health({ cacheMs: 2_000 }))
+  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
+  .get("/hello", () => ok({ ok: true }))
+```
+
+## 3. Reverse proxy trust (Caddy / Nginx)
+
+जब app उसी host पर **एक** reverse proxy (Caddy या Nginx) के पीछे चल रहा हो, जो caller का socket IP `X-Forwarded-For` में जोड़ता है, तब `trustedProxies: 1` set करें। अगर Caddy के आगे Cloudflare भी है, तो या तो `trustedProxies: 2` set करें, या origin firewall को केवल Cloudflare IPs तक सीमित करके `trustedHeader: "cf-connecting-ip"` set करें।
+
+```caddy title="Caddyfile"
+api.example.com {
+  reverse_proxy 127.0.0.1:3000 {
+    health_uri /readyz
+    health_interval 10s
+  }
+}
+```
+
+## 4. Graceful draining (`SIGTERM`)
+
+Docker containers को `SIGKILL` से पहले 10 सेकंड देता है (Kubernetes 30 सेकंड देता है)। BunnyTS default रूप से खुले connections को 9 सेकंड तक drain करता है और फिर plugins और decorate किए गए resources (`[Symbol.asyncDispose]()`) को dispose करता है। लंबे streaming endpoints के लिए अपने orchestrator का stop grace period और BunnyTS की drain window, दोनों बढ़ाएँ:
+
+```ts title="src/server.ts"
+import app from "./app"
+
+app.listen({
+  port: Number(process.env.PORT ?? 3000),
+  hostname: "0.0.0.0",
+  drainTimeoutMs: 25_000,
+})
+```

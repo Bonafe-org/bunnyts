@@ -1,0 +1,67 @@
+---
+sourceHash: e7f2fdd8befe
+title: "@bunnyts/testing"
+seoTitle: Helpers de teste de API para Bun
+description: Helpers de teste HTTP no mesmo processo, asserções fluentes de resposta, relógios falsos, dublês em memória, captura de eventos e fuzzing de rotas.
+---
+
+`@bunnyts/testing` testa aplicações BunnyTS diretamente contra `app.fetch()` dentro do `bun test`, sem abrir sockets nem usar servidores mock.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add testing
+# or
+bun add -d @bunnyts/testing
+```
+
+## Uso
+
+```ts title="test/users.test.ts"
+import { describe, expect, test } from "bun:test"
+import { testApp } from "@bunnyts/core"
+import {
+  assertResponse,
+  call,
+  memoryDb,
+  snapshotManifest,
+  testClock,
+  useTestClock,
+} from "@bunnyts/testing"
+import api from "../src/app"
+
+describe("users", () => {
+  test("creates a user and returns 201", async () => {
+    await using clone = testApp(api, {
+      decorate: [() => ({ db: memoryDb() })],
+    })
+
+    const res = await call(clone, "POST", "/users", {
+      json: { email: "ada@example.com" },
+    })
+
+    await assertResponse(res)
+      .hasStatus(201)
+      .hasHeader("x-content-type-options", "nosniff")
+      .hasJson({ email: "ada@example.com" })
+  })
+
+  test("advances test clock deterministically", () => {
+    const clock = useTestClock(testClock(0))
+    clock.advance(5_000)
+    expect(clock.now()).toBe(5_000)
+  })
+})
+```
+
+## Principais exports
+
+| Export                                          | Finalidade                                                                                                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `call(app, method, path, init?)`                | Invoca `app.fetch()` com `fakeRequest` (`json`, `query`, `auth`, `cookie`, `headers`, `ip`).                                                                        |
+| `assertResponse(res)`                           | Cadeia fluente: `.hasStatus()`, `.hasHeader()`, `.hasCookie()`, `.hasJson()`, `.hasText()`, `.isError()`.                                                           |
+| `asUser(id \| user)` / `mockCtx` / `mockPlugin` | `asUser()` faz login para `invoke(api, { ..., ctx })`. Os outros substituem `ctx` e plugins por stubs em `testApp(api, ...)`.                                       |
+| `useTestClock` / `advanceTime`                  | Substituição determinística do relógio para testes de TTL e de expiração.                                                                                           |
+| `memoryDb` / `memoryKv` / `memoryRateLimiter`   | Dublês de teste rápidos em memória.                                                                                                                                 |
+| `captureEvents(app)`                            | Grava o método, a rota e o status de toda resposta, inclusive erros e `404`.                                                                                        |
+| `snapshotManifest(app, { converters? })`        | Contrato de OpenAPI, MCP e cliente em um único snapshot. Para validadores sem JSON Schema, passe um conversor; caso contrário, a estrutura própria deles é gravada. |

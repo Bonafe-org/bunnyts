@@ -1,0 +1,123 @@
+---
+sourceHash: 6fbe1295ae24
+title: Databases
+seoTitle: Drizzle, Prisma या bun:sql इस्तेमाल करें
+description: .decorate() के ज़रिए bun:sql, Drizzle या Prisma को ctx से जोड़ें, @bunnyts/log से query timing log करें, और pools को साफ़-सुथरे ढंग से बंद करें।
+---
+
+Database clients की जगह `.decorate()` में है, ताकि pools boot पर एक ही बार initialize हों, `ctx` पर strongly typed रहें, और shutdown पर `Symbol.asyncDispose` के ज़रिए साफ़-सुथरे ढंग से खाली हो जाएँ।
+
+## `bun:sql` (built-in Postgres / SQLite / MySQL)
+
+```ts title="src/db.ts"
+import { SQL } from "bun"
+
+export function createDb(url: string) {
+  const sql = new SQL(url)
+  return {
+    sql,
+    async [Symbol.asyncDispose]() {
+      await sql.close()
+    },
+  }
+}
+```
+
+```ts title="src/app.ts"
+import { Bunny, notFound, ok } from "@bunnyts/core"
+import { createDb } from "./db"
+
+export default new Bunny()
+  .decorate(() => ({
+    db: createDb(process.env.DATABASE_URL!),
+  }))
+  .get("/users/:id", async ({ params, ctx }) => {
+    const [user] = await ctx.db.sql`
+      SELECT id, email FROM users WHERE id = ${params.id} LIMIT 1
+    `
+    return user ? ok(user) : notFound({ code: "user_not_found" })
+  })
+```
+
+## Drizzle ORM
+
+```ts title="src/db.ts"
+import { SQL } from "bun"
+import { drizzle } from "drizzle-orm/bun-sql"
+import * as schema from "./schema"
+
+export function createDrizzle(url: string) {
+  const client = new SQL(url)
+  const db = drizzle({ client, schema })
+  return {
+    db,
+    async [Symbol.asyncDispose]() {
+      await client.close()
+    },
+  }
+}
+```
+
+## Prisma
+
+```ts title="src/db.ts"
+import { PrismaClient } from "@prisma/client"
+
+export function createPrisma() {
+  const prisma = new PrismaClient()
+  return {
+    prisma,
+    async [Symbol.asyncDispose]() {
+      await prisma.$disconnect()
+    },
+  }
+}
+```
+
+## Logs में query timing
+
+`wrapBunSql` एक `db.query` event log करता है, जिसमें हर query की अवधि और वह request ID होती है जिससे वह query जुड़ी है। Logger को function के रूप में दें, क्योंकि `ctx.log` `.derive()` के चलने के बाद set होता है:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { type LogBuilder, log } from "@bunnyts/log"
+import { wrapBunSql } from "@bunnyts/log/bun-sql"
+import { SQL } from "bun"
+
+declare module "@bunnyts/core" {
+  interface AppContext {
+    log: LogBuilder
+  }
+}
+
+const sql = new SQL(process.env.DATABASE_URL!)
+
+export default new Bunny()
+  .use(log({ service: "api" }))
+  .derive(({ ctx }) => ({
+    db: wrapBunSql(sql, () => ctx.log),
+  }))
+  .get("/users", async ({ ctx }) => {
+    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`
+    return ok(rows)
+  })
+```
+
+## `testApp()` के साथ testing
+
+`src/app.ts` को बदले बिना, `testApp()` के अंदर production database decorator की जगह `memoryDb()` या कोई test container लगा दें:
+
+```ts title="test/users.test.ts"
+import { expect, test } from "bun:test"
+import { testApp } from "@bunnyts/core"
+import { memoryDb } from "@bunnyts/testing"
+import api from "../src/app"
+
+test("returns users from test db", async () => {
+  await using clone = testApp(api, {
+    decorate: [() => ({ db: memoryDb() })],
+  })
+  const res = await clone.fetch(new Request("http://test/health"))
+  expect(res.status).toBe(200)
+})
+```

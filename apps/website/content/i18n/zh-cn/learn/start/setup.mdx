@@ -1,0 +1,58 @@
+---
+sourceHash: 1f75a47d5762
+---
+
+这节课在你的机器上运行。你需要 [Bun](https://bun.sh) 1.5 或更新版本；除此之外什么都不需要。
+
+<LearnSetupNote />
+
+<LearnWhen is="bun-missing" note="如果还没有安装 Bun，请先安装：">
+
+<LearnCommand id="install-bun" />
+
+安装之后打开一个新的终端，这样它才能找到 `bun` 命令，然后用 `bun --version` 检查一下。
+
+</LearnWhen>
+
+## 生成项目脚手架
+
+<LearnCommand id="create" />
+
+这条命令会根据 `minimal` 模板创建一个 <LearnProject /> 文件夹，安装它的依赖，并把 `@bunnyts/core` 作为归你所有的源码放进 `src/bunny/`。不带 `--template` 时，它会询问你想用哪个模板；这些课程假定使用 `minimal`。
+
+目前只有两个文件比较重要：
+
+| 文件               | 它是什么                                                      |
+| ------------------ | ------------------------------------------------------------- |
+| `src/app.ts`       | 应用本身。它导出一个 `Bunny` 实例，并且从不调用 `.listen()`。 |
+| `test/app.test.ts` | 一个在进程内调用应用的测试，不需要服务器，也不需要端口。      |
+
+## 运行它
+
+<LearnCommand id="dev" />
+
+`bun run dev` 会为 `src/app.ts` 提供服务，并在你保存时重新加载它。Bun 会在 `PORT` 上（没有设置时为 3000）为默认导出的 `Bunny` 应用提供服务。
+
+在第二个终端中调用它：
+
+<LearnCommand id="call-health" />
+
+## 运行测试
+
+```bash title="Terminal"
+bun test
+```
+
+测试导入的是同一个 `src/app.ts`。由于这个文件只导出应用，导入它不会绑定任何端口，所以测试和开发服务器永远不会冲突。
+
+## 你现在拥有的
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny()
+  .get("/health", () => ok({ ok: true }))
+  .get("/hello/:name", ({ params }) => ok({ hello: params.name }))
+```
+
+下一节课会在你的浏览器中从零开始构建那第二个路由。

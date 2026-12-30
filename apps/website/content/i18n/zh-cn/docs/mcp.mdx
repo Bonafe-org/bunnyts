@@ -1,0 +1,75 @@
+---
+sourceHash: 24001859a47a
+title: MCP
+seoTitle: 将 API 路由暴露为 MCP 工具
+description: 通过显式启用和安全审计，将选定的 BunnyTS 路由暴露为 Model Context Protocol 工具。
+related: [packages/mcp, packages/dev-mcp, packages/llms-txt]
+---
+
+默认情况下，路由**绝不会**通过 MCP 暴露。给单个路由加上 `meta.mcp` 标注，才会把它发布为 MCP 工具，其背后是与 HTTP 完全相同的校验、认证和 `invoke()` 管线。
+
+## 显式启用的工具声明
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+export const api = new Bunny()
+  .get(
+    "/orders/:id",
+    {
+      params: v.object({ id: v.string() }),
+      meta: {
+        name: "orders.get",
+        mcp: { description: "Fetch an order by ID" },
+      },
+    },
+    ({ params }) => ok({ id: params.id, status: "paid" }),
+  )
+  // Not annotated with meta.mcp -> HTTP only, invisible to MCP clients
+  .delete("/orders/:id", ({ params }) => ok({ deleted: params.id }))
+```
+
+## 挂载 MCP 服务器
+
+通过 `bunny add mcp` 添加 `@bunnyts/mcp`，并用 `mcpServer(app).handle` 提供服务：
+
+```ts title="src/mcp.ts"
+import { mcpServer } from "@bunnyts/mcp"
+import { api } from "./app"
+
+const mcp = mcpServer(api.build())
+
+Bun.serve({
+  port: 5174,
+  fetch: mcp.handle,
+})
+```
+
+## 上线前审计 MCP 暴露面
+
+运行 `bunny mcp --audit` 可以打印每个已暴露的工具、它的 HTTP 动词，以及它是否需要认证。无需认证就能修改数据的工具会被标记出来：
+
+```bash title="Terminal"
+bunny mcp src/app.ts --audit
+bunny mcp src/app.ts --manifest > mcp-manifest.json
+```
+
+审计能够识别 `@bunnyts/auth-jwt`、`@bunnyts/api-key` 和 `@bunnyts/basic-auth`。如果你编写了自己的认证中间件，请用 `meta: { auth: true }` 标记它的路由。
+
+不带任何选项的 `bunny mcp` 会在 localhost 上提供这些工具。传入 `--host 0.0.0.0` 可以接受来自其他机器的连接。
+
+## 认证
+
+工具调用会携带调用方的 `Authorization` 和 `Cookie` 请求头以及 IP 地址，所以由路由自身的认证中间件来决定谁可以调用它。网页会被拒绝，除非它的 origin 在 `mcpServer(app, { allowedOrigins })` 中，或者位于 localhost。
+
+对于使用 OAuth 2.1 的远程 MCP 客户端，向 `mcpServer()` 传入 `oauth`，即可提供 RFC 9728 的 `/.well-known/oauth-protected-resource` 发现元数据，按 RFC 8707 的受众绑定验证 Bearer 令牌，并针对每个工具返回 `401` / `403 insufficient_scope` 的 `WWW-Authenticate` 质询。参见 [`@bunnyts/mcp`](/docs/packages/mcp#oauth-21-resource-server-rfc-9728)。
+
+<Callout title="可据以行动的工具错误">
+  当通过 MCP 暴露的路由抛出 `BunnyError` 时，它的 `code`、`why` 和 `fix` 字段会在 MCP
+  错误载荷中转发，这样发起调用的智能体无需猜测就能自行纠正。
+</Callout>
+
+## 本地开发 MCP（`@bunnyts/dev-mcp`）
+
+在开发过程中，`@bunnyts/dev-mcp` 会向连接到你本地开发服务器的编码智能体暴露实时的路由表、最近的请求/响应记录和 schema 元数据。只在开发环境中安装它（`devDependencies`）。

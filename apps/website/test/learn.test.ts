@@ -7,7 +7,7 @@ import { parseProgress } from "../components/learn/progress"
 import { getContentEntries } from "../lib/content"
 import { toSearchRecords } from "../lib/content/search-records"
 import { FLAT_DOCS } from "../lib/docs"
-import { readLessonSource } from "../lib/learn"
+import { readLocalizedLesson } from "../lib/learn"
 import { FLAT_LESSONS, TRACKS } from "../lib/learn/curriculum"
 import { EXERCISES } from "../lib/learn/exercises"
 import { evaluateChecks, type LessonCheck } from "../lib/learn/types"
@@ -49,7 +49,7 @@ describe("curriculum", () => {
       FLAT_LESSONS.map((lesson) => `${lesson.track.id}/${lesson.id}.mdx`).sort(),
     )
     for (const lesson of FLAT_LESSONS) {
-      const source = await readLessonSource(lesson)
+      const { source } = await readLocalizedLesson(lesson, "en")
       // The title and summary come from the curriculum, so the page has exactly one h1.
       expect(source.startsWith("---")).toBe(false)
       expect(source).not.toMatch(/^# /m)

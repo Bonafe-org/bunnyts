@@ -1,0 +1,42 @@
+---
+sourceHash: 35fb5cdf9adb
+title: "@bunnyts/msgpack"
+seoTitle: Bun के लिए MessagePack Middleware
+description: Content-negotiated MessagePack binary encoding/decoding middleware और standalone codec।
+---
+
+जब clients `Accept: application/msgpack` भेजते हैं, तो `@bunnyts/msgpack` responses को चुपचाप compact `application/msgpack` में बदल देता है, और आने वाले `Content-Type: application/msgpack` payloads को decode करता है, जबकि standard JSON requests पर कोई Promise overhead नहीं आता।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add msgpack
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { msgpack } from "@bunnyts/msgpack"
+
+export default new Bunny()
+  .use(msgpack())
+  .get("/metrics", () => ok({ cpu: 0.42, memMb: 128, up: true }))
+```
+
+## सीधे codec exports
+
+```ts title="src/codec.ts"
+import { CONTENT_TYPE, decode, encode } from "@bunnyts/msgpack"
+
+const bytes = encode({ hello: "world", count: 42 })
+const value = decode(bytes)
+```
+
+| Export                            | उद्देश्य                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `msgpack()`                       | Content-negotiated middleware जो HTTP status codes और headers को बनाए रखता है।                                                       |
+| `encode(value)` / `decode(bytes)` | Standalone encoder और decoder। अमान्य, बहुत गहराई तक nested या तय सीमा से बड़े input पर `decode` `MsgpackDecodeError` throw करता है। |
+| `CONTENT_TYPE`                    | `"application/msgpack"`।                                                                                                             |
+
+Values वही बनती हैं जो JSON उनसे बनाता: `Date` एक ISO string होता है, `toJSON()` इस्तेमाल होता है, और `undefined` properties छोड़ दी जाती हैं। Streams, files और errors encode नहीं किए जाते। `decode` उन 64-bit integers को मना कर देता है जिन्हें JavaScript ठीक-ठीक नहीं रख सकता।

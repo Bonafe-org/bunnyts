@@ -1,0 +1,39 @@
+---
+sourceHash: 34f2988697b9
+---
+
+Status आपकी API का हिस्सा है। BunnyTS में हर आम status के लिए एक helper है, ताकि handler वही कहे जो उसका मतलब है:
+
+| Helper               | Status | कब इस्तेमाल करें                     |
+| -------------------- | ------ | ------------------------------------ |
+| `ok(body)`           | 200    | Request सफल रही और body मौजूद है।    |
+| `created(body)`      | 201    | Request ने कुछ नया बनाया।            |
+| `noContent()`        | 204    | Request सफल रही और कोई body नहीं है। |
+| `notFound({ code })` | 404    | जो चीज़ माँगी गई वह मौजूद नहीं है।   |
+| `conflict({ code })` | 409    | Request मौजूदा state से टकराती है।   |
+
+Error helpers को एक `code` दें: एक स्थिर string जिसके आधार पर client branch कर सके, जबकि message केवल लोगों के लिए होता है।
+
+```ts title="src/app.ts"
+import { Bunny, notFound, ok } from "@bunnyts/core"
+
+const items = new Map<string, { id: string; name: string }>()
+
+export default new Bunny().get("/items/:id", ({ params }) => {
+  const item = items.get(params.id)
+  return item ? ok(item) : notFound({ code: "item_not_found" })
+})
+```
+
+## 404 या 405
+
+दो स्थितियों का जवाब BunnyTS आपके लिए खुद देता है। जिस path से कोई route match नहीं करता, वह `404` है। जो path मौजूद है, पर ऐसे method से call किया गया जिसके लिए उसका कोई route नहीं है, वह `Allow` header के साथ `405` है। इस अभ्यास में `DELETE` route जोड़ने से पहले आपको `405` दिखेगा।
+
+## आपका काम
+
+App memory में दो notes रखता है।
+
+1. जब ऐसा कोई note न हो, तो `GET /notes/:id` code `note_not_found` के साथ `404` लौटाता है। अभी यह बिना कुछ लौटाए `200` देता है।
+2. `DELETE /notes/:id` जोड़ें। यह note को हटाता है और `204` लौटाता है, या हटाने के लिए कुछ न हो तो वही `404`।
+
+Checks, app की एक ही copy पर क्रम से चलते हैं, इसलिए तीसरे check में delete हुआ note चौथे check के लिए मौजूद नहीं रहता।

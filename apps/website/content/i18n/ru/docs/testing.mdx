@@ -1,0 +1,96 @@
+---
+sourceHash: 677c6e5a4412
+title: Тестирование
+seoTitle: Тестирование API на BunnyTS внутри процесса
+description: Тестируйте приложения BunnyTS внутри процесса с помощью app.fetch(), хелперов @bunnyts/testing, подставных часов и изолированных тестовых клонов.
+related: [errors, packages/testing, client]
+---
+
+Маршруты BunnyTS выполняются полностью внутри процесса с `bun test` — без открытых сокетов, без supertest, без оркестрации фонового сервера.
+
+## Прямые тесты через `app.fetch()`
+
+```ts title="test/app.test.ts"
+import { describe, expect, test } from "bun:test"
+import { Bunny, ok } from "@bunnyts/core"
+
+const api = new Bunny().get("/users/:id", ({ params }) => ok({ id: params.id }))
+
+describe("users", () => {
+  test("GET /users/:id returns 200", async () => {
+    const res = await api.fetch(new Request("http://test/users/42"))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ id: "42" })
+  })
+})
+```
+
+## Хелперы `@bunnyts/testing`
+
+Установите `@bunnyts/testing` как dev-зависимость (или добавьте через `bunny add testing`):
+
+```ts title="test/orders.test.ts"
+import { describe, expect, test } from "bun:test"
+import { assertResponse, call, testClock, useTestClock } from "@bunnyts/testing"
+import api from "../src/app"
+
+describe("orders", () => {
+  test("creates an order for an authenticated user", async () => {
+    const res = await call(api, "POST", "/orders", {
+      json: { sku: "pro-seat", qty: 2 },
+      auth: "Bearer test-token",
+    })
+
+    await assertResponse(res).hasStatus(201).hasJson({ sku: "pro-seat", qty: 2 })
+  })
+
+  test("expires tokens deterministically", () => {
+    const clock = useTestClock(testClock(Date.parse("2026-01-01T00:00:00Z")))
+    clock.advance(60_000)
+    expect(clock.now()).toBe(Date.parse("2026-01-01T00:01:00Z"))
+  })
+})
+```
+
+| Хелпер                                                | Назначение                                                                                                        |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `call(app, method, path, init?)`                      | Отправляет типизированный запрос (`json`, `query`, `auth`, `cookie`) в `app.fetch()`.                             |
+| `fakeRequest(method, path, init?)`                    | Создаёт `Request` с сериализацией JSON/форм, cookie и заголовками аутентификации.                                 |
+| `assertResponse(res)`                                 | Цепочечные проверки: `.hasStatus()`, `.hasHeader()`, `.hasCookie()`, `.hasJson()`.                                |
+| `asUser(id \| user)`                                  | Вошедший пользователь для `invoke(api, { ..., ctx: asUser("ann") })`. Заменяет то, что устанавливает `.derive()`. |
+| `useTestClock(testClock(start?))` / `advanceTime(ms)` | Детерминированные часы для тестов TTL, ограничения частоты запросов и сессий.                                     |
+| `memoryDb()` / `memoryKv()` / `memoryRateLimiter()`   | Тестовые дублёры в памяти без какого-либо внешнего ввода-вывода.                                                  |
+| `captureEvents(app)`                                  | Записывает метод, маршрут и статус каждого ответа, включая ошибки.                                                |
+| `mockPlugin(name, hooks)`                             | Заменяет продакшен-плагин в `testApp(api, ...)`.                                                                  |
+| `snapshotManifest(app)`                               | Делает снимок маршрутов, OpenAPI и манифеста MCP, чтобы ловить непреднамеренные изменения контракта.              |
+
+## Изолированные клоны с `testApp()`
+
+Создайте изолированный клон приложения с переопределёнными переменными окружения, декораторами или заменёнными плагинами, не изменяя продакшен-синглтон:
+
+```ts title="test/billing.test.ts"
+import { test, expect } from "bun:test"
+import { testApp } from "@bunnyts/core"
+import { memoryDb } from "@bunnyts/testing"
+import api from "../src/app"
+
+test("uses in-memory db override", async () => {
+  await using clone = testApp(api, {
+    env: { NODE_ENV: "test" },
+    decorate: [() => ({ db: memoryDb() })],
+    plugins: { skip: ["otel"] },
+  })
+
+  const res = await clone.fetch(new Request("http://test/health"))
+  expect(res.status).toBe(200)
+})
+```
+
+## Режимы тестирования в CLI
+
+```bash title="Terminal"
+bun test                 # Standard fast unit & integration tests
+bunny test --types       # Type-level route & client assertions
+bunny test --fuzz        # Property-based fuzzing against route schemas
+bunny test --aot         # Verify compiled AOT binary passes the test suite
+```

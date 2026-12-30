@@ -12,6 +12,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
  *
  * @type {import("next").NextConfig}
  */
+/** The languages with a URL prefix; `lib/locales.ts` is the list, and `i18n.test.ts` compares. */
+const LOCALE = ":locale(pt-br|pt|zh-cn|ru|hi)"
+
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -62,6 +65,22 @@ const nextConfig = {
       {
         source: "/learn/:path*.md",
         destination: "/api/learn-md/:path*",
+      },
+      {
+        source: `/${LOCALE}/docs.md`,
+        destination: "/:locale/md/docs",
+      },
+      {
+        source: `/${LOCALE}/docs/:path*.md`,
+        destination: "/:locale/md/docs/:path*",
+      },
+      {
+        source: `/${LOCALE}/learn.md`,
+        destination: "/:locale/md/learn",
+      },
+      {
+        source: `/${LOCALE}/learn/:path*.md`,
+        destination: "/:locale/md/learn/:path*",
       },
     ]
   },

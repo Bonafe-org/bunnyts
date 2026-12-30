@@ -1,0 +1,75 @@
+---
+sourceHash: 8e2edfcdfac7
+title: "@bunnyts/stripe"
+seoTitle: 适用于 Bun 的 Stripe 结账与 Webhook
+description: 为 BunnyTS API 添加 Stripe 结账、客户门户，以及经过校验的类型化 webhook。
+---
+
+`@bunnyts/stripe` 添加 [Stripe](https://stripe.com) 结账、客户门户和 webhook，每种事件对应一个带类型的处理函数。
+
+## 安装
+
+```bash title="Terminal"
+bunny add stripe
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { stripe } from "@bunnyts/stripe"
+import Stripe from "stripe"
+
+const client = new Stripe(process.env.STRIPE_SECRET_KEY!)
+
+export default new Bunny()
+  // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
+  .use(
+    stripe(client, {
+      products: { pro: { price: "price_123", mode: "subscription" } },
+      successUrl: "https://example.com/welcome",
+      returnUrl: "https://example.com/settings",
+      customer: async ({ ctx }) => {
+        const session = await ctx.auth.session()
+        return session && { id: session.user.id, stripeId: session.user.stripeId }
+      },
+      webhook: {
+        secret: process.env.STRIPE_WEBHOOK_SECRET!,
+        on: {
+          "checkout.session.completed": async (event) => {
+            const { client_reference_id: userId, customer } = event.data.object
+            await saveStripeId(userId, customer)
+          },
+          "customer.subscription.updated": async (event) => {
+            const { metadata, status } = event.data.object
+            await setPlan(metadata.user_id, status)
+          },
+        },
+      },
+    }),
+  )
+```
+
+链接到 `/checkout/pro` 来销售该套餐，链接到 `/portal` 来管理它。在 Stripe 中添加一个指向 `/webhooks/stripe` 的 webhook 端点，或者在开发期间转发事件：
+
+```bash title="Terminal"
+stripe listen --forward-to localhost:3000/webhooks/stripe
+```
+
+你的用户 ID 位于结账会话的 `client_reference_id` 中，以及结账会话及其订阅的 `metadata.user_id` 中。请保存 `checkout.session.completed` 中的 Stripe 客户 ID，并把它作为 `stripeId` 返回。没有它就没有门户，再次购买还会创建第二个客户。
+
+请在 webhook 中授予访问权限，而不是在成功页面中，因为任何人都可以打开成功页面。关于重试和重复事件，参见[计费](/docs/integrations/billing)。
+
+## 选项
+
+| 选项         | 默认值     | 说明                                                                                               |
+| ------------ | ---------- | -------------------------------------------------------------------------------------------------- |
+| `products`   | 无         | `{ price, mode, quantity? }`，按 URL 中使用的名称列出。`mode` 为 `"subscription"` 或 `"payment"`。 |
+| `customer`   | 无         | 已登录的用户，形式为 `{ id, email?, stripeId? }`。请从会话中获取。                                 |
+| `successUrl` | 销售时必填 | 付款后前往的地址。`{CHECKOUT_SESSION_ID}` 会被替换。                                               |
+| `returnUrl`  | 无         | 返回按钮指向的地址。                                                                               |
+| `checkout`   | 无         | 应用于每次结账的更多 Stripe 选项，例如 `{ automatic_tax: { enabled: true } }`。                    |
+| `webhook`    | 无         | `secret` 以 `whsec_` 开头（轮换期间可以是数组）。`on` 为每种事件类型提供一个处理函数。             |
+| `paths`      | 见上文     | `checkout`、`portal` 和 `webhook` 的路径。                                                         |
+
+webhook 需要的是 snapshot 事件，这是 Stripe 的默认设置。不支持 thin 事件。

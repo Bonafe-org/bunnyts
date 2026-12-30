@@ -3,6 +3,7 @@ import { type ContentEntry, getContentEntries } from "./content"
 import { readDocMarkdown } from "./docs-raw"
 import { FLAT_LESSONS } from "./learn/curriculum"
 import { LEARN_MARKDOWN_HREF, lessonMarkdownHref, readLessonMarkdown } from "./learn/markdown"
+import { PREFIXED_LOCALES } from "./locales"
 import { DESCRIPTION, HOME_HEADLINE, SITE_URL } from "./site"
 
 export const DOCS_MANIFEST_HREF = "/docs/index.json"
@@ -36,6 +37,7 @@ export async function buildLlmsTxt(): Promise<string> {
     "- Complete docs bundle in a single file: `https://bunnyts.bonafe.org/llms-full.txt`",
     `- Machine-readable index of every page, with headings and versions: \`${SITE_URL}${DOCS_MANIFEST_HREF}\``,
     "- Every documentation page and lesson is available as clean Markdown by appending `.md` to its URL.",
+    `- The pages listed here are in English. Translations (${PREFIXED_LOCALES.map((locale) => `${locale.name}: \`/${locale.code}\``).join(", ")}) are at the same path after the language prefix, for example \`${SITE_URL}/pt-br/docs/routing.md\`.`,
     "",
     "## Core conventions",
     "",

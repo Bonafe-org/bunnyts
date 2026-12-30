@@ -1,0 +1,46 @@
+---
+sourceHash: b9db348ca573
+title: "@bunnyts/arcjet"
+seoTitle: BunnyTS APIs के लिए Arcjet Bot Detection और Shield WAF
+description: BunnyTS routes को Arcjet bot detection, shield WAF, email validation और rate limiting से सुरक्षित करें, जो clientIp() से सुरक्षित तरीके से जुड़े हैं।
+---
+
+`@bunnyts/arcjet` [Arcjet](https://arcjet.com) के rules (`shield`, `detectBot`, `tokenBucket`, `fixedWindow`, `validateEmail` और अन्य) को BunnyTS middleware के रूप में चलाता है। यह caller का address BunnyTS के `clientIp()` से निकालता है और उसे `ipSrc` के ज़रिए आगे भेजता है — और जब भी कोई verified IP मौजूद न हो, तब untrusted forwarding headers हटा देता है — ताकि clients `X-Forwarded-For` को spoof न कर सकें।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add arcjet
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import arcjetBun, { detectBot, shield, tokenBucket } from "@arcjet/bun"
+import { arcjet } from "@bunnyts/arcjet"
+import { Bunny } from "@bunnyts/core"
+
+const aj = arcjetBun({
+  key: process.env.ARCJET_KEY!,
+  rules: [
+    shield({ mode: "LIVE" }),
+    detectBot({ mode: "LIVE", allow: ["CATEGORY:SEARCH_ENGINE"] }),
+    tokenBucket({ mode: "LIVE", refillRate: 5, interval: 10, capacity: 10 }),
+  ],
+})
+
+export default new Bunny()
+  .use(arcjet(aj, { props: () => ({ requested: 1 }) }))
+  .get("/api/data", () => ({ ok: true }))
+```
+
+Rate limit की वजह से मना किए गए requests `Retry-After` के साथ `429` लौटाते हैं; bot, shield और email की वजह से मना किए गए requests `403` लौटाते हैं। Requests की जाँच बिना body वाली copy पर होती है, ताकि आगे के JSON/form handlers body को सामान्य रूप से पढ़ते रहें।
+
+## विकल्प
+
+| Option       | Default        | विवरण                                                                                 |
+| ------------ | -------------- | ------------------------------------------------------------------------------------- |
+| `clientIp`   | Socket address | Proxy trust के options, जो BunnyTS के `clientIp()` को आगे भेजे जाते हैं।              |
+| `props`      | —              | हर request की properties जो `aj.protect()` को दी जाती हैं, जैसे `{ requested: 1 }`।   |
+| `failClosed` | `false`        | जब Arcjet की decision API में error आए, तो traffic को जाने देने के बजाय `503` लौटाएँ। |
+| `onDenied`   | `429` / `403`  | Custom handler जो `decision.isDenied()` के `true` होने पर एक `Response` लौटाता है।    |

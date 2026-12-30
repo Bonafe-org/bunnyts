@@ -1,0 +1,65 @@
+---
+sourceHash: 2edf333edf18
+title: "@bunnyts/flags"
+seoTitle: Feature flags для API на BunnyTS с OpenFeature
+description: Читайте feature flags в API на BunnyTS из LaunchDarkly, PostHog или любого другого провайдера OpenFeature.
+---
+
+`@bunnyts/flags` помещает feature flags в `ctx.flags`. Он использует открытый стандарт [OpenFeature](https://openfeature.dev), поэтому работает с LaunchDarkly, PostHog, Datadog и другими сервисами, и вы можете сменить провайдера, не меняя маршруты.
+
+## Установка
+
+```bash title="Terminal"
+bunny add flags
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { flags } from "@bunnyts/flags"
+import { OpenFeature } from "@openfeature/server-sdk"
+import { provider } from "./flags"
+
+await OpenFeature.setProviderAndWait(provider)
+
+export default new Bunny()
+  .use(flags(OpenFeature, { context: ({ ctx }) => ({ targetingKey: ctx.auth?.current?.user.id }) }))
+  .get("/search", async ({ ctx }) => {
+    const beta = await ctx.flags!.boolean("new-search", false)
+    return { engine: beta ? "new" : "old" }
+  })
+```
+
+Второй аргумент — значение по умолчанию. Вы получаете его, когда флаг не существует, имеет другой тип или сервис недоступен. `string()`, `number()` и `object()` работают так же.
+
+## Провайдеры
+
+Установите нужный через `bun add` и экспортируйте его из `src/flags.ts`:
+
+### PostHog
+
+```ts title="src/flags.ts"
+import { PostHogServerProvider } from "@posthog/openfeature-node-provider"
+import { PostHog } from "posthog-node"
+
+export const provider = new PostHogServerProvider(
+  new PostHog(process.env.POSTHOG_API_KEY!, { host: process.env.POSTHOG_HOST }),
+)
+```
+
+### LaunchDarkly
+
+```ts title="src/flags.ts"
+import { LaunchDarklyProvider } from "@launchdarkly/openfeature-node-server"
+
+export const provider = new LaunchDarklyProvider(process.env.LAUNCHDARKLY_SDK_KEY!)
+```
+
+[Остальные провайдеры](https://openfeature.dev/ecosystem) перечислены на сайте OpenFeature.
+
+## Параметры
+
+| Параметр  | По умолчанию | Описание                                                                                                                      |
+| --------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `context` | Нет          | Для кого вычисляются флаги. `targetingKey` — это ID пользователя. Читается один раз за запрос, когда понадобится первый флаг. |

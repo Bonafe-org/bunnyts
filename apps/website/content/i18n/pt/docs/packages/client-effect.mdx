@@ -1,0 +1,124 @@
+---
+sourceHash: 8c0f3736e242
+title: "@bunnyts/client-effect"
+seoTitle: Pacote de cliente Effect
+description: Um cliente Effect tipado a partir de typeof router, com falhas tipadas, interrupção que aborta o pedido e sem codegen.
+---
+
+`@bunnyts/client-effect` é o [`createTypedClient`](/docs/packages/client#inferred-client) para [Effect](https://effect.website): cada rota é uma função que devolve um `Effect`, pelo que uma chamada só é executada quando a executar, falha no canal de erro e compõe-se com `Effect.retry`, `Effect.timeout` e `Effect.all`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add client-effect
+bun add effect
+```
+
+## Utilização
+
+O cliente é tipado a partir de um objeto router. Este exemplo mantém os dois lados num só ficheiro; numa aplicação, o router fica no servidor e o cliente importa apenas o seu tipo.
+
+```ts title="src/api.ts"
+import { fetchTransport, toRouteTable } from "@bunnyts/client"
+import { createEffectClient } from "@bunnyts/client-effect"
+import { notFound, ok, route } from "@bunnyts/core"
+import { Effect } from "effect"
+
+// On the server: the router the app registers with `new Bunny().router(router)`.
+const router = {
+  users: {
+    get: route.get("/users/:id").handle(({ params }) => {
+      if (params.id === "missing") return notFound({ code: "user_not_found", id: params.id })
+      return ok({ id: params.id, name: "Ada" })
+    }),
+  },
+}
+
+// On the client: only `typeof router` and the route table are needed.
+const api = createEffectClient<typeof router>(
+  fetchTransport({ baseUrl: "https://api.example.com" }),
+  toRouteTable(router),
+)
+
+const name = api.users.get({ params: { id: "u_1" } }).pipe(
+  Effect.map((user) => user.name),
+  Effect.catchTag("ApiError", (error) =>
+    // `body` is `{ code: string; id: string }` here, from the handler's `notFound(...)`.
+    error.is(404) ? Effect.succeed(`no user ${error.body.id}`) : Effect.fail(error),
+  ),
+  Effect.retry({ times: 2 }),
+  Effect.timeout("5 seconds"),
+)
+
+console.log(await Effect.runPromise(name))
+```
+
+Tal como no cliente inferido, um bundle para o browser deve importar o router apenas como tipo e carregar a tabela a partir de um ficheiro escrito no momento do build. Consulte [manter o servidor fora de um bundle para o browser](/docs/packages/client#keeping-the-server-out-of-a-browser-bundle).
+
+## Resultados e falhas
+
+Todos os métodos devolvem `Effect<Result, ApiError | TransportError>`.
+
+- **Result** é o corpo das respostas 2xx `ok()` / `created()` do handler, tipado como o JSON que chega.
+- **`ApiError`** significa que o servidor respondeu com um estado igual ou superior a 400. Transporta `status`, `code`, `message` e o `body` descodificado. `error.is(status)` aceita os estados que o handler declara ao devolver uma resposta tipada, como `notFound(body)`, e restringe `body` ao tipo dessa resposta. Qualquer outro estado, como um `400` de validação ou um `500`, continua a ser um `ApiError`, com `body` como `unknown`.
+- **`TransportError`** significa que não chegou nenhuma resposta: a rede falhou ou o transporte lançou um erro. O erro original é a sua `cause`.
+- **A interrupção** aborta o pedido: o Effect passa o seu próprio `AbortSignal` ao transporte, pelo que não existe uma entrada `signal`.
+
+## Com um servidor Effect
+
+Uma rota construída com `effectRoute` de [`@bunnyts/effect`](/docs/packages/effect) regista no seu tipo o resultado do handler e as classes indicadas em `.fails()`, pelo que uma falha é tipada desde a classe de erro do servidor até ao `catchTag` do cliente:
+
+```ts title="src/api.ts"
+import { fetchTransport, toRouteTable } from "@bunnyts/client"
+import { createEffectClient } from "@bunnyts/client-effect"
+import { ok } from "@bunnyts/core"
+import { TaggedHttpError, effectRoute } from "@bunnyts/effect"
+import { Effect } from "effect"
+
+class UserNotFound extends TaggedHttpError("UserNotFound", {
+  status: 404,
+  code: "user_not_found",
+})<{ readonly id: string }> {}
+
+const router = {
+  users: {
+    get: effectRoute
+      .get("/users/:id")
+      .fails(UserNotFound)
+      .handle(function* ({ params }) {
+        if (params.id === "missing") return yield* new UserNotFound({ id: params.id })
+        return ok({ id: params.id, name: "Ada" })
+      }),
+  },
+}
+
+const api = createEffectClient<typeof router>(
+  fetchTransport({ baseUrl: "https://api.example.com" }),
+  toRouteTable(router),
+)
+
+const name = api.users.get({ params: { id: "u_1" } }).pipe(
+  Effect.map((user) => user.name),
+  Effect.catchTag("ApiError", (error) =>
+    // `error.body.error.code` is the literal "user_not_found".
+    error.is(404) ? Effect.succeed(error.body.error.message) : Effect.fail(error),
+  ),
+)
+```
+
+O corpo é o que o BunnyTS envia para um erro, `{ error: { status, code, message, ... } }`, com `status` e `code` como os literais que a classe declara. Uma classe sem um `code` explícito tipa-o como `string`, porque o código por omissão é calculado a partir da tag em runtime.
+
+## Limites
+
+- Os tipos vêm de rotas construídas com `route.*().handle()` e agrupadas num objeto router. As rotas encadeadas na aplicação não transportam tipos que o cliente consiga ler.
+- As rotas registadas com os verbos de `bunnyEffect()` (`.get(path, opts, handler)`) não estão num objeto router, pelo que o cliente não as consegue ver. Use `effectRoute` para as rotas que um cliente chama.
+- `error.is()` confia no estado: um proxy à frente da API que responda com um estado declarado e um corpo diferente é tipado como o corpo do handler.
+
+## Exportações
+
+| Exportação           | Finalidade                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| `createEffectClient` | Constrói o cliente a partir de um transporte e de um router ou do respetivo `toRouteTable()`.   |
+| `ApiError`           | Falha para uma resposta com estado igual ou superior a 400; `is(status)` restringe o seu corpo. |
+| `TransportError`     | Falha quando não chegou nenhuma resposta.                                                       |
+| `EffectClient`       | O tipo do cliente para um router, para anotar uma variável ou um serviço.                       |

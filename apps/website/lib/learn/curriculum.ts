@@ -210,14 +210,17 @@ export function lessonHref(trackId: string, lessonId: string): string {
   return `/learn/${trackId}/${lessonId}`
 }
 
-export const FLAT_LESSONS: readonly LessonEntry[] = TRACKS.flatMap((track) =>
-  track.lessons.map((lesson) => ({ ...lesson, track, href: lessonHref(track.id, lesson.id) })),
-).map((lesson, index) => ({ ...lesson, number: index + 1 }))
+/** Tracks as one numbered list of lessons, in reading order. */
+export function flattenTracks(tracks: readonly Track[]): readonly LessonEntry[] {
+  return tracks
+    .flatMap((track) =>
+      track.lessons.map((lesson) => ({ ...lesson, track, href: lessonHref(track.id, lesson.id) })),
+    )
+    .map((lesson, index) => ({ ...lesson, number: index + 1 }))
+}
+
+export const FLAT_LESSONS: readonly LessonEntry[] = flattenTracks(TRACKS)
 
 export function findLesson(trackId: string, lessonId: string): LessonEntry | undefined {
   return FLAT_LESSONS.find((lesson) => lesson.track.id === trackId && lesson.id === lessonId)
-}
-
-export function findTrack(id: string | null | undefined): Track | undefined {
-  return TRACKS.find((track) => track.id === id)
 }

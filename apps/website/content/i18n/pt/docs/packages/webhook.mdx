@@ -1,0 +1,65 @@
+---
+sourceHash: b943183db5e9
+title: "@bunnyts/webhook"
+seoTitle: Verificação de assinaturas de webhooks para Bun
+description: Verificação de assinaturas HMAC de webhooks, sem dependências, para Stripe, GitHub, Slack, Standard Webhooks (Svix) e fornecedores personalizados.
+---
+
+`@bunnyts/webhook` verifica as assinaturas dos webhooks recebidos com os bytes exatos do corpo bruto do pedido, usando `timingSafeEqual` em tempo constante, suporta a rotação com vários segredos, impõe janelas temporais contra ataques de replay e expõe `ctx.webhook`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add webhook
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { webhook } from "@bunnyts/webhook"
+
+export default new Bunny()
+  .use(
+    webhook({
+      path: "/webhooks/stripe",
+      provider: "stripe",
+      secret: [process.env.STRIPE_WEBHOOK_SECRET!, process.env.STRIPE_WEBHOOK_SECRET_PREV!],
+      toleranceSec: 300,
+    }),
+  )
+  .post("/webhooks/stripe", ({ ctx }) => {
+    const event = ctx.webhook?.json<{ type: string }>()
+    return ok({ received: event?.type })
+  })
+```
+
+Para ter um handler tipado por tipo de evento, use `webhookEvents()`. Aceita qualquer emissor de Standard Webhooks, como Resend, Clerk ou Supabase. Consulte [Webhooks](/docs/integrations/webhooks).
+
+Sem `path`, `webhook()` é um middleware para uma única rota. Nessa altura, os corpos JSON já foram interpretados, pelo que verifica uma cópia serializada de novo, o que pode rejeitar uma assinatura válida.
+
+`path` é um caminho exato, não um padrão de rota. Um caminho com `:` ou `*` lança um erro no arranque; para vários, passe uma lista ou uma função.
+
+## Fornecedores incorporados
+
+| Fornecedor   | Cabeçalhos verificados                                                          | Proteção contra replay |
+| ------------ | ------------------------------------------------------------------------------- | ---------------------- |
+| `"stripe"`   | `stripe-signature` (`t=...,v1=...`, HMAC-SHA256 hex)                            | Sim (`toleranceSec`)   |
+| `"github"`   | `x-hub-signature-256` (`sha256=...`, HMAC-SHA256 hex)                           | —                      |
+| `"slack"`    | `x-slack-signature` (`v0=...`) + `x-slack-request-timestamp`                    | Sim (`toleranceSec`)   |
+| `"standard"` | `webhook-id`/`timestamp`/`signature` (Standard Webhooks / Svix)                 | Sim (`toleranceSec`)   |
+| `"hmac"`     | `header`, `prefix`, `algorithm` (`sha256`/`sha512`) e `encoding` personalizados | —                      |
+
+## Opções
+
+| Opção          | Predefinição        | Descrição                                                                                                              |
+| -------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `path`         | `undefined`         | Caminho, lista de caminhos ou `(pathname, req) => boolean` a verificar antes de o corpo ser interpretado. Recomendado. |
+| `provider`     | `"hmac"`            | Predefinição de fornecedor (`"stripe"`, `"github"`, `"slack"`, `"standard"`, `"hmac"`).                                |
+| `secret`       | Obrigatória         | Um único segredo de assinatura ou um array de segredos para rotação de chaves sem tempo de inatividade.                |
+| `maxBytes`     | `1_048_576`         | Maior payload lido antes de a sua assinatura ser verificada. Os maiores devolvem `413`.                                |
+| `toleranceSec` | `300`               | Desvio de relógio máximo permitido / janela de replay, em segundos (`0` desativa).                                     |
+| `header`       | `"x-signature-256"` | Nome do cabeçalho da assinatura (para `provider: "hmac"`).                                                             |
+| `prefix`       | `""`                | Prefixo opcional removido antes da descodificação (para `provider: "hmac"`).                                           |
+| `algorithm`    | `"sha256"`          | `"sha256"` ou `"sha512"` (para `provider: "hmac"`).                                                                    |
+| `encoding`     | `"hex"`             | `"hex"` ou `"base64"` (para `provider: "hmac"`).                                                                       |

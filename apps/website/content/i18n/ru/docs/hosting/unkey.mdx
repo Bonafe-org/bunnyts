@@ -1,0 +1,97 @@
+---
+sourceHash: 22780035968b
+title: Unkey
+seoTitle: Деплой API на BunnyTS в Unkey
+description: Разверните BunnyTS в Unkey из GitHub с автоматическими сборками Bun, проверками состояния /livez, trustedProxies и политиками шлюза для API-ключей, ограничения частоты запросов и OpenAPI.
+---
+
+Unkey собирает ваш репозиторий GitHub и запускает BunnyTS как долгоживущий сервер Bun — с поддержкой WebSockets, `@bunnyts/cron` и пулов соединений, без Dockerfile. Каждый деплой находится за шлюзом Unkey, который может проверять API-ключи, ограничения частоты запросов и сами запросы до того, как они дойдут до вашего приложения.
+
+## 1. Проверьте env
+
+```ts title="src/env.ts"
+import { createEnv, e, secret } from "@bunnyts/env"
+
+export const env = createEnv({
+  server: {
+    PORT: e.port({ default: 8080 }),
+    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
+    UNKEY_REGION: e.string({ default: "local" }),
+  },
+})
+```
+
+Unkey задаёт `PORT` (по умолчанию `8080`) и подставляет, среди прочего, `UNKEY_REGION`, `UNKEY_DEPLOYMENT_ID`, `UNKEY_ENVIRONMENT_SLUG`, `UNKEY_INSTANCE_ID` и `UNKEY_GIT_COMMIT_SHA`. Объявите те, которые вы читаете.
+
+## 2. Привяжитесь к `0.0.0.0`, откройте `/livez` и доверьтесь шлюзу
+
+Шлюз Unkey терминирует TLS и заменяет `X-Forwarded-For` IP-адресом клиента (`trustedProxies: 1`):
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { bunnyEnv } from "@bunnyts/env"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { env } from "./env"
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: "0.0.0.0",
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health())
+  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
+  .get("/hello", () => ok({ ok: true, region: env.UNKEY_REGION }))
+```
+
+<Callout title="Используйте /livez для проверки состояния">
+  Unkey перезапускает экземпляр, который раз за разом не проходит проверку состояния, а перезапуск
+  не починит недоступную базу данных. `/livez` не выполняет проверок зависимостей. `/readyz` и
+  `/healthz` возвращают `503`, когда не проходит обязательная проверка, поэтому используйте их,
+  только если каждая проверка [необязательна](/docs/packages/health) (`required: false`).
+</Callout>
+
+## 3. Настройте `package.json` и `.bun-version`
+
+```json title="package.json"
+{
+  "scripts": {
+    "build": "bunny build src/app.ts --bundle --minify",
+    "start": "bun run dist/app.js"
+  }
+}
+```
+
+```text title=".bun-version"
+1.5.0
+```
+
+Добавьте `@bunnyts/cli` в dev-зависимости, чтобы команда `bunny` была доступна, и закоммитьте `bun.lock`. Unkey определяет Bun по `package.json` и `bun.lock`, устанавливает версию из `.bun-version`, а затем запускает ваши скрипты `build` и `start`.
+
+## 4. Деплой
+
+1. В панели управления Unkey откройте **Projects** > **Create project** и выберите **GitHub repository**. Если GitHub ещё не подключён, сначала выберите **Connect GitHub**.
+2. Выберите свой репозиторий и оставьте для сборки значение **Automatic**.
+3. Добавьте переменные, которые нужны вашему приложению, например `DATABASE_URL`, в разделе **Environment variables** и включите **Sensitive** для секретов. `bunny build` загружает ваше приложение, поэтому обязательные для него переменные должны быть заданы до сборки. Unkey передаёт их и сборке, и работающему приложению.
+4. Выберите **Deploy**.
+5. Откройте **App settings** > **Environments** > **production**, нажмите **Configure** на карточке **Runtime** и задайте для **Health check path** значение `/livez`. Сделайте то же самое для **preview**. Настройка применяется со следующего деплоя.
+
+После этого push в ветку по умолчанию выкатывается в продакшен, а каждая другая ветка получает preview-деплой. См. руководства Unkey по [деплою из GitHub](https://www.unkey.com/docs/compute/get-started/deploy-from-github) и [проверкам состояния](https://www.unkey.com/docs/compute/configure/health-checks).
+
+Нужна база данных? Создайте или подключите [базу данных PlanetScale Postgres или MySQL](https://www.unkey.com/docs/compute/integrations/planetscale/overview) из панели управления, и Unkey будет задавать её URL для каждого деплоя в выбранной вами переменной.
+
+## 5. Добавьте политики шлюза (необязательно)
+
+Откройте **Policies** > **Add policy** в своём приложении и добавьте их в таком порядке:
+
+1. **[Key Auth](https://www.unkey.com/docs/compute/gateway/api-key-auth)** требует действительный API-ключ Unkey.
+2. **[Rate Limit](https://www.unkey.com/docs/compute/gateway/rate-limiting)** может вести подсчёт по вызывающей стороне, которую определил Key Auth.
+3. **[OpenAPI Validation](https://www.unkey.com/docs/compute/gateway/openapi-validation)** проверяет путь, параметры запроса, заголовки и тело на соответствие вашей спецификации. Поскольку она идёт после Key Auth, вызывающие без ключа получают `401`, а не `400`.
+
+Для валидации по OpenAPI [отдавайте `/openapi.json`](/docs/openapi) с помощью `@bunnyts/openapi` и укажите этот путь в разделе **App settings** > **Advanced**. Оставьте значение `openapiVersion` по умолчанию (`3.1.0`), так как шлюз читает OpenAPI 3.0 и 3.1.
+
+Unkey запрашивает спецификацию через шлюз, поэтому привяжите Key Auth к префиксу вроде `/v1/`, который оставляет `/openapi.json` публичным. Изменения политик применяются со следующего деплоя.
+
+Полное приложение смотрите в [шаблоне BunnyTS](https://github.com/unkey-templates/bunny) — это командный сокращатель ссылок с Postgres и его политиками в `gateway/policies.json` — или попробуйте [живое демо](https://bunny-web-workspace-templates.unkey.app).

@@ -3,6 +3,7 @@
  * content registry written out: the same entries search and `llms.txt` are built from.
  */
 import corePackage from "../../../../packages/core/package.json"
+import { LOCALES } from "../locales"
 import { SITE_URL } from "../site"
 import { getContentEntries } from "./index"
 
@@ -38,6 +39,18 @@ export interface DocsManifest {
   readonly llms: string
   readonly llmsFull: string
   readonly mcp: string
+  /**
+   * The languages the pages are published in. `pages` lists the English ones; a page's
+   * address in another language is its path after `prefix`, for the HTML and the Markdown.
+   */
+  readonly languages: readonly {
+    readonly code: string
+    /** BCP 47 tag, as in the page's `lang` and `hreflang`. */
+    readonly tag: string
+    readonly name: string
+    /** Empty for English. */
+    readonly prefix: string
+  }[]
   readonly counts: Readonly<Record<DocsManifestPage["kind"], number>>
   readonly pages: readonly DocsManifestPage[]
 }
@@ -73,6 +86,12 @@ export async function buildDocsManifest(): Promise<DocsManifest> {
     llms: `${SITE_URL}/llms.txt`,
     llmsFull: `${SITE_URL}/llms-full.txt`,
     mcp: `${SITE_URL}/mcp`,
+    languages: LOCALES.map(({ code, tag, name }) => ({
+      code,
+      tag,
+      name,
+      prefix: code === "en" ? "" : `/${code}`,
+    })),
     counts: { doc: count("doc"), package: count("package"), lesson: count("lesson") },
     pages,
   }

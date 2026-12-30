@@ -1,0 +1,144 @@
+---
+sourceHash: 48836aac5d48
+title: Middleware и жизненный цикл
+seoTitle: Middleware и жизненный цикл запроса
+description: Middleware маршрутов, статическое декорирование, вычисление контекста на каждый запрос, хуки плагинов и корректное освобождение ресурсов.
+related: [routing, errors, security, packages/core]
+---
+
+BunnyTS разделяет три задачи, чтобы горячие пути оставались быстрыми, а типы — точными:
+
+1. **`.decorate()`** — создаётся один раз при запуске (пулы баз данных, кеши, логгеры).
+2. **`.derive()`** — выполняется один раз на запрос и вычисляет типизированный контекст этого запроса (аутентифицированный пользователь, идентификатор запроса).
+3. **`.use(middleware | plugin)`** — оборачивает выполнение маршрута или подключается к полному жизненному циклу запроса.
+
+[Обозреватель архитектуры](/explorer?view=lifecycle) показывает этот жизненный цикл этап за этапом, и каждый этап связан с функцией ядра, которая его реализует.
+
+## Статическое декорирование и вычисление на каждый запрос
+
+И `.decorate()`, и `.derive()` расширяют параметр типа `Ctx` у возвращаемого экземпляра `Bunny`:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { SQL } from "bun"
+
+const api = new Bunny()
+  .decorate(() => ({
+    db: new SQL(process.env.DATABASE_URL!),
+  }))
+  .derive(({ req }) => ({
+    requestId: req.headers.get("x-request-id") ?? crypto.randomUUID(),
+  }))
+  .get("/users", async ({ ctx }) => {
+    // ctx.db is SQL; ctx.requestId is string
+    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`
+    return ok({ requestId: ctx.requestId, rows })
+  })
+```
+
+### Автоматическое завершение через `Symbol.asyncDispose`
+
+Любой декорированный объект, реализующий `[Symbol.asyncDispose]()` или `[Symbol.dispose]()`, автоматически закрывается, когда сервер завершает работу по `SIGTERM`/`SIGINT` или когда вы вызываете `api.close()`.
+
+```ts title="src/db.ts"
+import { SQL } from "bun"
+
+export function createDb(url: string) {
+  const sql = new SQL(url)
+  return {
+    sql,
+    async [Symbol.asyncDispose]() {
+      await sql.close()
+    },
+  }
+}
+```
+
+## Middleware маршрутов
+
+Middleware имеет сигнатуру `({ ctx, input, req, path, params, next }) => Response | Promise<Response>`. Вызовите `next()`, чтобы выполнить остальную часть цепочки, или верните ответ раньше, чтобы прервать её.
+
+```ts title="src/middleware/timing.ts"
+import { type Middleware } from "@bunnyts/core"
+
+export const serverTiming: Middleware = async ({ next }) => {
+  const start = performance.now()
+  const res = await next()
+  if (res instanceof Response) {
+    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+  }
+  return res
+}
+```
+
+Подключайте middleware глобально через `.use(mw)` или к отдельным маршрутам через `route.get(...).use(mw)`:
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { serverTiming } from "./middleware/timing"
+
+export default new Bunny().use(serverTiming).get("/ping", () => ({ pong: true }))
+```
+
+Сначала выполняется middleware приложения и подприложений, затем собственный middleware маршрута — независимо от того, какой был добавлен раньше. Поэтому аутентификация на уровне приложения всегда выполняется раньше, чем, скажем, кеш на маршруте.
+
+Middleware выполняется после разбора тела. Читайте его из `input.body`: поток `req` к этому моменту уже прочитан.
+
+### Хелперы middleware для жизненного цикла
+
+Для хуков, которые не оборачивают выполнение, `@bunnyts/core` экспортирует четыре лёгких хелпера:
+
+| Хелпер          | Срабатывает                                                         | Аргументы                           |
+| --------------- | ------------------------------------------------------------------- | ----------------------------------- |
+| `onStart(fn)`   | Перед `next()`                                                      | `{ ctx, input, req, path, params }` |
+| `onSuccess(fn)` | После успешного завершения `next()`                                 | `{ ctx, output, req }`              |
+| `onError(fn)`   | Когда `next()` выбрасывает ошибку (повторно выбрасывает после `fn`) | `{ ctx, error, req }`               |
+| `onFinish(fn)`  | Всегда после завершения `next()`                                    | `{ ctx, output?, error?, req }`     |
+
+## Плагины
+
+Плагины (`BunnyPlugin`) подключаются к этапам запроса на уровне всего приложения, включая `preRoute` — до сопоставления маршрута:
+
+```ts title="src/plugins/cors-gate.ts"
+import type { BunnyPlugin } from "@bunnyts/core"
+
+export const healthGate: BunnyPlugin = {
+  name: "health-gate",
+  request: {
+    preRoute({ req }) {
+      if (req.method === "OPTIONS") {
+        return new Response(null, { status: 204 })
+      }
+      return undefined
+    },
+    before({ ctx, req }) {
+      ctx.startedAt = performance.now()
+    },
+    after({ res, ctx }) {
+      const ms = performance.now() - Number(ctx.startedAt ?? 0)
+      res.headers.set("x-response-time", `${ms.toFixed(2)}ms`)
+    },
+    onError({ error, req }) {
+      console.error(`[${req.method} ${req.url}]`, error)
+    },
+  },
+}
+```
+
+| Хук                                           | Когда                                              | Может прервать?         |
+| --------------------------------------------- | -------------------------------------------------- | ----------------------- |
+| `build(app)`                                  | Один раз, когда `app()` завершает сборку           | Нет                     |
+| `context(env)`                                | Один раз при запуске, чтобы расширить `ctx`        | Нет                     |
+| `request.preRoute({ req })`                   | Перед поиском маршрута                             | Да — верните `Response` |
+| `request.before({ req, ctx, route, params })` | После сопоставления маршрута, перед обработчиком   | Да — верните `Response` |
+| `request.after({ req, ctx, res, route })`     | После того как обработчик сформировал `Response`   | Изменение заголовков    |
+| `request.onError({ req, ctx, error, route })` | Когда маршрут или middleware выбрасывает ошибку    | Наблюдение/логирование  |
+| `request.onNotFound({ req })`                 | Ни один маршрут не отвечает, перед `404` или `405` | Да — верните `Response` |
+| `request.onResponse({ req, res })`            | Последним, для каждого ответа                      | Изменение заголовков    |
+| `dispose()`                                   | Когда приложение закрывается                       | Нет                     |
+
+`request.before` выполняется после `derive()` и до того, как прочитано тело или проверена какая-либо схема; сопоставленные параметры пути доступны в `params` в виде текста. Верните `Response`, чтобы ответить на этом этапе: обработчик, следующие за ним хуки `before` и хуки `after` не выполняются, а ответ всё равно получает `meta.headers` маршрута, заголовки безопасности и `request.onResponse`. Выбрасывание `BunnyError` работает как раньше.
+
+`dispose()` выполняется один раз, когда приложение закрывается, — в том числе когда приложение не обслужило ни одного запроса или его запуск не удался. Неудавшийся запуск отменяет только то, что он начал: плагин без `loadEnv`, `context` и `build` сохраняет то, чем владеет, для следующей попытки.
+
+`after` выполняется, только когда маршрут завершился успешно. Используйте `onResponse` для заголовков, которые нужны каждому ответу: он охватывает также ошибки, `404`, `405` и ответы из `preRoute`. Если он или `onError` выбросит ошибку, она записывается в лог, а ответ всё равно отправляется.

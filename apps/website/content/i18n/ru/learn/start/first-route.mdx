@@ -1,0 +1,34 @@
+---
+sourceHash: e1bafd4cb7ae
+---
+
+Приложение BunnyTS — это экземпляр `Bunny`, к которому по цепочке добавлены маршруты. Каждый метод HTTP принимает путь и обработчик:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny().get("/health", () => ok({ ok: true }))
+```
+
+`ok()` отвечает `200`, отдавая свой аргумент как JSON.
+
+## Параметры пути
+
+Сегмент, который начинается с `:`, — это параметр. Его значение приходит в `params`, уже типизированное по строке пути:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny().get("/users/:id", ({ params }) => {
+  // params.id is a string. params.name would be a type error.
+  return ok({ id: params.id })
+})
+```
+
+## Ваше задание
+
+В приложении в редакторе один маршрут. Добавьте второй:
+
+- `GET /hello/:name` отвечает `{ "hello": <name> }`.
+
+Нажмите **Проверить**, чтобы отправить запросы справа в ваше приложение. Код выполняется в вашем браузере, на настоящем `@bunnyts/core`.

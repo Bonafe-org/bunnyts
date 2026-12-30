@@ -1,0 +1,45 @@
+---
+sourceHash: 7b3d6025b242
+title: "@bunnyts/cors"
+seoTitle: Bun के लिए CORS Middleware
+description: सख़्त, बिना config के भी सुरक्षित CORS plugin, जिसमें pre-compiled O(1) allow-lists और preflight short-circuiting है।
+---
+
+`@bunnyts/cors` default रूप से explicit origin allow-lists लागू करता है, `origin: "*"` को तब तक मना करता है जब तक `allowAnyOrigin: true` को opt in न किया जाए, और wildcard origins के साथ `credentials: true` को हमेशा reject करता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add cors
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { cors } from "@bunnyts/cors"
+
+export default new Bunny()
+  .use(
+    cors({
+      origin: ["https://app.example.com", "https://admin.example.com"],
+      credentials: true,
+      maxAge: 600,
+    }),
+  )
+  .get("/health", () => ok({ ok: true }))
+```
+
+## विकल्प
+
+| Option           | Default                                        | विवरण                                                                                             |
+| ---------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `origin`         | ज़रूरी                                         | Explicit `string[]` (जो एक `Set` में compile होता है), predicate `(origin) => boolean`, या `"*"`। |
+| `methods`        | `GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS` | अनुमति प्राप्त HTTP verbs।                                                                        |
+| `headers`        | `content-type, authorization, x-request-id`    | अनुमति प्राप्त request headers।                                                                   |
+| `credentials`    | `false`                                        | `Access-Control-Allow-Credentials: true` set करता है (`"*"` के साथ इसकी अनुमति नहीं है)।          |
+| `exposeHeaders`  | `undefined`                                    | Response headers जो browser scripts को दिखाए जाते हैं।                                            |
+| `maxAge`         | `600`                                          | Preflight cache की अवधि, seconds में।                                                             |
+| `allowAnyOrigin` | `false`                                        | `origin: "*"` को enable करने के लिए ज़रूरी explicit स्वीकृति।                                     |
+
+Errors और `404` responses पर भी ये headers होते हैं, ताकि browser का code उन्हें पढ़ सके।

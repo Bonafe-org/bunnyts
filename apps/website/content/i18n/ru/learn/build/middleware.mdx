@@ -1,0 +1,63 @@
+---
+sourceHash: ab3ef32e0f6f
+---
+
+Обработчики не должны каждый раз заново разбирать один и тот же заголовок или повторять одну и ту же проверку. BunnyTS даёт два инструмента для работы, общей для нескольких маршрутов.
+
+## `derive()`: значения для каждого запроса
+
+`.derive()` выполняется один раз на запрос и добавляет то, что возвращает, в `ctx` — с типами — для каждого маршрута, зарегистрированного после него:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny()
+  .derive(({ req }) => ({
+    locale: req.headers.get("accept-language") ?? "en",
+  }))
+  .get("/greeting", ({ ctx }) => ok({ locale: ctx.locale }))
+```
+
+Для того, что создаётся один раз при запуске приложения, например клиента базы данных, используйте `.decorate()`.
+
+## Middleware: код вокруг обработчика
+
+Middleware получает `{ ctx, input, req, path, params, next }`. Вызов `next()` выполняет остальную часть цепочки и возвращает ответ, который можно изменить, прежде чем вернуть его:
+
+```ts title="src/middleware/timing.ts"
+import { type Middleware } from "@bunnyts/core"
+
+export const serverTiming: Middleware = async ({ next }) => {
+  const start = performance.now()
+  const res = await next()
+  if (res instanceof Response) {
+    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+  }
+  return res
+}
+```
+
+Если вернуть ответ, не вызывая `next()`, запрос на этом останавливается. Обработчик не запускается вовсе:
+
+```ts title="src/middleware/reports-off.ts"
+import { type Middleware, forbidden } from "@bunnyts/core"
+
+export const reportsOff: Middleware = async ({ path, next }) => {
+  if (path.startsWith("/reports")) return forbidden({ code: "reports_disabled" })
+  return next()
+}
+```
+
+Подключайте middleware через `.use()`. Он применяется к маршрутам, зарегистрированным в этом приложении, в том порядке, в котором был добавлен.
+
+Middleware, который читает что-то добавленное через `derive()`, указывает это в своём типе: `Middleware<{ requestId: string }>`.
+
+## Ваше задание
+
+В приложении есть два маршрута и два middleware, которые пока ничего не делают.
+
+1. `derive()`: `requestId` — это значение заголовка запроса `x-request-id` или новый `crypto.randomUUID()`.
+2. `echoRequestId`: скопируйте `ctx.requestId` в заголовок `x-request-id` ответа.
+3. `requireToken`: путь, который начинается с `/admin`, отвечает `401` с кодом `missing_token`, если только заголовок `Authorization` не равен `Bearer demo-token`. `unauthorized()` уже импортирован.
+
+Для настоящей аутентификации используйте [`@bunnyts/auth`](/docs/auth). Зашитый в код токен годится только для этого упражнения.

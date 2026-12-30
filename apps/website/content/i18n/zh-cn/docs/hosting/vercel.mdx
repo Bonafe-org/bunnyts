@@ -1,0 +1,102 @@
+---
+sourceHash: 13403fcf2400
+title: Vercel
+seoTitle: 将 BunnyTS API 部署到 Vercel Functions
+description: 在 Vercel Functions 上运行 BunnyTS，使用原生 Bun 运行时、Fluid compute、vercel.json 的 bunVersion、无状态存储和 vercel() 环境变量预设。
+---
+
+Vercel Functions 支持**原生 Bun 运行时**（所有套餐均处于 Beta 阶段），可搭配 Fluid compute 和 `Bun.serve()` 入口使用。
+
+<Callout title="关于 Bun 运行时版本">
+  Vercel 的 Bun 运行时目前支持 `"bunVersion": "1.4.x"`（以及 `"1.x"`）。BunnyTS 的 AOT 构建和最新的
+  Bun API 以 `bun >= 1.5.0` 为目标。部署到生产环境之前，请针对 Vercel 当前使用的 Bun
+  版本验证你的应用，或者使用 [Fly.io](/docs/hosting/fly)、
+  [Railway](/docs/hosting/railway) 或 [Render](/docs/hosting/render) 以获得完整的 Bun 1.5 支持。
+</Callout>
+
+## 1. 配置 `vercel.json`
+
+在 `vercel.json` 中启用原生 Bun 运行时：
+
+```json title="vercel.json"
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "bunVersion": "1.4.x"
+}
+```
+
+## 2. 从 `server.ts` 导出你的 BunnyTS 应用
+
+Vercel 的 Bun 预设会检测与 `bun.lock` 并列的 `server.ts`（或 `src/server.ts`），并在 Fluid compute 下原生调用默认导出的 `fetch` 处理函数：
+
+```ts title="src/env.ts"
+import { createEnv, e, secret, vercel } from "@bunnyts/env"
+
+export const env = createEnv({
+  extends: [vercel()],
+  server: {
+    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
+    UPSTASH_REDIS_REST_URL: e.url({ protocols: ["https"] }),
+    UPSTASH_REDIS_REST_TOKEN: secret(e.string({ minLength: 10 })),
+  },
+})
+```
+
+```ts title="server.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { bunnyEnv } from "@bunnyts/env"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { upstashRateLimitStore } from "@bunnyts/upstash"
+import { Redis } from "@upstash/redis"
+import { env } from "./src/env"
+
+const redis = new Redis({
+  url: env.UPSTASH_REDIS_REST_URL,
+  token: env.UPSTASH_REDIS_REST_TOKEN,
+})
+
+const app = new Bunny()
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(
+    rateLimit({
+      limit: 120,
+      window: "1m",
+      trustedProxies: 1,
+      store: upstashRateLimitStore(redis),
+    }),
+  )
+  .get("/hello", () =>
+    ok({
+      ok: true,
+      region: env.VERCEL_REGION ?? "local",
+      env: env.VERCEL_ENV ?? "development",
+    }),
+  )
+
+export default {
+  fetch: (req: Request, server: unknown) => app.fetch(req, server),
+}
+```
+
+## 3. Vercel 上的无状态架构
+
+Vercel Functions 会缩容到零，并且运行在相互隔离的实例上，因此要把内存中的基础组件换成外部存储：
+
+| 功能                | 在长期运行的 Bun 主机上        | 在 Vercel Functions 上                                                                                                           |
+| ------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| 限流                | `memoryLimiter()` 或 Redis     | [`upstashRateLimitStore()`](/docs/packages/upstash)                                                                              |
+| 缓存与幂等          | 内存或 Redis                   | [`upstashCacheStore()` / `upstashIdempotencyStore()`](/docs/packages/upstash)                                                    |
+| 会话                | `memorySessions()` 或 SQLite   | Redis 存储（`@bunnyts/session`）或签名的 JWT（`@bunnyts/auth-jwt`）                                                              |
+| 后台任务 / cron     | 进程内的 `@bunnyts/cron`       | 由 Vercel Cron Jobs 调用带签名的路由，或使用 [`@bunnyts/inngest`](/docs/packages/inngest) / [`qstash()`](/docs/packages/upstash) |
+| `port` / `hostname` | 在 `new Bunny({ ... })` 上配置 | 由 Vercel 管理（运行时被忽略）                                                                                                   |
+
+## 4. 部署
+
+```bash title="Terminal"
+vercel env add DATABASE_URL
+vercel env add UPSTASH_REDIS_REST_URL
+vercel env add UPSTASH_REDIS_REST_TOKEN
+vercel --prod
+```

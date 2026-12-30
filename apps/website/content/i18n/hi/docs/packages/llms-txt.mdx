@@ -1,0 +1,53 @@
+---
+sourceHash: 55818ebd4b3e
+title: "@bunnyts/llms-txt"
+seoTitle: API Routes से llms.txt Generate करें
+description: Boot पर आपके BunnyTS route graph से /llms.txt और /llms-full.txt Markdown documentation अपने-आप generate और pre-render करता है।
+---
+
+`@bunnyts/llms-txt` boot पर एक बार (`plugin.build`) आपके app की `routeList` को introspect करता है और `/llms.txt` (संक्षिप्त `llmstxt.org` index) और `/llms-full.txt` (tags, validation annotations, error codes और route examples वाला पूरा reference), दोनों को `xxHash3` ETags के साथ cache किए गए UTF-8 byte buffers में pre-render करता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add llms-txt
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { llmsTxt } from "@bunnyts/llms-txt"
+
+export default new Bunny()
+  .use(
+    llmsTxt({
+      title: "Acme API",
+      description: "Production billing and customer API.",
+      baseUrl: "https://api.acme.dev",
+      auth: "Pass `Authorization: Bearer <token>` on `/v1/*` routes.",
+      links: [{ title: "OpenAPI Spec", url: "https://api.acme.dev/openapi.json" }],
+    }),
+  )
+  .get("/v1/users", { meta: { name: "List users", tags: ["Users"] } }, () => ok([]))
+```
+
+## Exports और विकल्प
+
+| Export                             | उद्देश्य                                                                                              |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `llmsTxt(config?)`                 | Boot पर `/llms.txt` और `/llms-full.txt` को pre-render करता है और उन्हें `preRoute` में serve करता है। |
+| `generateLlmsTxt(routes, config?)` | Pure Markdown generator, जो `{ index, full }` strings लौटाता है।                                      |
+
+| विकल्प         | Default                | विवरण                                                                                          |
+| -------------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `title`        | `"API Documentation"`  | दोनों documents के ऊपर render होने वाली H1 heading।                                            |
+| `description`  | `undefined`            | H1 के नीचे render होने वाला blockquote सारांश।                                                 |
+| `baseUrl`      | `undefined`            | Public API base URL, जो AI agents को दिखाया जाता है और resource links के लिए इस्तेमाल होता है। |
+| `auth`         | `undefined`            | Authentication निर्देशों का section।                                                           |
+| `path`         | `"/llms.txt"`          | संक्षिप्त index serve करने वाला URL path।                                                      |
+| `fullPath`     | `"/llms-full.txt"`     | पूरा reference serve करने वाला URL path, या बंद करने के लिए `false`।                           |
+| `links`        | `undefined`            | अतिरिक्त `{ title, url, description? }` resource links।                                        |
+| `sections`     | `undefined`            | Custom `{ title, content }` Markdown sections, जो output के अंत में जोड़े जाते हैं।            |
+| `filter`       | सभी non-internal       | वैकल्पिक `(route) => boolean` predicate (`meta.internal` हमेशा छिपा रहता है)।                  |
+| `cacheControl` | `"public, max-age=60"` | `Cache-Control` response header की value।                                                      |

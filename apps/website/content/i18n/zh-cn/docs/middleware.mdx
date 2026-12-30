@@ -1,0 +1,144 @@
+---
+sourceHash: 48836aac5d48
+title: 中间件与生命周期
+seoTitle: 中间件与请求生命周期
+description: 路由中间件、静态装饰、按请求派生、插件钩子，以及优雅的资源释放。
+related: [routing, errors, security, packages/core]
+---
+
+BunnyTS 把三件事分开处理，让热路径保持高速、类型保持精确：
+
+1. **`.decorate()`** — 在启动时构造一次（数据库连接池、缓存、logger）。
+2. **`.derive()`** — 每个请求运行一次，用于计算带类型的请求级上下文（已认证的用户、请求 ID）。
+3. **`.use(middleware | plugin)`** — 包裹路由的执行，或挂接到完整的请求生命周期中。
+
+[架构浏览器](/explorer?view=lifecycle)逐个阶段画出了这个生命周期，每个阶段都链接到核心中实现它的函数。
+
+## 静态装饰与按请求派生
+
+`.decorate()` 和 `.derive()` 都会拓宽所返回 `Bunny` 实例上的 `Ctx` 类型参数：
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { SQL } from "bun"
+
+const api = new Bunny()
+  .decorate(() => ({
+    db: new SQL(process.env.DATABASE_URL!),
+  }))
+  .derive(({ req }) => ({
+    requestId: req.headers.get("x-request-id") ?? crypto.randomUUID(),
+  }))
+  .get("/users", async ({ ctx }) => {
+    // ctx.db is SQL; ctx.requestId is string
+    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`
+    return ok({ requestId: ctx.requestId, rows })
+  })
+```
+
+### 通过 `Symbol.asyncDispose` 自动关闭
+
+任何实现了 `[Symbol.asyncDispose]()` 或 `[Symbol.dispose]()` 的被装饰对象，都会在服务器因 `SIGTERM`/`SIGINT` 而排空时，或在你调用 `api.close()` 时自动关闭。
+
+```ts title="src/db.ts"
+import { SQL } from "bun"
+
+export function createDb(url: string) {
+  const sql = new SQL(url)
+  return {
+    sql,
+    async [Symbol.asyncDispose]() {
+      await sql.close()
+    },
+  }
+}
+```
+
+## 路由中间件
+
+中间件的签名是 `({ ctx, input, req, path, params, next }) => Response | Promise<Response>`。调用 `next()` 来运行链条的其余部分，或者提前返回一个响应来短路。
+
+```ts title="src/middleware/timing.ts"
+import { type Middleware } from "@bunnyts/core"
+
+export const serverTiming: Middleware = async ({ next }) => {
+  const start = performance.now()
+  const res = await next()
+  if (res instanceof Response) {
+    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+  }
+  return res
+}
+```
+
+通过 `.use(mw)` 全局挂载中间件，或通过 `route.get(...).use(mw)` 挂载到单个路由上：
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { serverTiming } from "./middleware/timing"
+
+export default new Bunny().use(serverTiming).get("/ping", () => ({ pong: true }))
+```
+
+应用和子应用的中间件先运行，然后才是路由自己的中间件，不论哪一个先被添加。因此，应用上的认证总是先于（比如说）路由上的缓存运行。
+
+中间件在请求体解析之后运行。请从 `input.body` 读取请求体；`req` 的流此时已经被消费掉了。
+
+### 生命周期中间件辅助函数
+
+对于不需要包裹的钩子，`@bunnyts/core` 导出了四个轻量的辅助函数：
+
+| 辅助函数        | 触发时机                                   | 参数                                |
+| --------------- | ------------------------------------------ | ----------------------------------- |
+| `onStart(fn)`   | 在 `next()` 之前                           | `{ ctx, input, req, path, params }` |
+| `onSuccess(fn)` | 在 `next()` 成功返回之后                   | `{ ctx, output, req }`              |
+| `onError(fn)`   | 当 `next()` 抛出时（在 `fn` 之后重新抛出） | `{ ctx, error, req }`               |
+| `onFinish(fn)`  | 在 `next()` 结束之后，无论成功与否         | `{ ctx, output?, error?, req }`     |
+
+## 插件
+
+插件（`BunnyPlugin`）可以挂接到应用级的请求阶段，包括路由匹配之前的 `preRoute`：
+
+```ts title="src/plugins/cors-gate.ts"
+import type { BunnyPlugin } from "@bunnyts/core"
+
+export const healthGate: BunnyPlugin = {
+  name: "health-gate",
+  request: {
+    preRoute({ req }) {
+      if (req.method === "OPTIONS") {
+        return new Response(null, { status: 204 })
+      }
+      return undefined
+    },
+    before({ ctx, req }) {
+      ctx.startedAt = performance.now()
+    },
+    after({ res, ctx }) {
+      const ms = performance.now() - Number(ctx.startedAt ?? 0)
+      res.headers.set("x-response-time", `${ms.toFixed(2)}ms`)
+    },
+    onError({ error, req }) {
+      console.error(`[${req.method} ${req.url}]`, error)
+    },
+  },
+}
+```
+
+| 钩子                                          | 时机                                   | 能否短路？               |
+| --------------------------------------------- | -------------------------------------- | ------------------------ |
+| `build(app)`                                  | `app()` 完成构建时，一次               | 否                       |
+| `context(env)`                                | 启动时一次，用于扩展 `ctx`             | 否                       |
+| `request.preRoute({ req })`                   | 路由查找之前                           | 能 — 返回一个 `Response` |
+| `request.before({ req, ctx, route, params })` | 路由匹配之后、处理函数之前             | 能 — 返回一个 `Response` |
+| `request.after({ req, ctx, res, route })`     | 处理函数生成 `Response` 之后           | 修改响应头               |
+| `request.onError({ req, ctx, error, route })` | 路由或中间件抛出时                     | 观测/记录日志            |
+| `request.onNotFound({ req })`                 | 没有路由应答时，在 `404` 或 `405` 之前 | 能 — 返回一个 `Response` |
+| `request.onResponse({ req, res })`            | 最后执行，针对每一个响应               | 修改响应头               |
+| `dispose()`                                   | 应用关闭时                             | 否                       |
+
+`request.before` 在 `derive()` 之后、读取请求体或检查任何 schema 之前运行，匹配到的路径参数以文本形式放在 `params` 中。返回一个 `Response` 即可在这里直接应答：处理函数、排在它之后的 `before` 钩子以及 `after` 钩子都不会运行，而该响应仍然会带上路由的 `meta.headers`、安全响应头，并经过 `request.onResponse`。抛出 `BunnyError` 的方式和以前一样有效。
+
+`dispose()` 在应用关闭时运行一次，即使应用从未处理过请求或启动失败也是如此。失败的启动只会撤销它自己已经开始的部分：没有 `loadEnv`、`context` 或 `build` 的插件会保留它所拥有的东西，留给下一次尝试。
+
+`after` 只在路由成功时运行。每个响应都需要的响应头请使用 `onResponse`：它同样覆盖错误、`404`、`405` 以及来自 `preRoute` 的响应。如果它或 `onError` 抛出异常，该错误会被记录到日志，响应仍然照常发送。

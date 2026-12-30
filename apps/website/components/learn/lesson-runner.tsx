@@ -9,15 +9,21 @@ import { Check, Play, RotateCcw, X } from "lucide-react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useUi } from "@/components/i18n/locale-context"
+import { fill } from "@/lib/i18n/paths"
 import { type CheckResult, evaluateChecks, type Exercise } from "@/lib/learn/types"
 import type { PlaygroundLog, PlaygroundProject } from "@/lib/playground/protocol"
 import { createSandbox, type Sandbox } from "@/lib/playground/sandbox-client"
 import { encodeProjectHash } from "@/lib/playground/share"
 import { markComplete, useProgress } from "./progress"
 
+function EditorLoading() {
+  return <p className="pg-loading">{useUi().copy.learn.runner.loadingEditor}</p>
+}
+
 const CodeEditor = dynamic(() => import("@/components/playground/code-editor"), {
   ssr: false,
-  loading: () => <p className="pg-loading">Loading the editor…</p>,
+  loading: () => <EditorLoading />,
 })
 
 interface Marked {
@@ -48,6 +54,9 @@ export function LessonRunner({
   const latest = useRef(project)
   latest.current = project
   const completed = useProgress().completed.includes(lessonId)
+  const { copy } = useUi()
+  const text = copy.learn.runner
+  const { lessonComplete } = copy.learn
 
   useEffect(() => {
     const created = createSandbox()
@@ -91,9 +100,9 @@ export function LessonRunner({
   const files = Object.keys(project.files)
 
   return (
-    <section className="lr-shell" aria-label="Exercise">
+    <section className="lr-shell" aria-label={text.exercise}>
       <div className="lr-head">
-        <div className="pg-tabs" role="tablist" aria-label="Files">
+        <div className="pg-tabs" role="tablist" aria-label={text.files}>
           {files.map((path) => (
             <span key={path} className="pg-tab" data-active={path === activeFile || undefined}>
               <button
@@ -116,7 +125,7 @@ export function LessonRunner({
               replace(exercise.starter)
             }}
           >
-            <RotateCcw aria-hidden="true" className="h-3 w-3" /> Reset
+            <RotateCcw aria-hidden="true" className="h-3 w-3" /> {text.reset}
           </button>
           <button
             type="button"
@@ -132,7 +141,7 @@ export function LessonRunner({
               }
             }}
           >
-            {setAside ? "Back to my code" : "Show solution"}
+            {setAside ? text.backToCode : text.showSolution}
           </button>
         </div>
       </div>
@@ -150,17 +159,17 @@ export function LessonRunner({
       <div className="lr-bar">
         <button type="button" className="pg-send" disabled={running} onClick={() => void check()}>
           <Play aria-hidden="true" className="h-3.5 w-3.5" />
-          {running ? "Checking" : "Check"}
+          {running ? text.checking : text.check}
         </button>
         <p className="lr-status" role="status">
           {marked === null
-            ? `${exercise.checks.length} checks. Ctrl/Cmd + Enter runs them.`
+            ? fill(text.checks, { count: exercise.checks.length })
             : stale
-              ? "The code changed. Check again."
-              : `${passed} of ${exercise.checks.length} checks pass`}
+              ? text.changed
+              : fill(text.pass, { passed, total: exercise.checks.length })}
         </p>
         <Link href={`/playground${encodeProjectHash(project)}`} className="pg-link lr-open">
-          Open in the playground
+          {text.openPlayground}
         </Link>
       </div>
 
@@ -181,7 +190,11 @@ export function LessonRunner({
                 <div>
                   <p>
                     <span className="sr-only">
-                      {state === "pass" ? "Passed: " : state === "fail" ? "Failed: " : ""}
+                      {state === "pass"
+                        ? `${text.passed} `
+                        : state === "fail"
+                          ? `${text.failed} `
+                          : ""}
                     </span>
                     {item.label}
                   </p>
@@ -197,7 +210,7 @@ export function LessonRunner({
 
         {marked && marked.logs.length > 0 ? (
           <details className="lr-console">
-            <summary>Console ({marked.logs.length})</summary>
+            <summary>{fill(text.console, { count: marked.logs.length })}</summary>
             <ol className="pg-console">
               {marked.logs.map((log, index) => (
                 <li key={`${index}:${log.text.slice(0, 24)}`} data-level={log.level}>
@@ -210,10 +223,10 @@ export function LessonRunner({
 
         {allPassed || completed ? (
           <p className="l-done lr-done" data-done>
-            <Check aria-hidden="true" className="h-3.5 w-3.5" /> Lesson complete
+            <Check aria-hidden="true" className="h-3.5 w-3.5" /> {lessonComplete}
             {next ? (
               <Link href={next.href} className="pg-link">
-                Next: {next.title}
+                {fill(text.nextLesson, { title: next.title })}
               </Link>
             ) : null}
           </p>

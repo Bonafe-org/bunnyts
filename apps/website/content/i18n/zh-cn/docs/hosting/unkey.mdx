@@ -1,0 +1,96 @@
+---
+sourceHash: 22780035968b
+title: Unkey
+seoTitle: 将 BunnyTS API 部署到 Unkey
+description: 从 GitHub 将 BunnyTS 部署到 Unkey：自动的 Bun 构建、/livez 健康检查、trustedProxies，以及用于 API 密钥、限流和 OpenAPI 的网关策略。
+---
+
+Unkey 会构建你的 GitHub 仓库，并把 BunnyTS 作为长期运行的 Bun 服务器来运行，支持 WebSockets、`@bunnyts/cron` 和连接池，不需要 Dockerfile。每个部署都位于 Unkey 网关之后，网关可以在请求到达你的应用之前检查 API 密钥、限流和请求本身。
+
+## 1. 校验环境变量
+
+```ts title="src/env.ts"
+import { createEnv, e, secret } from "@bunnyts/env"
+
+export const env = createEnv({
+  server: {
+    PORT: e.port({ default: 8080 }),
+    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
+    UNKEY_REGION: e.string({ default: "local" }),
+  },
+})
+```
+
+Unkey 会设置 `PORT`（默认为 `8080`），并注入 `UNKEY_REGION`、`UNKEY_DEPLOYMENT_ID`、`UNKEY_ENVIRONMENT_SLUG`、`UNKEY_INSTANCE_ID` 和 `UNKEY_GIT_COMMIT_SHA` 等变量。请声明你要读取的那些。
+
+## 2. 绑定 `0.0.0.0`，暴露 `/livez`，并信任网关
+
+Unkey 的网关负责终止 TLS，并把 `X-Forwarded-For` 替换为客户端的 IP（`trustedProxies: 1`）：
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { bunnyEnv } from "@bunnyts/env"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { env } from "./env"
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: "0.0.0.0",
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health())
+  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
+  .get("/hello", () => ok({ ok: true, region: env.UNKEY_REGION }))
+```
+
+<Callout title="健康检查请使用 /livez">
+  Unkey 会重启健康检查持续失败的实例，而重启并不能修复一个已经宕机的数据库。 `/livez`
+  不执行任何依赖检查。`/readyz` 和 `/healthz` 在某项必需的检查失败时返回 `503`，
+  所以只有在每一项检查都是[可选的](/docs/packages/health) （`required: false`）时才使用它们。
+</Callout>
+
+## 3. 配置 `package.json` 和 `.bun-version`
+
+```json title="package.json"
+{
+  "scripts": {
+    "build": "bunny build src/app.ts --bundle --minify",
+    "start": "bun run dist/app.js"
+  }
+}
+```
+
+```text title=".bun-version"
+1.5.0
+```
+
+把 `@bunnyts/cli` 添加到你的开发依赖中，这样 `bunny` 命令才可用，并提交 `bun.lock`。Unkey 根据 `package.json` 和 `bun.lock` 检测到 Bun，安装 `.bun-version` 中指定的版本，然后运行你的 `build` 和 `start` 脚本。
+
+## 4. 部署
+
+1. 在 Unkey 控制台中，打开 **Projects** > **Create project** 并选择 **GitHub repository**。如果尚未连接 GitHub，请先选择 **Connect GitHub**。
+2. 选择你的仓库，并让构建方式保持为 **Automatic**。
+3. 在 **Environment variables** 下添加你的应用需要的变量，例如 `DATABASE_URL`，并为密钥打开 **Sensitive**。`bunny build` 会加载你的应用，所以它要求的变量必须在构建之前设置好。Unkey 会把这些变量同时传给构建过程和运行中的应用。
+4. 选择 **Deploy**。
+5. 打开 **App settings** > **Environments** > **production**，在 **Runtime** 卡片上点击 **Configure**，并把 **Health check path** 设置为 `/livez`。对 **preview** 也做同样的设置。它从下一次部署开始生效。
+
+此后，推送到默认分支就会发布到生产环境，其他每个分支都会得到一个预览部署。参见 Unkey 关于[从 GitHub 部署](https://www.unkey.com/docs/compute/get-started/deploy-from-github)和[健康检查](https://www.unkey.com/docs/compute/configure/health-checks)的指南。
+
+需要数据库？在控制台中创建或连接一个 [PlanetScale Postgres 或 MySQL 数据库](https://www.unkey.com/docs/compute/integrations/planetscale/overview)，Unkey 会在每次部署时把它的 URL 设置到你选择的变量中。
+
+## 5. 添加网关策略（可选）
+
+在你的应用中打开 **Policies** > **Add policy**，并按以下顺序添加：
+
+1. **[Key Auth](https://www.unkey.com/docs/compute/gateway/api-key-auth)** 要求提供有效的 Unkey API 密钥。
+2. **[Rate Limit](https://www.unkey.com/docs/compute/gateway/rate-limiting)** 可以按 Key Auth 识别出的调用方来计数。
+3. **[OpenAPI Validation](https://www.unkey.com/docs/compute/gateway/openapi-validation)** 会对照你的规范检查路径、查询参数、请求头和请求体。由于它排在 Key Auth 之后，没有密钥的调用方得到的是 `401`，而不是 `400`。
+
+要使用 OpenAPI 校验，请通过 `@bunnyts/openapi` [提供 `/openapi.json`](/docs/openapi)，并在 **App settings** > **Advanced** 下填入该路径。请保留默认的 `openapiVersion`（`3.1.0`），因为网关可以读取 OpenAPI 3.0 和 3.1。
+
+Unkey 通过网关获取该规范，所以请让 Key Auth 匹配 `/v1/` 这样的前缀，使 `/openapi.json` 保持公开。策略变更从下一次部署开始生效。
+
+完整的应用可以参考 [BunnyTS 模板](https://github.com/unkey-templates/bunny)，这是一个团队短链接服务，使用 Postgres，其策略位于 `gateway/policies.json`；也可以试试[在线演示](https://bunny-web-workspace-templates.unkey.app)。

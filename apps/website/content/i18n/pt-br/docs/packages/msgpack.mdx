@@ -1,0 +1,42 @@
+---
+sourceHash: 35fb5cdf9adb
+title: "@bunnyts/msgpack"
+seoTitle: Middleware de MessagePack para Bun
+description: Middleware de codificação/decodificação binária MessagePack com negociação de conteúdo e codec independente.
+---
+
+`@bunnyts/msgpack` troca as respostas, de forma transparente, para o formato compacto `application/msgpack` quando os clientes enviam `Accept: application/msgpack` e decodifica payloads recebidos com `Content-Type: application/msgpack`, sem nenhum overhead de Promise nas requisições JSON comuns.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add msgpack
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { msgpack } from "@bunnyts/msgpack"
+
+export default new Bunny()
+  .use(msgpack())
+  .get("/metrics", () => ok({ cpu: 0.42, memMb: 128, up: true }))
+```
+
+## Exports diretos do codec
+
+```ts title="src/codec.ts"
+import { CONTENT_TYPE, decode, encode } from "@bunnyts/msgpack"
+
+const bytes = encode({ hello: "world", count: 42 })
+const value = decode(bytes)
+```
+
+| Export                            | Finalidade                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `msgpack()`                       | Middleware com negociação de conteúdo que preserva os códigos de status e os cabeçalhos HTTP.                                               |
+| `encode(value)` / `decode(bytes)` | Codificador e decodificador independentes. `decode` lança `MsgpackDecodeError` para entradas inválidas, aninhadas demais ou grandes demais. |
+| `CONTENT_TYPE`                    | `"application/msgpack"`.                                                                                                                    |
+
+Os valores se tornam o que o JSON faria deles: um `Date` vira uma string ISO, `toJSON()` é usado e propriedades `undefined` são omitidas. Streams, arquivos e erros não são codificados. `decode` recusa inteiros de 64 bits que o JavaScript não consegue representar com exatidão.

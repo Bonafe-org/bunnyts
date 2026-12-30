@@ -1,0 +1,46 @@
+---
+sourceHash: b9db348ca573
+title: "@bunnyts/arcjet"
+seoTitle: 为 BunnyTS API 提供 Arcjet 机器人检测与 Shield WAF
+description: 用 Arcjet 的机器人检测、shield WAF、邮箱校验和限流保护 BunnyTS 路由，并安全地接入 clientIp()。
+---
+
+`@bunnyts/arcjet` 将 [Arcjet](https://arcjet.com) 规则（`shield`、`detectBot`、`tokenBucket`、`fixedWindow`、`validateEmail` 等）作为 BunnyTS 中间件运行。它通过 BunnyTS 的 `clientIp()` 解析调用方地址，并经由 `ipSrc` 转发；只要没有经过验证的 IP，就会剥离不可信的转发请求头，因此客户端无法伪造 `X-Forwarded-For`。
+
+## 安装
+
+```bash title="Terminal"
+bunny add arcjet
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import arcjetBun, { detectBot, shield, tokenBucket } from "@arcjet/bun"
+import { arcjet } from "@bunnyts/arcjet"
+import { Bunny } from "@bunnyts/core"
+
+const aj = arcjetBun({
+  key: process.env.ARCJET_KEY!,
+  rules: [
+    shield({ mode: "LIVE" }),
+    detectBot({ mode: "LIVE", allow: ["CATEGORY:SEARCH_ENGINE"] }),
+    tokenBucket({ mode: "LIVE", refillRate: 5, interval: 10, capacity: 10 }),
+  ],
+})
+
+export default new Bunny()
+  .use(arcjet(aj, { props: () => ({ requested: 1 }) }))
+  .get("/api/data", () => ({ ok: true }))
+```
+
+因限流被拒绝的请求返回 `429` 并带有 `Retry-After`；因机器人、shield 和邮箱规则被拒绝的请求返回 `403`。检查请求时使用的是不含请求体的副本，因此下游的 JSON/表单处理函数仍可正常读取请求体。
+
+## 选项
+
+| 选项         | 默认值        | 说明                                                                    |
+| ------------ | ------------- | ----------------------------------------------------------------------- |
+| `clientIp`   | 套接字地址    | 转发给 BunnyTS 的 `clientIp()` 的代理信任选项。                         |
+| `props`      | —             | 传给 `aj.protect()` 的每请求属性，例如 `{ requested: 1 }`。             |
+| `failClosed` | `false`       | 当 Arcjet 的决策 API 出错时返回 `503`，而不是放行流量。                 |
+| `onDenied`   | `429` / `403` | 当 `decision.isDenied()` 为 `true` 时返回 `Response` 的自定义处理函数。 |

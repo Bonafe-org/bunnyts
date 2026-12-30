@@ -1,0 +1,57 @@
+---
+sourceHash: 87cdac5d1919
+title: "@bunnyts/billing"
+seoTitle: Маршруты checkout и клиентского портала для Bun
+description: Общие маршруты checkout и клиентского портала, на которых построена поддержка Stripe и Polar.
+---
+
+`@bunnyts/billing` содержит маршруты checkout и клиентского портала, общие для [`@bunnyts/stripe`](/docs/packages/stripe) и [`@bunnyts/polar`](/docs/packages/polar). Они устанавливают его за вас. Добавляйте его сами, только чтобы подключить другого провайдера.
+
+## Установка
+
+```bash title="Terminal"
+bunny add billing
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import { billing } from "@bunnyts/billing"
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny().use(
+  billing(
+    {
+      checkout: async (priceId: string, customer) => createCheckout(priceId, customer?.id),
+      portal: async (customer) => findPortalUrl(customer.id), // null without an account
+    },
+    {
+      products: { pro: "price_1" },
+      customer: async ({ ctx }) => {
+        const session = await ctx.auth.session()
+        return session && { id: session.user.id, email: session.user.email }
+      },
+    },
+  ),
+)
+```
+
+## Маршруты
+
+| Маршрут                  | Когда добавляется | Описание                                                                                                      |
+| ------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------- |
+| `GET /checkout/:product` | задан `products`  | Перенаправляет на checkout. Продукт, которого нет в вашем списке, даёт `404`.                                 |
+| `GET /portal`            | задан `customer`  | Перенаправляет в портал пользователя. `401`, если пользователь не вошёл, `404`, если нет платёжного аккаунта. |
+
+## Параметры
+
+| Параметр   | По умолчанию           | Описание                                                                 |
+| ---------- | ---------------------- | ------------------------------------------------------------------------ |
+| `products` | Нет                    | Что можно купить, по имени, которое используется в URL.                  |
+| `customer` | Нет                    | Вошедший пользователь в виде `{ id, email? }`. Для гостя верните `null`. |
+| `paths`    | `/checkout`, `/portal` | Меняет расположение маршрутов.                                           |
+
+<Callout title="Берите клиента из сессии" tone="warn">
+  `customer` определяет, чей биллинг откроет портал. Никогда не читайте его из URL, тела запроса или
+  заголовка: их может изменить кто угодно.
+</Callout>

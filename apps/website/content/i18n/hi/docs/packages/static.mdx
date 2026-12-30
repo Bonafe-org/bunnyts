@@ -1,0 +1,84 @@
+---
+sourceHash: d05f7fee0606
+title: "@bunnyts/static"
+seoTitle: Bun के लिए Static File Server
+description: Zero-copy static file और SPA server plugin, जो Bun.file() पर चलता है और Range, ETag 304 और precompressed sidecars को support करता है।
+---
+
+`@bunnyts/static` files और single-page apps को `Bun.file()` (OS का `sendfile`, JS buffer की कोई copy नहीं) के ज़रिए सीधे disk से serve करता है। एक ही path होने पर file को route पर प्राथमिकता मिलती है। बाक़ी सब कुछ आपके routes के पास जाता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add static
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { staticFiles } from "@bunnyts/static"
+
+export default new Bunny()
+  .use(
+    staticFiles({
+      root: "./public",
+      prefix: "/assets",
+      maxAge: 31536000,
+      immutable: true,
+      precompressed: true,
+    }),
+  )
+  .get("/api/health", () => ok({ ok: true }))
+```
+
+Single-page applications के लिए `spa: true` चालू करें, ताकि बिना file extension वाले जो paths न किसी file से match करते हैं न किसी route से, उन्हें `index.html` मिले:
+
+```ts title="src/app.ts"
+export default new Bunny().use(
+  staticFiles({
+    root: "./dist",
+    spa: true,
+  }),
+)
+```
+
+`/api` के नीचे के किसी अनजान path को भी `index.html` मिलता है। वहाँ `404` चाहिए तो `/api/*` के लिए एक route जोड़ें।
+
+`serveStatic()` वही handler है, आपके अपने code में इस्तेमाल के लिए। यह आपके routes को नहीं जानता, इसलिए `spa: true` के साथ इसे सबसे अंत में call करें।
+
+## Precompressed files
+
+`precompressed: true` के साथ, मूल file की जगह वह सबसे छोटी `.zst`, `.br` या `.gz` file भेजी जाती है जिसे client स्वीकार करता है। इन्हें अपने build के बाद बनाएँ:
+
+```bash title="Terminal"
+bunny compress ./public
+```
+
+जो compressed file अपनी मूल file से पुरानी है, उसे अनदेखा किया जाता है, इसलिए भूला हुआ rebuild पुराना content serve नहीं कर सकता।
+
+## विकल्प
+
+| विकल्प           | Default        | विवरण                                                                                                           |
+| ---------------- | -------------- | --------------------------------------------------------------------------------------------------------------- |
+| `root`           | ज़रूरी         | Disk पर sandboxed directory, जहाँ से files serve होती हैं।                                                      |
+| `prefix`         | `"/"`          | URL mount prefix (जैसे `"/assets"`)।                                                                            |
+| `index`          | `"index.html"` | Directory index file(s), या बंद करने के लिए `false`।                                                            |
+| `spa`            | `false`        | `true` होने पर, जब कोई file या route match नहीं करता, तो `index.html` से जवाब देता है; या कोई दूसरी file दें।   |
+| `dotfiles`       | `"deny"`       | बिना route वाली dotfiles: `"deny"` → `403`, `"ignore"` → `404`, `"allow"` उन्हें serve करता है।                 |
+| `etag`           | `true`         | तेज़ `size-mtime` weak ETags भेजता है और `If-None-Match` पर `304` से जवाब देता है।                              |
+| `lastModified`   | `true`         | `Last-Modified` भेजता है और `If-Modified-Since` पर `304` से जवाब देता है।                                       |
+| `maxAge`         | `0`            | `Cache-Control: public, max-age=<n>` सेट करता है, seconds में।                                                  |
+| `immutable`      | `false`        | `Cache-Control` में `, immutable` जोड़ता है।                                                                    |
+| `cacheControl`   | `undefined`    | स्पष्ट `Cache-Control` string या `(relativePath) => string \| undefined` hook।                                  |
+| `precompressed`  | `false`        | `Accept-Encoding` के आधार पर `.zst`, `.br` या `.gz` sidecars serve करता है।                                     |
+| `range`          | `true`         | `Range` (`206`) को, और `Last-Modified` की तारीख़ के साथ `If-Range` को support करता है।                          |
+| `followSymlinks` | `false`        | `true` होने पर `root` के बाहर इशारा करने वाले symlinks को follow करता है। Default रूप से `403` के साथ अस्वीकार। |
+| `headers`        | `undefined`    | अतिरिक्त response headers, जो हर static response में जोड़े जाते हैं।                                            |
+
+<Callout title="Path traversal से सुरक्षा" tone="info">
+  जिन paths में null bytes, backslashes, या `root` से बाहर निकलने वाले `..` segments हों, वे `400` /
+  `403` के साथ अस्वीकार कर दिए जाते हैं, और जिन symlinks का असली target `root` के बाहर है, उन्हें तब
+  तक मना किया जाता है जब तक `followSymlinks: true` स्पष्ट रूप से चालू न हो। `.env` और `.git` जैसी
+  dotfiles default रूप से अस्वीकार की जाती हैं।
+</Callout>

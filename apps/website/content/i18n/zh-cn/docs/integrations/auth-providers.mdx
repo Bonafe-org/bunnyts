@@ -1,0 +1,49 @@
+---
+sourceHash: 6f654a044702
+title: 认证提供商
+seoTitle: 为 BunnyTS API 选择 Better Auth 或 Clerk
+description: 为 BunnyTS API 在 Better Auth、Clerk 和普通 JWT 之间做出选择，并用同样的方式保护路由。
+---
+
+| 使用                                      | 适用情况                                                        |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| [Better Auth](/docs/packages/better-auth) | 用户和会话保存在你自己的数据库中。                              |
+| [Clerk](/docs/packages/clerk)             | 你想要托管的登录页面和用户管理。                                |
+| [OAuth & OIDC](/docs/packages/oauth)      | 零依赖的 OAuth 2.1 / OIDC 登录流程（Google、GitHub、Okta 等）。 |
+| [Supabase](/docs/packages/supabase)       | 用户通过 Supabase Auth 的 JWT 进行认证。                        |
+| [WorkOS](/docs/packages/workos)           | 你使用 WorkOS AuthKit 实现企业 SSO 和 sealed cookie。           |
+| [`auth-jwt`](/docs/packages/auth-jwt)     | 令牌由其他服务签名，例如 Auth0 或 Cognito。                     |
+| [`session`](/docs/packages/session)       | 你自己处理登录，只需要一个签名的 Cookie。                       |
+
+## 保护路由
+
+Better Auth、Clerk、Supabase 和 WorkOS 共用 `ctx.auth` 和 `requireSession()`。把公开路由放在根应用上，把私有路由放在子应用里：
+
+```ts title="src/app.ts"
+import { betterAuth, requireSession, withAuth } from "@bunnyts/better-auth"
+import { Bunny } from "@bunnyts/core"
+import { auth } from "./auth"
+
+const account = new Bunny()
+  .use(withAuth(auth))
+  .use(requireSession())
+  .get("/projects", async ({ ctx }) => {
+    const { user } = await ctx.auth.require()
+    return db.projects.findMany({ ownerId: user.id })
+  })
+
+export default new Bunny()
+  .use(betterAuth(auth))
+  .get("/health", () => ({ ok: true }))
+  .use(account)
+```
+
+`withAuth(auth)` 为子应用中的 `ctx.auth` 提供类型。使用 Clerk 时，给两者都加上相同的 `clerk(client, config)`。会话仍然只查询一次。
+
+登录和未登录都能访问的路由可以读取 `await ctx.auth.session()`，未登录时它是 `null`。从不读取会话的公开路由不会产生查询开销。
+
+会话中包含什么取决于提供商：Better Auth 是 `{ user, session }`，Clerk 是 `{ userId, orgId, has() }`，Supabase 是 `{ userId, email, role, claims }`，WorkOS 是 `{ user, sessionId, organizationId, role, permissions }`。
+
+## 其他提供商
+
+[`@bunnyts/auth`](/docs/packages/auth) 可以把任何能查到会话的函数变成同样的 `ctx.auth` 和守卫。

@@ -1,0 +1,127 @@
+---
+sourceHash: 245ce282fc72
+title: "@bunnyts/oauth"
+seoTitle: BunnyTS APIs के लिए OAuth 2.1 और OIDC Login Flows
+description: Zero-dependency OAuth 2.1 और OpenID Connect login flows, जिनमें अनिवार्य PKCE S256, signed transaction cookies, JWKS ID-token verification और ctx.auth integration है।
+---
+
+`@bunnyts/oauth` BunnyTS के लिए एक standard, zero-dependency OAuth 2.1 और OpenID Connect client देता है। इसमें Google, GitHub, Microsoft, Discord और Linear के presets हैं, और साथ में किसी भी OpenID Connect Discovery 1.0 provider (Auth0, Okta, Keycloak, Cognito, Authentik) के लिए एक generic `oidc()` helper है।
+
+हर flow सीधे `@bunnyts/session` और `@bunnyts/auth` से जुड़ता है, इसलिए `ctx.auth.session()`, `ctx.auth.require()` और `requireSession()` उसी तरह काम करते हैं जैसे Better Auth, Clerk, Supabase और WorkOS के साथ।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add oauth
+```
+
+यह इसके peers (`@bunnyts/auth`, `@bunnyts/auth-jwt`, `@bunnyts/session`) भी इंस्टॉल कर देता है।
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { github, google, oauth, oidc, requireSession } from "@bunnyts/oauth"
+import { memorySessions, session } from "@bunnyts/session"
+
+const auth = oauth({
+  providers: [
+    google({
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
+    github({
+      clientId: process.env.GITHUB_CLIENT_ID!,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET!,
+    }),
+    oidc({
+      id: "okta",
+      issuer: "https://acme.okta.com/oauth2/default",
+      clientId: process.env.OKTA_CLIENT_ID!,
+      clientSecret: process.env.OKTA_CLIENT_SECRET!,
+    }),
+  ],
+  redirectBase: "https://api.example.com",
+  cookieSecret: process.env.OAUTH_COOKIE_SECRET!, // >= 32 bytes
+  onSignIn: ({ provider, profile }) => ({
+    id: `${provider}:${profile.sub}`,
+    email: profile.email ?? null,
+    name: profile.name ?? null,
+  }),
+})
+
+export default new Bunny()
+  .use(session({ secret: process.env.SESSION_SECRET!, store: memorySessions() }))
+  .use(auth)
+  .get("/me", { use: [requireSession()] }, async ({ ctx }) => ({
+    user: await ctx.auth.require(),
+  }))
+```
+
+यह `basePath` (default `/auth`) के नीचे तीन routes mount करता है:
+
+- `GET /auth/:provider` — browser को एक signed `HttpOnly; SameSite=Lax` transaction cookie के साथ provider के authorization URL पर redirect करता है।
+- `GET /auth/:provider/callback` — `state`, `iss` (RFC 9207), PKCE `code_verifier` और OIDC `id_token` (JWKS + `nonce`) verify करता है, `onSignIn` को call करता है, session ID rotate करता है, और `successRedirect` पर redirect करता है।
+- `POST /auth/logout` — सक्रिय session को नष्ट करता है और `204` लौटाता है।
+
+## Sub-apps और custom paths
+
+Mount किए गए sub-apps पर `auth.withAuth` इस्तेमाल करें ताकि login routes को दोबारा mount किए बिना `ctx.auth` typed हो, या किसी provider को custom paths पर mount करने के लिए `auth.handlers(providerId)` इस्तेमाल करें:
+
+```ts title="src/routes.ts"
+import { Bunny } from "@bunnyts/core"
+import { github, oauth, requireSession } from "@bunnyts/oauth"
+import { memorySessions, session } from "@bunnyts/session"
+
+const auth = oauth({
+  providers: [github({ clientId: "id", clientSecret: "secret" })],
+  redirectBase: "https://api.example.com",
+  cookieSecret: "replace-with-at-least-32-bytes-of-secret-material",
+  onSignIn: ({ profile }) => ({ id: profile.sub }),
+})
+
+const custom = auth.handlers("github", {
+  redirectUri: "https://api.example.com/login/github/cb",
+})
+
+const account = new Bunny()
+  .use(auth.withAuth)
+  .use(requireSession())
+  .get("/profile", async ({ ctx }) => ({ user: await ctx.auth.require() }))
+
+export default new Bunny()
+  .use(
+    session({
+      secret: "replace-with-at-least-32-bytes-of-secret-material",
+      store: memorySessions(),
+    }),
+  )
+  .get("/login/github", custom.login)
+  .get("/login/github/cb", custom.callback)
+  .use("/account", account)
+```
+
+## Security defaults
+
+- **अनिवार्य PKCE `S256`:** हर authorization request एक 256-bit `code_verifier` और `S256` challenge generate करती है।
+- **Signed, कम समय तक चलने वाली transaction cookie:** `state`, `nonce`, `code_verifier`, provider ID और expiry को `cookieSecret` से HMAC-SHA256 sign किया जाता है (`>= 32` bytes boot पर लागू किया जाता है) और हर callback पर हटा दिया जाता है, चाहे वह सफल हो या fail।
+- **Cryptographic ID-token verification:** OIDC providers `@bunnyts/auth-jwt` के ज़रिए `id_token` signatures को issuer के JWKS के विरुद्ध verify करते हैं, और `iss`, `aud`, `exp`, `alg` और constant-time में `nonce` जाँचते हैं।
+- **Session fixation और CSRF से बचाव:** callbacks user को store करने से पहले `ctx.session.regenerate()` call करते हैं, जिससे session ID और session से बँधा कोई भी CSRF token, दोनों rotate हो जाते हैं।
+- **Open-redirect से सुरक्षा:** `?returnTo=` query parameters same-origin relative paths तक सीमित हैं (`//`, `/\`, absolute URLs और control characters पर `successRedirect` इस्तेमाल होता है)। Developer के configure किए हुए `successRedirect`, `errorRedirect` और `logoutRedirect` सुरक्षित relative paths या स्पष्ट HTTPS frontend URLs स्वीकार करते हैं (जैसे `https://app.example.com/dashboard`)।
+- **Auth rate-limiting integration:** mount किए गए OAuth routes पर `meta: { internal: true, auth: false, authEndpoint: true }` होता है, इसलिए `@bunnyts/rate-limit` का `authRateLimit()` और `bunny security --check` उनकी सुरक्षा अपने-आप करते हैं।
+- **HTTPS ज़रूरी:** loopback (`localhost` / `127.0.0.1` / `[::1]`) के बाहर `redirectBase`, `issuer` और discover किए गए endpoints को `https://` इस्तेमाल करना होगा, जब तक कि `allowInsecureHttp: true` स्पष्ट रूप से सेट न हो।
+
+## Exports
+
+| Export              | उद्देश्य                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `oauth(config)`     | OAuth extension बनाता है (`ctx.auth`, login/callback/logout routes, `withAuth`)।                  |
+| `oidc(config)`      | JWKS ID-token verification वाला generic OpenID Connect Discovery 1.0 provider।                    |
+| `oauthProvider(c)`  | Custom non-OIDC OAuth 2.0 providers के लिए helper।                                                |
+| `google(config)`    | Google OIDC preset।                                                                               |
+| `github(config)`    | GitHub OAuth 2.0 preset (email private होने पर primary verified email `/user/emails` से लाता है)। |
+| `microsoft(config)` | Microsoft Entra ID OIDC preset (`common`, `organizations`, `consumers` या tenant ID)।             |
+| `discord(config)`   | Discord OAuth 2.0 preset।                                                                         |
+| `linear(config)`    | Linear OAuth 2.0 preset।                                                                          |
+| `requireSession()`  | `@bunnyts/auth` से re-export किया गया route guard (signed out होने पर `401`)।                     |
+| `sanitizeReturnTo`  | Login के बाद के redirect target को एक सुरक्षित same-origin relative path तक सीमित करता है।        |

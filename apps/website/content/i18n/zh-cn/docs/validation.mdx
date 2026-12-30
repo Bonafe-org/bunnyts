@@ -1,0 +1,159 @@
+---
+sourceHash: 71a2c615da0c
+title: 校验
+seoTitle: 使用 Valibot、Zod、ArkType 校验请求
+description: 使用任意 Standard Schema v1 库校验 params、query、body 和 headers。
+related: [routing, errors, openapi, packages/env]
+---
+
+BunnyTS 直接接受任何 [Standard Schema v1](https://standardschema.dev) 校验器，包括 Valibot、Zod、ArkType 或自定义 schema，不需要任何适配器样板代码。本文档使用 [Valibot](https://valibot.dev)；原因见[选择校验器](#choosing-a-validator)。
+
+## 校验路由输入
+
+通过 `.get()` / `.post()` 的路由选项对象，或 `route.<verb>()` 上的链式方法传入 schema：
+
+```ts title="src/routes/users.ts"
+import { Bunny, created, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+const createUserBody = v.object({
+  email: v.pipe(v.string(), v.email()),
+  role: v.optional(v.picklist(["member", "admin"]), "member"),
+})
+
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100))
+
+const listQuery = v.object({
+  limit: v.optional(limit, 20),
+  cursor: v.optional(v.string()),
+})
+
+export const users = new Bunny()
+  .get("/users", { query: listQuery }, ({ query }) => {
+    // query: { limit: number; cursor?: string }
+    return ok({ limit: query.limit, cursor: query.cursor, items: [] })
+  })
+  .post("/users", { body: createUserBody }, ({ body }) => {
+    // body: { email: string; role: "member" | "admin" }
+    return created({ id: crypto.randomUUID(), ...body })
+  })
+```
+
+四种输入来源都受支持：
+
+| 选项      | 来源                  | 说明                                                                                   |
+| --------- | --------------------- | -------------------------------------------------------------------------------------- |
+| `params`  | URL 路径参数（`:id`） | 用 schema 输出覆盖推断出的 `Record<string, string>` 类型。                             |
+| `query`   | URL 查询参数          | 值为字符串；用 `v.pipe(v.unknown(), v.toNumber())` 转换数字。重复的键是一个列表。      |
+| `body`    | 解析后的 JSON 请求体  | 在校验之前强制执行 `bodyLimitBytes`，并拒绝 `__proto__`/`constructor`/`prototype` 键。 |
+| `headers` | 小写的请求头          | 适用于必需的令牌、API 版本或幂等键。                                                   |
+
+`?tag=a&tag=b` 到达时是 `["a", "b"]`。对于 `?tag=a`，`v.array(v.string())` 得到 `["a"]`：schema 拒绝的单个值会被当作列表再试一次。schema 只要一个值而键重复出现时，返回 `400`。
+
+## 表单请求体
+
+`body` schema 也可以校验表单。`application/x-www-form-urlencoded` 和 `multipart/form-data` 到达 schema 时都是一个普通对象：只发送一次的字段就是它的值（字符串，或 multipart 请求体中的 `File`），发送多次的字段是一个按发送顺序排列的数组。
+
+```ts
+import { Bunny } from "@bunnyts/core"
+import * as v from "valibot"
+
+const Upload = v.object({
+  title: v.string(),
+  file: v.instance(File),
+})
+
+export default new Bunny().post("/upload", { body: Upload }, ({ body }) => ({
+  title: body.title,
+  size: body.file.size,
+}))
+```
+
+没有 `body` schema 时，multipart 请求体仍然是 `FormData`；`formDataToObject(form)` 可以把它转换成同样的对象。
+
+字段超过 1,000 个的表单会得到 `400 too_many_form_fields`，带有 `__proto__`、`constructor` 或 `prototype` 字段的表单会得到 `400 prototype_pollution_rejected`。`bodyLimitBytes` 适用于整个表单，包括文件。
+
+## 选择校验器
+
+BunnyTS 不依赖任何校验器，所以你可以使用其中任意一个，也可以在一个应用里使用多个。我们用每个校验器测量了同一个小应用，在一台 Apple silicon Mac 上用 `bun compile --production --trim` 编译：
+
+| 校验器  | 二进制大小 | 加载后内存 | 每秒请求数 |
+| ------- | ---------- | ---------- | ---------- |
+| Valibot | 40.2 MB    | 28.0 MB    | 180k       |
+| Zod     | 51.9 MB    | 31.0 MB    | 170k       |
+| ArkType | 63.0 MB    | 36.6 MB    | 178k       |
+
+- **Valibot** 的构建产物最小，占用内存最少。OpenAPI 需要多一步：传入 [`valibotConverter`](/docs/packages/openapi-valibot)。
+- **Zod** v4 无需配置即可转换为 OpenAPI。
+- **ArkType** 单次调用的校验速度最快，但对二进制大小和内存的增加也最多。
+
+更换校验库不需要改动任何 BunnyTS 代码：
+
+```ts title="src/routes/zod.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { z } from "zod"
+
+const paramsSchema = z.object({ id: z.uuid() })
+
+export const orders = new Bunny().get("/orders/:id", { params: paramsSchema }, ({ params }) =>
+  ok({ orderId: params.id }),
+)
+```
+
+```ts title="src/routes/arktype.ts"
+import { Bunny, created } from "@bunnyts/core"
+import { type } from "arktype"
+
+const payload = type({
+  sku: "string > 0",
+  qty: "number.integer > 0",
+})
+
+export const cart = new Bunny().post("/cart", { body: payload }, ({ body }) => created(body))
+```
+
+## 校验错误的响应内容
+
+校验失败时，BunnyTS 会抛出 `SchemaValidationError`（`BunnyError` 的子类）并返回 `400 Bad Request`：
+
+```json title="400 response"
+{
+  "error": {
+    "status": 400,
+    "message": "Request failed validation.",
+    "code": "validation_failed",
+    "why": "One or more inputs did not match the declared schema.",
+    "fix": "Check the `details` field for per-field issues and correct the payload.",
+    "details": {
+      "issues": [
+        {
+          "path": ["email"],
+          "message": "Invalid email: Received \"nope\""
+        }
+      ]
+    }
+  }
+}
+```
+
+## 环境变量校验
+
+使用 `.env(...)` 在启动时一次性校验环境变量，并标记密钥，这样结构化日志会自动对它们脱敏：
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import * as v from "valibot"
+
+export default new Bunny()
+  .env({
+    schema: v.object({
+      DATABASE_URL: v.pipe(v.string(), v.url()),
+      JWT_SECRET: v.pipe(v.string(), v.minLength(32)),
+      PORT: v.optional(v.pipe(v.unknown(), v.toNumber()), 3000),
+    }),
+    secrets: ["DATABASE_URL", "JWT_SECRET"],
+  })
+  .get("/health", "ok")
+```
+
+在 CI 或容器启动时运行 `bunny env --check`，在启动之前验证必需的环境变量。

@@ -1,0 +1,53 @@
+---
+sourceHash: 55818ebd4b3e
+title: "@bunnyts/llms-txt"
+seoTitle: 从 API 路由生成 llms.txt
+description: 在启动时根据你的 BunnyTS 路由图自动生成并预渲染 /llms.txt 和 /llms-full.txt Markdown 文档。
+---
+
+`@bunnyts/llms-txt` 在启动时对应用的 `routeList` 做一次内省（`plugin.build`），并把 `/llms.txt`（简洁的 `llmstxt.org` 索引）和 `/llms-full.txt`（包含标签、校验注解、错误码和路由示例的完整参考）都预渲染为缓存的 UTF-8 字节缓冲区，并带有 `xxHash3` ETag。
+
+## 安装
+
+```bash title="Terminal"
+bunny add llms-txt
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { llmsTxt } from "@bunnyts/llms-txt"
+
+export default new Bunny()
+  .use(
+    llmsTxt({
+      title: "Acme API",
+      description: "Production billing and customer API.",
+      baseUrl: "https://api.acme.dev",
+      auth: "Pass `Authorization: Bearer <token>` on `/v1/*` routes.",
+      links: [{ title: "OpenAPI Spec", url: "https://api.acme.dev/openapi.json" }],
+    }),
+  )
+  .get("/v1/users", { meta: { name: "List users", tags: ["Users"] } }, () => ok([]))
+```
+
+## 导出与选项
+
+| 导出                               | 用途                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| `llmsTxt(config?)`                 | 在启动时预渲染 `/llms.txt` 和 `/llms-full.txt`，并在 `preRoute` 中提供它们。 |
+| `generateLlmsTxt(routes, config?)` | 纯函数式的 Markdown 生成器，返回 `{ index, full }` 字符串。                  |
+
+| 选项           | 默认值                 | 说明                                                           |
+| -------------- | ---------------------- | -------------------------------------------------------------- |
+| `title`        | `"API Documentation"`  | 渲染在两份文档顶部的 H1 标题。                                 |
+| `description`  | `undefined`            | 渲染在 H1 下方的引用块摘要。                                   |
+| `baseUrl`      | `undefined`            | 公开的 API 基础 URL，展示给 AI 智能体并用于资源链接。          |
+| `auth`         | `undefined`            | 认证说明部分。                                                 |
+| `path`         | `"/llms.txt"`          | 提供简洁索引的 URL 路径。                                      |
+| `fullPath`     | `"/llms-full.txt"`     | 提供完整参考的 URL 路径，或传入 `false` 禁用。                 |
+| `links`        | `undefined`            | 额外的 `{ title, url, description? }` 资源链接。               |
+| `sections`     | `undefined`            | 追加到输出末尾的自定义 `{ title, content }` Markdown 部分。    |
+| `filter`       | 所有非内部路由         | 可选的 `(route) => boolean` 谓词（`meta.internal` 始终隐藏）。 |
+| `cacheControl` | `"public, max-age=60"` | `Cache-Control` 响应头的值。                                   |

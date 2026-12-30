@@ -1,0 +1,71 @@
+---
+sourceHash: 45b63fac4576
+title: "@bunnyts/log"
+seoTitle: Bun के लिए Structured Request Logging
+description: Wide-event structured request logger, जिसमें automatic secret redaction, pluggable drains और database query timing है।
+---
+
+`@bunnyts/log` हर request के लिए एक structured JSON wide event `ctx.log` पर emit करता है, `x-request-id` को अपने आप साथ रखता है, secrets को redact करता है, और DB clients के लिए query timing log करता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add log
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { type LogBuilder, log, stdoutDrain } from "@bunnyts/log"
+import { wrapBunSql } from "@bunnyts/log/bun-sql"
+import { SQL } from "bun"
+
+declare module "@bunnyts/core" {
+  interface AppContext {
+    log: LogBuilder
+  }
+}
+
+const sql = new SQL(process.env.DATABASE_URL!)
+
+export default new Bunny()
+  .use(
+    log({
+      service: "billing-api",
+      drains: [stdoutDrain()],
+    }),
+  )
+  .derive(({ ctx }) => ({
+    db: wrapBunSql(sql, () => ctx.log),
+  }))
+  .get("/invoices", async ({ ctx }) => {
+    ctx.log.set({ tenant: "acme" })
+    const rows = await ctx.db`SELECT id, total FROM invoices LIMIT 20`
+    return ok(rows)
+  })
+```
+
+Unhandled errors उनके message और stack के साथ log किए जाते हैं, क्योंकि client को सिर्फ़ एक generic `500` मिलता है।
+
+## अतिरिक्त events
+
+`ctx.log.set()` request के event में fields जोड़ता है। `ctx.log.info()`, `.warn()` और `.error()` तुरंत एक अलग event लिखते हैं, जिसमें अब तक set किए गए fields होते हैं; request का अपना event उसके बाद भी आता है।
+
+`500` से नीचे का throw किया गया `BunnyError` warning के रूप में log होता है, बाकी सब कुछ error के रूप में।
+
+## Redaction
+
+Built-in redaction आम secret names को snake_case, camelCase और kebab-case में cover करता है; matching में case को नज़रअंदाज़ किया जाता है और `_` और `-` को optional माना जाता है (`access_token` `accessToken` और `access-token` को भी mask करता है)। `log()` को `redact` पास करने पर names या dot-paths built-in defaults में जुड़ जाते हैं, और `env.secrets` में दिए गए names boot पर अपने आप जुड़ जाते हैं। Standalone `redact(value, paths)` helper सिर्फ़ उन्हीं paths को mask करता है जो आप उसे पास करते हैं।
+
+## Exports
+
+| Export                                                     | उद्देश्य                                                                                                                                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `log(config)`                                              | Plugin जो `ctx.log` जोड़ता है और हर request के लिए एक wide event emit करता है।                                                                           |
+| `wrapBunSql(sql, () => ctx.log)`                           | हर `Bun.sql` query के लिए एक `db.query` event log करता है, `begin()` के भीतर भी। `@bunnyts/log/bun-sql` से import करें।                                  |
+| `prismaLogExtension(() => ctx.log)`                        | यही काम Prisma के लिए, `$extends()` के ज़रिए। `@bunnyts/log/prisma` से import करें।                                                                      |
+| `wrapAiModel(model, () => ctx.log)`                        | हर AI SDK call के लिए token counts के साथ एक `ai` event log करता है। `@bunnyts/log/ai` से import करें।                                                   |
+| `wrapQueries(obj, () => ctx.log)`                          | यही काम किसी object, जैसे repository, के हर method call के लिए।                                                                                          |
+| `stdoutDrain` / `fileDrain` / `axiomDrain` / `memoryDrain` | Built-in log drains (`memoryDrain` unit tests के लिए आदर्श है)। App को बंद करने पर ये भी बंद हो जाते हैं, जिससे जो बचा है वह भेज दिया जाता है।           |
+| `redact` / `DEFAULT_REDACT`                                | Secret redaction के helpers। Built-in और custom names case और `_`/`-` की spelling को नज़रअंदाज़ करते हैं; `env.secrets` के paths boot पर जोड़े जाते हैं। |

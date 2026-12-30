@@ -1,0 +1,121 @@
+---
+sourceHash: 02d46fafe4ab
+title: "@bunnyts/evlog"
+seoTitle: Observabilidade com wide events do evlog para APIs BunnyTS
+description: Integração nativa do evlog para BunnyTS com configuração numa linha, ctx.log tipado, useLogger() com AsyncLocalStorage, erros estruturados, adiamento em streaming e drains.
+---
+
+`@bunnyts/evlog` liga a observabilidade por wide events do [evlog](https://www.evlog.dev) ao BunnyTS numa só linha. Cada pedido emite um único evento estruturado com o contexto da rota, o registo de auditoria, os campos `why`/`fix` do erro, a duração e o estado, encaminhado para qualquer drain do evlog (Axiom, OTLP, Sentry, Datadog, PostHog, Better Stack, HyperDX, Loki, ClickHouse ou `.evlog/logs` local).
+
+## Instalação
+
+```bash title="Terminal"
+bunny add evlog
+```
+
+## Início rápido
+
+Defina a configuração uma única vez em `evlog.config.ts` e passe-a diretamente a `evlog()`. Não é necessário `initLogger()`, `toLoggerConfig()`, `toMiddlewareOptions()` nem código repetitivo com o genérico de contexto:
+
+```ts title="evlog.config.ts"
+import { defineEvlog } from "evlog"
+import { createAxiomDrain } from "evlog/axiom"
+
+export default defineEvlog({
+  service: "orders-api",
+  drain: createAxiomDrain(),
+  sampling: {
+    rates: { info: 10 },
+    keep: [{ status: 400 }, { duration: 1000 }],
+  },
+})
+```
+
+```ts title="src/app.ts"
+import { bunny } from "@bunnyts/core"
+import { evlog, useLogger } from "@bunnyts/evlog"
+import config from "./evlog.config.ts"
+
+async function loadOrder(id: string) {
+  useLogger().set({ order: { id, status: "paid" } })
+  return { id, status: "paid" }
+}
+
+export default bunny()
+  .use(evlog(config))
+  .get("/orders/:id", async ({ params, ctx }) => {
+    ctx.log.set({ actor: { role: "member" } })
+    return loadOrder(params.id)
+  })
+```
+
+Também é possível configurar inline, sem ficheiro de configuração:
+
+```ts title="src/app.ts"
+import { bunny } from "@bunnyts/core"
+import { evlog } from "@bunnyts/evlog"
+import { createFsDrain } from "evlog/fs"
+
+export default bunny()
+  .use(evlog({ service: "orders-api", drain: createFsDrain() }))
+  .get("/health", "ok")
+```
+
+## Aceder ao logger
+
+- **`ctx.log`** — tipado automaticamente como `ForkableLogger` em todos os handlers de rota depois de `.use(evlog(...))`, sem ser necessária qualquer extensão com `declare module`.
+- **`useLogger()`** — devolve o mesmo logger, com âmbito no pedido, a partir de serviços, repositórios e middleware através de `AsyncLocalStorage` (lança um erro fora de um pedido).
+- **`getLogger()`** — variante que não lança erros e devolve `undefined` fora de um pedido.
+- **`ctx.log.fork(label, fn)`** — executa trabalho em segundo plano sob um logger filho correlacionado (`operation` e `_parentRequestId`), que emite o seu próprio wide event ao terminar.
+
+## Erros estruturados
+
+Tanto o `createError()` do `@bunnyts/core` (`BunnyError`) como o `createError()` do `evlog` (`EvlogError`) funcionam sem atrito. Ambos partilham `status`, `code`, `message`, `why` e `fix`:
+
+```ts title="src/routes/tickets.ts"
+import { bunny } from "@bunnyts/core"
+import { evlog } from "@bunnyts/evlog"
+import { createError } from "evlog"
+
+export default bunny()
+  .use(evlog({ service: "tickets" }))
+  .post("/tickets", ({ ctx }) => {
+    ctx.log.set({ actor: { id: "bot_7", role: "viewer" } })
+    throw createError({
+      status: 403,
+      code: "TICKET_DENIED",
+      message: "Ticket creation denied",
+      why: "Viewers cannot open tickets",
+      fix: "Ask a workspace admin to review the role",
+      internal: { policyVersion: "2026-q4" },
+    })
+  })
+```
+
+O `EvlogError` é convertido numa resposta `BunnyError` na rede (compatível com `formatError: problemJson()` para o RFC 9457), enquanto `internal` é removido da resposta HTTP e mantido apenas no wide event emitido. Um `EvlogError` que chega envolvido como causa de um `500 internal_error`, como acontece com um Effect falhado, é desembrulhado e responde com o seu próprio estado. As exceções que não são `EvlogError` nem `BunnyError` continuam mascaradas na rede como `500 Internal Server Error`.
+
+## Respostas em streaming
+
+Os streams SSE (`sse()`), NDJSON (`application/x-ndjson`) e de mensagens de UI do Vercel AI SDK adiam automaticamente a emissão do wide event até o stream terminar, dar erro ou ser cancelado. Quaisquer chamadas a `ctx.log.set()` feitas a meio do stream (por exemplo, dentro de um callback de ferramenta de IA ou de um gerador) são incluídas no wide event do pedido.
+
+## Predefinições de segurança
+
+- **A ocultação de dados pessoais (PII) e de segredos está ativa por omissão** (`redact: true`), e quaisquer chaves declaradas em `env.secrets` do BunnyTS são adicionadas automaticamente a `redact.paths`. Passe `redact: false` apenas se aceitar explicitamente registar campos não ocultados.
+- **Os cabeçalhos `X-Request-Id` recebidos são sanitizados** (ASCII imprimível, sem aspas, espaços em branco ou caracteres de controlo, máximo de 128 caracteres) antes de entrarem nos logs; os valores inválidos são substituídos por um UUIDv7 novo.
+- **Os cabeçalhos HTTP sensíveis** (`authorization`, `cookie`, `set-cookie`, `x-api-key`) são removidos dos contextos dos drains e dos enrichers.
+- **O encerramento gracioso** envia os lotes de `createDrainPipeline` em buffer quando `app.dispose()` é chamado ou quando ocorre `SIGTERM`/`SIGINT`.
+
+## Opções
+
+São suportadas todas as opções de `EvlogConfig` do evlog (`service`, `environment`, `drain`, `enrich`, `keep`, `include`, `exclude`, `routes`, `sampling`, `redact`, `plugins`, `pretty`, `silent`, `waitUntil`) e ainda:
+
+| Opção                 | Predefinição | Descrição                                                                                                                    |
+| --------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `includeRoutePattern` | `true`       | Anexa o padrão da rota correspondida (por exemplo, `"/orders/:id"`) como `route`, a par do `path` concreto.                  |
+| `bridgeEvlogErrors`   | `true`       | Converte os `EvlogError` lançados em respostas `BunnyError` na rede (removendo `internal`). Defina `false` para os mascarar. |
+| `logUnmatched`        | `true`       | Emite wide events para respostas `404`, `405` e de `preRoute` sem rota correspondente (respeita `include`/`exclude`).        |
+| `honorRequestId`      | `true`       | Respeita os cabeçalhos `X-Request-Id` recebidos, depois de sanitizados; caso contrário, gera um UUIDv7.                      |
+| `setRequestIdHeader`  | `false`      | Devolve o ID de pedido resolvido no cabeçalho `X-Request-Id` da resposta quando este não está presente.                      |
+| `flushTimeoutMs`      | `5000`       | Prazo, em milissegundos, para `flushPendingDrains()` em `app.dispose()`.                                                     |
+
+Para utilização de baixo nível com `app({ plugins: [...] })`, importe `evlogPlugin` em vez de `evlog`.

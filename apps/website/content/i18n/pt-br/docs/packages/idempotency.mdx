@@ -1,0 +1,67 @@
+---
+sourceHash: 27bdc64f0b83
+title: "@bunnyts/idempotency"
+seoTitle: Middleware de Idempotency-Key para Bun
+description: Middleware de Idempotency-Key alinhado às RFCs, com lock de requisições em andamento, replay de respostas e persistência em SQLite.
+---
+
+`@bunnyts/idempotency` protege endpoints que alteram dados (`POST`, `PUT`, `PATCH`, `DELETE`) contra novas tentativas do cliente. A primeira resposta para uma `Idempotency-Key` é armazenada e reenviada com `Idempotent-Replayed: true`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add idempotency
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import { Bunny, created } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
+import { sqliteIdempotency } from "@bunnyts/idempotency/sqlite"
+
+export default new Bunny()
+  .use(
+    idempotency({
+      store: sqliteIdempotency({ path: "./.bunny/idempotency.sqlite" }),
+      ttlMs: 24 * 60 * 60 * 1000,
+    }),
+  )
+  .post("/charges", () => created({ chargeId: crypto.randomUUID() }))
+```
+
+Uma chave pertence ao chamador e à URL que a usaram:
+
+- A mesma chave vinda de outro usuário, ou em outra URL, executa o handler.
+- A mesma chave com um corpo diferente retorna `422`.
+- Uma nova tentativa enquanto a primeira requisição ainda está em execução retorna `409`.
+
+Cookies não são armazenados nem reenviados.
+
+Erros de servidor, erros lançados e `408`, `409`, `425` e `429` também não são armazenados, então uma nova tentativa executa o handler outra vez. Se o seu handler pode falhar no meio do caminho, por exemplo depois de cobrar um cartão, repasse a mesma chave ao provedor de pagamento.
+
+## Mais de um servidor
+
+Os stores em memória e SQLite pertencem a uma única máquina. Uma nova tentativa pode chegar a outro servidor, então, com vários deles, o lugar das chaves é o Redis:
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
+import { redisIdempotency } from "@bunnyts/idempotency/redis"
+
+export default new Bunny().use(idempotency({ store: redisIdempotency() }))
+```
+
+Ele usa o cliente integrado do Bun e lê `REDIS_URL`. Passe `client` para usar outra conexão e `prefix` para mudar o início das chaves. Se o Redis estiver fora do ar, as requisições que precisam dele falham com um `500`.
+
+Se você escrever o seu próprio store, dê a ele `renew(key, ttlMs)`. Sem isso, um handler mais lento que `lockMs` pode ser executado duas vezes.
+
+## Opções
+
+| Opção     | Padrão                                                     | Descrição                                                                                                                                                            |
+| --------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `store`   | `memoryStore()`                                            | Implementação de `IdempotencyStore` (`sqliteIdempotency({ path })` para um servidor, `redisIdempotency()` para vários).                                              |
+| `ttlMs`   | `86_400_000` (24 h)                                        | Janela de retenção para replay, em milissegundos.                                                                                                                    |
+| `lockMs`  | `300_000` (5 min)                                          | Por quanto tempo uma chave permanece bloqueada depois de um crash. Enquanto o handler executa, o lock é renovado, então um handler lento não é executado duas vezes. |
+| `scope`   | Usuário, sessão, chave de API ou cabeçalhos de credenciais | `({ req, ctx }) => string` que identifica o chamador. Precisa permanecer o mesmo em uma nova tentativa.                                                              |
+| `methods` | `["POST", "PUT", "PATCH", "DELETE"]`                       | Métodos HTTP inspecionados em busca de `Idempotency-Key`.                                                                                                            |

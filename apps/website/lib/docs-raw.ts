@@ -1,8 +1,8 @@
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
 import { benchmarkMarkdown } from "./benchmark-table"
-import { contentDir } from "./content-dir"
-import { type DocNavItem, FLAT_DOCS, normalizeSlug, relatedDocs } from "./docs"
+import { type DocNavItem, findNavEntry, normalizeSlug, relatedDocs } from "./docs"
+import { readLocalizedSource } from "./i18n/content"
+import { localizedPath, localizeMdxLinks } from "./i18n/paths"
+import { DEFAULT_LOCALE, type LocaleCode } from "./locales"
 import { SITE_URL } from "./site"
 
 interface ParsedMdx {
@@ -50,14 +50,20 @@ function parseFrontmatter(source: string): ParsedMdx {
 /**
  * Converts MDX custom components into clean, token-efficient Markdown
  * suitable for LLM ingestion and clipboard copying. `heading` and `summary` replace the
- * frontmatter's title and description, for pages that keep them elsewhere.
+ * frontmatter's title and description, for pages that keep them elsewhere. In another
+ * `locale` the page's links, and its related pages, lead to that language's pages.
  */
-export function mdxToCleanMarkdown(source: string, heading?: string, summary?: string): string {
+export function mdxToCleanMarkdown(
+  source: string,
+  heading?: string,
+  summary?: string,
+  locale: LocaleCode = DEFAULT_LOCALE,
+): string {
   const { title: ownTitle, description: ownDescription, related, body } = parseFrontmatter(source)
   const title = heading ?? ownTitle
   const description = summary ?? ownDescription
 
-  let cleaned = body
+  let cleaned = localizeMdxLinks(body, locale)
     // Expand <CreateCommand command="..." /> into a plain bash fence.
     .replace(
       /<CreateCommand\s+command="([^"]+)"\s*\/>/g,
@@ -106,8 +112,8 @@ export function mdxToCleanMarkdown(source: string, heading?: string, summary?: s
   if (header.length > 0) {
     cleaned = `${header.join("\n")}\n\n${cleaned}`
   }
-  const links = relatedDocs(related).map(
-    (item) => `- [${item.title}](${SITE_URL}${docMarkdownHref(item.slug)})`,
+  const links = relatedDocs(related, locale).map(
+    (item) => `- [${item.title}](${SITE_URL}${localizedPath(locale, docMarkdownHref(item.slug))})`,
   )
   if (links.length > 0) cleaned = `${cleaned}\n\n## Related\n\n${links.join("\n")}`
   return `${cleaned}\n`
@@ -118,15 +124,19 @@ export function markdownTitle(item: DocNavItem): string {
   return item.packageId ? `${item.title} (${item.packageId})` : item.title
 }
 
-export async function readDocMarkdown(slugParts?: readonly string[]): Promise<string | null> {
+/** A docs page as Markdown, in `locale` where it is translated and in English where it is not. */
+export async function readDocMarkdown(
+  slugParts?: readonly string[],
+  locale: LocaleCode = DEFAULT_LOCALE,
+): Promise<string | null> {
   const slug = normalizeSlug(slugParts)
-  const item = FLAT_DOCS.find((d) => d.slug === slug)
+  const item = findNavEntry(slug, locale)?.item
   if (!item) return null
 
   const file = slug === "" ? "index.mdx" : `${slug}.mdx`
   try {
-    const raw = await readFile(join(contentDir("docs"), file), "utf8")
-    return mdxToCleanMarkdown(raw, item.packageId && markdownTitle(item))
+    const { source } = await readLocalizedSource("docs", file, locale)
+    return mdxToCleanMarkdown(source, item.packageId && markdownTitle(item), undefined, locale)
   } catch {
     return null
   }
