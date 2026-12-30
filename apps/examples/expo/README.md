@@ -5,6 +5,7 @@ An Expo SDK 58 app that calls [`../expo-api`](../expo-api) with the typed BunnyT
 - Tokens are kept in `expo-secure-store` (the Keychain or Keystore), never in AsyncStorage.
 - An expired access token is renewed once, and the refused requests are sent again.
 - The profile is loaded with TanStack Query, and its request is cancelled when the screen goes away.
+- The screens use [HeroUI Native](https://heroui.com/docs/native/getting-started/quick-start) components, styled by Uniwind and Tailwind CSS v4.
 - `src/session.ts` and `src/selftest.ts` have nothing specific to a platform. `src/platform.ts` is the Expo part.
 
 Its self-test passes on an Android emulator and on an iOS simulator. No physical phone has run it. See the [Expo guide](https://bunnyts.bonafe.org/docs/expo) for what is tested.

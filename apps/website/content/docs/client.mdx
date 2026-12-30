@@ -105,6 +105,10 @@ const res = await client.call({
 - **Query:** a list repeats its key, so `{ tag: ["a", "b"] }` becomes `?tag=a&tag=b`. Dates are sent in ISO format.
 - **Body:** objects and strings are sent as JSON. `FormData`, `URLSearchParams`, `Blob`, bytes, and streams are sent as they are. To send a string as it is, set its `content-type` header.
 
+## What comes back
+
+A JSON response is parsed, a `text/*` response is a string, and anything else, such as a file download, is an `ArrayBuffer`. An empty response is `undefined`. Pass `decode` to `fetchTransport()` to read responses another way.
+
 ## Bearer tokens that renew
 
 `authTransport(transport, { getToken, refresh, onSignOut })` wraps a transport. It adds the access token to each request, and after a `401` calls `refresh` once for the requests refused together and sends them again. It stores nothing, so it works wherever your tokens live. The [Expo guide](/docs/expo#renewing-an-expired-token) has a full example.

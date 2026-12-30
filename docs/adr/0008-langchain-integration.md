@@ -79,5 +79,6 @@ Rules that follow:
 - A dropped stream can't be resumed (`Last-Event-ID`).
 - `@bunnyts/otel` has no public way to get the request's span, so model-call
   spans join the request's trace only when the app passes `parentContext`.
-- Streaming to React Native is untested.
+- Streaming to React Native runs only in the Expo example's self-test, as a
+  plain SSE route. No agent stream has run on a phone.
 - The website's integration logo strip has no entries for these three.
