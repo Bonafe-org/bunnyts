@@ -26,6 +26,7 @@ import {
 import {
   type SecurityDefaults,
   applyDefaultHeadersDirect,
+  applyHeaderOverrides,
   findMethodOverrideHeader,
 } from "../security/defaults.ts"
 import { BunnyError, asBunnyError } from "../security/error.ts"
@@ -52,12 +53,15 @@ export interface RuntimeConfig {
   readonly checkUrl: boolean
   readonly hooks: CompiledHooks
   readonly formatError: ErrorFormatter | undefined
+  /** Receives each running batch of `defer()` tasks, so `dispose()` can wait for them. */
+  readonly trackDeferred: ((running: Promise<void>) => void) | undefined
 }
 
 export function createRuntimeConfig(
   s: SecurityDefaults,
   hooks: CompiledHooks,
   formatError: ErrorFormatter | undefined,
+  trackDeferred?: (running: Promise<void>) => void,
 ): RuntimeConfig {
   return {
     useHeaders: s.headers,
@@ -68,6 +72,7 @@ export function createRuntimeConfig(
     checkUrl: s.rejectMethodOverride || (s.headers && s.hstsEnv !== false),
     hooks,
     formatError,
+    trackDeferred,
   }
 }
 
@@ -125,8 +130,36 @@ function finalizeOutput(
   cr: PreparedRoute,
   ictx: RequestContext | undefined,
 ): Response {
-  const res = finalize(coerce(v, rt.useHeaders), https, rt, cr.headers, cr.hasMiddleware)
-  return ictx !== undefined ? ictx.applyResponseSideEffects(res) : res
+  // Staged headers go on first, so the route's own `meta.headers` win on every path.
+  const res = coerce(v, rt.useHeaders)
+  return finalize(
+    ictx !== undefined ? ictx.applyResponseSideEffects(res) : res,
+    https,
+    rt,
+    cr.headers,
+    cr.hasMiddleware,
+  )
+}
+
+/**
+ * Call the route's handler and finalize what it returns. `defer()` tasks start once the response
+ * is produced, also when the handler throws: the error goes on to the caller's own handling.
+ */
+export function runHandler(
+  ictx: RequestContext,
+  https: boolean,
+  rt: RuntimeConfig,
+  cr: PreparedRoute,
+  req: Request,
+): Response | Promise<Response> {
+  let out: HandlerReturn | Promise<HandlerReturn>
+  try {
+    out = cr.handler(ictx)
+  } catch (e) {
+    if (ictx.hasDeferred) ictx.flushDeferred(rt.trackDeferred)
+    throw e
+  }
+  return finishOutput(out, https, rt, cr, req, ictx)
 }
 
 /** Finalize sync or async handler output on the zero-overhead fast path. */
@@ -138,6 +171,43 @@ export function finishOutput(
   req?: Request,
   ictx?: RequestContext,
 ): Response | Promise<Response> {
+  if (isThenable<HandlerReturn>(out)) {
+    return settle(
+      out,
+      cr.timeoutMs,
+      (v) => finishSync(v, https, rt, cr, ictx),
+      (e) => {
+        ictx?.flushDeferred(rt.trackDeferred)
+        return handleErrorSync(e, https, rt, false, req, cr.headers)
+      },
+    )
+  }
+  return finishSync(out, https, rt, cr, ictx)
+}
+
+/** `finishOutput` for a value the handler has already produced. */
+function finishSync(
+  out: HandlerReturn,
+  https: boolean,
+  rt: RuntimeConfig,
+  cr: PreparedRoute,
+  ictx: RequestContext | undefined,
+): Response {
+  if (ictx === undefined) return produceResponse(out, https, rt, cr, ictx)
+  try {
+    return produceResponse(out, https, rt, cr, ictx)
+  } finally {
+    ictx.flushDeferred(rt.trackDeferred)
+  }
+}
+
+function produceResponse(
+  out: HandlerReturn,
+  https: boolean,
+  rt: RuntimeConfig,
+  cr: PreparedRoute,
+  ictx: RequestContext | undefined,
+): Response {
   const useHeaders = rt.useHeaders
   if (!https && cr.headers === null && !cr.hasMiddleware) {
     const hasSideEffects = ictx !== undefined && ictx.hasResponseSideEffects
@@ -159,14 +229,7 @@ export function finishOutput(
       return useHeaders ? Response.json(out, initJson200()) : Response.json(out)
     }
   }
-  return isThenable<HandlerReturn>(out)
-    ? settle(
-        out,
-        cr.timeoutMs,
-        (v) => finalizeOutput(v, https, rt, cr, ictx),
-        (e) => handleErrorSync(e, https, rt, false, req),
-      )
-    : finalizeOutput(out, https, rt, cr, ictx)
+  return finalizeOutput(out, https, rt, cr, ictx)
 }
 
 function applyCtxOverride(rec: Record<string, unknown>, req: Request): AppContext {
@@ -185,22 +248,26 @@ export async function dispatchFullAsync(
 ): Promise<Response> {
   const { hooks } = rt
   let ctx: AppContext | undefined
+  const rec: Record<string, unknown> = { ...booted.staticCtx }
   try {
-    const rec: Record<string, unknown> = { ...booted.staticCtx }
     for (const derive of hooks.derive) {
       const added = await derive({ ctx: toAppContext(rec), env: booted.env, req })
       if (added && typeof added === "object") Object.assign(rec, added)
     }
     ctx = applyCtxOverride(rec, req)
 
-    for (const hook of hooks.before) await hook({ req, ctx, route: cr.route })
+    for (const hook of hooks.before) {
+      const answer = await hook({ req, ctx, route: cr.route, params })
+      if (answer instanceof Response) return finalize(answer, https, rt, cr.headers)
+    }
     const run = runRouteBody(rt, cr, params, req, ctx)
     const res = cr.timeoutMs > 0 ? await withTimeout(run, cr.timeoutMs) : await run
     for (const hook of hooks.after) await hook({ req, ctx, res, route: cr.route })
     return finalize(res, https, rt, cr.headers, cr.hasMiddleware || hooks.after.length > 0)
   } catch (e) {
     if (hooks.onError.length > 0) {
-      ctx ??= applyCtxOverride({ ...booted.staticCtx }, req)
+      // A `derive()` that failed keeps what the ones before it added.
+      ctx ??= applyCtxOverride(rec, req)
       for (const hook of hooks.onError) {
         try {
           await hook({ req, ctx, error: e, route: cr.route })
@@ -209,7 +276,7 @@ export async function dispatchFullAsync(
         }
       }
     }
-    return handleErrorSync(e, https, rt, hooks.reportsErrors, req)
+    return handleErrorSync(e, https, rt, hooks.reportsErrors, req, cr.headers)
   }
 }
 
@@ -247,7 +314,11 @@ async function runRouteBody(
     })
     ictx.setParsedHeaders(await parseStandardSync(r.headers, h))
   }
-  return ictx.applyResponseSideEffects(coerce(await cr.handler(ictx), rt.useHeaders))
+  try {
+    return ictx.applyResponseSideEffects(coerce(await cr.handler(ictx), rt.useHeaders))
+  } finally {
+    ictx.flushDeferred(rt.trackDeferred)
+  }
 }
 
 export function finalize(
@@ -257,7 +328,7 @@ export function finalize(
   overrides: Record<string, string> | null = null,
   mayMutate = true,
 ): Response {
-  if (!rt.useHeaders) return res
+  if (!rt.useHeaders) return overrides === null ? res : applyHeaderOverrides(res, overrides)
   if (!mayMutate && overrides === null && !https && consumePrebakedFlag(res)) return res
   const emitHsts =
     https && rt.hstsEnv !== false && (process.env.NODE_ENV ?? "development") === rt.hstsEnv
@@ -298,6 +369,7 @@ export function handleErrorSync(
   rt: RuntimeConfig,
   alreadyReported = false,
   req?: Request,
+  routeHeaders: Record<string, string> | null = null,
 ): Response {
   let err: BunnyError
   if (e instanceof BunnyError) {
@@ -323,7 +395,7 @@ export function handleErrorSync(
     formatBunnyError(err, rt, req, rt.useHeaders),
     https,
     rt,
-    null,
+    routeHeaders,
     rt.formatError !== undefined,
   )
 }
