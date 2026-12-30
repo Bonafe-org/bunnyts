@@ -23,10 +23,10 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only      |
 | Knowledge records and experiments                                          | Implemented, tested                                     |
 | LangGraph.js adapter                                                       | Implemented, tested with a scripted model only          |
-| Compute contract and worker (ADR 0019), one capability                     | Implemented, tested; Blood backend for one capability   |
-| Repository index: storage, ingest protocol, read routes (ADR 0020)         | Implemented, tested                                     |
-| Agent tools over the index, execution read scope (ADR 0021)                | Implemented, tested with a scripted model only          |
-| Context selection from the index (ADR 0022)                                | Implemented; finds named code, weak on plain words (E9) |
+| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; Blood backend for one capability   |
+| Repository index: storage, ingest protocol, read routes (ADR 0022)         | Implemented, tested                                     |
+| Agent tools over the index, execution read scope (ADR 0023)                | Implemented, tested with a scripted model only          |
+| Context selection from the index (ADR 0024)                                | Implemented; finds named code, weak on plain words (E10) |
 
 ## Measured
 

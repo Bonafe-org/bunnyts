@@ -17,7 +17,7 @@ export interface AppDeps {
   readonly brokerReady?: () => boolean
   /** Throttles credential guessing. Without it there is no limit (unit tests only). */
   readonly authLimiter?: FailedAuthLimiter
-  /** Lets execution credentials read their project's repository index (ADR 0021). */
+  /** Lets execution credentials read their project's repository index (ADR 0023). */
   readonly executionRepositoryRead?: boolean
   /** Worker connections. Without it tasks are stored but nobody is told about them. */
   readonly hub?: {

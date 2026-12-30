@@ -1,6 +1,6 @@
 /**
- * E8 — compute workloads per backend. See docs/experiments/E8-compute-backends.md.
- * Usage: bun experiments/e8-compute-backends.ts <directory> [warm=10] [native program]
+ * E9 — compute workloads per backend. See docs/experiments/E9-compute-backends.md.
+ * Usage: bun experiments/e9-compute-backends.ts <directory> [warm=10] [native program]
  *
  * Every case runs in a process of its own, so "cold" is a first call in a fresh process
  * and the peak memory belongs to that case alone. Needs neither PostgreSQL nor NATS.
@@ -122,7 +122,7 @@ async function runCase(
   const registry = new ComputeRegistry({ backends: [backend], roots: [root] })
   await registry.refresh()
   const capability = caseName.split(" ")[0]!
-  const base = { experiment: "E8", backend: backendName, case: caseName }
+  const base = { experiment: "E9", backend: backendName, case: caseName }
   if (!registry.capabilities().includes(capability)) {
     out({ ...base, skipped: "the backend does not offer this capability" })
     return
@@ -200,7 +200,7 @@ if (args[0] === "--case") {
   const [directory, warm = "10", native] = args
   if (directory === undefined) {
     console.error(
-      "usage: bun experiments/e8-compute-backends.ts <directory> [warm=10] [native program]",
+      "usage: bun experiments/e9-compute-backends.ts <directory> [warm=10] [native program]",
     )
     process.exit(2)
   }

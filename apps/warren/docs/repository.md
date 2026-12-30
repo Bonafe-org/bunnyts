@@ -8,7 +8,7 @@ this file?" and get an answer from a query, without reading files with model tok
 
 Implemented: storage, the ingest protocol, the read routes below, and an indexer for
 TypeScript and JavaScript ([The indexer](#the-indexer)). Agents read it through the tools of the LangGraph adapter when the operator
-allows it (ADR 0021). Not implemented: search by meaning, edges between repositories,
+allows it (ADR 0023). Not implemented: search by meaning, edges between repositories,
 languages other than TypeScript and JavaScript.
 
 **No file contents are stored.** The index holds paths, content hashes, sizes,
@@ -38,7 +38,7 @@ that a run happened and what it changed.
 ## Writing: the ingest protocol
 
 Writers are owners and members of the project whose actor is a `human`, `service` or
-`worker`. An `agent` is refused whatever its role (ADR 0020).
+`worker`. An `agent` is refused whatever its role (ADR 0022).
 
 ```
 POST /v1/projects/:id/repositories                       { "name": "bunnyts" }
@@ -236,7 +236,7 @@ file on disk.
 | Owner or member: agent                      | yes                                                                              | no    |
 | Reader                                      | yes                                                                              | no    |
 | Not a member                                | `403`                                                                            | `403` |
-| Execution credential (the token of a lease) | only with `WARREN_EXECUTION_REPOSITORY_READ=true`, in its own project (ADR 0021) | no    |
+| Execution credential (the token of a lease) | only with `WARREN_EXECUTION_REPOSITORY_READ=true`, in its own project (ADR 0023) | no    |
 
 A repository id that belongs to another project is `404`, as is a snapshot id that
 belongs to another repository.

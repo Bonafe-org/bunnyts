@@ -5,7 +5,7 @@
  *
  * Each call uses the credential of the task that is running (execution.ts), so the
  * tools reach only that task's project, and only while its lease is live. Warren must be
- * started with WARREN_EXECUTION_REPOSITORY_READ=true (ADR 0021).
+ * started with WARREN_EXECUTION_REPOSITORY_READ=true (ADR 0023).
  */
 import { tool } from "@langchain/core/tools"
 import { reveal } from "bunny-warren/worker"

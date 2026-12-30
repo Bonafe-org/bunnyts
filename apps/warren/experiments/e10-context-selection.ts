@@ -1,6 +1,6 @@
 /**
- * E9 — context selection from the repository index. See docs/experiments/E9-context-selection.md.
- * Usage: WARREN_TEST_DATABASE_URL=... bun experiments/e9-context-selection.ts <repository root>
+ * E10 — context selection from the repository index. See docs/experiments/E10-context-selection.md.
+ * Usage: WARREN_TEST_DATABASE_URL=... bun experiments/e10-context-selection.ts <repository root>
  *
  * Wipes the database it is given, indexes the repository into it, and asks a fixed set
  * of questions whose answering files are labelled below. No model is called.
@@ -151,7 +151,7 @@ const post = async (path: string, token: string, body: unknown) =>
     })
   ).json()) as any
 const owner = await post("/v1/actors", admin, { kind: "human", name: "e9" })
-const projectId: string = (await post("/v1/projects", owner.token, { slug: "e9", name: "E9" }))
+const projectId: string = (await post("/v1/projects", owner.token, { slug: "e9", name: "E10" }))
   .project.id
 
 const registry = new ComputeRegistry({ backends: [new TypeScriptBackend()], roots: [root] })
