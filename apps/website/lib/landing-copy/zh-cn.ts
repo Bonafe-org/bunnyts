@@ -136,7 +136,7 @@ export const zhCN = {
     migrating: "从 Hyper 迁移",
     brandAssets: "品牌资源",
     designBy: "设计：{studio}",
-    forkOf: "fork 自 {upstream}",
+    builtOn: "基于 {upstream} 构建",
   },
   motion: { reduce: "减少动效", restore: "开启动效" },
   labels: {

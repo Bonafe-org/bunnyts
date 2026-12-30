@@ -68,7 +68,7 @@ describe("landing copy", () => {
     }
     expect(ecosystem.exploreAll).toContain("{count}")
     expect(labels.copyCommand).toContain("{command}")
-    expect(footer.forkOf).toContain("{upstream}")
+    expect(footer.builtOn).toContain("{upstream}")
     expect(footer.designBy).toContain("{studio}")
   })
 

@@ -59,7 +59,7 @@ export function Footer({
   readonly locale?: LocaleCode
 } = {}) {
   const [beforeStudio = "", afterStudio = ""] = copy.designBy.split("{studio}")
-  const [beforeUpstream = "", afterUpstream = ""] = copy.forkOf.split("{upstream}")
+  const [beforeUpstream = "", afterUpstream = ""] = copy.builtOn.split("{upstream}")
   return (
     <footer className="site-footer" data-immersive={immersive ? "" : undefined}>
       <div className="landing-shell site-footer-grid">

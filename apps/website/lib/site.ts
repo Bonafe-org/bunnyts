@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 
 export const SITE_URL = "https://bunnyts.bonafe.org"
 export const SITE_NAME = "BunnyTS"
-/** The project BunnyTS is forked from; credited in the footer and the docs. */
-export const UPSTREAM_NAME = "Hyper"
+/** The project BunnyTS is built on, as the footer names it. */
+export const UPSTREAM_NAME = "HyperJS"
 export const UPSTREAM_URL = "https://github.com/pontusab/hyper"
 /** The studio that designed the site; credited in the footer. */
 export const DESIGNER_NAME = "Bonafé"

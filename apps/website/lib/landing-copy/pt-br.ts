@@ -139,7 +139,7 @@ export const ptBR = {
     migrating: "Migrando do Hyper",
     brandAssets: "Recursos da marca",
     designBy: "Design da {studio}",
-    forkOf: "um fork do {upstream}",
+    builtOn: "construído sobre o {upstream}",
   },
   motion: { reduce: "Reduzir movimento", restore: "Ativar movimento" },
   labels: {

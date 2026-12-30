@@ -35,8 +35,8 @@ export interface FooterCopy {
   readonly brandAssets: string
   /** `{studio}` is the name of the studio that designed the site. */
   readonly designBy: string
-  /** `{upstream}` is the name of the project BunnyTS is forked from. */
-  readonly forkOf: string
+  /** `{upstream}` is the name of the project BunnyTS is built on. */
+  readonly builtOn: string
 }
 
 export interface NavCopy {

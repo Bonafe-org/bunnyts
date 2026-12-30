@@ -139,7 +139,7 @@ export const hi = {
     migrating: "Hyper से माइग्रेशन",
     brandAssets: "ब्रांड एसेट",
     designBy: "डिज़ाइन: {studio}",
-    forkOf: "{upstream} का फ़ोर्क",
+    builtOn: "{upstream} पर आधारित",
   },
   motion: { reduce: "मोशन कम करें", restore: "मोशन चालू करें" },
   labels: {
