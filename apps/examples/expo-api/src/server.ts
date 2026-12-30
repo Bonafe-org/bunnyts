@@ -9,5 +9,6 @@ const server = Bun.serve({
   hostname: "0.0.0.0",
   idleTimeout: 30,
   fetch: app.fetch,
+  ...(app.websocket && { websocket: app.websocket }),
 })
 console.log(`expo example API on ${server.url}`)

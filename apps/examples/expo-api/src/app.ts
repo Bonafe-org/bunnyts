@@ -1,6 +1,6 @@
 /**
  * The API behind the Expo example: sign-in with tokens that renew, a profile, an upload,
- * a stream, and a slow route to cancel.
+ * a stream, a slow route to cancel, and a WebSocket.
  */
 
 import { Bunny, BunnyError, noContent, ok, route, sse } from "@bunnyts/core"
@@ -140,5 +140,19 @@ export function buildRouter(options: ApiOptions = {}) {
 export type Router = ReturnType<typeof buildRouter>
 
 export function buildApp(options: ApiOptions = {}) {
-  return new Bunny().router(buildRouter(options)).build()
+  const tokens = options.tokens ?? tokenStore()
+  return (
+    new Bunny()
+      .router(buildRouter({ ...options, tokens }))
+      // A phone's WebSocket can't set an `Authorization` header, and a token in the URL ends
+      // up in logs. So the token travels in each message.
+      .ws("/echo", {
+        message: z.object({ token: z.string().max(200), text: z.string().max(1_000) }),
+        onMessage({ message }) {
+          const user = tokens.verify(message.token)
+          return user === null ? { error: "unauthorized" } : { echo: message.text, user }
+        },
+      })
+      .build()
+  )
 }

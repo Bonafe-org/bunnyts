@@ -105,7 +105,13 @@ console.log(JSON.stringify({ platform: "bun", results }))
 let reported: ((report: Report) => void) | undefined
 const api = buildApp({ onReport: (report) => reported?.(report as Report) })
 // All interfaces: an emulator reaches this machine at 10.0.2.2, not at localhost.
-const server = Bun.serve({ port: PORT, hostname: "0.0.0.0", idleTimeout: 30, fetch: api.fetch })
+const server = Bun.serve({
+  port: PORT,
+  hostname: "0.0.0.0",
+  idleTimeout: 30,
+  fetch: api.fetch,
+  ...(api.websocket && { websocket: api.websocket }),
+})
 
 /** Resolves with the device's report, or fails after the timeout. */
 function nextReport(): Promise<Report> {
@@ -124,7 +130,7 @@ function nextReport(): Promise<Report> {
 function assertPassed(report: Report, platform: string): void {
   printReport(report)
   assert(report.platform.startsWith(platform), `the report came from "${report.platform}"`)
-  assert.equal(report.results.length, 12, "the self-test has 12 checks")
+  assert.equal(report.results.length, 13, "the self-test has 13 checks")
   assert.deepEqual(
     report.results.filter((result) => !result.ok),
     [],

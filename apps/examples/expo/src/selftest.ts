@@ -1,6 +1,6 @@
 /**
  * Checks, on the device, that the client works there: typed calls, sign-in, token renewal,
- * errors, cancellation, an upload, a stream, and sign-out.
+ * errors, cancellation, an upload, a stream, a WebSocket, and sign-out.
  *
  * `tools/integration-expo.ts` builds the app with this turned on and waits for the report.
  */
@@ -146,6 +146,33 @@ export async function runSelfTest(options: SelfTestOptions): Promise<SelfTestRes
       // The server waits 150 ms between events. Buffered, they would arrive together.
       expect(spread >= 150, `events arrived ${spread} ms apart, so the response was buffered`)
       return `3 events over ${spread} ms`
+    },
+    "a WebSocket route answers": async () => {
+      const socket = new WebSocket(`${baseUrl.replace(/^http/, "ws")}/echo`)
+      const ask = (token: string) =>
+        new Promise<{ echo?: string; user?: string; error?: string }>((answer, fail) => {
+          socket.onmessage = (event) => answer(JSON.parse(String(event.data)))
+          socket.onerror = () => fail(new Error("the socket failed"))
+          socket.onclose = (event) => fail(new Error(`the socket closed (${event.code})`))
+          socket.send(JSON.stringify({ token, text: "hello" }))
+        })
+      try {
+        await new Promise<void>((open, fail) => {
+          socket.onopen = () => open()
+          socket.onerror = () => fail(new Error("the socket did not open"))
+        })
+        const refused = await ask("0".repeat(64))
+        expect(refused.error === "unauthorized", `a wrong token got ${JSON.stringify(refused)}`)
+        const answer = await ask(session.accessToken() ?? "")
+        expect(
+          answer.echo === "hello" && answer.user === options.email,
+          `got ${JSON.stringify(answer)}`,
+        )
+        return `echo as ${answer.user}`
+      } finally {
+        socket.onclose = null
+        socket.close()
+      }
     },
     "sign out clears the device and ends the session": async () => {
       const old = await storage.get(ACCESS_KEY)

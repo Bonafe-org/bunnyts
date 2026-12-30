@@ -48,3 +48,23 @@ describe("expo example API", () => {
     expect((await send(Array(51).fill({ name: "a", ok: true, detail: "" }))).status).toBe(400)
   })
 })
+
+test("the WebSocket answers a signed-in user and no one else", async () => {
+  const tokens = tokenStore()
+  const api = buildApp({ tokens })
+  const server = Bun.serve({ port: 0, fetch: api.fetch, websocket: api.websocket! })
+  const socket = new WebSocket(`ws://localhost:${server.port}/echo`)
+  const ask = (token: string) =>
+    new Promise<unknown>((answer) => {
+      socket.onmessage = (event) => answer(JSON.parse(String(event.data)))
+      socket.send(JSON.stringify({ token, text: "hi" }))
+    })
+  try {
+    await new Promise((open) => (socket.onopen = open))
+    expect(await ask("0".repeat(64))).toEqual({ error: "unauthorized" })
+    expect(await ask(tokens.signIn("ada").access)).toEqual({ echo: "hi", user: "ada" })
+  } finally {
+    socket.close()
+    await server.stop(true)
+  }
+})
