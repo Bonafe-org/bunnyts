@@ -20,7 +20,12 @@ export interface SessionOptions {
   readonly workersEveryMs?: number
 }
 
-const START: Snapshot = { status: { kind: "connecting" }, view: EMPTY, workers: [] }
+/** What a view shows before anything was read. */
+export const INITIAL_SNAPSHOT: Snapshot = {
+  status: { kind: "connecting" },
+  view: EMPTY,
+  workers: [],
+}
 
 /**
  * A running view of a project. `subscribe` and `getSnapshot` have the shape React's
@@ -31,7 +36,7 @@ export class Session implements Disposable {
   readonly #options: SessionOptions
   readonly #listeners = new Set<() => void>()
   readonly #abort = new AbortController()
-  #snapshot: Snapshot = START
+  #snapshot: Snapshot = INITIAL_SNAPSHOT
   #started = false
 
   constructor(options: SessionOptions) {
