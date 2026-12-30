@@ -23,6 +23,7 @@ export type Kind =
   | "awaited-io-in-loop"
   | "process-in-loop"
   | "blocking-call"
+  | "sync-work-in-loop"
   | "regexp-in-loop"
   | "json-round-trip"
   | "array-rescan-in-loop"
@@ -34,6 +35,8 @@ export const WHY: Readonly<Record<Kind, string>> = {
     "A program started per item. Start-up is milliseconds each; one program for the whole list, or none, is cheaper.",
   "blocking-call":
     "A synchronous file or process call. Inside a server or worker it stops every other request for its duration.",
+  "sync-work-in-loop":
+    "A synchronous built-in (compression, hashing, a file call) per item. Its asynchronous form runs off the main thread, so several items can go at once.",
   "regexp-in-loop":
     "A regular expression built per iteration. Build it once outside the loop unless it depends on the item.",
   "json-round-trip":
@@ -49,6 +52,7 @@ const AWAITED_IO =
 const PROCESS = /\bBun\.spawn(?:Sync)?\(|\b(?:execFile|execFileSync|spawnSync|execSync)\(/
 const BLOCKING =
   /\b(?:readFileSync|writeFileSync|readdirSync|statSync|lstatSync|existsSync|execSync|execFileSync|spawnSync)\(|\bBun\.spawnSync\(/
+const SYNC_WORK = /\b\w+Sync\(/
 const REGEXP = /\bnew RegExp\(/
 const ROUND_TRIP = /JSON\.parse\(\s*JSON\.stringify\(/
 const RESCAN = /\.(?:includes|indexOf|find|findIndex|some)\(/
@@ -92,6 +96,7 @@ export function surveySource(file: string, source: string, blockingMatters: bool
     const inLoop = loops.length > 0
     if (inLoop && AWAITED_IO.test(line)) add("awaited-io-in-loop")
     if (inLoop && PROCESS.test(line)) add("process-in-loop")
+    if (inLoop && SYNC_WORK.test(line) && !PROCESS.test(line)) add("sync-work-in-loop")
     if (inLoop && REGEXP.test(line)) add("regexp-in-loop")
     if (inLoop && loops.length > 1 && RESCAN.test(line)) add("array-rescan-in-loop")
     if (blockingMatters && BLOCKING.test(line)) add("blocking-call")

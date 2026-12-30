@@ -30,9 +30,10 @@ It reads text, so it misses what it has no pattern for. Add by hand:
 - every handler on the request path of `packages/core/src/` that the hot-path cases in `tools/bench-packages.ts` do not cover;
 - every workload in `apps/warren-compute/src/typescript/`;
 - anything in `apps/warren/src/` that runs per task, per heartbeat or per event;
+- programs started one after another outside a loop (two `await runGit(...)` in a row): the scanner has no pattern for them, and two of the three changes of the first pass were there;
 - what the existing numbers already flag: `apps/website/lib/package-perf.json`, `docs/experiments/`, `apps/warren/docs/experiments/`.
 
-Skip what the ledger, [`docs/performance.md`](../../../docs/performance.md), settled on the current code. Re-open a row only when the code under it changed or the row names a condition that now holds.
+The scanner does not read the ledger, so it lists settled places too. Skip what the ledger, [`docs/performance.md`](../../../docs/performance.md), settled on the current code. Re-open a row only when the code under it changed or the row names a condition that now holds.
 
 ### 2. Rank before measuring
 
@@ -40,17 +41,17 @@ Order by how often the code runs times what it plausibly costs: per request firs
 
 ### 3. Time each place, stage by stage
 
-Write a scratch script that calls the real code on real input (this repository is a fair input for file workloads; say its size) and times each stage alone: resolve, stat, read, compute, write, spawn. For each stage report the median of at least seven runs after a warm-up, and say that the file cache was warm.
+Write a scratch script that calls the real code on real input (this repository is a fair input for file workloads; say its size) and times each stage alone: resolve, stat, read, compute, write, spawn. For each stage report the median of at least seven runs after a warm-up, and say that the file cache was warm. Where the real input is new files (a build's output, a fresh checkout), also time files nothing has opened yet: the first open can be most of the cost, and a warm-only number hides it.
 
 Then classify the place by its largest stage:
 
-| Largest stage                                                                   | Class          | Usual remedy                                                                |
-| ------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------- |
-| File or network calls, one after another                                        | waiting        | Several at once, bounded. Same language                                     |
-| Starting a program                                                              | start-up       | Fewer programs: one for the list, or none                                   |
-| Computation in a Bun built-in (hashing, compression, JSON, regular expressions) | already native | None. Bun runs these in native code                                         |
-| Computation in TypeScript                                                       | computing      | A better algorithm first; then a candidate for `bunny-perf-language-choice` |
-| A dependency (TypeScript compiler, a driver)                                    | dependency     | Call it less, cache, or use workers                                         |
+| Largest stage                                                                   | Class          | Usual remedy                                                                                                                                 |
+| ------------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| File or network calls, one after another                                        | waiting        | Several at once, bounded. Same language                                                                                                      |
+| Starting a program                                                              | start-up       | Fewer programs: one for the list, or none                                                                                                    |
+| Computation in a Bun built-in (hashing, compression, JSON, regular expressions) | already native | No other language helps: Bun runs these in native code. A synchronous one called per item can move to its asynchronous form, several at once |
+| Computation in TypeScript                                                       | computing      | A better algorithm first; then a candidate for `bunny-perf-language-choice`                                                                  |
+| A dependency (TypeScript compiler, a driver)                                    | dependency     | Call it less, cache, or use workers                                                                                                          |
 
 ### 4. Report
 

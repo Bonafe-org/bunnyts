@@ -1,0 +1,105 @@
+{
+  "id": "PERF-0006",
+  "title": "listFiles outside a git work tree: what asking git both questions at once costs",
+  "hypothesis": "Outside a work tree the listing git is asked for is thrown away, so starting it with the first question can only cost: one more process started, about 2 ms of a 15 ms walk of 90 files. Run with PERF_ROOT naming a folder that is in no repository.",
+  "unit": "ms",
+  "design": "randomized-complete-block",
+  "blocks": 30,
+  "warmupTrials": 3,
+  "seed": 20261230,
+  "parameters": {
+    "root": "a folder of 90 files in no repository",
+    "cache": "warm",
+    "minGain": 0.2
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "2d7f6845a862a74084f33509074330037bb1ae3b+dirty"
+  },
+  "startedAt": "2026-12-30T13:13:22.927Z",
+  "durationMs": 1067,
+  "order": [
+    ["sequential", "together"],
+    ["together", "sequential"],
+    ["sequential", "together"],
+    ["sequential", "together"],
+    ["together", "sequential"],
+    ["sequential", "together"],
+    ["together", "sequential"],
+    ["sequential", "together"],
+    ["together", "sequential"],
+    ["together", "sequential"],
+    ["sequential", "together"],
+    ["together", "sequential"],
+    ["sequential", "together"],
+    ["together", "sequential"],
+    ["sequential", "together"],
+    ["together", "sequential"],
+    ["together", "sequential"],
+    ["sequential", "together"],
+    ["sequential", "together"],
+    ["together", "sequential"],
+    ["sequential", "together"],
+    ["sequential", "together"],
+    ["sequential", "together"],
+    ["sequential", "together"],
+    ["together", "sequential"],
+    ["sequential", "together"],
+    ["sequential", "together"],
+    ["together", "sequential"],
+    ["sequential", "together"],
+    ["sequential", "together"]
+  ],
+  "variants": [
+    {
+      "id": "sequential",
+      "description": "isWorkTree, then the walk (the code before)",
+      "median": 13.561250000000001,
+      "medianAbsoluteDeviation": 0.6096500000000011,
+      "p05": 12.773825,
+      "p95": 16.261045,
+      "samples": [
+        15.845, 14.7167, 13.3853, 13.0487, 13.8419, 13.5127, 13.6254, 15.2212, 13.4172, 13.406,
+        13.0591, 14.2457, 12.7807, 13.0239, 12.8793, 14.2711, 17.8038, 15.3542, 15.2773, 13.6098,
+        15.355, 13.638, 13.2911, 13.1126, 15.9707, 13.3949, 12.627, 13.1661, 12.7682, 16.4986
+      ]
+    },
+    {
+      "id": "together",
+      "description": "isWorkTree and git ls-files started together, then the walk",
+      "median": 15.65955,
+      "medianAbsoluteDeviation": 0.6160999999999994,
+      "p05": 14.37246,
+      "p95": 19.785134999999993,
+      "samples": [
+        18.2831, 15.8129, 15.7264, 14.9667, 16.2306, 15.466, 15.703, 16.1434, 16.0804, 14.7085,
+        16.0519, 14.337, 15.1455, 16.8317, 14.3124, 14.6343, 15.6161, 20.9874, 16.2735, 16.5517,
+        21.6435, 15.0413, 15.2653, 15.8423, 15.5254, 14.8955, 14.4158, 18.3157, 15.5704, 14.7325
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "together",
+      "baseline": "sequential",
+      "difference": {
+        "estimate": 1.9637499999999992,
+        "low": 1.4181999999999997,
+        "high": 2.4133999999999993,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.1448059729007281,
+        "low": 0.10457738040372382,
+        "high": 0.17796294589363068,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

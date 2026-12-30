@@ -52,6 +52,16 @@ describe("survey", () => {
     expect(kinds(source)).toEqual(["process-in-loop:2", "json-round-trip:4"])
   })
 
+  test("a synchronous built-in per item", () => {
+    const source = [
+      "for (const body of bodies) {",
+      "  out.push(gzipSync(body))",
+      "}",
+      "gzipSync(one)",
+    ]
+    expect(kinds(source.join("\n"), false)).toEqual(["sync-work-in-loop:2"])
+  })
+
   test("a blocking call counts only where blocking matters", () => {
     const source = 'const text = readFileSync("a")'
     expect(kinds(source, true)).toEqual(["blocking-call:1"])

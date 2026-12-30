@@ -77,9 +77,15 @@ The spec names the variants, the baseline (the best TypeScript version) and a hy
 - It runs randomized blocks ([ADR 0003](../../../docs/adr/0003-experiment-method.md)) and prints, per variant, an interval for its difference from the baseline, then `keep: <variant>`.
 - Run it at the size the code really sees, and at a small size too. A program per call loses below some size; find it.
 
+A trial that needs preparing outside the clock (an empty output folder each time) cannot be written as a spec: write a `run.ts` in the kernel folder that calls `runExperiment` from `tools/lab/experiment.ts` itself, with the same equal-answers check before timing.
+
+To compare TypeScript before and after a change, keep the old file in the kernel folder as `before-<name>.ts` and give both as `module` variants.
+
 ### 5. Read the verdict
 
 A challenger replaces the baseline only when the **whole interval** is a gain of at least 20% (`minGain`). A smaller or uncertain gain does not pay for a second implementation, its build, its tests and its CI job. When two challengers qualify, the larger gain wins; when Rust and Blood are close, Rust wins on maturity.
+
+The 20% is the price of a second implementation. A change inside the TypeScript that is already there needs only an interval that excludes zero and tests that pin the answer. When a change wins on one input and loses on another, record both, keep it only if the input it wins on is the usual one, and say so in the row.
 
 A native winner must also keep, in its real form: the deadline, the output limits, path validation, an empty environment, and termination on cancel, as `apps/warren-compute/src/native/runner.ts` enforces them. If the kernel only won without them, measure again with them.
 
@@ -91,7 +97,9 @@ A native winner must also keep, in its real form: the deadline, the output limit
 
 ### 7. Record
 
-Add a row to [`docs/performance.md`](../../../docs/performance.md): the place, the date, the variants compared with their medians, what was kept, the record, and the condition that would re-open it. A decision to keep TypeScript is a row too: it stops the same question being measured again.
+Add a row to [`docs/performance.md`](../../../docs/performance.md): the place, the date, the variants compared with their medians, what was kept, the record, and the condition that would re-open it. A decision to keep TypeScript is a row too: it stops the same question being measured again. A place timed and left alone gets a row with "Not compared", its stage medians, and no record.
+
+Do not commit `apps/website/lib/package-perf.json` from a pass. `bun run bench:packages` rewrites it with the numbers of whatever machine ran it, and published numbers come from one named machine (ADR 0003). Restore it and say in the report that it needs re-running there.
 
 ## Never
 

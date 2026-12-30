@@ -177,7 +177,9 @@ What differs between a commit and the work tree. Names only, no contents.
 argument array (never a shell), the root as working directory, at most 32 MiB of
 output, and killed when the request is cancelled or late. Its environment is `PATH`
 (and `SystemRoot` on Windows) plus settings that turn off the system and user
-configuration, prompts, index locks and pathspec magic. Consequences worth knowing:
+configuration, prompts, index locks and pathspec magic. Questions that do not depend on
+each other are asked at once: a listing starts two git processes together, and
+`repository.diff` up to five, then one more. Consequences worth knowing:
 
 - No user configuration means no `safe.directory`. A repository owned by another user
   (a volume mounted into a container, for example) is refused by git: `filesystem.scan`
@@ -185,6 +187,10 @@ configuration, prompts, index locks and pathspec magic. Consequences worth knowi
 - The repository's own `.git/config` is still read. `core.fsmonitor` is forced off, but
   a clean filter configured there can run when git compares files. Authorise only
   roots whose repository configuration you trust, or run the worker in a container.
+- A root that is not a work tree still costs the listing two git processes, and a
+  `repository.diff` that is refused (not a work tree, or an unknown `base`) five: the
+  answer is the same as before, and a status still running when the request is refused
+  is stopped.
 
 ## Native programs
 
