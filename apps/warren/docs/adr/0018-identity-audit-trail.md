@@ -53,7 +53,8 @@ Option 3.
   `expiresAt`.
 - Project membership stays where it was: `warren.membership.set` in the project's
   event log.
-- The table grows without bound. It grows with administrative acts, not with traffic.
+- The table grew without bound when this was written; it grows with administrative
+  acts, not with traffic. ADR 0019 has since given it a retention limit.
 
 ## Security
 
