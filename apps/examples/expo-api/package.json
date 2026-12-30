@@ -1,0 +1,19 @@
+{
+  "name": "example-expo-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "client": "bun src/generate-client.ts",
+    "dev": "bun --hot src/server.ts",
+    "start": "bun src/server.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@bunnyts/client": "workspace:*",
+    "@bunnyts/core": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  }
+}

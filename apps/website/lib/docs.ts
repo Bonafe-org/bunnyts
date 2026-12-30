@@ -167,6 +167,7 @@ const GUIDE_NAV: readonly Omit<DocNavGroup, "section">[] = [
       { slug: "client", title: "Typed Client", href: "/docs/client" },
       { slug: "nextjs", title: "Next.js", href: "/docs/nextjs" },
       { slug: "desktop", title: "Desktop", href: "/docs/desktop" },
+      { slug: "expo", title: "Expo", href: "/docs/expo" },
       { slug: "openapi", title: "OpenAPI", href: "/docs/openapi" },
       { slug: "mcp", title: "MCP", href: "/docs/mcp" },
       { slug: "agents", title: "AI Agents", href: "/docs/agents" },

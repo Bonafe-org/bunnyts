@@ -1,0 +1,149 @@
+---
+sourceHash: 1aead06cddc6
+title: Expo
+seoTitle: Chamar uma API BunnyTS a partir de Expo e React Native
+description: Use o cliente tipado do BunnyTS numa aplicação Expo, com os tokens no Keychain ou no Keystore, renovação de tokens expirados, TanStack Query, uploads e streams.
+---
+
+Uma aplicação Expo chama uma API BunnyTS com o mesmo [cliente tipado](/docs/client) que uma aplicação web usa. Não há um pacote separado para Expo: a aplicação indica onde os tokens são guardados e que `fetch` usar.
+
+## O que foi testado
+
+| Onde                       | Resultado                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| Tipos, com o Expo SDK 58   | Verificados na CI.                                                               |
+| O autoteste no Bun         | Passa, com o cliente instalado a partir do seu build npm.                        |
+| Android (emulador, API 35) | Passa, 13 de 13 verificações, num build de release.                              |
+| iOS (simulador, macOS 26)  | Passa, 13 de 13 verificações, num build de release assinado para execução local. |
+
+Ambos correram num emulador e num simulador. Nenhum telemóvel físico o executou. No iOS, compile a aplicação assinada: um build sem assinatura não tem Keychain, pelo que todas as chamadas a `expo-secure-store` falham.
+
+O autoteste cobre uma chamada tipada, o início de sessão, uma sessão restaurada, a renovação de um token expirado, o estado e o código de um erro, o cancelamento, o upload de um ficheiro, um stream, um WebSocket e o fim de sessão.
+
+## O exemplo
+
+[`apps/examples/expo`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/expo) é uma aplicação Expo SDK 58, e [`apps/examples/expo-api`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/expo-api) é a sua API.
+
+## O cliente
+
+Uma aplicação móvel não é um projeto BunnyTS, por isso usa o cliente gerado. Gere-o a partir da API e faça commit dele na aplicação:
+
+```bash title="Terminal"
+bunny client ../mobile/src/api src/app.ts
+```
+
+`@bunnyts/client` ainda não está no npm. O exemplo instala-o a partir de um tarball criado por `bun run build:client`.
+
+## Onde os tokens são guardados
+
+Guarde os tokens em [`expo-secure-store`](https://docs.expo.dev/versions/latest/sdk/securestore/), que é o Keychain no iOS e o Keystore no Android. Não use o AsyncStorage para eles: é um ficheiro simples.
+
+```ts title="src/platform.ts" nocheck
+import * as SecureStore from 'expo-secure-store';
+
+export const secureStorage = {
+  get: (key: string) => SecureStore.getItemAsync(key),
+  set: (key: string, value: string) => SecureStore.setItemAsync(key, value),
+  remove: (key: string) => SecureStore.deleteItemAsync(key)
+};
+```
+
+No Android, desinstalar a aplicação apaga-os. No iOS podem sobreviver à aplicação, pelo que o fim de sessão tem de os apagar.
+
+## Renovar um token expirado
+
+`authTransport()` acrescenta o token de acesso a cada pedido. Quando o servidor responde `401`, chama o seu `refresh` uma única vez, independentemente de quantos pedidos tenham sido recusados em conjunto, e volta a enviá-los.
+
+```ts title="src/session.ts"
+import {authTransport, fetchTransport} from '@bunnyts/client';
+
+const tokens = {access: null as string | null, refresh: null as string | null};
+const plain = fetchTransport({baseUrl: 'https://api.example.com'});
+
+export const transport = authTransport(plain, {
+  getToken: () => tokens.access,
+  refresh: async () => {
+    const res = await plain.request({
+      method: 'POST',
+      url: '/auth/refresh',
+      body: {refresh: tokens.refresh}
+    });
+    if (res.status === 401) return null; // The session is over.
+    if (res.status !== 200) throw new Error('Could not renew the session');
+    const pair = res.data as {access: string; refresh: string};
+    Object.assign(tokens, pair); // And store both.
+    return pair.access;
+  },
+  onSignOut: () => {
+    tokens.access = tokens.refresh = null; // And delete both from storage.
+  }
+});
+```
+
+Devolva `null` em `refresh` apenas quando o servidor tiver recusado o token de renovação. Para uma falha que pode passar, como a falta de rede, lance uma exceção: o pedido falha e o utilizador mantém a sessão iniciada.
+
+`authTransport()` não guarda nada e funciona em qualquer runtime. Um pedido cujo corpo seja um stream não é enviado de novo.
+
+No servidor, os tokens de renovação do exemplo funcionam uma única vez, e uma segunda utilização termina a sessão, porque significa que o token foi copiado. O BunnyTS ainda não tem um componente que emita tokens; o `tokens.ts` do exemplo é o mínimo.
+
+## TanStack Query
+
+Passe o `signal` da query à chamada, para que sair de um ecrã cancele o respetivo pedido, e limpe a cache no fim de sessão:
+
+```tsx title="Profile.tsx" nocheck
+const me = useQuery({
+  queryKey: ['me'],
+  queryFn: ({signal}) => api.me({signal})
+});
+```
+
+`queryOptions()` de `@bunnyts/client/tanstack-query` infere o tipo do resultado com o cliente inferido, e ainda não com o gerado.
+
+## Streams
+
+O `fetch` incluído no React Native entrega a resposta toda de uma vez. Para [`subscribe()`](/docs/client), passe o do Expo:
+
+```ts title="stream.ts" nocheck
+import {subscribe} from '@bunnyts/client';
+import {fetch} from 'expo/fetch';
+
+for await (const event of subscribe('/ticks', {
+  baseUrl,
+  fetch: fetch as typeof globalThis.fetch
+})) {
+  console.log(event.data);
+}
+```
+
+## WebSockets
+
+Uma [rota `.ws()`](/docs/routing) responde ao `WebSocket` incluído na aplicação. O socket de um telemóvel não pode definir um cabeçalho `Authorization`, e um token no endereço acaba nos logs, por isso envie o token numa mensagem e verifique-o no servidor:
+
+```ts title="socket.ts" nocheck
+const socket = new WebSocket(`${baseUrl.replace(/^http/, 'ws')}/echo`);
+socket.onopen = () => socket.send(JSON.stringify({token, text: 'hello'}));
+```
+
+`@bunnyts/client` não tem um cliente WebSocket tipado.
+
+## HeroUI Native
+
+Os ecrãs do exemplo são construídos com [HeroUI Native](https://heroui.com/docs/native/getting-started/quick-start): os seus `Card`, `TextField` e `Button`, estilizados com Uniwind e Tailwind CSS v4. O cliente e o código da sessão não sabem da sua existência, pelo que qualquer biblioteca de componentes funciona da mesma maneira. O que o exemplo acrescenta por causa dela é `global.css`, `metro.config.js` e os dois providers no topo de `App.tsx`.
+
+Não partilha componentes com uma aplicação web. O HeroUI para a web e o HeroUI Native são bibliotecas separadas com nomes semelhantes para as suas peças, e o BunnyTS não tem um design system próprio. O que as plataformas partilham são os tipos da API e os esquemas que estão por detrás deles.
+
+## Segredos e endereços
+
+Tudo o que esteja numa variável `EXPO_PUBLIC_` é compilado para dentro da aplicação e pode ser lido por quem a tiver. Coloque aí o endereço da API, e nenhuma chave. Os fornecedores de modelos, as chaves de pagamento e semelhantes ficam no servidor, atrás da sua API.
+
+Use HTTPS. O Android recusa HTTP simples por omissão, e o exemplo só o permite para o seu próprio teste contra um servidor na mesma máquina.
+
+## Executar a verificação
+
+```bash title="Terminal"
+bun run test:expo            # types, and the self-test on Bun
+bun run test:expo --android  # also on a running emulator or device
+bun run test:expo --ios      # also on a simulator, on macOS
+```
+
+`--android` precisa do JDK 17, do Android SDK e de um dispositivo em `adb devices`.

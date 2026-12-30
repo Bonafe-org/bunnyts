@@ -213,6 +213,8 @@ Use LangChain's own features for these, and not a second layer here:
 | Caching answers                      | `cache` on the model                                  |
 | Approval before a tool runs          | `humanInTheLoopMiddleware`, `interrupt()`             |
 | Threads and resuming                 | [`@bunnyts/langgraph`](/docs/packages/langgraph)      |
+| Searching your documents (RAG)       | A LangChain retriever, called from a `tool()`         |
+| Runs at once, per model              | `maxConcurrency` on the model                         |
 
 ## Options
 

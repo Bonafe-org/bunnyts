@@ -8,6 +8,7 @@ class ClientError.is: <Status extends Declared["status"]>(status: Status) => thi
 class ClientError.status: number
 class ClientError.why?: string
 function applyPathParams: (path: string, params?: Readonly<Record<string, string | number>>) => string
+function authTransport: (inner: Transport, config: AuthTransportConfig) => Transport
 function createClient: (transport: Transport) => ClientContract
 function createTypedClient: <R>(transport: Transport, routes: R | RouteTable<R>) => TypedClient<R>
 function extractError: (data: unknown, status: number) => BunnyRpcError
@@ -18,6 +19,10 @@ function routerToClient: <R extends RouterLike>(router: R, transport: Transport)
 function subscribe: (path: string, opts?: SubscribeOptions) => AsyncGenerator<{ type: string; data: string; id?: string; }>
 function toRouteTable: <R>(router: R) => RouteTable<R>
 function toTransportRequest: (route: RouteAddress, input?: RouteCallInput) => TransportRequest
+interface AuthTransportConfig
+interface AuthTransportConfig.getToken: () => string | null | Promise<string | null>
+interface AuthTransportConfig.onSignOut?: () => void | Promise<void>
+interface AuthTransportConfig.refresh: () => Promise<string | null>
 interface BunnyRpcError
 interface BunnyRpcError.code: string
 interface BunnyRpcError.details?: unknown
