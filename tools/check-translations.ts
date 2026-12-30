@@ -1,11 +1,12 @@
 /**
  * Checks the translated docs and lessons against their English sources.
  *
- *   bun tools/check-translations.ts [locale] [--stamp]
+ *   bun tools/check-translations.ts [locale] [--stamp] [--strict]
  *
  * Reports what a translation changed besides prose, pages not translated yet, and translations
  * made from an older English text. `--stamp` records the current English text as the one each
  * structurally sound translation was made from: run it only after bringing the prose up to date.
+ * `--strict` also checks the pages that are behind, to see what updating them takes.
  */
 import { existsSync } from "node:fs"
 import { readFile, writeFile } from "node:fs/promises"
@@ -23,6 +24,7 @@ const SECTIONS = ["docs", "learn"] as const
 
 const args = process.argv.slice(2)
 const stamp = args.includes("--stamp")
+const strict = args.includes("--strict")
 const only = args.find((arg) => !arg.startsWith("--"))
 const locales = PREFIXED_LOCALES.map((locale) => locale.code).filter(
   (code) => !only || code === only,
@@ -59,7 +61,7 @@ for (const locale of locales) {
       const english = await readFile(join(englishDir, file), "utf8")
       const translated = await readFile(translatedPath, "utf8")
       // A page whose English text moved on is behind, not broken, unless it is being stamped.
-      if (!stamp && isBehind(english, translated)) {
+      if (!stamp && !strict && isBehind(english, translated)) {
         stale += 1
         behind.push(relative(CONTENT, translatedPath).replaceAll("\\", "/"))
         continue
