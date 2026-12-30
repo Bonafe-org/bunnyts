@@ -150,15 +150,15 @@ describe("transport rules", () => {
     for (const ok of [
       "https://warren.example/",
       "wss://warren.example/v1/worker/connect",
-      "http://127.0.0.1:7500",
-      "ws://localhost:7500/v1/worker/connect",
-      "http://[::1]:7500",
+      "http://127.0.0.1:2999",
+      "ws://localhost:2999/v1/worker/connect",
+      "http://[::1]:2999",
     ]) {
       expect(() => assertTokenSafeUrl(ok)).not.toThrow()
     }
     for (const bad of [
       "http://warren.example/",
-      "ws://10.0.0.5:7500/v1/worker/connect",
+      "ws://10.0.0.5:2999/v1/worker/connect",
       "http://127.0.0.1.evil.example/",
       "http://localhost.evil.example/",
       "ftp://127.0.0.1/",

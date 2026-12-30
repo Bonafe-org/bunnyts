@@ -18,7 +18,7 @@ import { App, type Snapshot, type Store } from "./ui.tsx"
 const USAGE = `Usage: WARREN_TOKEN=<token> warren-watch --project <id> [options]
 
   --project <id>     project to watch (or WARREN_PROJECT)
-  --url <url>        Warren API (or WARREN_URL; default http://127.0.0.1:7500)
+  --url <url>        Warren API (or WARREN_URL; default http://127.0.0.1:2999)
   --interval <ms>    how often to ask for new events (default 1000, minimum 250)
   --plain            one line per event instead of the full-screen view
                      (chosen automatically when the output is not a terminal)
@@ -45,7 +45,7 @@ export interface Args {
 }
 
 export function parseArgs(argv: readonly string[], env: Record<string, string | undefined>): Args {
-  let url = env["WARREN_URL"] ?? "http://127.0.0.1:7500"
+  let url = env["WARREN_URL"] ?? "http://127.0.0.1:2999"
   let projectId = env["WARREN_PROJECT"]
   let intervalMs = 1000
   let plain = false

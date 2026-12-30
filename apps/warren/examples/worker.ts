@@ -2,7 +2,7 @@
  * A minimal worker process. It connects outward to the control plane, so the machine
  * needs no open port.
  *
- *   WARREN_WORKER_URL=ws://127.0.0.1:7500/v1/worker/connect \
+ *   WARREN_WORKER_URL=ws://127.0.0.1:2999/v1/worker/connect \
  *   WARREN_WORKER_TOKEN=wrn_... bun examples/worker.ts
  *
  * Handlers here are deliberately harmless. A handler that runs commands or touches the

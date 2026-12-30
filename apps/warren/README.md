@@ -43,7 +43,7 @@ Requires Bun 1.5+ and Docker.
 cp .env.example .env          # then replace every CHANGE_ME
 docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
 bun run migrate               # safe to repeat
-bun run start                 # API on 127.0.0.1:7500
+bun run start                 # API on 127.0.0.1:2999
 ```
 
 Bun loads `.env` by itself. To get a first admin token, generate a token and its hash

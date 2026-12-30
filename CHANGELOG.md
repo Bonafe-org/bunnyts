@@ -40,6 +40,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Bunny Warren (BREAKING):** the API listens on port `2999` by default, not `7500`, and `warren-watch` looks for it there. Set `WARREN_HTTP_PORT=7500` (and `WARREN_URL` / `WARREN_WORKER_URL` for clients and workers) to keep the old port.
 - **`@bunnyts/core` (BREAKING):** a route's `meta.headers` win over the same header set through `ctx.responseHeaders` in the handler, on every path. Without a plugin hook the handler's value used to win; with one, the route's did.
 - **`@bunnyts/core`:** `request.before` receives the matched `params` and may return a `Response`. That answers the request before the body is read or a schema is checked; the handler, the `before` hooks after it and the `after` hooks do not run, and the response still gets the route's and the security headers.
 - **`@bunnyts/core` (BREAKING):** `.listen()` on a server that is already listening throws. It used to start a second server that `close()` could not stop.

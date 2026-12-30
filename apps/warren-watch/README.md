@@ -17,7 +17,7 @@ project can watch; a read-only membership is enough.
 | Option            | Meaning                                                                    |
 | ----------------- | -------------------------------------------------------------------------- |
 | `--project <id>`  | Project to watch (or `WARREN_PROJECT`)                                     |
-| `--url <url>`     | Warren API (or `WARREN_URL`; default `http://127.0.0.1:7500`)              |
+| `--url <url>`     | Warren API (or `WARREN_URL`; default `http://127.0.0.1:2999`)              |
 | `--interval <ms>` | How often to ask for new events (default 1000, minimum 250)                |
 | `--plain`         | One line per event; chosen automatically when the output is not a terminal |
 | `--json`          | One complete event per line, exactly as Warren stored it                   |

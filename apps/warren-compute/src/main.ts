@@ -1,7 +1,7 @@
 /**
  * The compute worker process. Connects outward to Warren and runs `compute.*` tasks.
  *
- *   WARREN_WORKER_URL=ws://127.0.0.1:7500/v1/worker/connect \
+ *   WARREN_WORKER_URL=ws://127.0.0.1:2999/v1/worker/connect \
  *   WARREN_WORKER_TOKEN=wrn_... WARREN_COMPUTE_ROOTS=/srv/repos bun src/main.ts
  */
 import { delimiter, isAbsolute } from "node:path"
