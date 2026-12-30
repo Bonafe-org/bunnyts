@@ -1,0 +1,52 @@
+---
+sourceHash: d32b4b8bc85f
+title: '@bunnyts/auth'
+seoTitle: BunnyTS APIs के लिए Session Context और Route Guards
+description: ctx.auth पर साझा session और वह route guard, जिन पर Better Auth और Clerk का support बना है।
+---
+
+`@bunnyts/auth` session को `ctx.auth` पर रखता है और private routes की सुरक्षा करता है। [`@bunnyts/better-auth`](/docs/packages/better-auth) और [`@bunnyts/clerk`](/docs/packages/clerk) इसी पर बने हैं और इसे आपके लिए install कर देते हैं। इसे ख़ुद तभी जोड़ें जब किसी और provider को connect करना हो।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add auth
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {authContext, requireSession} from '@bunnyts/auth';
+import {Bunny} from '@bunnyts/core';
+
+const sessions = {};
+
+const auth = authContext<{userId: string}>({
+  key: sessions,
+  lookup: async (req) => findSession(req.headers.get('cookie')) // null when signed out
+});
+
+export default new Bunny()
+  .use(auth)
+  .use(requireSession())
+  .get('/me', async ({ctx}) => ({id: (await ctx.auth.require()).userId}));
+```
+
+Session तब खोजा जाता है जब कोई request उसे पहली बार माँगता है, और ज़्यादा से ज़्यादा एक बार। जो lookup throw करता है वह `500` होता है, कभी भी signed-in user नहीं।
+
+## `ctx.auth`
+
+| Member      | विवरण                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------- |
+| `session()` | Session, या signed out होने पर `null`।                                                                        |
+| `require()` | Session। Signed out होने पर `401` के साथ जवाब देता है।                                                        |
+| `current`   | Session, अगर वह पहले ही खोजा जा चुका है। यह कभी lookup शुरू नहीं करता, इसलिए logs में इस्तेमाल के लिए ठीक है। |
+
+`requireSession()` एक middleware है जो `401` के साथ जवाब देता है, जब तक कि caller signed in न हो। यह उन routes की सुरक्षा करता है जो इसके बाद जोड़े गए हैं। MCP audit और `bunny security --check` इसे पहचानते हैं।
+
+## विकल्प
+
+| Option   | Default | विवरण                                                                                                             |
+| -------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
+| `key`    | ज़रूरी  | एक object जो provider की पहचान करता है, ताकि mount किए गए sub-apps एक ही lookup साझा करें।                        |
+| `lookup` | ज़रूरी  | किसी request के लिए session खोजता है। Client ने जो भी भेजा है, उसे verify करें। Signed out होने पर `null` लौटाएँ। |

@@ -1,0 +1,60 @@
+---
+sourceHash: 1cf4d34be0be
+title: Desktop
+seoTitle: Bun, Tauri और Local API के साथ Desktop App बनाएँ
+description: BunnyTS API को Windows, macOS और Linux के लिए Tauri desktop app में pack करें, या उसी app को अपने server पर चल रही API से जोड़ें।
+---
+
+`desktop` template एक [Tauri](https://tauri.app) window में चलने वाला React page है, जिसकी API app के अंदर ही होती है। यह offline काम करता है, और इसे इस्तेमाल करने वालों को Bun install नहीं करना पड़ता।
+
+## शुरुआत
+
+[Rust और Tauri के system packages](https://tauri.app/start/prerequisites/) install करें, फिर:
+
+```bash title="Terminal"
+bunx create-bunnyts my-app --template desktop
+cd my-app
+bun run dev
+```
+
+`bun run build` उस system के लिए installer बनाता है जिस पर आप हैं।
+
+## API कहाँ चलती है
+
+|                         | `bun run build`                 | `bun run build:remote`  |
+| ----------------------- | ------------------------------- | ----------------------- |
+| API कहाँ है             | App के अंदर                     | आपके server पर          |
+| Offline काम करता है     | हाँ                             | नहीं                    |
+| Data                    | App के data folder में SQLite   | आपका                    |
+| इसे कौन call कर सकता है | App की अपनी window              | जिसके पास access key है |
+| App में कितना जुड़ता है | Windows पर लगभग 76 MB, unpacked | कुछ नहीं                |
+
+`build:remote` के लिए `VITE_API_URL` set करें और वही address `src-tauri/remote.json` के `csp` में डालें। Template एक shared access key माँगता है; उसकी जगह अपना sign-in लगाएँ।
+
+## Local API कैसे सुरक्षित है
+
+Computer का कोई भी program किसी local port से connect कर सकता है, और कोई web page भी। Template अंदर आने के ये दोनों रास्ते बंद करता है:
+
+- **केवल यही computer।** API `127.0.0.1` पर सुनती है, उस port पर जो system चुनता है।
+- **हर launch पर नया token।** App 32 random bytes बनाता है और उन्हें stdin के ज़रिए भेजता है, क्योंकि दूसरे programs किसी process के arguments और variables पढ़ सकते हैं। हर request के लिए token ज़रूरी है।
+- **केवल हमारा page।** जिस request का `Origin` app का नहीं है वह अस्वीकार कर दी जाती है, और page केवल `127.0.0.1` से connect कर सकता है।
+
+यह उसी user के रूप में चल रहे ऐसे program से सुरक्षा नहीं देता जो app की memory पढ़ता हो।
+
+## यह कैसे रुकता है
+
+API तब समाप्त होती है जब उसका stdin बंद होता है। App बाहर निकलते समय उसे बंद करता है और पाँच सेकंड तक इंतज़ार करता है, ताकि requests पूरी हो जाएँ और database बंद हो जाए। अगर app crash हो जाए या kill कर दिया जाए, तो system उसे बंद कर देता है, इसलिए API कभी पीछे नहीं छूटती। Windows में `SIGTERM` नहीं होता, और यह वहाँ भी काम करता है।
+
+## Next.js के साथ
+
+`desktop-next` template वही app है जिसका page Next.js से export होता है, उन teams के लिए जो किसी Next.js site के साथ components साझा करती हैं:
+
+```bash title="Terminal"
+bunx create-bunnyts my-app --template desktop-next
+```
+
+यह `output: "export"` इस्तेमाल करता है, जो files लिखता है और जिसमें कोई server नहीं होता। Server Actions, request पढ़ने वाले Route Handlers, middleware, rewrites, और render के दौरान cookies या headers पढ़ना window में काम नहीं करते। अगर आप किसी Next.js site के साथ कुछ भी साझा नहीं करते, तो `desktop` तेज़ी से build होता है और उसकी dependencies कम होती हैं।
+
+## क्या test किया जाता है
+
+हर बदलाव के लिए CI, Windows और Linux पर हर template से एक app बनाता है, उसकी window खोलता है, और token, रुकने के दोनों तरीक़ों और installer की जाँच करता है। Apple silicon वाले macOS पर दोनों templates वही जाँचें पास करते हैं, जहाँ `.app` bundle उनका package होता है। GitHub के पास कम Macs हैं, इसलिए ये जाँचें बदलाव के merge होने के बाद चलती हैं, और उससे पहले केवल तब जब बदलाव templates को छूता है। Signing, notarization और automatic updates template का हिस्सा नहीं हैं और test नहीं किए जाते।

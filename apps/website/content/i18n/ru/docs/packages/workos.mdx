@@ -1,0 +1,72 @@
+---
+sourceHash: 3e4f727b269b
+title: '@bunnyts/workos'
+seoTitle: WorkOS AuthKit и вебхуки для API на BunnyTS
+description: Проверяйте запечатанные сессии WorkOS AuthKit в ctx.auth с необязательным обновлением токена и принимайте подписанные вебхуки WorkOS.
+---
+
+`@bunnyts/workos` проверяет запечатанные (sealed) cookie сессий [WorkOS](https://workos.com) AuthKit в `ctx.auth` с помощью нативного `Bun.CookieMap` из Bun и монтирует подписанные endpoints `POST` для событий WorkOS (`workos-signature`).
+
+## Установка
+
+```bash title="Terminal"
+bunny add workos
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {requireSession, workosAuth, workosWebhook} from '@bunnyts/workos';
+import {WorkOS} from '@workos-inc/node';
+
+const workos = new WorkOS(process.env.WORKOS_API_KEY!, {
+  clientId: process.env.WORKOS_CLIENT_ID!
+});
+
+export default new Bunny()
+  .use(
+    workosAuth(workos, {
+      cookiePassword: process.env.WORKOS_COOKIE_PASSWORD!,
+      autoRefresh: true
+    })
+  )
+  .use(
+    workosWebhook(workos, {
+      secret: process.env.WORKOS_WEBHOOK_SECRET!,
+      on: {
+        'user.created'(event) {
+          console.log(event.data.id, event.data.email);
+        }
+      }
+    })
+  )
+  .use(requireSession())
+  .get('/me', async ({ctx}) => {
+    const {user, organizationId, role} = await ctx.auth.require();
+    return {id: user.id, organizationId, role};
+  });
+```
+
+Когда включён `autoRefresh: true`, истёкшие токены доступа обновляются автоматически, а обновлённая cookie `HttpOnly; Secure; SameSite=Lax` добавляется через `Set-Cookie`, не перезаписывая другие cookie в ответе.
+
+## Параметры
+
+### `workosAuth(client, config)`
+
+| Параметр         | По умолчанию                     | Описание                                                                                 |
+| ---------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `cookiePassword` | Обязательный                     | Секрет длиной от 32 символов (`WORKOS_COOKIE_PASSWORD`), которым распечатываются сессии. |
+| `cookieName`     | `"wos-session"`                  | Имя cookie, в которой хранится запечатанная сессия AuthKit.                              |
+| `autoRefresh`    | `false`                          | Автоматически обновлять истёкшие токены доступа и сохранять новую cookie.                |
+| `cookie`         | Безопасные значения по умолчанию | Переопределяет `path`, `domain`, `secure`, `sameSite` или `maxAge` при обновлении.       |
+
+### `workosWebhook(client, config)`
+
+| Параметр    | По умолчанию                 | Описание                                                                         |
+| ----------- | ---------------------------- | -------------------------------------------------------------------------------- |
+| `secret`    | Обязательный                 | Секрет подписи вебхуков WorkOS либо массив секретов на время ротации ключей.     |
+| `path`      | `"/webhooks/workos"`         | Путь маршрута, который монтируется как `POST`.                                   |
+| `on`        | Обязательный                 | Типизированные обработчики по имени события WorkOS (например, `"user.created"`). |
+| `tolerance` | Значение по умолчанию WorkOS | Допуск по метке времени в миллисекундах.                                         |
+| `maxBytes`  | `1048576`                    | Наибольший размер данных, которые читаются до проверки подписи.                  |

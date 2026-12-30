@@ -1,0 +1,86 @@
+---
+sourceHash: 56403f1ac4ae
+title: Next.js
+seoTitle: Use uma API Bun no Next.js com tipos de ponta a ponta
+description: Coloque um frontend Next.js App Router na frente de uma API BunnyTS, com chamadas tipadas a partir do servidor e do navegador, sessões first-party e esquemas compartilhados.
+---
+
+A API e o app Next.js são dois deployables em um único repositório. O app web importa os **tipos** da API, além dos esquemas que os dois lados compartilham, e nunca o código de servidor dela.
+
+## Comece
+
+Um projeto novo:
+
+```bash title="Terminal"
+bunx create-bunnyts my-app --template next
+cd my-app
+bun run dev
+```
+
+Abra `http://localhost:3000`. `bun run dev` inicia a API na porta 3001 e o Next.js na porta 3000.
+
+As páginas de `next` usam HTML puro e algumas linhas de CSS. Para o mesmo app com as páginas feitas com componentes do [HeroUI](https://heroui.com) v3 e Tailwind CSS v4, use `--template next-heroui`. Só mudam os arquivos em `web/app`, as dependências do app web e a configuração do PostCSS. O tema do HeroUI é claro, a menos que um elemento tenha a classe `dark`, então adicione-a ao `<html>` em `web/app/layout.tsx` para ter uma página escura.
+
+Para adicionar o mesmo layout a um app BunnyTS que você já tem:
+
+```bash title="Terminal"
+bunny add --template next
+bun install
+```
+
+Ele nunca substitui os seus arquivos. Os que você já tem, como `src/app.ts`, são listados para que você possa mesclá-los: o app web precisa que a sua API use `session()`, `csrfGuard()` e o `router` exportado, na porta 3001.
+
+## Duas formas de chamar a API
+
+| De                  | Vai para                              | Como                                          |
+| ------------------- | ------------------------------------- | --------------------------------------------- |
+| Um Server Component | `API_URL`, diretamente                | O visitante, repassando os cookies dele       |
+| O navegador         | `/api/*` na própria origem do app web | O visitante, com o cookie que o navegador tem |
+
+As duas usam [o cliente inferido](/docs/packages/client), então uma chamada é igual em qualquer um dos lugares:
+
+```tsx title="web/app/notes/page.tsx"
+import {api} from '../../lib/api/server.ts';
+
+export default async function NotesPage() {
+  const notes = await api.notes.list();
+  return (
+    <ul>
+      {notes.map((note) => (
+        <li key={note.id}>{note.title}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+O rewrite em `next.config.ts` encaminha `/api/*` para a API. Os cookies continuam first-party, e nenhuma configuração de CORS é necessária.
+
+O Next.js fixa os rewrites quando faz o **build**, então defina `API_URL` tanto para o `next build` quanto para o `next start`.
+
+## Sessões
+
+A sessão pertence à API. O app web pergunta quem está logado com `api.auth.me()` e nunca decodifica o cookie. Um `401` manda o visitante para a página de login; qualquer outra coisa vai para `error.tsx`.
+
+As escritas a partir do navegador enviam o token CSRF que `csrfGuard()` define em um cookie. `web/lib/api/browser.ts` faz isso em toda chamada.
+
+## Esquemas compartilhados
+
+`src/contracts.ts` guarda o que os dois lados usam: a API valida as requisições com ele, e os formulários verificam a entrada com ele antes de enviar. Duas regras garantem que seja seguro importá-lo no navegador:
+
+- Ele não importa nada do resto do projeto, só a biblioteca de esquemas.
+- Os outros módulos do projeto o importam, nunca o contrário.
+
+Com mais de um frontend, mova-o para um pacote próprio do workspace, `packages/contracts`. As regras continuam as mesmas.
+
+## A tabela de rotas
+
+Um cliente de navegador precisa do método e do caminho de cada rota, e importar o router para isso levaria o servidor para dentro do bundle. `bun run routes` grava essas informações em `web/lib/api/routes.json`. Um teste no template falha quando esse arquivo está desatualizado.
+
+## Repositórios separados
+
+Sem um workspace compartilhado, não há tipos para importar. Em vez disso, gere um cliente a partir da API e publique-o ou faça commit dele: veja [Cliente tipado](/docs/client). Os dois clientes nomeiam os métodos da mesma forma.
+
+## Exportação estática
+
+Com `output: "export"`, o Next.js grava arquivos e não tem servidor. Rewrites, Server Actions, middleware e a leitura de cookies ou cabeçalhos durante a renderização param de funcionar, então este layout não se aplica. Chame a API pela URL completa a partir do navegador, com [`cors`](/docs/packages/cors). O [template `desktop-next`](/docs/desktop#with-nextjs) funciona assim.

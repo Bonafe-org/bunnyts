@@ -1,0 +1,42 @@
+---
+sourceHash: 2709b741b0bd
+title: '@bunnyts/msgpack'
+seoTitle: 适用于 Bun 的 MessagePack 中间件
+description: 按内容协商进行 MessagePack 二进制编码/解码的中间件与独立编解码器。
+---
+
+当客户端发送 `Accept: application/msgpack` 时，`@bunnyts/msgpack` 会透明地把响应切换为紧凑的 `application/msgpack`，并解码传入的 `Content-Type: application/msgpack` 负载，对标准 JSON 请求不产生任何 Promise 开销。
+
+## 安装
+
+```bash title="Terminal"
+bunny add msgpack
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {msgpack} from '@bunnyts/msgpack';
+
+export default new Bunny()
+  .use(msgpack())
+  .get('/metrics', () => ok({cpu: 0.42, memMb: 128, up: true}));
+```
+
+## 直接导出的编解码器
+
+```ts title="src/codec.ts"
+import {CONTENT_TYPE, decode, encode} from '@bunnyts/msgpack';
+
+const bytes = encode({hello: 'world', count: 42});
+const value = decode(bytes);
+```
+
+| 导出                              | 用途                                                                                     |
+| --------------------------------- | ---------------------------------------------------------------------------------------- |
+| `msgpack()`                       | 按内容协商的中间件，保留 HTTP 状态码和响应头。                                           |
+| `encode(value)` / `decode(bytes)` | 独立的编码器和解码器。输入无效、嵌套过深或过大时，`decode` 会抛出 `MsgpackDecodeError`。 |
+| `CONTENT_TYPE`                    | `"application/msgpack"`。                                                                |
+
+值会变成 JSON 处理后的样子：`Date` 变为 ISO 字符串，会使用 `toJSON()`，值为 `undefined` 的属性会被省略。流、文件和错误不会被编码。`decode` 拒绝 JavaScript 无法精确表示的 64 位整数。

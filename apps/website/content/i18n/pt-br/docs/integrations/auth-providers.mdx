@@ -1,0 +1,49 @@
+---
+sourceHash: bac99da93c74
+title: Provedores de autenticação
+seoTitle: Better Auth ou Clerk para uma API BunnyTS
+description: Escolha entre Better Auth, Clerk e JWTs puros para uma API BunnyTS e proteja as rotas do mesmo jeito com cada um.
+---
+
+| Use                                       | Quando                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| [Better Auth](/docs/packages/better-auth) | Usuários e sessões ficam no seu próprio banco de dados.                        |
+| [Clerk](/docs/packages/clerk)             | Você quer páginas de login hospedadas e gerenciamento de usuários.             |
+| [OAuth & OIDC](/docs/packages/oauth)      | Fluxos de login OAuth 2.1 / OIDC sem dependências (Google, GitHub, Okta etc.). |
+| [Supabase](/docs/packages/supabase)       | Os usuários se autenticam com JWTs do Supabase Auth.                           |
+| [WorkOS](/docs/packages/workos)           | Você usa o WorkOS AuthKit para SSO corporativo e cookies selados.              |
+| [`auth-jwt`](/docs/packages/auth-jwt)     | Outro serviço assina os tokens, como Auth0 ou Cognito.                         |
+| [`session`](/docs/packages/session)       | Você mesmo cuida do login e só precisa de um cookie assinado.                  |
+
+## Proteja as rotas
+
+Better Auth, Clerk, Supabase e WorkOS compartilham `ctx.auth` e `requireSession()`. Coloque as rotas públicas no app raiz e as privadas em um sub-app:
+
+```ts title="src/app.ts"
+import {betterAuth, requireSession, withAuth} from '@bunnyts/better-auth';
+import {Bunny} from '@bunnyts/core';
+import {auth} from './auth';
+
+const account = new Bunny()
+  .use(withAuth(auth))
+  .use(requireSession())
+  .get('/projects', async ({ctx}) => {
+    const {user} = await ctx.auth.require();
+    return db.projects.findMany({ownerId: user.id});
+  });
+
+export default new Bunny()
+  .use(betterAuth(auth))
+  .get('/health', () => ({ok: true}))
+  .use(account);
+```
+
+`withAuth(auth)` tipa `ctx.auth` no sub-app. Com o Clerk, adicione o mesmo `clerk(client, config)` aos dois. A sessão continua sendo consultada uma única vez.
+
+Uma rota que funciona dos dois jeitos lê `await ctx.auth.session()`, que é `null` quando não há login. Rotas públicas que nunca perguntam não custam uma consulta.
+
+O que a sessão contém depende do provedor: `{ user, session }` com Better Auth, `{ userId, orgId, has() }` com Clerk, `{ userId, email, role, claims }` com Supabase e `{ user, sessionId, organizationId, role, permissions }` com WorkOS.
+
+## Outro provedor
+
+[`@bunnyts/auth`](/docs/packages/auth) transforma qualquer função que encontra uma sessão no mesmo `ctx.auth` e no mesmo guard.

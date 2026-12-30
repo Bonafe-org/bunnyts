@@ -12,9 +12,17 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
  *
  * @type {import("next").NextConfig}
  */
+/** The languages with a URL prefix; `lib/locales.ts` is the list, and `i18n.test.ts` compares. */
+const LOCALE = ":locale(pt-br|pt|zh-cn|ru|hi)"
+
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  images: {
+    // AVIF first, WebP for browsers without it; a month in the cache, since the files are static.
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2592000,
+  },
   outputFileTracingRoot: join(__dirname, "../.."),
   async headers() {
     return [
@@ -49,6 +57,30 @@ const nextConfig = {
       {
         source: "/docs/:path*.md",
         destination: "/api/docs-md/:path*",
+      },
+      {
+        source: "/learn.md",
+        destination: "/api/learn-md",
+      },
+      {
+        source: "/learn/:path*.md",
+        destination: "/api/learn-md/:path*",
+      },
+      {
+        source: `/${LOCALE}/docs.md`,
+        destination: "/:locale/md/docs",
+      },
+      {
+        source: `/${LOCALE}/docs/:path*.md`,
+        destination: "/:locale/md/docs/:path*",
+      },
+      {
+        source: `/${LOCALE}/learn.md`,
+        destination: "/:locale/md/learn",
+      },
+      {
+        source: `/${LOCALE}/learn/:path*.md`,
+        destination: "/:locale/md/learn/:path*",
       },
     ]
   },

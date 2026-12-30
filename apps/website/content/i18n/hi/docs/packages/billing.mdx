@@ -1,0 +1,57 @@
+---
+sourceHash: f99bbf544818
+title: '@bunnyts/billing'
+seoTitle: Bun के लिए Checkout और Customer Portal Routes
+description: Checkout और customer portal के वे साझा routes जिन पर Stripe और Polar का support बना है।
+---
+
+`@bunnyts/billing` में checkout और customer portal के वे routes हैं जिन्हें [`@bunnyts/stripe`](/docs/packages/stripe) और [`@bunnyts/polar`](/docs/packages/polar) साझा करते हैं। वे इसे आपके लिए इंस्टॉल कर देते हैं। इसे ख़ुद तभी जोड़ें जब आपको कोई दूसरा provider जोड़ना हो।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add billing
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {billing} from '@bunnyts/billing';
+import {Bunny} from '@bunnyts/core';
+
+export default new Bunny().use(
+  billing(
+    {
+      checkout: async (priceId: string, customer) => createCheckout(priceId, customer?.id),
+      portal: async (customer) => findPortalUrl(customer.id) // null without an account
+    },
+    {
+      products: {pro: 'price_1'},
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, email: session.user.email};
+      }
+    }
+  )
+);
+```
+
+## Routes
+
+| Route                    | कब जुड़ता है         | विवरण                                                                                        |
+| ------------------------ | -------------------- | -------------------------------------------------------------------------------------------- |
+| `GET /checkout/:product` | जब `products` सेट हो | Checkout पर redirect करता है। जो product आपने सूची में नहीं रखा, उसके लिए `404` मिलता है।    |
+| `GET /portal`            | जब `customer` सेट हो | User के portal पर redirect करता है। Sign out होने पर `401`, billing account न होने पर `404`। |
+
+## विकल्प
+
+| विकल्प     | Default                | विवरण                                                                           |
+| ---------- | ---------------------- | ------------------------------------------------------------------------------- |
+| `products` | कोई नहीं               | क्या ख़रीदा जा सकता है, URL में इस्तेमाल होने वाले नाम के अनुसार।               |
+| `customer` | कोई नहीं               | Sign in किया हुआ user, `{ id, email? }` के रूप में। Guest के लिए `null` लौटाएँ। |
+| `paths`    | `/checkout`, `/portal` | Routes की जगह बदलें।                                                            |
+
+<Callout title="Customer को session से लें" tone="warn">
+  `customer` तय करता है कि portal किसकी billing खोलेगा। इसे कभी भी URL, body या किसी header से न
+  पढ़ें, क्योंकि इन्हें कोई भी बदल सकता है।
+</Callout>

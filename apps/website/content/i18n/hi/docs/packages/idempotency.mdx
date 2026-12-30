@@ -1,0 +1,67 @@
+---
+sourceHash: a4f03f639e37
+title: '@bunnyts/idempotency'
+seoTitle: Bun के लिए Idempotency-Key Middleware
+description: RFC के अनुरूप Idempotency-Key middleware, जिसमें in-flight locking, response replay और SQLite persistence है।
+---
+
+`@bunnyts/idempotency` बदलाव करने वाले endpoints (`POST`, `PUT`, `PATCH`, `DELETE`) को client के retries से बचाता है। किसी `Idempotency-Key` का पहला response store किया जाता है और `Idempotent-Replayed: true` के साथ replay किया जाता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add idempotency
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny, created} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {sqliteIdempotency} from '@bunnyts/idempotency/sqlite';
+
+export default new Bunny()
+  .use(
+    idempotency({
+      store: sqliteIdempotency({path: './.bunny/idempotency.sqlite'}),
+      ttlMs: 24 * 60 * 60 * 1000
+    })
+  )
+  .post('/charges', () => created({chargeId: crypto.randomUUID()}));
+```
+
+Key उस caller और URL की होती है जिसने उसे इस्तेमाल किया:
+
+- किसी दूसरे user से, या किसी दूसरे URL पर, वही key आए तो handler चलता है।
+- अलग body के साथ वही key `422` लौटाती है।
+- पहली request के चलते रहने के दौरान किया गया retry `409` लौटाता है।
+
+Cookies न store की जाती हैं, न replay।
+
+Server errors, throw किए गए errors, और `408`, `409`, `425` और `429` भी store नहीं किए जाते, इसलिए retry पर handler दोबारा चलता है। अगर आपका handler बीच में fail हो सकता है, जैसे card charge करने के बाद, तो वही key payment provider को भी आगे भेजें।
+
+## एक से ज़्यादा server
+
+In-memory और SQLite stores एक ही machine के होते हैं। Retry किसी दूसरे server तक पहुँच सकता है, इसलिए कई servers होने पर keys की जगह Redis में है:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {redisIdempotency} from '@bunnyts/idempotency/redis';
+
+export default new Bunny().use(idempotency({store: redisIdempotency()}));
+```
+
+यह Bun का built-in client इस्तेमाल करता है और `REDIS_URL` पढ़ता है। किसी दूसरे connection के लिए `client` दें, और keys जिससे शुरू होती हैं उसे बदलने के लिए `prefix`। अगर Redis बंद है, तो जिन requests को उसकी ज़रूरत है वे `500` के साथ fail होती हैं।
+
+अगर आप अपना store लिखते हैं, तो उसमें `renew(key, ttlMs)` रखें। इसके बिना, `lockMs` से धीमा handler दो बार चल सकता है।
+
+## विकल्प
+
+| विकल्प    | Default                                      | विवरण                                                                                                                        |
+| --------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `store`   | `memoryStore()`                              | `IdempotencyStore` implementation (एक server के लिए `sqliteIdempotency({ path })`, कई के लिए `redisIdempotency()`)।          |
+| `ttlMs`   | `86_400_000` (24 h)                          | Replay के लिए रखे जाने की अवधि, milliseconds में।                                                                            |
+| `lockMs`  | `300_000` (5 min)                            | Crash के बाद key कितनी देर locked रहती है। Handler के चलते समय lock renew होता रहता है, इसलिए धीमा handler दो बार नहीं चलता। |
+| `scope`   | User, session, API key या credential headers | `({ req, ctx }) => string`, जो caller की पहचान करता है। Retry के दौरान यह वही रहना चाहिए।                                    |
+| `methods` | `["POST", "PUT", "PATCH", "DELETE"]`         | वे HTTP methods जिनमें `Idempotency-Key` जाँची जाती है।                                                                      |
