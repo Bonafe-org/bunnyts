@@ -147,6 +147,17 @@
         "@types/bun": "1.5.0",
       },
     },
+    "apps/warren-sandbox": {
+      "name": "bunny-warren-sandbox",
+      "version": "0.0.0",
+      "dependencies": {
+        "bunny-warren": "workspace:*",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@types/bun": "1.5.0",
+      },
+    },
     "apps/warren-watch": {
       "name": "bunny-warren-watch",
       "version": "0.0.0",
@@ -1809,6 +1820,8 @@
     "bunny-warren": ["bunny-warren@workspace:apps/warren"],
 
     "bunny-warren-langgraph": ["bunny-warren-langgraph@workspace:apps/warren-langgraph"],
+
+    "bunny-warren-sandbox": ["bunny-warren-sandbox@workspace:apps/warren-sandbox"],
 
     "bunny-warren-watch": ["bunny-warren-watch@workspace:apps/warren-watch"],
 
