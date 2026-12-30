@@ -1,0 +1,43 @@
+---
+sourceHash: 2fa3f73a4aa6
+title: Billing
+seoTitle: BunnyTS API से Subscriptions बेचें
+description: BunnyTS API से Stripe या Polar के ज़रिए plans बेचें, खरीदारी को अपने users से जोड़ें और webhook retries को सुरक्षित ढंग से संभालें।
+---
+
+| इस्तेमाल करें                   | कब                                                                          |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| [Stripe](/docs/packages/stripe) | आपको सबसे ज़्यादा payment options चाहिए, और विक्रेता आप खुद रहना चाहते हैं। |
+| [Polar](/docs/packages/polar)   | आप चाहते हैं कि विक्रेता provider हो और sales tax और VAT वही संभाले।        |
+
+दोनों एक जैसे तीन routes जोड़ते हैं:
+
+| Route                       | विवरण                                                       |
+| --------------------------- | ----------------------------------------------------------- |
+| `GET /checkout/:product`    | Payment page पर redirect करता है।                           |
+| `GET /portal`               | वहाँ redirect करता है जहाँ customers अपना plan संभालते हैं। |
+| `POST /webhooks/<provider>` | Events को verify करता है और आपके handlers को call करता है।  |
+
+## Access दें
+
+Access तब दें जब webhook आए, success page पर नहीं। वह page कोई भी खोल सकता है, और भुगतान करने वाला व्यक्ति page load होने से पहले ही tab बंद कर सकता है।
+
+## Duplicates और क्रम
+
+जब आपका handler विफल होता है या धीमा होता है, तब providers event दोबारा भेजते हैं, इसलिए एक ही event दो बार आ सकता है। Delivery की `id` को उसी transaction में store करें जिसमें बदलाव हो रहा है:
+
+```ts nocheck
+"checkout.session.completed": (event, { id }) =>
+  db.transaction(async (tx) => {
+    const isNew = await tx.insertIgnore("webhook_events", { id })
+    if (isNew) await tx.addCredits(event.data.object.client_reference_id, 100)
+  }),
+```
+
+Events गलत क्रम में भी आ सकते हैं। जब क्रम मायने रखता हो, तब event पर भरोसा करने की बजाय provider से मौजूदा subscription fetch करें।
+
+अगर कोई handler throw करता है, तो provider को `500` मिलता है और वह दोबारा कोशिश करता है। धीमे काम को किसी queue में भेज दें: Polar लगभग 10 सेकंड इंतज़ार करता है और Stripe लगभग 20।
+
+## Checkouts सीमित करें
+
+`/checkout/:product` पर हर visit provider के यहाँ एक checkout बनाती है। Billing routes से पहले [`rateLimit()`](/docs/packages/rate-limit) जोड़ें ताकि कोई script हज़ारों checkouts न बना सके।

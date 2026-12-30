@@ -1,0 +1,63 @@
+---
+sourceHash: 80e24cea4ca9
+title: '@bunnyts/health'
+seoTitle: Health checks de Kubernetes para Bun
+description: Sondas /healthz, /livez e /readyz ao nível do Kubernetes, com verificações de dependências em paralelo, timeouts, cache e modo de drenagem graciosa.
+---
+
+`@bunnyts/health` serve as sondas `/livez`, `/readyz` e `/healthz` diretamente em `preRoute`, executa as verificações de dependências em paralelo com um timeout por verificação, guarda opcionalmente em cache os resultados das verificações para absorver avalanches de sondas e expõe `ctx.health` para drenagem sem tempo de inatividade.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add health
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {health} from '@bunnyts/health';
+
+export default new Bunny()
+  .use(
+    health({
+      cacheMs: 2_000,
+      timeoutMs: 3_000,
+      checks: {
+        postgres: async () => {
+          await db`SELECT 1`;
+        },
+        redis: async () => {
+          await redis.ping();
+        }
+      }
+    })
+  )
+  .post('/admin/drain', ({ctx}) => {
+    ctx.health?.setDraining(true);
+    return ok({draining: true});
+  });
+```
+
+Coloque autenticação à frente de uma rota como `/admin/drain`, uma vez que quem a puder chamar retira a instância de rotação.
+
+Quando `setDraining(true)` é chamado durante deploys progressivos, `/readyz` passa imediatamente a `503 Service Unavailable` (`status: "draining"`), enquanto `/livez` continua a devolver `200 OK` até o tráfego em curso terminar.
+
+Uma verificação que não deva retirar a instância de rotação, como a de uma cache, pode ser opcional. É reportada, mas `/readyz` mantém-se em `200` quando falha:
+
+```ts
+health({checks: {redis: {check: () => redis.ping(), required: false}}});
+```
+
+## Opções
+
+| Opção           | Predefinição | Descrição                                                                                                                       |
+| --------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `path`          | `"/healthz"` | Caminho do relatório de saúde combinado, ou `false` para desativar.                                                             |
+| `livenessPath`  | `"/livez"`   | Caminho da sonda de liveness, rápida e sem verificações, ou `false` para desativar.                                             |
+| `readinessPath` | `"/readyz"`  | Caminho da sonda de readiness, que tem em conta as dependências e a drenagem, ou `false` para desativar.                        |
+| `checks`        | `{}`         | Funções de verificação com nome que devolvem `void`, `boolean` ou `{ ok, message?, details? }`, ou então `{ check, required }`. |
+| `timeoutMs`     | `3000`       | Timeout por verificação, em milissegundos.                                                                                      |
+| `cacheMs`       | `0`          | Guarda em cache os resultados das verificações durante N ms para proteger as bases de dados de sondas agressivas.               |
+| `exposeErrors`  | `false`      | Inclui nas respostas as mensagens e os detalhes das verificações falhadas. São sempre registados em log.                        |

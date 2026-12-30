@@ -1,0 +1,58 @@
+---
+sourceHash: 497e9f2e7852
+title: Вебхуки
+seoTitle: Типизированные и проверенные вебхуки в Bun
+description: Принимайте подписанные вебхуки от Resend, Clerk, Supabase, Svix и других сервисов в API на BunnyTS, с типизированным обработчиком для каждого события.
+---
+
+`webhookEvents()` из [`@bunnyts/webhook`](/docs/packages/webhook) добавляет маршрут, который проверяет каждую доставку и вызывает обработчик для её типа:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {webhookEvents} from '@bunnyts/webhook';
+
+type MailEvent =
+  | {type: 'email.delivered'; data: {email_id: string}}
+  | {type: 'email.bounced'; data: {email_id: string; to: string[]}};
+
+export default new Bunny().use(
+  webhookEvents<MailEvent>({
+    path: '/webhooks/resend',
+    secret: process.env.RESEND_WEBHOOK_SECRET!,
+    on: {
+      'email.bounced': async (event) => {
+        await stopMailing(event.data.to);
+      }
+    }
+  })
+);
+```
+
+## Сервисы
+
+| Сервис                                                                                                          | Как                                                                  |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Resend, Clerk, OpenAI, Svix и любой другой отправитель по [Standard Webhooks](https://www.standardwebhooks.com) | `webhookEvents({ secret })`                                          |
+| Supabase                                                                                                        | [`@bunnyts/supabase`](/docs/packages/supabase)                       |
+| WorkOS                                                                                                          | [`@bunnyts/workos`](/docs/packages/workos)                           |
+| Stripe                                                                                                          | [`@bunnyts/stripe`](/docs/packages/stripe)                           |
+| Polar                                                                                                           | [`@bunnyts/polar`](/docs/packages/polar)                             |
+| GitHub, Slack и собственные подписи HMAC                                                                        | [`webhook({ provider })`](/docs/packages/webhook#built-in-providers) |
+| Сервис, SDK которого сам проверяет свои события                                                                 | `webhookEvents({ verify })`                                          |
+
+## Проверка с помощью SDK
+
+`verify` получает точные байты. Верните событие и идентификатор, который покрыт подписью, или выбросьте исключение, если подпись неверна:
+
+```ts
+webhookEvents<AcmeEvent>({
+  path: '/webhooks/acme',
+  verify: async (body, headers) => {
+    const event = await acme.webhooks.verify(body, headers.get('acme-signature'));
+    return {event, id: event.id};
+  },
+  on: {}
+});
+```
+
+Каждый обработчик также получает `{ id, req, ctx }`. Значение `id` остаётся тем же, когда доставка отправляется повторно, поэтому используйте его, чтобы [пропускать дубликаты](/docs/integrations/billing#duplicates-and-order).

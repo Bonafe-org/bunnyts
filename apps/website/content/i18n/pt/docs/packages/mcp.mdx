@@ -1,0 +1,113 @@
+---
+sourceHash: cee26c249626
+title: '@bunnyts/mcp'
+seoTitle: Pacote de servidor MCP para APIs BunnyTS
+description: Servidor Model Context Protocol e auditor de superfície que expõe, por opção explícita, rotas BunnyTS como ferramentas para agentes.
+---
+
+`@bunnyts/mcp` serve as rotas anotadas com `meta.mcp` através do Model Context Protocol, encaminhando as chamadas de ferramentas por `invoke()` para que a validação, a autenticação e os payloads `why`/`fix` de `BunnyError` se mantenham idênticos aos de HTTP.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add mcp
+```
+
+## Utilização
+
+```ts title="src/mcp.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {auditMcp, formatAuditHuman, mcpServer} from '@bunnyts/mcp';
+import * as v from 'valibot';
+
+const api = new Bunny().get(
+  '/orders/:id',
+  {
+    params: v.object({id: v.string()}),
+    meta: {name: 'orders.get', mcp: {description: 'Fetch an order by ID'}}
+  },
+  ({params}) => ok({id: params.id, status: 'paid'})
+);
+
+const built = api.build();
+console.log(formatAuditHuman(auditMcp(built)));
+
+const mcp = mcpServer(built);
+Bun.serve({port: 5174, fetch: mcp.handle});
+```
+
+## Autenticação, origens e inputs
+
+Uma chamada de ferramenta leva os cabeçalhos do pedido MCP, incluindo `Authorization` e `Cookie`, e o IP de quem faz o pedido. O middleware de autenticação e os rate limits funcionam, por isso, tal como em HTTP.
+
+Os pedidos vindos de páginas web são recusados, a menos que a página esteja em localhost ou conste de `allowedOrigins`. Os clientes que não são browsers não enviam `Origin` e não são afetados.
+
+Os inputs das ferramentas são descritos a partir dos esquemas da rota. Os esquemas Zod v4, ArkType e Effect não precisam de configuração. Para Valibot, passe um conversor:
+
+```ts
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+
+mcpServer(app, {converters: [valibotConverter], allowedOrigins: ['https://app.example.com']});
+```
+
+## Servidor de recursos OAuth 2.1 (RFC 9728)
+
+Passe `oauth` para proteger um servidor MCP como um servidor de recursos OAuth 2.1 em conformidade com as normas:
+
+- Serve `GET /.well-known/oauth-protected-resource` (e `/.well-known/oauth-protected-resource<resourcePath>`, com âmbito no caminho) com os seus `resource`, `authorization_servers`, `bearer_methods_supported: ["header"]` e `scopes_supported`.
+- Devolve `401 Unauthorized` com `WWW-Authenticate: Bearer resource_metadata="..."` quando não está presente nenhum token Bearer ou quando `verifyToken` o rejeita.
+- Impõe a vinculação de audiência do RFC 8707 (`principal.audience` tem de incluir `oauth.resource`) para travar tokens emitidos para outra API.
+- Impõe scopes por ferramenta através de `toolScopes`, devolvendo `403 Forbidden` com `WWW-Authenticate: Bearer error="insufficient_scope", scope="...", resource_metadata="..."` para que os clientes MCP possam pedir consentimento incremental.
+
+```ts title="src/mcp-oauth.ts"
+import {compileJwksVerifier} from '@bunnyts/auth-jwt';
+import {Bunny, ok} from '@bunnyts/core';
+import {mcpServer} from '@bunnyts/mcp';
+
+const app = new Bunny()
+  .get('/invoices', {meta: {name: 'invoices.list', mcp: {description: 'List invoices'}}}, () =>
+    ok([{id: 'inv_1'}])
+  )
+  .post(
+    '/invoices',
+    {meta: {name: 'invoices.create', mcp: {description: 'Create an invoice'}}},
+    () => ok({id: 'inv_2'})
+  )
+  .build();
+
+const verifyJwt = compileJwksVerifier({
+  jwksUrl: 'https://auth.example.com/.well-known/jwks.json',
+  issuer: 'https://auth.example.com',
+  audience: 'https://api.example.com/mcp'
+});
+
+const mcp = mcpServer(app, {
+  oauth: {
+    resource: 'https://api.example.com/mcp',
+    authorizationServers: ['https://auth.example.com'],
+    scopesSupported: ['invoices:read', 'invoices:write'],
+    toolScopes: {'invoices.create': ['invoices:write']},
+    verifyToken: async (token) => {
+      const claims = await verifyJwt(token);
+      return {
+        sub: typeof claims.sub === 'string' ? claims.sub : undefined,
+        audience: claims.aud as string | string[] | undefined,
+        scopes: typeof claims.scope === 'string' ? claims.scope : undefined
+      };
+    }
+  }
+});
+
+Bun.serve({port: 5174, fetch: mcp.handle});
+```
+
+Se montar `mcp.handle` num subcaminho como `/mcp`, exporte o documento well-known na raiz da origem com `protectedResourceMetadata(oauthConfig)`.
+
+## Exportações
+
+| Exportação                          | Finalidade                                                                                               |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `mcpServer(app, config?)`           | Cria um handler HTTP MCP (`{ handle }`) que serve `initialize`, `tools/list`, `tools/call` e o RFC 9728. |
+| `protectedResourceMetadata(config)` | Devolve uma `Response` JSON de `/.well-known/oauth-protected-resource` do RFC 9728, para montar na raiz. |
+| `auditMcp(app)`                     | Lista cada ferramenta, se exige autenticação e quais podem alterar dados sem ela.                        |
+| `formatAuditHuman(report)`          | Formata um `AuditReport` para saída no terminal/CI (`bunny mcp --audit`).                                |

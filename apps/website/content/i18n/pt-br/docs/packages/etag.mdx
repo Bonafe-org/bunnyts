@@ -1,0 +1,40 @@
+---
+sourceHash: dd84e0b71ccf
+title: '@bunnyts/etag'
+seoTitle: Middleware de ETag e 304 para Bun
+description: Geração ultrarrápida de ETag com xxHash3 e middleware de 304 Not Modified condicional conforme a RFC 9110.
+---
+
+`@bunnyts/etag` calcula o hash dos corpos de resposta com o `xxHash3` SIMD nativo do Bun e trata a validação de `If-None-Match` da RFC 9110 para retornar `304 Not Modified` sem precisar de um armazenamento de cache no servidor. Cabeçalhos `ETag` já fornecidos pelo handler são respeitados, sem recalcular o hash.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add etag
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {etag} from '@bunnyts/etag';
+
+export default new Bunny().use(etag()).get('/config', () => ok({version: 1, region: 'eu-north-1'}));
+```
+
+## Exports e opções
+
+| Export                                | Finalidade                                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `etag(config?)` / `etagMiddleware`    | Middleware que calcula o `ETag` em `GET`/`HEAD` e retorna `304` quando há correspondência. |
+| `matchesIfNoneMatch(header, etagVal)` | Helper de comparação fraca da RFC 9110, com suporte a `*` e a tags separadas por vírgula.  |
+
+| Opção             | Padrão                   | Descrição                                                                           |
+| ----------------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| `weak`            | `true`                   | Emite ETags fracos (`W/"..."`). Passe `false` para ETags fortes (`"..."`).          |
+| `minBytes`        | `0`                      | Tamanho mínimo do corpo, em bytes, para que o hash seja calculado.                  |
+| `retainedHeaders` | Lista padrão da RFC 9110 | Cabeçalhos de resposta preservados no `304` (`cache-control`, `etag`, `vary` etc.). |
+
+Um `304` mantém todos os `Set-Cookie`, então uma sessão renovada não se perde.
+
+Somente respostas `200` e `203` completas recebem uma tag. Streams de eventos e `Cache-Control: no-store` não são alterados. O corpo é lido para a memória para que o hash seja calculado, então não use isto em downloads grandes.

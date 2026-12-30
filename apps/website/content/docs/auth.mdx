@@ -2,6 +2,8 @@
 title: Auth & Sessions
 seoTitle: JWT Auth and Cookie Sessions in Bun
 description: Verify JWTs, manage cookie sessions with SQLite or memory stores, enforce CSRF tokens, and rate-limit auth routes.
+related:
+  [security, packages/session, packages/auth-jwt, packages/oauth, integrations/auth-providers]
 ---
 
 BunnyTS ships composable auth, session, and rate-limit modules via the registry (`bunny add auth-jwt session rate-limit`) or workspace packages. For Better Auth or Clerk, see [Auth Providers](/docs/integrations/auth-providers).
@@ -11,16 +13,16 @@ BunnyTS ships composable auth, session, and rate-limit modules via the registry 
 Verify `Authorization: Bearer <token>` headers and populate `ctx.user` (or your custom claim type):
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
-      secret: process.env.JWT_SECRET!, // minimum 32 bytes
-    }),
+      secret: process.env.JWT_SECRET! // minimum 32 bytes
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 Middleware protects the routes registered **after** it, so put public routes such as login first. To protect every route whatever the order, use `authJwtPlugin({ secret })` and open individual routes, including static text ones such as `/health`, with `meta: { auth: false }`.
@@ -36,18 +38,18 @@ Middleware protects the routes registered **after** it, so put public routes suc
 Auth0, Clerk, Cognito, Entra ID, and similar services sign tokens with a private key and publish the public ones. Pass their JWKS address instead of a secret:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
-      jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json",
-      issuer: "https://acme.eu.auth0.com/",
-      audience: "https://api.example.com",
-    }),
+      jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json',
+      issuer: 'https://acme.eu.auth0.com/',
+      audience: 'https://api.example.com'
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 Always set `issuer` and `audience`: without them, a token the provider issued for another app is accepted too. For a single fixed key, use `publicKey` with a PEM string or a JWK. See [`@bunnyts/auth-jwt`](/docs/packages/auth-jwt) for the supported algorithms.
@@ -57,37 +59,37 @@ Always set `issuer` and `audience`: without them, a token the provider issued fo
 There is no role component, because what a role means depends on your data. A guard is a few lines of middleware:
 
 ```ts title="src/middleware/roles.ts"
-import { type Middleware, createError } from "@bunnyts/core"
+import {type Middleware, createError} from '@bunnyts/core';
 
 export function requireRole(...allowed: readonly string[]): Middleware {
-  return ({ ctx, next }) => {
-    const role = (ctx.user as { role?: string } | undefined)?.role
+  return ({ctx, next}) => {
+    const role = (ctx.user as {role?: string} | undefined)?.role;
     if (!role || !allowed.includes(role)) {
       throw createError({
         status: 403,
-        code: "forbidden",
+        code: 'forbidden',
         message: "You don't have access to this.",
-        fix: `Use an account with one of these roles: ${allowed.join(", ")}.`,
-      })
+        fix: `Use an account with one of these roles: ${allowed.join(', ')}.`
+      });
     }
-    return next()
-  }
+    return next();
+  };
 }
 ```
 
 Add it after authentication, to a route or to a whole sub-app:
 
 ```ts title="src/app.ts"
-import { authJwt } from "@bunnyts/auth-jwt"
-import { Bunny, noContent, route } from "@bunnyts/core"
-import { requireRole } from "./middleware/roles"
+import {authJwt} from '@bunnyts/auth-jwt';
+import {Bunny, noContent, route} from '@bunnyts/core';
+import {requireRole} from './middleware/roles';
 
 const removeUser = route
-  .delete("/users/:id")
-  .use(requireRole("admin"))
-  .handle(() => noContent())
+  .delete('/users/:id')
+  .use(requireRole('admin'))
+  .handle(() => noContent());
 
-export default new Bunny().use(authJwt({ secret: process.env.JWT_SECRET! })).use(removeUser)
+export default new Bunny().use(authJwt({secret: process.env.JWT_SECRET!})).use(removeUser);
 ```
 
 A role in the token stays valid until the token expires. If removing a role has to take effect at once, look the user up with `loadUser` instead of trusting the claim. Access to a single record, such as "members of this project", belongs in the handler, where the record is loaded. The [workspace-api example](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/workspace-api) does both.
@@ -97,31 +99,31 @@ A role in the token stays valid until the token expires. If removing a role has 
 Use `session()` with `sqliteSessions({ path })` (backed by `bun:sqlite`) or `memorySessions()`, paired with `csrfGuard()` for cookie-authenticated mutations:
 
 ```ts title="src/app.ts"
-import { Bunny, noContent, ok } from "@bunnyts/core"
-import { csrfGuard, session } from "@bunnyts/session"
-import { sqliteSessions } from "@bunnyts/session/sqlite"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
 
 export default new Bunny()
   .use(
     session({
       secret: process.env.SESSION_SECRET!,
-      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
-      cookieName: "sid",
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
       ttlMs: 7 * 24 * 60 * 60 * 1000,
       rolling: true,
-      sameSite: "Lax",
-    }),
+      sameSite: 'Lax'
+    })
   )
   .use(csrfGuard())
-  .post("/login", async ({ ctx }) => {
-    await ctx.session.regenerate()
-    ctx.session.set("userId", "u_1")
-    return ok({ signedIn: true })
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
   })
-  .post("/logout", async ({ ctx }) => {
-    await ctx.session.destroy()
-    return noContent()
-  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
 ```
 
 | Session option | Default                | Description                                                             |
@@ -139,20 +141,20 @@ export default new Bunny()
 Protect public endpoints and login routes with `rateLimit()` or `authRateLimit()`:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
-import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
+import {Bunny, ok} from '@bunnyts/core';
+import {authRateLimit, rateLimit} from '@bunnyts/rate-limit';
+import {sqliteRateLimit} from '@bunnyts/rate-limit/sqlite';
 
 export default new Bunny()
   .use(
     rateLimit({
-      window: "1m",
+      window: '1m',
       limit: 120,
-      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
-    }),
+      store: sqliteRateLimit({path: './.bunny/ratelimit.sqlite'})
+    })
   )
-  .use(authRateLimit({ window: "1m", limit: 5 }))
-  .post("/login", { meta: { authEndpoint: true } }, () => ok({ ok: true }))
+  .use(authRateLimit({window: '1m', limit: 5}))
+  .post('/login', {meta: {authEndpoint: true}}, () => ok({ok: true}));
 ```
 
 `authRateLimit()` only covers routes marked `meta: { authEndpoint: true }`.
@@ -160,7 +162,7 @@ export default new Bunny()
 To count per user instead of per address, pass `key`. `rateLimit()` sees `ctx.user` when it's added after the auth middleware:
 
 ```ts
-rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
+rateLimit({window: '1m', limit: 600, key: (req, ctx) => String(ctx.user?.id)});
 ```
 
 `authRateLimit()` runs before all middleware, so its `key` sees values from `.derive()` but not `ctx.user`.

@@ -1,0 +1,63 @@
+---
+sourceHash: 5b9d986f7836
+title: Реестр
+seoTitle: Реестр компонентов с исходным кодом в вашем репозитории
+description: Добавляйте компоненты TypeScript, исходный код которых принадлежит вам, в src/bunny/, просматривайте локальные изменения и обновляйте их, когда сочтёте нужным.
+---
+
+Вместо того чтобы прятать middleware и инфраструктуру за непрозрачными пакетами в `node_modules`, реестр BunnyTS копирует чистые исходные файлы TypeScript прямо в ваш репозиторий (`src/bunny/`). Вы можете читать, отлаживать, проверять типы и изменять каждую строку.
+
+## Добавление компонентов
+
+```bash title="Terminal"
+bunny add auth-jwt rate-limit cors log
+```
+
+Просматривайте доступные модули из CLI или на странице [Пакеты](/docs/packages):
+
+```bash title="Terminal"
+bunny list
+bunny search redis
+```
+
+## Отслеживание изменений и обновление
+
+BunnyTS записывает версии и контрольные суммы установленных компонентов в `bunny.lock.json`.
+
+```bash title="Terminal"
+# See your local edits compared to the upstream registry source
+bunny diff auth-jwt
+
+# Pull upstream updates without silently clobbering local modifications
+bunny update auth-jwt
+```
+
+## Версии
+
+Компоненты меняются, только когда вы запускаете `bunny update`, а их исходный код лежит в вашем репозитории, поэтому фиксировать версии не нужно. Закоммитьте `bunny.lock.json`: по нему CLI отличает ваши правки от собственных файлов. Чтобы вернуться к более ранней версии, восстановите файлы и lock-файл из Git.
+
+Папка, псевдоним импорта и реестр задаются в `bunny.config.json`:
+
+```json title="bunny.config.json"
+{
+  "registryUrl": "https://bunnyts.bonafe.org",
+  "baseDir": "src/bunny",
+  "alias": "@bunnyts"
+}
+```
+
+## Доступные категории компонентов
+
+| Категория                     | Компоненты                                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| Аутентификация и безопасность | `auth-jwt`, `api-key`, `basic-auth`, `session`, `cors`, `csp`, `rate-limit`, `ip-filter`, `webhook` |
+| Интеграции                    | `better-auth`, `clerk`, `stripe`, `polar`, `sentry`, `posthog`, `flags`, `auth`, `billing`          |
+| Производительность и данные   | `static`, `cache`, `compress`, `etag`, `timing`, `circuit-breaker`, `idempotency`, `msgpack`        |
+| Эксплуатация и инструменты    | `log`, `otel`, `health`, `cron`, `context-storage`, `testing`                                       |
+| Контракты, API и ИИ           | `openapi`, `client`, `proxy`, `subscribe`, `trpc`, `mcp`, `dev-mcp`, `llms-txt`, `agent-rules`      |
+
+<Callout title="Исходный код принадлежит вам">
+  Каждый компонент, установленный через `bunny add`, хранится как читаемый TypeScript в `src/bunny/`
+  и сопоставлен с `@bunnyts/*` через `tsconfig.json`. Просматривайте изменения с помощью `bunny
+  diff` и получайте обновления с помощью `bunny update`.
+</Callout>

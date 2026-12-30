@@ -90,6 +90,7 @@ test("GET /health", async () => {
 - Throw `createError()` for messages the client should see. Never put a caught error's message in a response.
 - Don't read `X-Forwarded-For` directly. Use `clientIp()` from `@bunnyts/core`, and set `trustedProxies` only to the number of proxies in front of the app.
 - Put another framework's Fetch handler behind the app with `.mount(prefix, handler)`, not a hand-written catch-all route. Leave `trustForwardedHeaders` off.
+- For work the client shouldn't wait for (audit logs, webhooks, metrics), call `defer(task)` from the handler's context, not an unawaited promise: `close()` waits for deferred tasks.
 - Keep secrets in validated env, never in code, logs, or responses.
 - Run `bunny security --check` after changing routes, auth, or plugins.
 
@@ -124,4 +125,5 @@ bunny check      # lint, format, types, security, and doctor; --fix fixes the fi
 - Full docs index for agents: `https://bunnyts.bonafe.org/llms.txt`
 - Complete docs bundle: `https://bunnyts.bonafe.org/llms-full.txt`
 - Any docs page as raw Markdown: `https://bunnyts.bonafe.org/docs/<slug>.md`
-- Hosted registry MCP server: `https://bunnyts.bonafe.org/mcp`
+- Every page with its headings, as JSON: `https://bunnyts.bonafe.org/docs/index.json`
+- Hosted MCP server: `https://bunnyts.bonafe.org/mcp`. Use `searchDocs` then `getDoc` to read how something works, and `searchComponent` then `getComponent` for a component's source.

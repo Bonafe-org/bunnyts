@@ -1,0 +1,76 @@
+---
+sourceHash: 31486f67e3e4
+title: '@bunnyts/auth-jwt'
+seoTitle: 适用于 Bun 的 JWT 认证中间件
+description: HS256/RS256 JWT 验证中间件与插件，严格强制密钥的最小长度。
+---
+
+`@bunnyts/auth-jwt` 验证 `Authorization: Bearer <token>` 请求头，并将验证通过的声明挂到 `ctx.user` 上。
+
+## 安装
+
+```bash title="Terminal"
+bunny add auth-jwt
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
+
+export default new Bunny()
+  .use(
+    authJwt({
+      secret: process.env.JWT_SECRET!,
+      issuer: 'https://auth.example.com',
+      audience: 'api'
+    })
+  )
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
+```
+
+中间件保护的是在它**之后**注册的路由，所以要把登录等公开路由放在前面。若要不论顺序地保护每一个路由，请使用 `authJwtPlugin({ secret })`，再用 `meta: { auth: false }` 放开个别路由，包括 `/health` 这类静态文本路由。
+
+传入 `loadUser(payload)` 可以查找令牌背后的用户。返回 `null` 或 `undefined` 会以 `401 unknown_user` 拒绝请求，因此已删除用户的令牌会随之失效。
+
+## 公钥与 JWKS
+
+当令牌由其他方签发时，用下面其中一项代替 `secret`：
+
+```ts
+authJwt({jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json', issuer, audience});
+authJwt({publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience});
+```
+
+| 选项           | 默认值               | 说明                                                     |
+| -------------- | -------------------- | -------------------------------------------------------- |
+| `jwksUrl`      | `undefined`          | 签发方公钥的地址。必须是 `https`，localhost 除外。       |
+| `jwksMaxAgeMs` | `600_000`（10 分钟） | 密钥的保留时长。遇到带有未知密钥 ID 的令牌时会提前刷新。 |
+| `publicKey`    | `undefined`          | PEM 字符串、JWK 或 `KeyObject`。                         |
+| `algorithms`   | 由密钥决定           | 缩小可接受的算法范围。                                   |
+
+支持 RS256、RS384、RS512、ES256、ES384 和 EdDSA。可用的算法由密钥决定，因此令牌无法选择更弱的算法；RSA 密钥至少需要 2048 位。如果提供方不可用，已知的密钥仍然有效；如果一个密钥都没有，请求会收到 `503 auth_unavailable`。
+
+请设置 `issuer` 和 `audience`。不设置的话，提供方为其他应用签发的令牌也会被接受。
+
+## 角色
+
+这个组件只回答调用方是谁。至于调用方可以做什么，请参阅[角色与权限](/docs/auth#roles-and-permissions)。
+
+`authJwt()` 也可以用在子应用或单个 `route.<verb>` 上。
+
+## 导出与选项
+
+| 导出                                       | 用途                                                         |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| `authJwt(config)`                          | 路由中间件，令牌缺失、无效或过期时返回 `401`。               |
+| `authJwtPlugin(config)`                    | 要求每个路由都携带令牌，`meta: { auth: false }` 的路由除外。 |
+| `verifyJwt(token, opts)` / `verifyJwtSync` | 独立的令牌验证辅助函数。                                     |
+| `compileJwtVerifier(opts)`                 | 预先一次性编译密钥材料，供热路径验证使用。                   |
+| `validateJwtSecret(secret)`                | 断言密钥长度至少为 `MIN_JWT_SECRET_BYTES`（`32`）。          |
+
+<Callout title="密钥长度检查" tone="warn">
+  短于 32 字节的密钥会在启动时抛出带有 `why`/`fix` 的错误。只在本地测试夹具中传入 `allowShortSecret:
+  true`。
+</Callout>

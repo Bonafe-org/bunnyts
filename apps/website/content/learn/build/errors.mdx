@@ -1,0 +1,53 @@
+There are two ways a request ends badly, and BunnyTS treats them differently.
+
+An **expected** failure is part of your API: the order does not exist, the email is taken. The client should learn what happened and what to do.
+
+An **unexpected** failure is a bug or an outage: the database is down, a value is `undefined`. The client should learn nothing about your internals.
+
+## `createError()`
+
+Throw a `BunnyError` for the expected kind. `createError()` builds one from a status, a stable `code`, a message, and optional `why` and `fix` text:
+
+```ts title="src/routes/billing.ts"
+import {Bunny, createError, ok} from '@bunnyts/core';
+
+const customers = new Map<string, {id: string}>();
+
+export const billing = new Bunny().post('/customers/:id/charges', ({params}) => {
+  if (!customers.has(params.id)) {
+    throw createError({
+      status: 404,
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
+  }
+  return ok({charged: true});
+});
+```
+
+Every field you set is sent to the client, inside an `error` object:
+
+```json title="404 response"
+{
+  "error": {
+    "status": 404,
+    "code": "customer_not_found",
+    "message": "Customer record does not exist",
+    "fix": "Create a customer via POST /customers before charging."
+  }
+}
+```
+
+## Everything else stays private
+
+Any other thrown value becomes a `500` with a generic body. Its message is logged on the server and never sent, so a stack trace or a connection string cannot leak through an error response.
+
+In this exercise the log goes to the **Console** section under the checks.
+
+## Your task
+
+`GET /orders/:id` throws a plain `Error` for a missing order, so the client gets a `500` and no way to tell what went wrong.
+
+- Throw a `createError()` instead: status `404`, code `order_not_found`, a message, and a `fix`.
+- Leave `loadOrder` alone. Its failure for the id `boom` is the unexpected kind, and the last check confirms it still answers `500` without the internal host name.

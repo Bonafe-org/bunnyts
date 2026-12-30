@@ -1,0 +1,75 @@
+---
+sourceHash: 24bf1fd08a95
+title: '@bunnyts/cache'
+seoTitle: Bun के लिए Response Cache Middleware
+description: Stale-while-revalidate response caching, जिसमें auto weak ETags, 304 responses, single-flight stampede protection और SQLite persistence शामिल हैं।
+---
+
+`@bunnyts/cache` `GET`/`HEAD` responses को method और URL की key पर cache करता है, `If-None-Match` → `304 Not Modified` को संभालता है, और एक साथ होने वाले refreshes को एक ही in-flight call में समेट देता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add cache
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {cache} from '@bunnyts/cache';
+import {sqliteCache} from '@bunnyts/cache/sqlite';
+
+const store = sqliteCache({
+  path: './.bunny/cache.sqlite',
+  maxEntries: 50_000
+});
+
+export default new Bunny()
+  .use(
+    cache({
+      maxAge: 60,
+      staleWhileRevalidate: 300,
+      store
+    })
+  )
+  .get('/catalog', () => ok({generatedAt: Date.now()}));
+```
+
+## Signed-in users
+
+जिस request में `Authorization`, `Cookie` या `x-api-key` header हो, या जिसके `ctx` पर कोई user या session हो, वह cache को छोड़ देता है, ताकि एक user को दूसरे का response न मिल सके। Signed-in callers के लिए cache करने के लिए, response जिस चीज़ पर निर्भर करता है उसे `key` से लौटाएँ:
+
+```ts
+cache({maxAge: 60, key: ({ctx}) => ctx.session?.get<string>('tenantId') ?? null});
+```
+
+वे responses `Cache-Control: private` के साथ भेजे जाते हैं, जो CDNs को उन्हें साझा करने से रोकता है। `null` लौटाने पर cache छोड़ दिया जाता है।
+
+`Range` header वाले requests cache को छोड़ देते हैं। Errors, partial (`206`) responses, event streams, और वे responses जो cookie set करते हैं, जिनमें `Vary` है, या जो `private`, `no-store` या `no-cache` mark किए गए हैं, सीधे आगे भेज दिए जाते हैं और कभी store नहीं होते।
+
+## एक से ज़्यादा server
+
+In-memory और SQLite stores एक ही machine के होते हैं। Servers के बीच एक cache साझा करने के लिए, उसे Redis में रखें:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {cache} from '@bunnyts/cache';
+import {redisCache} from '@bunnyts/cache/redis';
+
+export default new Bunny().use(cache({maxAge: 60, store: redisCache()}));
+```
+
+यह Bun का built-in client इस्तेमाल करता है और `REDIS_URL` पढ़ता है। किसी दूसरे connection के लिए `client` पास करें, और keys जिससे शुरू होती हैं उसे बदलने के लिए `prefix`। अगर Redis down है, तो जिन requests को उसकी ज़रूरत है वे `500` के साथ fail होते हैं।
+
+Entries `maxAge` और `staleWhileRevalidate` के जोड़ के बाद अपने आप expire हो जाती हैं।
+
+## विकल्प
+
+| Option                 | Default           | विवरण                                                                                                                                                                                                                           |
+| ---------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxAge`               | ज़रूरी            | Fresh window, seconds में (`Cache-Control: public, max-age=...`)।                                                                                                                                                               |
+| `staleWhileRevalidate` | `0`               | Stale grace window, seconds में, जिस दौरान background में refresh होता है।                                                                                                                                                      |
+| `store`                | `memoryCache()`   | LRU: 10,000 entries, 64 MiB; `memoryCache({ maxEntries, maxBytes })` से override करें। या कोई custom `CacheStore`, `@bunnyts/cache/sqlite` से `sqliteCache({ path, maxEntries })`, या `@bunnyts/cache/redis` से `redisCache()`। |
+| `key`                  | सिर्फ़ anonymous  | `({ req, ctx }) => string \| null`। Method और URL में जोड़ा जाता है; `null` cache को छोड़ देता है।                                                                                                                              |
+| `methods`              | `["GET", "HEAD"]` | Caching के योग्य HTTP methods।                                                                                                                                                                                                  |

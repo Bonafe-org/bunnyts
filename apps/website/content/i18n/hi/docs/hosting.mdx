@@ -1,0 +1,64 @@
+---
+sourceHash: 25bef5588d04
+title: Hosting
+seoTitle: BunnyTS APIs के लिए Bun-Native Hosting
+description: BunnyTS को Bun-native platforms पर deploy करें — Fly.io, Railway, Render, Unkey, Vercel Functions, या Docker और VPS — बिना किसी runtime adapter के।
+---
+
+BunnyTS **सीधे Bun** को target करता है (`Bun.serve()`, `bun:sqlite`, `Bun.file()`, `Bun.password` और AOT builds)। जहाँ भी Bun सीधे चलता है वहाँ deploy करें — Node compatibility layers या runtime adapters की ज़रूरत नहीं।
+
+## Bun-native platforms
+
+| Platform                              | Runtime model                      | Bun 1.5+                                                      | `reusePort` / WebSockets / Cron | `@bunnyts/env` preset |
+| ------------------------------------- | ---------------------------------- | ------------------------------------------------------------- | ------------------------------- | --------------------- |
+| [Fly.io](/docs/hosting/fly)           | लंबे समय तक चलने वाले MicroVMs     | हाँ (`oven/bun:1.5-alpine`)                                   | पूरा support                    | `fly()`               |
+| [Railway](/docs/hosting/railway)      | लंबे समय तक चलने वाले containers   | हाँ (Railpack `bun.lock` को अपने आप पहचान लेता है)            | पूरा support                    | `railway()`           |
+| [Render](/docs/hosting/render)        | लंबे समय तक चलने वाली web services | हाँ (native Bun 1.5 default)                                  | पूरा support                    | `render()`            |
+| [Unkey](/docs/hosting/unkey)          | लंबे समय तक चलने वाले containers   | हाँ (अपने आप पहचाना जाता है, `.bun-version` में pin किया हुआ) | पूरा support                    | —                     |
+| [Vercel](/docs/hosting/vercel)        | Vercel Functions (Beta)            | Beta (`vercel.json` में `bunVersion: "1.4.x"`)\*              | Stateless Fluid compute         | `vercel()`            |
+| [Docker और VPS](/docs/hosting/docker) | Self-hosted containers             | हाँ (`oven/bun:1.5-alpine`)                                   | पूरा support                    | —                     |
+
+\*Vercel Functions native `Bun.serve()` को Beta में चलाता है (दिसंबर 2026 तक `"bunVersion": "1.4.x"`)। Stateless store की ज़रूरतों और runtime की मौजूदा सीमाओं के लिए [Vercel guide](/docs/hosting/vercel) देखें।
+
+## दूसरे runtimes
+
+BunnyTS अभी पूरी तरह केवल Bun पर केंद्रित है और Cloudflare Workers, Node.js या Deno के लिए runtime adapters ship नहीं करता। Bun-native core और component contracts के स्थिर हो जाने के बाद हमारी योजना एक ही standard runtime adapter interface लाने की है, ताकि दूसरे hosts core या packages में runtime-specific branches के बिना साफ़-सुथरे ढंग से जुड़ सकें।
+
+## Production checklist (हर host के लिए)
+
+आप कहीं भी deploy करें, ship करने से पहले चार बातें जाँच लें:
+
+1. **`0.0.0.0` और `PORT` पर bind करें।** Container hosts `PORT` को dynamically assign करते हैं और बाहरी traffic को container interface से route करते हैं, `127.0.0.1` से नहीं।
+2. **Boot पर env और secrets validate करें।** अपने host के preset (`fly()`, `railway()`, `render()`, `vercel()`) के साथ [`@bunnyts/env`](/docs/packages/env) इस्तेमाल करें और CI में `bunny env --check` चलाएँ।
+3. **`/readyz` और `/livez` expose करें।** [`@bunnyts/health`](/docs/packages/health) जोड़ें ताकि rolling deploys तभी cut over करें जब dependencies तक पहुँचा जा सके, और `SIGTERM` पर साफ़-सुथरे ढंग से drain हों।
+4. **Proxy trust को साफ़ तौर पर configure करें।** BunnyTS का `clientIp()` default रूप से `X-Forwarded-For` को अनदेखा करता है, ताकि callers rate limits या IP filters को spoof न कर सकें। `trustedProxies` या `trustedHeader` को अपने host के edge proxy के अनुसार set करें।
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {createEnv, e, fly, bunnyEnv, secret} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+
+const env = createEnv({
+  extends: [fly()],
+  server: {
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: '0.0.0.0'
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health())
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true, region: env.FLY_REGION ?? 'local'}));
+```
+
+<Callout title="CI gate">
+  अपना deployment artifact build करने से पहले `bunny env --check` और `bunny security --check` चलाएँ।
+</Callout>
