@@ -33,6 +33,7 @@ import {
   type AppContext,
   BUNNY_PLUGIN_EXTEND,
   type Bunny,
+  BunnyError,
   type BunnyPlugin,
   type Route,
   errorWireStatus,
@@ -121,6 +122,23 @@ export interface EvlogBunnyOptions extends EvlogConfig {
    * / graceful shutdown. Default: `5000`.
    */
   readonly flushTimeoutMs?: number
+}
+
+/**
+ * The `EvlogError` in `err`: itself, or the cause of the `500 internal_error` that another
+ * layer (an Effect failure, `asBunnyError()`) wrapped it in.
+ */
+function unwrapEvlogError(err: unknown): EvlogError | null {
+  if (EvlogError.isEvlogError(err)) return err
+  if (
+    err instanceof BunnyError &&
+    err.status === 500 &&
+    err.code === "internal_error" &&
+    EvlogError.isEvlogError(err.cause)
+  ) {
+    return err.cause
+  }
+  return null
 }
 
 /** Builder extension returned by `evlog()` that adds typed `ctx.log` to `Bunny`. */
@@ -254,9 +272,12 @@ export function evlogPlugin(options: EvlogBunnyOptions = {}): BunnyPlugin {
             }
             return out
           } catch (err) {
-            if (bridgeEvlogErrors && EvlogError.isEvlogError(err)) {
-              state.originalError = err
-              throw evlogErrorToBunnyError(err)
+            if (bridgeEvlogErrors) {
+              const original = unwrapEvlogError(err)
+              if (original !== null) {
+                state.originalError = original
+                throw evlogErrorToBunnyError(original)
+              }
             }
             throw err
           }

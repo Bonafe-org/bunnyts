@@ -1,0 +1,224 @@
+{
+  "id": "EXP-0012-answer-1kb",
+  "title": "p99 latency for GET /text/1024 over 64 connections",
+  "hypothesis": "BunnyTS's p99 stays within 25% of Bun.serve() at every level, with no failed answers.",
+  "unit": "µs",
+  "design": "randomized-complete-block",
+  "blocks": 16,
+  "warmupTrials": 2,
+  "seed": 20261230,
+  "parameters": {
+    "trialMs": 400,
+    "connections": 64,
+    "path": "/text/1024"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "62338df4e60bb1cbf3b8a25c3c1a50e12454d0bb+dirty"
+  },
+  "startedAt": "2026-12-30T12:19:05.231Z",
+  "durationMs": 22867,
+  "order": [
+    [
+      "bun-serve",
+      "bunny-minimal",
+      "bunny-default"
+    ],
+    [
+      "bunny-minimal",
+      "bunny-default",
+      "bun-serve"
+    ],
+    [
+      "bun-serve",
+      "bunny-default",
+      "bunny-minimal"
+    ],
+    [
+      "bunny-minimal",
+      "bun-serve",
+      "bunny-default"
+    ],
+    [
+      "bunny-default",
+      "bun-serve",
+      "bunny-minimal"
+    ],
+    [
+      "bunny-default",
+      "bunny-minimal",
+      "bun-serve"
+    ],
+    [
+      "bunny-default",
+      "bunny-minimal",
+      "bun-serve"
+    ],
+    [
+      "bunny-default",
+      "bunny-minimal",
+      "bun-serve"
+    ],
+    [
+      "bun-serve",
+      "bunny-default",
+      "bunny-minimal"
+    ],
+    [
+      "bunny-default",
+      "bunny-minimal",
+      "bun-serve"
+    ],
+    [
+      "bunny-minimal",
+      "bunny-default",
+      "bun-serve"
+    ],
+    [
+      "bunny-minimal",
+      "bunny-default",
+      "bun-serve"
+    ],
+    [
+      "bun-serve",
+      "bunny-default",
+      "bunny-minimal"
+    ],
+    [
+      "bunny-default",
+      "bunny-minimal",
+      "bun-serve"
+    ],
+    [
+      "bunny-minimal",
+      "bunny-default",
+      "bun-serve"
+    ],
+    [
+      "bunny-minimal",
+      "bun-serve",
+      "bunny-default"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "bunny-minimal",
+      "description": "BunnyTS with MINIMAL_SECURITY, which matches what the others do by default",
+      "median": 3045.55,
+      "medianAbsoluteDeviation": 499.8000000000002,
+      "p05": 2446.4,
+      "p95": 69253.85,
+      "samples": [
+        2765.1,
+        3049,
+        2441.9,
+        5499.5,
+        3121.5,
+        2640.2,
+        2738.9,
+        3042.1,
+        2951.7,
+        3088.3,
+        2447.9,
+        2451.3,
+        112041.8,
+        54991.2,
+        8310.3,
+        3862.1
+      ]
+    },
+    {
+      "id": "bunny-default",
+      "description": "BunnyTS with its default security",
+      "median": 3053.3,
+      "medianAbsoluteDeviation": 453.4000000000001,
+      "p05": 2583.9750000000004,
+      "p95": 77091.45,
+      "samples": [
+        3253,
+        2753.9,
+        2737.8,
+        2628.1,
+        3854.1,
+        3924.9,
+        2853.6,
+        3348.3,
+        2811.2,
+        8352.1,
+        2550,
+        2595.3,
+        73863.4,
+        86775.6,
+        3699.7,
+        2604.5
+      ]
+    },
+    {
+      "id": "bun-serve",
+      "description": "Bun.serve() with a routes object and the same checks written by hand",
+      "median": 2823.8500000000004,
+      "medianAbsoluteDeviation": 122.79999999999995,
+      "p05": 2582.975,
+      "p95": 14586.35,
+      "samples": [
+        2708.1,
+        2747.6,
+        2714.2,
+        2894.4,
+        4387.2,
+        2728.6,
+        2953.7,
+        2842.3,
+        2641.3,
+        2471.9,
+        2620,
+        2903.4,
+        21189.8,
+        12385.2,
+        2805.4,
+        3079.6
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "bunny-minimal",
+      "baseline": "bun-serve",
+      "difference": {
+        "estimate": 250.5999999999999,
+        "low": -172.0999999999999,
+        "high": 1457.7499999999998,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.08874409051472276,
+        "low": -0.0609451635178922,
+        "high": 0.5162278449634363,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    },
+    {
+      "variant": "bunny-default",
+      "baseline": "bun-serve",
+      "difference": {
+        "estimate": 96.75,
+        "low": -130,
+        "high": 894.2999999999997,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.03426173486552047,
+        "low": -0.04603643961258565,
+        "high": 0.31669529188873335,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    }
+  ]
+}

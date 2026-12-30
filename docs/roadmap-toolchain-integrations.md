@@ -216,9 +216,9 @@ Status on 2026-12-27. "Planned" means designed here and untested.
 | -------------- | ------------- | ------------- | ------------- |
 | Test suite     | Passing in CI | Not run by CI | Passing in CI |
 
-On macOS, the `desktop` template passed on 2026-12-28, on Apple silicon.
-`desktop-next` hasn't passed there yet. GitHub often has no macOS runner, and then
-the job is cancelled without running.
+On macOS with Apple silicon, the `desktop` template passed on 2026-12-28 and
+`desktop-next` on 2026-12-30. GitHub has few macOS runners, so those jobs run on
+`main` and on changes to the templates, not on every pull request.
 
 macOS and iOS builds need Apple hardware, which the lab does not have. Until
 it does, those cells can reach "builds in hosted CI" and no further.

@@ -64,6 +64,8 @@ Compiled binaries (`bunny build`) and programmatic `.listen()` calls install `SI
 
 Docker kills a container after 10 seconds and Kubernetes after 30. For longer requests, raise both that limit and `.listen({ drainTimeoutMs: 25_000 })`. A second signal exits at once.
 
+`close()` disposes the app with the server, so `.listen()` after it builds and boots the app again. Calling `.listen()` on a server that is already listening throws: call `close()` first. A `close()` made while another is running waits for the same shutdown.
+
 On Windows a process that is stopped by another process (`taskkill`, a service manager, `process.kill()`) is terminated at once and none of these steps run, because Windows does not deliver `SIGTERM` to it. Call `app.close()` yourself from whatever tells your service to shut down.
 
 ## When startup fails
