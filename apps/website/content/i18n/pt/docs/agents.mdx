@@ -1,0 +1,62 @@
+---
+sourceHash: d8c5cb59edc4
+title: Agentes de IA
+seoTitle: Servir agentes LangChain e LangGraph com BunnyTS
+description: Coloque um agente LangChain ou LangGraph atrás de uma API BunnyTS com streaming, cancelamento, threads por utilizador, orçamentos de tokens e tracing opcional no LangSmith.
+---
+
+O BunnyTS não tem um framework de agentes próprio. Construa o agente com [LangChain](https://docs.langchain.com/oss/javascript/langchain/overview) ou [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview), e o BunnyTS serve-o: validação, autenticação, streaming, cancelamento, orçamentos e threads por utilizador.
+
+| Componente                              | Acrescenta                                                                             |
+| --------------------------------------- | -------------------------------------------------------------------------------------- |
+| [`langchain`](/docs/packages/langchain) | Rotas JSON e de streaming, cancelamento, orçamentos de tokens, rotas como ferramentas. |
+| [`langgraph`](/docs/packages/langgraph) | Threads por utilizador, checkpoints em SQLite, interrupções através de HTTP.           |
+| [`langsmith`](/docs/packages/langsmith) | Tracing no LangSmith, com os segredos mascarados. Opcional.                            |
+
+Nenhum deles faz parte de `@bunnyts/core`. Uma API que não os adicione não instala nada do LangChain.
+
+## Uma rota de chat
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes, tokenBudget} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
+
+export default new Bunny().router({
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string().max(4_000)}),
+    input: ({body}) => ({messages: [{role: 'user', content: body.message}]}),
+    budget: tokenBudget({
+      limit: 200_000,
+      windowMs: 24 * 60 * 60 * 1000,
+      key: ({ctx}) => ctx.auth?.current?.user.id ?? ''
+    })
+  })
+});
+```
+
+## Aquilo por que a camada HTTP é responsável
+
+- **Quem está a chamar.** Coloque a autenticação antes do agente, como em qualquer rota. Os orçamentos e as threads obtêm o utilizador a partir de `ctx`.
+- **O que chega ao agente.** `body` é obrigatório e validado. Limite aí o comprimento das mensagens.
+- **O que o agente pode fazer.** Com [`routeTools()`](/docs/packages/langchain#api-routes-as-tools), uma chamada de ferramenta é uma chamada à sua API em nome do utilizador, pelo que as verificações que já tem se aplicam. Trate o que um modelo devolve como entrada não fiável: valide os argumentos das ferramentas e exija aprovação para tudo o que seja irreversível.
+- **O que pode gastar.** Um [`tokenBudget()`](/docs/packages/langchain#token-budgets) por utilizador, um `timeoutMs` e os limites de chamadas por execução do LangChain.
+- **O que sai dos seus servidores.** Os prompts vão para o seu fornecedor de modelos. Só vão para o LangSmith se o adicionar.
+
+## Segredos
+
+As chaves de API dos modelos e do LangSmith ficam no servidor. Uma aplicação web ou móvel chama a sua API, e nunca o fornecedor diretamente.
+
+## Exemplo
+
+[`apps/examples/agent`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/agent) é um agente de suporte com uma ferramenta que lê as encomendas de quem chama através da API, um reembolso que aguarda aprovação, threads em SQLite e um orçamento por utilizador. Funciona com um modelo guiado por um guião, pelo que não precisa de chave de API.
+
+## O que não está coberto
+
+- Os testes usam os modelos falsos do LangChain. O exemplo do agente tem também um teste com um modelo real num servidor Ollama local, que passou com `qwen3:4b-instruct` e não é executado na CI. Os fornecedores alojados não são chamados.
+- O streaming para React Native e Expo não foi testado.
+- Um stream não pode ser retomado depois de uma ligação perdida. Leia o estado da thread e continue a partir daí.
+- Os orçamentos e as threads em SQLite destinam-se a um único servidor. Vários servidores precisam de um armazenamento partilhado.

@@ -1,12 +1,19 @@
 ---
-sourceHash: 5aa9d0ebe4f8
+sourceHash: 740f9477e739
 title: 类型安全的客户端
 seoTitle: 生成类型安全的 TypeScript API 客户端
-description: 根据 BunnyTS 的路由图生成没有多余运行时负担的类型安全 TypeScript 客户端，或者直接使用 fetchTransport。
+description: 为 BunnyTS API 提供的两种类型安全的 TypeScript 客户端，一种由 router 推导，一种通过生成得到，以及各自在哪些环境中测试过。
 related: [openapi, nextjs, packages/client]
 ---
 
-BunnyTS 会把你的路由变成一个小巧的类型安全的客户端（`client.js` + `client.d.ts`），可以在浏览器、Node、Bun 和 edge worker 中运行。
+一个 BunnyTS API 有两种类型安全的客户端。两者发送相同的请求、返回相同的数据，仓库中有一个测试确保这一点。
+
+| 客户端                                                                                | 类型来自                            | 适用场景                                                                                                       |
+| ------------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [推导式](/docs/packages/client#inferred-client)：`createTypedClient<typeof router>()` | 服务端的 router，通过 `import type` | 客户端能看到服务端的源码：同一个仓库，例如 [Next.js](/docs/nextjs) 和[桌面应用](/docs/desktop)模板。从这里开始 |
+| 生成式：`bunny client`                                                                | 根据运行中的应用写出的文件          | 客户端是一个独立的项目，或者路由是用 `new Bunny().get(...)` 在 app 上链式注册的                                |
+
+两者在运行的地方都不需要 Bun。客户端使用 `fetch`、`Headers`、`FormData`、`AbortSignal`，对于 server-sent events，还需要一个可以作为流读取的响应体。它在 Bun、Chrome 和 Edge、Tauri webview 以及 Node.js 22 和 24 中经过测试；在 Node.js 的测试里，它由 npm 安装到一个既没有 Bun 也没有服务端代码的项目中。
 
 ## 生成类型安全的客户端
 
@@ -30,7 +37,9 @@ export const api = build({
 const user = await api.users.get<User>({params: {id: 'u_1'}});
 ```
 
-`headers` 可以是一个函数，每次请求都会执行。
+`headers` 可以是一个函数，每次请求都会执行。它可以是异步的，用于需要先读取或续期的令牌。
+
+要中止一个请求，请传入 `signal`：`api.users.get({ params, signal: controller.signal })`。
 
 ### 输入与输出
 
@@ -95,6 +104,14 @@ const res = await client.call({
 
 - **Query**：列表会重复它的键，所以 `{ tag: ["a", "b"] }` 变成 `?tag=a&tag=b`。日期以 ISO 格式发送。
 - **请求体**：对象和字符串以 JSON 发送。`FormData`、`URLSearchParams`、`Blob`、字节和流按原样发送。要按原样发送字符串，请设置它的 `content-type` 请求头。
+
+## 返回的内容
+
+JSON 响应会被解析，`text/*` 响应是字符串，其他任何响应（例如文件下载）是 `ArrayBuffer`。空响应是 `undefined`。向 `fetchTransport()` 传入 `decode` 可以用别的方式读取响应。
+
+## 可续期的 Bearer 令牌
+
+`authTransport(transport, { getToken, refresh, onSignOut })` 包装一个 transport。它给每个请求加上访问令牌，在收到 `401` 之后，为同时被拒绝的请求只调用一次 `refresh`，然后重新发送它们。它不存储任何东西，所以无论你的令牌放在哪里都能工作。[Expo 指南](/docs/expo#renewing-an-expired-token)中有完整的示例。
 
 ## SSE 订阅与 TanStack Query
 
