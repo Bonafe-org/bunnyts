@@ -381,7 +381,7 @@ function handleParsedJsonPost(
       return isThenable<StandardSchemaV1Result<unknown>>(r)
         ? Promise.resolve(r)
             .then(done)
-            .catch((e: unknown) => handleErrorSync(e, https, rt, false, req))
+            .catch((e: unknown) => handleErrorSync(e, https, rt, false, req, cr.headers))
         : done(r)
     }
     const ictx = new RequestContext(req, params, staticCtx, parsed)
@@ -391,6 +391,9 @@ function handleParsedJsonPost(
       e instanceof PrototypePollutionError ? protoToBunnyError(e) : e,
       https,
       rt,
+      false,
+      req,
+      cr.headers,
     )
   }
 }
@@ -410,7 +413,9 @@ function fastJsonPost(
   const cl = parseStrictContentLength(clHeader)
   if (cl <= 0) return null
   const limit = cr.bodyLimitBytes
-  if (cl > limit) return handleErrorSync(payloadTooLarge(cl, limit), https, rt)
+  if (cl > limit) {
+    return handleErrorSync(payloadTooLarge(cl, limit), https, rt, false, req, cr.headers)
+  }
   const bodyStandard = cr.route.body ? cr.route.body["~standard"] : null
 
   // `app.fetch()` is not socket-framed: the stream can be longer than the declared length,
@@ -422,14 +427,14 @@ function fastJsonPost(
         try {
           assertJsonDepthText(text, rt.maxJsonDepth)
         } catch (e) {
-          return handleErrorSync(e, https, rt)
+          return handleErrorSync(e, https, rt, false, req, cr.headers)
         }
       }
       let parsed: unknown
       try {
         parsed = JSON.parse(text)
       } catch (e) {
-        return handleErrorSync(invalidJsonError(e), https, rt)
+        return handleErrorSync(invalidJsonError(e), https, rt, false, req, cr.headers)
       }
       return handleParsedJsonPost(
         parsed,
@@ -444,7 +449,14 @@ function fastJsonPost(
       )
     },
     (err: unknown) =>
-      handleErrorSync(err instanceof BunnyError ? err : invalidJsonError(err), https, rt),
+      handleErrorSync(
+        err instanceof BunnyError ? err : invalidJsonError(err),
+        https,
+        rt,
+        false,
+        req,
+        cr.headers,
+      ),
   )
 }
 
@@ -465,8 +477,10 @@ function compileJsonPost(
   ) => Response | Promise<Response>,
 ): BunRouteHandler {
   const limit = cr.bodyLimitBytes
-  const badHttp = (err: unknown): Response => handleErrorSync(invalidJsonError(err), false, rt)
-  const badHttps = (err: unknown): Response => handleErrorSync(invalidJsonError(err), true, rt)
+  const bad = (err: unknown, https: boolean): Response =>
+    handleErrorSync(invalidJsonError(err), https, rt, false, undefined, cr.headers)
+  const badHttp = (err: unknown): Response => bad(err, false)
+  const badHttps = (err: unknown): Response => bad(err, true)
 
   return (req: Request, server?: unknown): Response | Promise<Response> => {
     if (server !== currentIpServer && server !== undefined) trackServer(server)
@@ -486,7 +500,9 @@ function compileJsonPost(
     if (clHeader === null) return dispatchWithScope(cr, params, req, https, warmBooted)
     const cl = parseStrictContentLength(clHeader)
     if (cl <= 0) return dispatchWithScope(cr, params, req, https, warmBooted)
-    if (cl > limit) return handleErrorSync(payloadTooLarge(cl, limit), https, rt)
+    if (cl > limit) {
+      return handleErrorSync(payloadTooLarge(cl, limit), https, rt, false, req, cr.headers)
+    }
 
     return req
       .json()

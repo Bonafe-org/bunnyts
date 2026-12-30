@@ -189,7 +189,7 @@ export function app(config: AppConfig = {}): BunnyApp {
           const ictx = new RequestContext(req, params, booted.staticCtx)
           return finishOutput(cr.handler(ictx), https, rt, cr, req, ictx)
         } catch (e) {
-          return handleErrorSync(e, https, rt, false, req)
+          return handleErrorSync(e, https, rt, false, req, cr.headers)
         }
       }
       if (

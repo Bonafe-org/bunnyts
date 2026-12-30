@@ -22,6 +22,22 @@ Applied to every response unless explicitly overridden per route or disabled in 
 
 The `server` header is suppressed by default (`serverHeader: false`).
 
+### Headers a route declares
+
+A route can declare its own response headers in `meta.headers`. They are on every response of that route: the handler's result, an error it throws, a body that fails validation or is too large, and a timeout. So a route that must not be cached stays uncached when it answers `401` or `500`.
+
+```ts
+import { bunny } from "@bunnyts/core"
+
+export default bunny().get(
+  "/account",
+  { meta: { headers: { "cache-control": "no-store" } } },
+  () => ({ plan: "pro" }),
+)
+```
+
+A declared header replaces a default one of the same name, and one the handler set through `responseHeaders`. It is sent with `security.headers: false` too. `Server` cannot be declared.
+
 ## Request boundary protections
 
 | Guard                  | Default            | Behavior                                                                                                               |

@@ -45,7 +45,7 @@ function compileMinimalHandler(
         staticCtx,
       )
       const out = fn(ictx)
-      if (!ictx.hasResponseSideEffects) {
+      if (!ictx.hasResponseSideEffects && cr.headers === null) {
         if (typeof out === "string") return new Response(out)
         if (out !== null && typeof out === "object" && isPlainJsonObject(out)) {
           return Response.json(out)
@@ -53,7 +53,7 @@ function compileMinimalHandler(
       }
       return finishOutput(out, false, rt, cr, req, ictx)
     } catch (e) {
-      return handleErrorSync(e, false, rt)
+      return handleErrorSync(e, false, rt, false, req, cr.headers)
     }
   }
 }
@@ -137,7 +137,7 @@ export function buildBunRoutes(
           const ictx = new RequestContext(req, params, staticCtx)
           return finishOutput(fn(ictx), https, rt, cr, req, ictx)
         } catch (e) {
-          return handleErrorSync(e, https, rt)
+          return handleErrorSync(e, https, rt, false, req, cr.headers)
         }
       }
       const booted = getBooted()

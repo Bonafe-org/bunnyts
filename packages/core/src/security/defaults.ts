@@ -93,20 +93,27 @@ export function findMethodOverrideHeader(headers: Headers): string | null {
 const DEFAULT_HEADER_ENTRIES: readonly (readonly [string, string])[] =
   /* @__PURE__ */ Object.entries(DEFAULT_RESPONSE_HEADERS)
 
+/**
+ * Writes the default headers, then the ones a route declares. With `declaredOnly`, only
+ * the route's: the app runs without the defaults, and what a route declares still holds.
+ */
 export function writeDefaultHeaders(
   headers: Headers,
   https: boolean,
   emitHsts: boolean | undefined,
   overrides: Readonly<Record<string, string>> | undefined,
+  declaredOnly = false,
 ): void {
-  for (let i = 0; i < DEFAULT_HEADER_ENTRIES.length; i++) {
-    const pair = DEFAULT_HEADER_ENTRIES[i]!
-    if (!headers.has(pair[0])) headers.set(pair[0], pair[1])
+  if (!declaredOnly) {
+    for (let i = 0; i < DEFAULT_HEADER_ENTRIES.length; i++) {
+      const pair = DEFAULT_HEADER_ENTRIES[i]!
+      if (!headers.has(pair[0])) headers.set(pair[0], pair[1])
+    }
+    if (https && emitHsts !== false && !headers.has("strict-transport-security")) {
+      headers.set("strict-transport-security", "max-age=15552000; includeSubDomains")
+    }
+    headers.delete("server")
   }
-  if (https && emitHsts !== false && !headers.has("strict-transport-security")) {
-    headers.set("strict-transport-security", "max-age=15552000; includeSubDomains")
-  }
-  headers.delete("server")
   if (overrides) {
     for (const k in overrides) {
       const key = k.toLowerCase()
@@ -123,14 +130,15 @@ export function applyDefaultHeadersDirect(
   https: boolean,
   emitHsts: boolean | undefined,
   overrides: Readonly<Record<string, string>> | undefined,
+  declaredOnly = false,
 ): Response {
   const resHeaders = res.headers
   try {
-    writeDefaultHeaders(resHeaders, https, emitHsts, overrides)
+    writeDefaultHeaders(resHeaders, https, emitHsts, overrides, declaredOnly)
     return res
   } catch {
     const headers = new Headers(resHeaders)
-    writeDefaultHeaders(headers, https, emitHsts, overrides)
+    writeDefaultHeaders(headers, https, emitHsts, overrides, declaredOnly)
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers })
   }
 }

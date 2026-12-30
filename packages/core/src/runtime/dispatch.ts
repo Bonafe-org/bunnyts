@@ -125,8 +125,14 @@ function finalizeOutput(
   cr: PreparedRoute,
   ictx: RequestContext | undefined,
 ): Response {
-  const res = finalize(coerce(v, rt.useHeaders), https, rt, cr.headers, cr.hasMiddleware)
-  return ictx !== undefined ? ictx.applyResponseSideEffects(res) : res
+  const res = coerce(v, rt.useHeaders)
+  // What the route declares is written last, so a header staged by the handler cannot
+  // replace it.
+  if (cr.headers !== null && ictx !== undefined) {
+    return finalize(ictx.applyResponseSideEffects(res), https, rt, cr.headers, true)
+  }
+  const done = finalize(res, https, rt, cr.headers, cr.hasMiddleware)
+  return ictx !== undefined ? ictx.applyResponseSideEffects(done) : done
 }
 
 /** Finalize sync or async handler output on the zero-overhead fast path. */
@@ -164,7 +170,7 @@ export function finishOutput(
         out,
         cr.timeoutMs,
         (v) => finalizeOutput(v, https, rt, cr, ictx),
-        (e) => handleErrorSync(e, https, rt, false, req),
+        (e) => handleErrorSync(e, https, rt, false, req, cr.headers),
       )
     : finalizeOutput(out, https, rt, cr, ictx)
 }
@@ -209,7 +215,7 @@ export async function dispatchFullAsync(
         }
       }
     }
-    return handleErrorSync(e, https, rt, hooks.reportsErrors, req)
+    return handleErrorSync(e, https, rt, hooks.reportsErrors, req, cr.headers)
   }
 }
 
@@ -257,7 +263,10 @@ export function finalize(
   overrides: Record<string, string> | null = null,
   mayMutate = true,
 ): Response {
-  if (!rt.useHeaders) return res
+  // Without the default headers, what the route declares is still the route's.
+  if (!rt.useHeaders) {
+    return overrides === null ? res : applyDefaultHeadersDirect(res, false, false, overrides, true)
+  }
   if (!mayMutate && overrides === null && !https && consumePrebakedFlag(res)) return res
   const emitHsts =
     https && rt.hstsEnv !== false && (process.env.NODE_ENV ?? "development") === rt.hstsEnv
@@ -292,12 +301,18 @@ function formatBunnyError(
   }
 }
 
+/**
+ * Turns anything thrown into the response a client may see. `routeHeaders` are the
+ * headers the matched route declares (`meta.headers`): a `cache-control: no-store` on
+ * a route holds for its errors too.
+ */
 export function handleErrorSync(
   e: unknown,
   https: boolean,
   rt: RuntimeConfig,
   alreadyReported = false,
   req?: Request,
+  routeHeaders: Record<string, string> | null = null,
 ): Response {
   let err: BunnyError
   if (e instanceof BunnyError) {
@@ -323,7 +338,7 @@ export function handleErrorSync(
     formatBunnyError(err, rt, req, rt.useHeaders),
     https,
     rt,
-    null,
+    routeHeaders,
     rt.formatError !== undefined,
   )
 }
