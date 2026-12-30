@@ -20,6 +20,40 @@ describe("config", () => {
     })
     expect(c.nats.stream).toBe("WARREN_EVENTS")
     expect(c.bootstrapTokenSha256).toBeUndefined()
+    expect(c.retention).toEqual({ eventDays: 30, auditDays: 30 })
+  })
+
+  test("an upstream node needs both its address and a token, and https off this machine", () => {
+    expect(loadConfig(valid).upstream).toBeUndefined()
+    const both = { WARREN_UPSTREAM_URL: "http://127.0.0.1:7501", WARREN_UPSTREAM_TOKEN: "wrn_x" }
+    const c = loadConfig({ ...valid, ...both })
+    expect(c.upstream?.url).toBe("http://127.0.0.1:7501")
+    expect(JSON.stringify(c)).not.toContain("wrn_x")
+    expect(() => loadConfig({ ...valid, WARREN_UPSTREAM_URL: both.WARREN_UPSTREAM_URL })).toThrow(
+      /WARREN_UPSTREAM_TOKEN/,
+    )
+    expect(() =>
+      loadConfig({ ...valid, ...both, WARREN_UPSTREAM_URL: "http://warren.example.com" }),
+    ).toThrow(/https/)
+    expect(
+      loadConfig({ ...valid, ...both, WARREN_UPSTREAM_URL: "https://warren.example.com" }).upstream
+        ?.url,
+    ).toBe("https://warren.example.com")
+  })
+
+  test("retention limits are whole days, and 0 means forever", () => {
+    const c = loadConfig({
+      ...valid,
+      WARREN_EVENT_RETENTION_DAYS: "0",
+      WARREN_AUDIT_RETENTION_DAYS: "365",
+    })
+    expect(c.retention).toEqual({ eventDays: 0, auditDays: 365 })
+    expect(() => loadConfig({ ...valid, WARREN_EVENT_RETENTION_DAYS: "-1" })).toThrow(
+      /WARREN_EVENT_RETENTION_DAYS/,
+    )
+    expect(() => loadConfig({ ...valid, WARREN_AUDIT_RETENTION_DAYS: "1.5" })).toThrow(
+      /WARREN_AUDIT_RETENTION_DAYS/,
+    )
   })
 
   test("fails closed when something required is missing", () => {

@@ -78,8 +78,9 @@ Every such change is written to the identity audit trail in the same transaction
   and in memory (ADR 0015).
 - The relay polls (500 ms) and is woken by local appends. A second API process would
   rely on the poll.
-- Broker retention is the JetStream default (keep everything). Full history is always
-  in PostgreSQL.
+- Events are kept 30 days by default, in PostgreSQL and on the broker (ADR 0019).
+  Older history is gone unless it was still unpublished, set aside by a consumer or
+  cited as evidence. State tables are never trimmed.
 - The integration with a registered OpenTelemetry SDK is untested; spans are no-ops
   without one. The `traceparent` header is stored on the event and forwarded to the
   broker as is.

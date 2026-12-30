@@ -22,6 +22,14 @@ import {
   UsageInput,
 } from "./domain.ts"
 import {
+  federationStatus,
+  HOP_HEADER,
+  releaseUpstream,
+  reserveUpstream,
+  setUpstream,
+  upstreamOf,
+} from "./federation.ts"
+import {
   type GroupBy,
   GROUPS,
   listRegistry,
@@ -121,6 +129,9 @@ export async function governorRoute(
 
 const Instant = z.iso.datetime({ offset: true })
 
+/** The same project on the node that owns its budgets; `null` detaches. */
+const UpstreamInput = z.strictObject({ projectId: z.uuid().nullable() })
+
 /** `/v1/projects/:id/{usage,budgets,reservations}...` */
 export async function governorProjectRoute(
   c: Ctx,
@@ -131,6 +142,27 @@ export async function governorProjectRoute(
   const m = c.req.method
   const writer = (): void => {
     if (!canWrite(role)) throw new WarrenError(403, "forbidden", "read-only membership")
+  }
+  const sql = c.deps.sql
+  const upstreamProject = await upstreamOf(sql, projectId)
+  // A request that already came from another node must end here. Passing it on could
+  // go round in a circle, and chains of nodes are not supported.
+  if (upstreamProject !== null && c.req.headers.has(HOP_HEADER)) {
+    throw new WarrenError(422, "federation_loop", "this project's budgets live on another node")
+  }
+
+  if (area === "upstream") {
+    if (a !== undefined) return notFound()
+    if (m === "GET") return json(200, await federationStatus(sql, projectId), c.correlationId)
+    if (m === "PUT") {
+      // Handing the budgets to another node is the owner's decision, like setting them.
+      if (role !== "owner") throw new WarrenError(403, "forbidden", "owner only")
+      const input = await body(c.req, UpstreamInput)
+      await setUpstream(sql, projectId, input.projectId, c.actor, c.correlationId)
+      c.deps.onEventAppended?.()
+      return json(200, await federationStatus(sql, projectId), c.correlationId)
+    }
+    return notFound()
   }
 
   if (area === "budgets") {
@@ -158,14 +190,52 @@ export async function governorProjectRoute(
   if (area === "reservations") {
     if (a === undefined && m === "POST") {
       writer()
-      const outcome = await reserve(
-        c.deps.sql,
-        projectId,
-        c.actor,
-        await body(c.req, ReservationInput),
-        c.correlationId,
-      )
+      const input = await body(c.req, ReservationInput)
+      const up = c.deps.upstream
+      if (upstreamProject !== null) {
+        // The node that owns the budgets decides first. Without its answer nothing is
+        // granted: a limit nobody could check is not a limit.
+        if (up === undefined) {
+          throw new WarrenError(503, "upstream_not_configured", "this node has no upstream set")
+        }
+        const taken = await reserveUpstream(up, upstreamProject, input)
+        if (taken.outcome === "unreachable") {
+          // It may have granted and only the answer was lost. Ask for it back without
+          // waiting; if that fails too, the capacity returns when the reservation expires.
+          void releaseUpstream(up, upstreamProject, input.id)
+          throw new WarrenError(
+            503,
+            "upstream_unreachable",
+            "the node that owns this project's budgets did not answer",
+          )
+        }
+        if (taken.outcome === "refused") {
+          throw new WarrenError(
+            502,
+            "upstream_refused",
+            `the upstream node answered ${taken.status} (${taken.code})`,
+          )
+        }
+        if (taken.outcome === "denied") {
+          return json(
+            409,
+            {
+              error: {
+                code: "budget_exceeded",
+                message: "a budget on the upstream node does not allow this execution",
+              },
+              denials: taken.denials,
+              upstream: true,
+            },
+            c.correlationId,
+          )
+        }
+      }
+      const federated = upstreamProject !== null
+      const outcome = await reserve(sql, projectId, c.actor, input, c.correlationId, federated)
       c.deps.onEventAppended?.()
+      // Refused here after the upstream agreed: give its capacity back.
+      if (!outcome.granted && federated) await releaseUpstream(up!, upstreamProject, input.id)
       if (!outcome.granted) {
         return json(
           409,
@@ -189,6 +259,7 @@ export async function governorProjectRoute(
         c.correlationId,
       )
       c.deps.onEventAppended?.()
+      c.deps.onUpstreamQueued?.()
       return json(200, closed, c.correlationId)
     }
     return notFound()
@@ -216,7 +287,10 @@ export async function governorProjectRoute(
           c.deps.hub?.cancel(cancel.notify.workerId, cancel.notify.leaseId)
       }
     }
-    if (r.outcome !== "duplicate") c.deps.onEventAppended?.()
+    if (r.outcome !== "duplicate") {
+      c.deps.onEventAppended?.()
+      c.deps.onUpstreamQueued?.()
+    }
     return json(
       r.outcome === "created" ? 201 : 200,
       { usage: r.record, outcome: r.outcome, taskStoppedByBudgets: taskStopped },

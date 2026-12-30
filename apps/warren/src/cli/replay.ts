@@ -23,13 +23,14 @@ try {
   const projects = projectId.success
     ? ((await sql`SELECT id FROM project WHERE id = ${projectId.data}`) as { id: string }[])
     : ((await sql`SELECT id FROM project ORDER BY id`) as { id: string }[])
-  if (projects.length === 0) {
+  if (projectId.success && projects.length === 0) {
     console.error("no such project")
     process.exitCode = 1
+  } else {
+    let queued = 0
+    for (const p of projects) queued += await replay(sql, { projectId: p.id })
+    console.log(JSON.stringify({ msg: "replay", projects: projects.length, queued }))
   }
-  let queued = 0
-  for (const p of projects) queued += await replay(sql, { projectId: p.id })
-  console.log(JSON.stringify({ msg: "replay", projects: projects.length, queued }))
 } finally {
   await sql.close()
 }

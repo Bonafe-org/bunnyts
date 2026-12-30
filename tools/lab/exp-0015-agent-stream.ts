@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-/** EXP-0010: what `agentRoutes()` adds to each streamed event of a run, measured in-process. */
+/** EXP-0015: what `agentRoutes()` adds to each streamed event of a run, measured in-process. */
 
 import { resolve } from "node:path"
 import { Bunny } from "../../packages/core/src/index.ts"
@@ -70,7 +70,7 @@ const variants: Variant[] = [
 ]
 
 const record = await runExperiment({
-  id: "EXP-0010",
+  id: "EXP-0015",
   title: "Per-event cost of agentRoutes() on a streamed run",
   hypothesis:
     "Serving a run through agentRoutes() costs under 20 µs per streamed event more than " +
@@ -93,7 +93,7 @@ const record = await runExperiment({
 printRecord(record)
 // LAB_OUT redirects the record, so scheduled runs never rewrite the committed one.
 const out = process.env.LAB_OUT
-  ? resolve(process.env.LAB_OUT, "EXP-0010.json")
-  : resolve(import.meta.dir, "../../docs/experiments/results/EXP-0010.json")
+  ? resolve(process.env.LAB_OUT, "EXP-0015.json")
+  : resolve(import.meta.dir, "../../docs/experiments/results/EXP-0015.json")
 await writeRecord(record, out)
 console.log(`wrote ${out}`)

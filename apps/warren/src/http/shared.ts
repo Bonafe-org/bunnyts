@@ -4,6 +4,7 @@ import type { Actor } from "../domain/actor.ts"
 import { WarrenError } from "../errors.ts"
 import { findSecret } from "../secrets.ts"
 import type { FailedAuthLimiter } from "./throttle.ts"
+import type { Upstream } from "../governor/federation.ts"
 
 /** Largest request body accepted, in bytes. Events carry references, not artifacts. */
 export const MAX_BODY_BYTES = 256 * 1024
@@ -17,6 +18,10 @@ export interface AppDeps {
   readonly brokerReady?: () => boolean
   /** Throttles credential guessing. Without it there is no limit (unit tests only). */
   readonly authLimiter?: FailedAuthLimiter
+  /** The node that owns the budgets of federated projects (ADR 0020). */
+  readonly upstream?: Upstream
+  /** Called when usage or a closing was queued for the upstream. */
+  readonly onUpstreamQueued?: () => void
   /** Worker connections. Without it tasks are stored but nobody is told about them. */
   readonly hub?: {
     dispatch(): Promise<void>

@@ -247,6 +247,8 @@ export async function reserve(
   actor: Actor,
   r: ReservationInput,
   correlationId: string,
+  /** The same reservation is already held on the upstream node (ADR 0020). */
+  federated = false,
 ): Promise<ReserveOutcome> {
   return sql.begin(async (tx): Promise<ReserveOutcome> => {
     const prior = (await tx`SELECT * FROM reservation WHERE id = ${r.id}`) as Row[]
@@ -306,10 +308,10 @@ export async function reserve(
     }
     const rows = (await tx`
       INSERT INTO reservation (id, project_id, agent_id, task_id, execution_id, currency,
-                               max_cost_micros, max_tokens, expires_at)
+                               max_cost_micros, max_tokens, expires_at, upstream_state)
       VALUES (${r.id}, ${projectId}, ${actor.id}, ${r.taskId ?? null}, ${r.executionId ?? null},
               ${r.currency ?? null}, ${r.maxCostMicros ?? null}, ${r.maxTokens ?? null},
-              now() + ${r.ttlSeconds} * interval '1 second')
+              now() + ${r.ttlSeconds} * interval '1 second', ${federated ? "open" : null})
       RETURNING *`) as Row[]
     const reservation = toReservation(rows[0]!)
     await event("granted", { reservation, softLimitsCrossed: soft })
@@ -359,7 +361,9 @@ export async function closeReservation(
     if (row["state"] !== "held")
       return { reservation: toReservation(row), actualCostMicros, actualTokens }
     const closed = (await tx`
-      UPDATE reservation SET state = ${how}, closed_at = now() WHERE id = ${id} RETURNING *`) as Row[]
+      UPDATE reservation SET state = ${how}, closed_at = now(),
+        upstream_state = CASE WHEN upstream_state = 'open' THEN 'closing' ELSE upstream_state END
+      WHERE id = ${id} RETURNING *`) as Row[]
     const reservation = toReservation(closed[0]!)
     await appendEvent(
       tx,
