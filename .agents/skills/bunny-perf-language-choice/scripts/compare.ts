@@ -135,7 +135,10 @@ async function runner(variant: VariantSpec, base: string): Promise<Run> {
         stderr: "pipe",
       })
       // Read as it comes, or a full pipe would stop the program.
-      const [output, errors] = await Promise.all([child.stdout.text(), child.stderr.text()])
+      const [output, errors] = await Promise.all([
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+      ])
       const code = await child.exited
       const ms = (Bun.nanoseconds() - started) / 1e6
       if (code !== 0) throw new Error(`${variant.id} ended with ${code}: ${errors.slice(0, 400)}`)

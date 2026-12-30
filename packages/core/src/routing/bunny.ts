@@ -171,6 +171,8 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
   #built: BunnyApp | undefined
   #server: Server<unknown> | undefined
   #listenGen = 0
+  /** The shutdown in progress, so a `close()` made meanwhile waits for it too. */
+  #closing: Promise<void> | undefined
 
   constructor(opts: BunnyOptions = {}) {
     this.#options = opts
@@ -593,16 +595,29 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
     return this as this & { stop(drain?: boolean): Promise<void> }
   }
 
-  async close(drain = true, drainLimitMs?: number): Promise<void> {
+  /** Stops the server and disposes the app; resolves once every shutdown in progress is done. */
+  close(drain = true, drainLimitMs?: number): Promise<void> {
     this.#listenGen++
-    const s = this.#server
-    delete this.stop
-    this.#server = undefined
-    // The built app is disposed with the server, so the next `listen()` builds and boots anew.
+    const server = this.#server
     const built = this.#built
+    delete this.stop
+    // The built app is disposed with the server, so the next `listen()` builds and boots anew.
+    this.#server = undefined
     this.#built = undefined
-    await stopServer(this, s, drain, drainLimitMs)
-    await built?.dispose()
+    const previous = this.#closing
+    if (server === undefined && built === undefined) return previous ?? Promise.resolve()
+
+    const shutdown = async (): Promise<void> => {
+      await stopServer(this, server, drain, drainLimitMs)
+      await built?.dispose()
+    }
+    const closing = Promise.all([shutdown(), previous])
+      .then(() => {})
+      .finally(() => {
+        if (this.#closing === closing) this.#closing = undefined
+      })
+    this.#closing = closing
+    return closing
   }
 
   [Symbol.asyncDispose](): Promise<void> {
