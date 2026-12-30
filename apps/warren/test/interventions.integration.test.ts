@@ -220,4 +220,43 @@ describe.skipIf(DB_URL === undefined)("interventions", () => {
     )[0]!.id
     expect((await send(human, say("hello", { kind: "project" }, created))).status).toBe(409)
   })
+
+  test("a member can see who is in the project; nobody else can", async () => {
+    const list = (who: Who, project = projectId) =>
+      call("GET", `/v1/projects/${project}/members`, who.token)
+
+    // A reader is enough: these are the people a message can be sent to.
+    const seen = await list(reader)
+    expect(seen.status).toBe(200)
+    expect(seen.json.members.map((m: any) => m.name)).toEqual([
+      "iv-agent",
+      "iv-agent-owner",
+      "iv-ci",
+      "iv-human",
+      "iv-owner",
+      "iv-reader",
+      "iv-worker",
+    ])
+    expect(seen.json.members.find((m: any) => m.name === "iv-reader")).toEqual({
+      actorId: reader.actor.id,
+      kind: "human",
+      name: "iv-reader",
+      role: "reader",
+    })
+    // Nothing about credentials or administration leaves with the list.
+    expect(JSON.stringify(seen.json)).not.toMatch(/token|sha256|admin/i)
+
+    expect((await list(outsider)).status).toBe(403)
+    expect((await list(owner, otherProjectId)).status).toBe(403)
+    expect((await fetch(`${base}/v1/projects/${projectId}/members`)).status).toBe(401)
+
+    // Someone who can no longer act is not offered as a recipient.
+    const gone = await actor("human", "iv-gone")
+    await call("PUT", `/v1/projects/${projectId}/members/${gone.actor.id}`, owner.token, {
+      role: "member",
+    })
+    expect((await list(owner)).json.members.some((m: any) => m.name === "iv-gone")).toBe(true)
+    await call("POST", `/v1/actors/${gone.actor.id}/disable`, admin)
+    expect((await list(owner)).json.members.some((m: any) => m.name === "iv-gone")).toBe(false)
+  })
 })

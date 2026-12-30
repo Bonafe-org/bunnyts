@@ -55,8 +55,10 @@ only shows.
   approving stays disabled until all of it has been on screen. Every action is pressed
   twice: the first press asks, the second acts.
 - **Cancel** a task that is queued or running.
-- **Send a message** to everyone, to one member, or about one task
-  ([ADR 0026](../warren/docs/adr/0026-human-interventions.md)).
+- **Send a message** to everyone, to chosen members, or about one task
+  ([ADR 0026](../warren/docs/adr/0026-human-interventions.md)). Members are picked from
+  a searchable list and shown as tags that can be removed. Each chosen member gets a
+  message of their own; if some cannot be reached, those stay chosen for another try.
 
 Events caused by a person (messages, decisions, cancellations) carry a `person` mark.
 
