@@ -1,0 +1,104 @@
+# warren-panel
+
+A web view of one Bunny Warren project as things happen: tasks with every attempt,
+workers, the event log, and what a person may do about them. It runs in a browser, on
+this machine, on port 2999.
+
+It is a client of Warren's public HTTP API and nothing else. Warren does not depend on
+it. It shares the reading and the state of [`warren-watch`](../warren-watch), so both
+show the same thing.
+
+Built with HeroUI v3 and HeroUI Pro. Installing needs a HeroUI Pro licence:
+`@heroui-pro/react` downloads its files in a postinstall script, with `HEROUI_AUTH_TOKEN`
+or a login made with the HeroUI CLI.
+
+## Run it
+
+Warren refuses browser pages unless their origin is listed
+([ADR 0025](../warren/docs/adr/0025-browser-clients.md)). Start Warren with:
+
+```sh
+WARREN_CORS_ORIGINS=http://127.0.0.1:2999
+```
+
+Then:
+
+```sh
+bun run start        # builds the page and serves it on http://127.0.0.1:2999
+```
+
+Open the address, and give it the Warren address, a project id and a token.
+
+| Variable                   | Meaning                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| `WARREN_PANEL_PORT`        | Port of the page. Default `2999`                                                     |
+| `WARREN_PANEL_WARREN_URLS` | Warren addresses the page may call, comma-separated. Default `http://127.0.0.1:7500` |
+
+The page is served on `127.0.0.1` only. That is not configurable: the page handles a
+person's token.
+
+## What it shows
+
+- **Totals**: tasks waiting for approval, tasks running, model calls with their
+  estimated cost, and how often a call was told to wait.
+- **Tasks**: state, attempt, progress. Those waiting for a person come first.
+- **Workers** of the project: online or not, and busy slots.
+- **Events**, newest first, each opening to the stored envelope as JSON. The filter can
+  show only what a person did.
+
+## What a person can do
+
+All of these need a person's token with write access. With a reader's token the panel
+only shows.
+
+- **Approve or reject** a task an agent proposed. The stored input is shown first, and
+  approving stays disabled until all of it has been on screen. Every action is pressed
+  twice: the first press asks, the second acts.
+- **Cancel** a task that is queued or running.
+- **Send a message** to everyone, to one member, or about one task
+  ([ADR 0026](../warren/docs/adr/0026-human-interventions.md)).
+
+Events caused by a person (messages, decisions, cancellations) carry a `person` mark.
+
+## The token
+
+- It is typed into a password field and kept in the memory of the tab. It is not
+  written to storage, to the address bar or to a log. Reloading the page forgets it.
+- It is sent in the `Authorization` header only, to the address in the form, which must
+  be this machine or `https`. Redirects are refused.
+- The page's Content Security Policy lets it load its own files and call the Warren
+  addresses it was started with. It cannot load script from anywhere else, be framed, or
+  post a form.
+- Event text is drawn as text. Nothing from an event becomes markup.
+
+A browser is a weaker place for a token than a process. Prefer an expiring token, and a
+reader's token when you only watch.
+
+## How it gets the data
+
+Like `warren-watch`: it reads the project's event log from the beginning, then asks for
+what is new once a second, and reads the workers every three seconds. The same limits
+apply; see [its README](../warren-watch/README.md#what-it-cannot-show).
+
+Known limits:
+
+- A message about a task appears in the event list, not yet in that task's timeline.
+- The page is large (about 1 MB of script and 1 MB of styles before compression),
+  because it carries the component library.
+- Tested in one Chromium browser on Windows.
+
+## Using it in another page
+
+`bunny-warren-panel/panel` exports `<WarrenPanel>`, `bunny-warren-panel/client` the
+client, and `bunny-warren-panel/session` the store. The host page needs Tailwind CSS v4
+with `@heroui/styles` and `@heroui-pro/react/css`, and its origin in Warren's
+`WARREN_CORS_ORIGINS`.
+
+## Test
+
+```sh
+bun --env-file=../warren/.env test
+```
+
+Unit tests always run. The integration test starts a real Warren against the test
+database and is skipped without `WARREN_TEST_DATABASE_URL`.

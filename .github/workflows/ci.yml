@@ -15,6 +15,10 @@ permissions:
 
 env:
   BUN_VERSION: 1.5.0
+  # apps/website depends on @heroui-pro/react, whose postinstall downloads the licensed
+  # package with this token. Without it the website does not typecheck or build. Pull
+  # requests from forks do not receive secrets.
+  HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
 jobs:
   lint:
@@ -124,6 +128,15 @@ jobs:
           set -o pipefail
           bun --env-file=../warren/.env test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      - name: warren-panel tests
+        working-directory: apps/warren-panel
+        run: |
+          set -o pipefail
+          bun --env-file=../warren/.env test 2>&1 | tee test.log
+          if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      - name: warren-panel builds
+        working-directory: apps/warren-panel
+        run: bun run build
       - name: service logs
         if: failure()
         working-directory: apps/warren

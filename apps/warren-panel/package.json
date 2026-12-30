@@ -6,17 +6,30 @@
   "description": "Web view of a Bunny Warren project as things happen, for a browser. A client of the public API: Warren itself does not depend on it.",
   "exports": {
     "./client": "./src/client.ts",
-    "./session": "./src/session.ts"
+    "./session": "./src/session.ts",
+    "./panel": "./src/ui/panel.tsx"
   },
   "scripts": {
+    "start": "bun src/start.ts",
+    "build": "bun src/build.ts",
     "typecheck": "bun check",
     "test": "bun test"
   },
   "dependencies": {
-    "bunny-warren-watch": "workspace:*"
+    "@heroui-pro/react": "1.1.1",
+    "@heroui/react": "3.2.9",
+    "@heroui/styles": "3.2.9",
+    "bunny-warren-watch": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.11.3"
   },
   "devDependencies": {
-    "@types/bun": "1.5.0"
+    "@types/bun": "1.5.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "bun-plugin-tailwind": "0.1.2",
+    "tailwindcss": "4.3.5"
   },
   "engines": {
     "bun": ">=1.5.0"

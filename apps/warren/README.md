@@ -102,12 +102,15 @@ warning. They truncate the test database, and refuse any database whose name doe
 end in `_test`.
 
 CI starts the same compose services in its `warren` job and runs these tests and the
-`warren-langgraph` and `warren-watch` ones there; a skipped test fails that job.
+`warren-langgraph`, `warren-watch` and `warren-panel` ones there; a skipped test fails that job.
 
 ## Watching a project
 
 [`apps/warren-watch`](../warren-watch) is a terminal view of a project as things happen:
 workers, tasks with every attempt, and each event in full. It uses this API only.
+
+[`apps/warren-panel`](../warren-panel) is the same view in a browser, on port 2999. A
+person can also approve, reject and cancel tasks there, and send messages.
 
 ## Documents
 
