@@ -2,7 +2,7 @@
 
 Deterministic work that needs no model: run by a worker, behind one contract, by
 whichever backend is available. Design and limits are in
-[ADR 0019](adr/0019-compute-backends.md). The worker is
+[ADR 0021](adr/0021-compute-backends.md). The worker is
 [`apps/warren-compute`](../../warren-compute/README.md); Warren runs without it.
 
 ## Status
@@ -122,6 +122,6 @@ Things to know before relying on it:
 - Blood calls its Windows support experimental. The parity tests pass on Windows 11;
   Linux is exercised only in CI.
 - The program repeats the path checks itself, but nothing in the operating system holds
-  it to them. See the security section of ADR 0019.
+  it to them. See the security section of ADR 0021.
 - No measured comparison exists yet. Starting a process costs time on every request, so
   the TypeScript backend is likely faster for small requests.
