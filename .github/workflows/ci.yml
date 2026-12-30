@@ -176,6 +176,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run test:next --${{ matrix.pages }}
 
+  # macOS is in macos.yml.
   desktop:
     name: Desktop integration (${{ matrix.page }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -183,7 +184,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         page: [vite, next]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
