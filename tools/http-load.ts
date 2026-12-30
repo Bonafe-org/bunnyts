@@ -6,6 +6,10 @@ export interface LoadResult {
   readonly p95Us: number
   readonly p99Us: number
   readonly count: number
+  /** Answers with a status of 500 or more. */
+  readonly serverErrors: number
+  /** Connections that failed or closed before the end of the run. */
+  readonly brokenConnections: number
 }
 
 // ASCII byte signature for "content-length:" (lowercased)
@@ -81,20 +85,24 @@ function findResponseEnd(data: Uint8Array, start: number, end: number): number {
 /**
  * Fast zero-allocation HTTP/1.1 keep-alive load generator over `Bun.connect`.
  * Uses a hard deadline timer so stalled sockets can never hang the suite.
+ *
+ * With several requests, each connection repeats the list, starting at a different place.
  */
 export async function runHttpLoad(
   port: number,
-  rawRequest: string,
+  rawRequest: string | readonly string[],
   durationMs: number,
   concurrency: number,
   pipeline: number,
 ): Promise<LoadResult> {
-  const reqBytes = new TextEncoder().encode(rawRequest)
-  const batchBytes = new Uint8Array(reqBytes.length * pipeline)
-  for (let i = 0; i < pipeline; i++) batchBytes.set(reqBytes, i * reqBytes.length)
+  const requests = typeof rawRequest === "string" ? [rawRequest] : rawRequest
+  if (requests.length === 0) throw new RangeError("the load needs at least one request")
+  const batches = requests.map((request) => new TextEncoder().encode(request.repeat(pipeline)))
 
   const latencies: number[] = []
   let totalCompleted = 0
+  let serverErrors = 0
+  let brokenConnections = 0
   let running = true
   const startWall = performance.now()
   const deadline = startWall + durationMs
@@ -111,9 +119,11 @@ export async function runHttpLoad(
     }
   }, durationMs + 500)
 
-  const worker = async (): Promise<void> => {
+  const worker = async (index: number): Promise<void> => {
     return new Promise<void>((resolveWorker) => {
       let leftover: Uint8Array | null = null
+      let unsent: Uint8Array | null = null
+      let turn = index
       let inFlight = 0
       let batchStart = performance.now()
       let sock: import("bun").Socket<undefined> | null = null
@@ -121,8 +131,14 @@ export async function runHttpLoad(
       const finish = () => {
         if (settled) return
         settled = true
+        if (running) brokenConnections++
         if (sock) openSockets.delete(sock)
         resolveWorker()
+      }
+
+      const write = (bytes: Uint8Array) => {
+        const sent = Math.max(0, sock?.write(bytes) ?? 0)
+        unsent = sent < bytes.length ? bytes.subarray(sent) : null
       }
 
       const sendBatch = () => {
@@ -149,7 +165,7 @@ export async function runHttpLoad(
         }
         batchStart = performance.now()
         inFlight = pipeline
-        sock.write(batchBytes)
+        write(batches[turn++ % batches.length] as Uint8Array)
       }
 
       const onData = (chunk: Uint8Array) => {
@@ -168,6 +184,8 @@ export async function runHttpLoad(
         while (offset < len) {
           const msgEnd = findResponseEnd(data, offset, len)
           if (msgEnd === -1) break
+          // "HTTP/1.1 500": the first digit of the status is the tenth byte.
+          if ((data[offset + 9] as number) >= 53) serverErrors++
           offset = msgEnd
           inFlight--
           totalCompleted++
@@ -196,6 +214,9 @@ export async function runHttpLoad(
           data(_s, chunk) {
             onData(chunk)
           },
+          drain() {
+            if (unsent) write(unsent)
+          },
           close() {
             finish()
           },
@@ -208,7 +229,7 @@ export async function runHttpLoad(
   }
 
   const workers: Promise<void>[] = []
-  for (let i = 0; i < concurrency; i++) workers.push(worker())
+  for (let i = 0; i < concurrency; i++) workers.push(worker(i))
   await Promise.all(workers)
   clearTimeout(hardStop)
 
@@ -222,5 +243,7 @@ export async function runHttpLoad(
     p95Us: Math.round(pct(0.95) * 10) / 10,
     p99Us: Math.round(pct(0.99) * 10) / 10,
     count: totalCompleted,
+    serverErrors,
+    brokenConnections,
   }
 }
