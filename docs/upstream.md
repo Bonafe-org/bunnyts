@@ -14,8 +14,10 @@ not. The policy behind it is [ADR 0002](adr/0002-upstream-policy.md).
 ## Reviewing upstream
 
 Use a separate clone so nothing upstream is ever fetched into this repository,
-and send nothing upstream. The script keeps the clone at `../hyper-upstream`,
-with pushing disabled, and lists what is new:
+and send nothing upstream. The script keeps the clone at `hyper-upstream`, beside
+the main checkout, with pushing disabled. It reads this ledger at `origin/main`
+and lists what is new, pending, or accepted and not ported, with any open pull
+request that already covers it:
 
 ```bash
 bun .agents/skills/bunny-upstream-triage/scripts/upstream-commits.ts
@@ -40,8 +42,14 @@ Then run `bun run check`, `bun test`, and `bun audit`, add the changelog line,
 and open a pull request that names the upstream commit. If `tools/rebrand.ts`
 reported a name it has no rule for, add the rule in the same pull request.
 
-The patch procedure has not been exercised yet. Record how the first port went
-here.
+Most ports so far were written by hand, because upstream's fixes sit inside
+rewrites BunnyTS declined. `ba967d0` was the first taken partly as a patch.
+
+On 2026-12-30 two sessions reviewed the same 29 commits and ported the same
+fixes, one from a branch cut before the other's review. That is why the script
+reads `origin/main` and open pull requests, and why one agent does this work:
+[`bunny-upstream-daily`](../.agents/skills/bunny-upstream-daily/SKILL.md), once a
+day. It opens pull requests and never merges them.
 
 ## Upstream commits since the fork
 
