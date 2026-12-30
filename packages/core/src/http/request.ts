@@ -155,8 +155,9 @@ export async function readBytesBody(
       total += value.byteLength
       if (total > max) {
         // Stop the source too, so nothing keeps producing a body nobody will read.
-        await reader.cancel().catch(() => {})
-        throw payloadTooLarge(total, max)
+        const tooLarge = payloadTooLarge(total, max)
+        stopSource(reader, tooLarge)
+        throw tooLarge
       }
       if (first === null) {
         first = value
@@ -263,20 +264,64 @@ export async function parseBodyAuto(req: Request, opts: ReadBodyOptions = {}): P
   return (await readBytesBody(req, opts)).buffer
 }
 
-/** Wrap a body stream so it errors with 413 as soon as cumulative bytes exceed `maxBytes`. */
+/**
+ * Tells a body's source to stop, without waiting for it: a source whose `cancel()` never
+ * settles must not hold back the 413.
+ */
+function stopSource(
+  source: ReadableStream<Uint8Array> | ReadableStreamDefaultReader<Uint8Array>,
+  reason: unknown,
+): void {
+  try {
+    source.cancel(reason).catch(() => {})
+  } catch {
+    // Already closed, errored or released.
+  }
+}
+
+/**
+ * Wrap a body stream so it errors with 413 as soon as cumulative bytes exceed `maxBytes`.
+ * Nothing is read from `body` until the wrapped stream is read.
+ */
 export function limitBody(
   body: ReadableStream<Uint8Array>,
   maxBytes: number,
 ): ReadableStream<Uint8Array> {
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
   let total = 0
-  return body.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        total += chunk.byteLength
-        if (total > maxBytes) controller.error(payloadTooLarge(total, maxBytes))
-        else controller.enqueue(chunk)
+  let stopped = false
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        reader ??= body.getReader()
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) {
+            reader.releaseLock()
+            controller.close()
+            return
+          }
+          if (value === undefined || value.byteLength === 0) continue
+          total += value.byteLength
+          if (total > maxBytes) {
+            const tooLarge = payloadTooLarge(total, maxBytes)
+            stopped = true
+            stopSource(reader, tooLarge)
+            controller.error(tooLarge)
+            return
+          }
+          controller.enqueue(value)
+          return
+        }
       },
-    }),
+      cancel(reason) {
+        if (stopped) return
+        stopped = true
+        stopSource(reader ?? body, reason)
+      },
+    },
+    // No queue of its own: one chunk is pulled from `body` for each chunk read.
+    { highWaterMark: 0 },
   )
 }
 
