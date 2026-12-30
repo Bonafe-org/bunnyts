@@ -9,6 +9,7 @@ import {
   WORD_TO,
   motion,
   prefersReducedMotion,
+  fadeOutStage,
   splitText,
 } from "@/lib/landing-motion"
 
@@ -110,11 +111,7 @@ export function HeroMotion() {
         onRefresh: (self) => show(self.progress > 0.28 ? 1 : 0),
       })
 
-      gsap.to(stage, {
-        opacity: 0,
-        ease: "none",
-        scrollTrigger: { trigger: section, start: "bottom 70%", end: "bottom 25%", scrub: true },
-      })
+      fadeOutStage(stage, section)
     }, section)
 
     return () => context.revert()

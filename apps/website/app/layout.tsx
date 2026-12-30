@@ -54,10 +54,8 @@ const THEME_INIT_SCRIPT = `(() => {
     r.dataset.theme = t;
     r.classList.toggle("dark", t === "dark");
     r.classList.toggle("light", t === "light");
-    // Scroll choreography follows the OS setting; "bunny:motion" (full | reduce) overrides it.
-    const m = localStorage.getItem("bunny:motion");
-    r.dataset.motion = m === "full" || m === "reduce" ? m
-      : matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduce" : "full";
+    // The landing page's scroll choreography always runs; "bunny:motion" = "reduce" opts out of it.
+    r.dataset.motion = localStorage.getItem("bunny:motion") === "reduce" ? "reduce" : "full";
   } catch {}
 })();`
 

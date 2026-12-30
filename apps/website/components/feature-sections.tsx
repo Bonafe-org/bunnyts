@@ -124,7 +124,6 @@ export function GettingStarted() {
     <SectionHeader
       id="get-started"
       scene="build"
-      circles={4}
       eyebrow="Getting started"
       title="Your first API"
       action={<CreateCommand location="terminal" className="landing-command" />}
@@ -138,13 +137,7 @@ export function GettingStarted() {
 
 export function StarterExamples() {
   return (
-    <Chapter
-      id="examples"
-      scene="build"
-      circles={5}
-      screens={STEPS.length - 1}
-      label="From setup to build"
-    >
+    <Chapter id="examples" scene="build" screens={STEPS.length - 1} label="From setup to build">
       <div data-panel="right" className="landing-panel landing-panel-right" />
       <div className="landing-container landing-sphere">
         <h2 data-split="words" className="landing-sphere-title">

@@ -6,7 +6,6 @@ import { GettingStarted, StarterExamples } from "@/components/feature-sections"
 import { Footer } from "@/components/footer"
 import { Hero } from "@/components/hero"
 import { JsonLd } from "@/components/json-ld"
-import { OrbitOverlay } from "@/components/landing/orbit-overlay"
 import { SceneCanvas } from "@/components/landing/scene-canvas"
 import { SmoothScroll } from "@/components/landing/smooth-scroll"
 import { Letterhead } from "@/components/letterhead"
@@ -35,7 +34,6 @@ export default function HomePage() {
       <JsonLd data={homeJsonLd()} />
       <SmoothScroll />
       <SceneCanvas />
-      <OrbitOverlay />
       <Letterhead />
       <div className="landing-content">
         <Hero />

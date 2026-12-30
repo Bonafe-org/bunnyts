@@ -9,7 +9,6 @@ export function Mission() {
     <SectionHeader
       id="mission"
       scene="hero"
-      circles={1}
       eyebrow="Why BunnyTS"
       title="Code you own"
       discover={{ label: "Who it is for", href: "#manifesto" }}
@@ -22,7 +21,7 @@ export function Mission() {
 
 export function Manifesto() {
   return (
-    <Chapter id="manifesto" scene="manifesto" circles={2} screens={3} label="Who BunnyTS is for">
+    <Chapter id="manifesto" scene="manifesto" screens={3} label="Who BunnyTS is for">
       <div className="landing-container landing-manifesto">
         <ScrubWords className="landing-st2 landing-manifesto-content">
           For teams that deploy on Bun, want the framework's source code in their repository, and

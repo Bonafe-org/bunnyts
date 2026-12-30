@@ -8,7 +8,6 @@ import { DiscoverLink } from "./discover-link"
 export function SectionHeader({
   id,
   scene,
-  circles,
   eyebrow,
   title,
   children,
@@ -17,7 +16,6 @@ export function SectionHeader({
 }: {
   readonly id: string
   readonly scene: SceneId
-  readonly circles: number
   readonly eyebrow?: string
   readonly title: string
   /** The paragraph beside the title. */
@@ -27,7 +25,7 @@ export function SectionHeader({
   readonly discover: { readonly label: string; readonly href: string }
 }) {
   return (
-    <Chapter id={id} scene={scene} circles={circles} screens={2} label={title}>
+    <Chapter id={id} scene={scene} screens={2} label={title}>
       <div className="landing-container landing-header">
         <div className="landing-header-content">
           <div className="landing-header-title">

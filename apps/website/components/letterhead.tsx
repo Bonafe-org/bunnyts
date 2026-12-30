@@ -59,7 +59,7 @@ export function Letterhead({ bordered = false }: { readonly bordered?: boolean }
   const landing = !bordered
   const active = useActiveSection(landing)
   const [menuOpen, setMenuOpen] = useState(false)
-  const links = landing ? [...SECTION_LINKS, ...SITE_LINKS] : SITE_LINKS
+  const links = landing ? SECTION_LINKS : []
 
   const navigate = (href: string) => {
     setMenuOpen(false)
@@ -110,6 +110,11 @@ export function Letterhead({ bordered = false }: { readonly bordered?: boolean }
         <Navbar.Spacer />
 
         <Navbar.Content className="site-nav-actions">
+          {SITE_LINKS.map(({ label, href }) => (
+            <PillLink key={href} href={href} size="sm">
+              {label}
+            </PillLink>
+          ))}
           <PillLink href={REPO_URL} size="sm" dot>
             GitHub
           </PillLink>
@@ -118,8 +123,8 @@ export function Letterhead({ bordered = false }: { readonly bordered?: boolean }
       </Navbar.Header>
 
       <Navbar.Menu className="site-nav-menu">
-        <p className="landing-eyebrow">Menu</p>
-        {links.map(({ label, href }) => (
+        <p className="landing-st4">Menu</p>
+        {[...links, ...SITE_LINKS].map(({ label, href }) => (
           <Navbar.MenuItem key={href} href={href} className="site-nav-menu-item">
             {label}
           </Navbar.MenuItem>

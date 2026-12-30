@@ -1,6 +1,6 @@
 "use client"
 
-// The fixed full-screen backdrop: one image per chapter, morphed into the next through blur and displacement.
+// The fixed full-screen backdrop: one image per chapter, morphed into the next through blur and displacement, and pushed around like a liquid by the pointer.
 
 import { useEffect, useRef, useState } from "react"
 import { motion, prefersReducedMotion } from "@/lib/landing-motion"
@@ -14,12 +14,54 @@ void main() {
   gl_Position = vec4(position, 0.0, 1.0);
 }`
 
+/**
+ * The pointer's wake: a small velocity field the pointer stirs and that settles on its own.
+ * Velocities are stored as colours, with mid-grey meaning "still".
+ */
+const FLOW_FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uPrevious;
+uniform vec2 uTexel;
+uniform vec2 uPointer;
+uniform vec2 uVelocity;
+uniform float uAspect;
+uniform float uStir;
+
+vec2 read(vec2 uv) {
+  return texture(uPrevious, uv).rg * 2.0 - 1.0;
+}
+
+void main() {
+  // Spread into the neighbours a little, so the wake widens as it fades.
+  vec2 around = (read(vUv + vec2(uTexel.x, 0.0)) + read(vUv - vec2(uTexel.x, 0.0))
+    + read(vUv + vec2(0.0, uTexel.y)) + read(vUv - vec2(0.0, uTexel.y))) * 0.25;
+  vec2 velocity = mix(read(vUv), around, 0.35) * 0.965;
+  if (length(velocity) < 0.02) velocity = vec2(0.0);
+
+  vec2 offset = vUv - uPointer;
+  offset.x *= uAspect;
+  float reach = exp(-dot(offset, offset) / 0.012) * uStir;
+  velocity = mix(velocity, clamp(uVelocity, -1.0, 1.0), reach);
+
+  outColor = vec4(velocity * 0.5 + 0.5, 0.0, 1.0);
+}`
+
+const FLOW_SIZE = 128
+/** How far the image is pushed, in screen widths, where the wake is strongest. */
+const FLOW_DISTORTION = 0.07
+/** Pointer travel (as a fraction of the screen per frame) that counts as full speed. */
+const FLOW_FULL_SPEED = 0.03
+
 const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uFrom;
 uniform sampler2D uTo;
+uniform sampler2D uFlow;
+uniform float uFlowStrength;
 uniform vec2 uResolution;
 uniform vec2 uFromSize;
 uniform vec2 uToSize;
@@ -69,20 +111,25 @@ vec3 soft(sampler2D tex, vec2 uv, float amount) {
 }
 
 void main() {
-  vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+  vec2 flow = texture(uFlow, vUv).rg * 2.0 - 1.0;
+  vec2 uv = vec2(vUv.x, 1.0 - vUv.y) - vec2(flow.x, -flow.y) * uFlowStrength;
   float n = noise(uv * 2.6 + uTime * 0.04);
   float swell = sin(uMix * PI);
   vec2 push = (vec2(n, noise(uv * 2.6 + 9.0)) - 0.5) * 0.22;
 
   float blur = clamp(uBlur + swell * 0.75, 0.0, 1.0);
-  vec3 from = soft(uFrom, cover(uv + push * uMix, uFromSize), blur);
-  vec3 to = soft(uTo, cover(uv - push * (1.0 - uMix), uToSize), blur);
+  // The outgoing image drifts closer as it leaves; the incoming one settles back from a closer view.
+  vec2 fromUv = (uv - 0.5) / (1.0 + 0.12 * uMix) + 0.5;
+  vec2 toUv = (uv - 0.5) / (1.12 - 0.12 * uMix) + 0.5;
+  vec3 from = soft(uFrom, cover(fromUv + push * uMix, uFromSize), blur);
+  vec3 to = soft(uTo, cover(toUv - push * (1.0 - uMix), uToSize), blur);
 
   float edge = clamp(uMix + (n - 0.5) * 0.9 * swell, 0.0, 1.0);
   vec3 color = mix(from, to, smoothstep(0.0, 1.0, edge));
 
   // Slow breathing so a still image never looks frozen.
   color *= 1.0 + (noise(uv * 1.4 - uTime * 0.03) - 0.5) * 0.06;
+  color *= 1.0 + length(flow) * 0.12;
   color *= 1.0 - uDim;
   outColor = vec4(color, 1.0);
 }`
@@ -193,20 +240,28 @@ export function SceneCanvas() {
     const program = gl?.createProgram()
     const vertex = gl ? compile(gl, gl.VERTEX_SHADER, VERTEX) : null
     const fragment = gl ? compile(gl, gl.FRAGMENT_SHADER, FRAGMENT) : null
-    if (!gl || !program || !vertex || !fragment) {
+    const flowProgram = gl?.createProgram()
+    const flowFragment = gl ? compile(gl, gl.FRAGMENT_SHADER, FLOW_FRAGMENT) : null
+    if (!gl || !program || !vertex || !fragment || !flowProgram || !flowFragment) {
       setFallback(0)
     } else {
-      gl.attachShader(program, vertex)
-      gl.attachShader(program, fragment)
-      gl.linkProgram(program)
+      // Both programs draw the same full-screen triangle, so they share one attribute slot.
+      for (const [target, shader] of [
+        [program, fragment],
+        [flowProgram, flowFragment],
+      ] as const) {
+        gl.attachShader(target, vertex)
+        gl.attachShader(target, shader)
+        gl.bindAttribLocation(target, 0, "position")
+        gl.linkProgram(target)
+      }
       gl.useProgram(program)
 
       const quad = gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER, quad)
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-      const position = gl.getAttribLocation(program, "position")
-      gl.enableVertexAttribArray(position)
-      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0)
+      gl.enableVertexAttribArray(0)
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
 
       const uniform = (name: string) => gl.getUniformLocation(program, name)
       const uniforms = {
@@ -219,6 +274,84 @@ export function SceneCanvas() {
         blur: uniform("uBlur"),
         dim: uniform("uDim"),
         time: uniform("uTime"),
+        flow: uniform("uFlow"),
+        flowStrength: uniform("uFlowStrength"),
+      }
+      const flowUniform = (name: string) => gl.getUniformLocation(flowProgram, name)
+      const flowUniforms = {
+        previous: flowUniform("uPrevious"),
+        texel: flowUniform("uTexel"),
+        pointer: flowUniform("uPointer"),
+        velocity: flowUniform("uVelocity"),
+        aspect: flowUniform("uAspect"),
+        stir: flowUniform("uStir"),
+      }
+
+      // Two copies of the wake: each frame reads one and writes the other.
+      const still = new Uint8Array(FLOW_SIZE * FLOW_SIZE * 4).fill(128)
+      const flowTargets = [0, 1].map(() => {
+        const texture = gl.createTexture()
+        gl.bindTexture(gl.TEXTURE_2D, texture)
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          FLOW_SIZE,
+          FLOW_SIZE,
+          0,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          still,
+        )
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+        const framebuffer = gl.createFramebuffer()
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer)
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
+        return { texture, framebuffer }
+      })
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      let flowRead = 0
+
+      const pointer = { x: 0.5, y: 0.5, dx: 0, dy: 0, known: false, moved: false }
+      const onPointerMove = (event: PointerEvent) => {
+        const x = event.clientX / window.innerWidth
+        const y = 1 - event.clientY / window.innerHeight
+        if (pointer.known) {
+          pointer.dx += (x - pointer.x) / FLOW_FULL_SPEED
+          pointer.dy += (y - pointer.y) / FLOW_FULL_SPEED
+          pointer.moved = true
+        }
+        pointer.x = x
+        pointer.y = y
+        pointer.known = true
+      }
+      if (!reduced) window.addEventListener("pointermove", onPointerMove, { passive: true })
+
+      const stepFlow = () => {
+        const source = flowTargets[flowRead]!
+        const target = flowTargets[1 - flowRead]!
+        gl.useProgram(flowProgram)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer)
+        gl.viewport(0, 0, FLOW_SIZE, FLOW_SIZE)
+        gl.activeTexture(gl.TEXTURE2)
+        gl.bindTexture(gl.TEXTURE_2D, source.texture)
+        gl.uniform1i(flowUniforms.previous, 2)
+        gl.uniform2f(flowUniforms.texel, 1 / FLOW_SIZE, 1 / FLOW_SIZE)
+        gl.uniform2f(flowUniforms.pointer, pointer.x, pointer.y)
+        gl.uniform2f(flowUniforms.velocity, pointer.dx, pointer.dy)
+        gl.uniform1f(flowUniforms.aspect, canvas.width / Math.max(1, canvas.height))
+        gl.uniform1f(flowUniforms.stir, pointer.moved ? 1 : 0)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+        pointer.dx = 0
+        pointer.dy = 0
+        pointer.moved = false
+        flowRead = 1 - flowRead
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        gl.viewport(0, 0, canvas.width, canvas.height)
+        gl.useProgram(program)
       }
 
       const textures: ({ texture: WebGLTexture; width: number; height: number } | undefined)[] = []
@@ -257,6 +390,11 @@ export function SceneCanvas() {
         const from = textures[state.from] ?? textures[state.to]
         const to = textures[state.to] ?? from
         if (!from || !to) return
+        if (!reduced) stepFlow()
+        gl.activeTexture(gl.TEXTURE2)
+        gl.bindTexture(gl.TEXTURE_2D, flowTargets[flowRead]!.texture)
+        gl.uniform1i(uniforms.flow, 2)
+        gl.uniform1f(uniforms.flowStrength, reduced ? 0 : FLOW_DISTORTION)
         gl.activeTexture(gl.TEXTURE0)
         gl.bindTexture(gl.TEXTURE_2D, from.texture)
         gl.activeTexture(gl.TEXTURE1)
@@ -291,6 +429,7 @@ export function SceneCanvas() {
         cancelAnimationFrame(frame)
         window.clearInterval(settle)
         window.removeEventListener("resize", resize)
+        window.removeEventListener("pointermove", onPointerMove)
         document.removeEventListener("visibilitychange", resume)
         for (const trigger of triggers) trigger.kill()
         focus?.scrollTrigger?.kill()

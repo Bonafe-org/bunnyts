@@ -65,8 +65,12 @@ until the brand photography exists. Images may be photographic and may carry
 their own light and color: the "flat colors" rule above is about the wordmark,
 the mark, and interface elements, not the canvas.
 
-Motion follows the reader's reduced-motion setting: with it on, chapters are
-ordinary sections and nothing is pinned or animated.
+The canvas bends like a liquid under the pointer, and each chapter blurs away
+before it would reach the header, so nothing ever scrolls across it.
+
+The scroll narrative always runs, whatever the system's reduced-motion setting
+says. Setting `localStorage["bunny:motion"]` to `"reduce"` turns it off: the
+chapters become ordinary sections and nothing is pinned or animated.
 
 ## Assets
 

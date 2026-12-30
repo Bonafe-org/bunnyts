@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { PillLink } from "./landing/pill-link"
 import { SectionHeader } from "./landing/section-header"
+import { TopFade } from "./landing/top-fade"
 import { REPO_URL } from "@/lib/site"
 
 export function Community() {
@@ -10,7 +11,6 @@ export function Community() {
     <SectionHeader
       id="community"
       scene="ecosystem"
-      circles={8}
       title="Open source, built in the open"
       action={
         <PillLink href={REPO_URL} dot>
@@ -28,10 +28,14 @@ export function Community() {
 export function GetStarted() {
   return (
     <section id="contact" aria-label="Get started" className="landing-container landing-contact">
-      <Link href="/docs/quick-start" className="landing-contact-link">
-        <span>Get started</span>
-        <span className="landing-contact-border" />
-      </Link>
+      <TopFade>
+        <Link href="/docs/quick-start" className="landing-contact-link">
+          <span className="landing-contact-label" data-label="Get started">
+            Get started
+          </span>
+          <span className="landing-contact-border" />
+        </Link>
+      </TopFade>
     </section>
   )
 }

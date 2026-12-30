@@ -18,7 +18,8 @@ export function motion() {
 
 /**
  * Whether to skip the choreography. The root layout's head script resolves this once
- * into `data-motion`, so the stylesheet and the scripts always agree.
+ * into `data-motion`, so the stylesheet and the scripts always agree. The page is built
+ * around its scroll narrative, so it only steps aside when a visitor has opted out.
  */
 export function prefersReducedMotion(): boolean {
   return document.documentElement.dataset.motion !== "full"
@@ -36,6 +37,24 @@ export function scrollToY(y: number) {
 
 export function scrollToElement(el: Element) {
   scrollToY(el.getBoundingClientRect().top + window.scrollY)
+}
+
+/**
+ * Fades and blurs a pinned stage away over the end of its chapter. It is gone shortly after
+ * the stage unpins, so its content never slides up underneath the fixed header.
+ */
+export function fadeOutStage(stage: HTMLElement, chapter: HTMLElement) {
+  const { gsap } = motion()
+  gsap.fromTo(
+    stage,
+    { opacity: 1, filter: "blur(0px)" },
+    {
+      opacity: 0,
+      filter: "blur(20px)",
+      ease: "none",
+      scrollTrigger: { trigger: chapter, start: "bottom 125%", end: "bottom 88%", scrub: true },
+    },
+  )
 }
 
 /** Where words rest before they are revealed: below their line and slightly tilted, clipped by it. */

@@ -170,13 +170,7 @@ function BenchmarkStage() {
 
 export function Benchmark() {
   return (
-    <Chapter
-      id="benchmarks"
-      scene="performance"
-      circles={3}
-      screens={SUITES.length + 1}
-      label="Performance"
-    >
+    <Chapter id="benchmarks" scene="performance" screens={SUITES.length + 1} label="Performance">
       <BenchmarkStage />
     </Chapter>
   )

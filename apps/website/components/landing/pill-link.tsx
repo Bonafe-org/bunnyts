@@ -35,7 +35,12 @@ export function PillLink({
       {...rest}
     >
       {dot ? <span className="landing-pill-dot" aria-hidden="true" /> : null}
-      {children}
+      <span className="landing-pill-label">{children}</span>
+      {dot ? (
+        <span className="landing-pill-plus" aria-hidden="true">
+          +
+        </span>
+      ) : null}
     </Link>
   )
 }

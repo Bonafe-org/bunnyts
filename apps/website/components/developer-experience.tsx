@@ -8,7 +8,6 @@ export function DeveloperExperience() {
     <SectionHeader
       id="developer-experience"
       scene="ecosystem"
-      circles={8}
       eyebrow="Developer experience"
       title="One route table"
       action={

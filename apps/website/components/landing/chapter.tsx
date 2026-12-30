@@ -9,6 +9,7 @@ import {
   WORD_TO,
   motion,
   prefersReducedMotion,
+  fadeOutStage,
   splitText,
 } from "@/lib/landing-motion"
 import { type SceneId, sceneIndex } from "@/lib/landing-scenes"
@@ -16,7 +17,6 @@ import { type SceneId, sceneIndex } from "@/lib/landing-scenes"
 export function Chapter({
   id,
   scene,
-  circles,
   screens = 2,
   label,
   className = "",
@@ -24,8 +24,6 @@ export function Chapter({
 }: {
   readonly id?: string
   readonly scene: SceneId
-  /** Which formation the background circles take while this chapter holds the screen. */
-  readonly circles: number
   /** Height in viewports. The stage stays pinned for `screens - 1` of them. */
   readonly screens?: number
   readonly label?: string
@@ -119,14 +117,8 @@ export function Chapter({
         onLeaveBack: leave,
       })
 
-      // The whole stage dissolves over the last stretch, so chapters hand over without a hard cut.
-      if (stage) {
-        gsap.to(stage, {
-          opacity: 0,
-          ease: "none",
-          scrollTrigger: { trigger: section, start: "bottom 70%", end: "bottom 25%", scrub: true },
-        })
-      }
+      // The whole stage blurs away as its chapter ends, before it can travel up under the header.
+      if (stage) fadeOutStage(stage, section)
     }, section)
 
     return () => context.revert()
@@ -138,7 +130,6 @@ export function Chapter({
       id={id}
       aria-label={label}
       data-scene={sceneIndex(scene)}
-      data-circles={circles}
       className={`landing-chapter ${className}`}
       style={{ "--chapter-screens": screens } as React.CSSProperties}
     >

@@ -16,7 +16,6 @@ export function Hero() {
       aria-label="BunnyTS"
       data-scene={sceneIndex("hero")}
       data-scene-focus=""
-      data-circles="0"
       className="landing-chapter landing-hero"
       style={{ "--chapter-screens": 2.5 } as React.CSSProperties}
     >
