@@ -8,6 +8,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Experiments:** CPU per request, tail latency, random traffic, and the cost of a compiled app, against `Bun.serve()`, Hono, Elysia, and Fastify. The benchmark page and the README now say what was measured on BunnyTS and what on Hyper before the fork.
+- **CI:** a pull request fails when it makes the core clearly slower (`bun run bench:regression`). `tools/` is type-checked too, and the benchmark scripts read memory on Windows, where they reported 0.
+- **`bunny update`:** reports the peer packages an update needs that `package.json` doesn't list and offers to install them (`--install` does it without asking), lists components pulled in or bumped as dependencies, and adds new keys to `.env.local`. `--json` carries the same as `added`, `missingPeerDeps` and `envVars`.
 - **`@bunnyts/core`:** `defer(task)` in a handler's context runs `task` after the response is produced, so an audit log, a webhook or a metric doesn't make the client wait. Tasks run in the order queued, at most 64 a request; one that throws is logged and the rest still run, and they run when the handler fails too. `close()` and `dispose()` wait up to 10 seconds for the ones still running.
 - **`@bunnyts/core`:** `.mount(prefix, handler)` serves a Fetch handler — a function or an object with `fetch`, such as a Hono app or GraphQL Yoga — under a prefix, behind the app's middleware, `.derive()`, body limit, timeout, error handling and security headers. The handler gets `X-Forwarded-For` rewritten to the address `clientIp()` found, unless you set `trustForwardedHeaders`. `.all(path, handler)` registers one handler on every method.
 - **Bunny Warren compute worker:** three capabilities next to `content.hash`, on the TypeScript backend: `filesystem.scan` lists the files below a root in stable pages (through git in a work tree, so `.gitignore` is honoured), `code.search` finds literal or regular-expression matches line by line, and `repository.diff` reports what differs between a commit and the work tree. Every result stays inside `maxResults` and `maxOutputBytes` and says when it was cut. No native backend implements them yet. [Reference](apps/warren/docs/compute.md).
@@ -17,7 +20,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`create-bunny`:** `bun create bunny` does the same as `bun create bunnyts`.
 - **`bunny init`:** in a project that already has a `package.json`, the next steps tell you to install `@bunnyts/cli` when it's missing.
 - **`bunny bench`:** reports a 95% interval around p50 and p95, and the status of the measured route. It warns when that route answers with an error.
-- **Desktop:** `bunny init desktop` creates a Tauri app with its API inside, for Windows, Linux, and macOS (where only `desktop` has been tested so far). The API answers only the app's own window and ends with it. `build:remote` uses an API on your server instead. `bunny init desktop-next` has a page exported from Next.js. [Guide](https://bunnyts.bonafe.org/docs/desktop).
+- **Desktop:** `bunny init desktop` creates a Tauri app with its API inside, for Windows, Linux, and macOS. The API answers only the app's own window and ends with it. `build:remote` uses an API on your server instead. `bunny init desktop-next` has a page exported from Next.js. [Guide](https://bunnyts.bonafe.org/docs/desktop).
 - **`bunny/import-boundaries`:** a lint rule for which folders may import which, with exceptions and type-only imports.
 - **`bunny doctor`:** finds peers with a wrong version, installed twice, or with an open range; `tsconfig.json` options that make inferred types unreliable; a `lint` component that `bunfig.toml` doesn't load; and component variables missing from your env schema.
 - **`bunny codemod`:** rewrites your code for a breaking change. The first one, `hyper-to-bunny`, moves a Hyper app over. `--dry-run` previews it, and it refuses to run over uncommitted work.
@@ -41,6 +44,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`bunny update` (BREAKING for scripts):** exits with `2` when every component named isn't installed, and with `1` when one couldn't be fetched. Both used to exit with `0`.
+- **`bunny add`:** asks to install only the peer packages `package.json` doesn't list yet.
 - **`@bunnyts/core` (BREAKING):** a route's `meta.headers` win over the same header set through `ctx.responseHeaders` in the handler, on every path. Without a plugin hook the handler's value used to win; with one, the route's did.
 - **`@bunnyts/core`:** `request.before` receives the matched `params` and may return a `Response`. That answers the request before the body is read or a schema is checked; the handler, the `before` hooks after it and the `after` hooks do not run, and the response still gets the route's and the security headers.
 - **`@bunnyts/core` (BREAKING):** `.listen()` on a server that is already listening throws. It used to start a second server that `close()` could not stop.
@@ -53,6 +58,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **`@bunnyts/core` `validateResponses()` (BREAKING):** an error a handler returns as a `Response` is checked against the route's `.throws()` schema for its status. A field the schema strips was sent, and a body that did not match was too; it now answers a generic `500` unless `mode` is `"log"`. Errors a handler throws are not checked, as before.
 - **`@bunnyts/core` (BREAKING):** a `rawBody` route on `GET`, `HEAD` or `OPTIONS` had no body limit: its handler could read a body of any size. Declared on the app (`app.options(path, { rawBody: true }, handler)`), it now gets the same limit as other methods. Set through `route.get(path).rawBody()` or a group's `meta`, where there is no body reader to count the bytes, the app refuses to start.
 - **`@bunnyts/core` static routes (BREAKING for `app.routes`):** a `staticJson()` / `staticResponse()` route, or `.get(path, "text")`, skipped `.derive()` under `.listen()`, so auth written there didn't run, and it accepted `?_method=` and `X-HTTP-Method-Override`. Both now behave as in `app.fetch()`. With the default security settings `app.routes[path].GET` is a handler and no longer a `Response`; it is a `Response` only with `rejectMethodOverride: false` and `hstsEnv: false`.
 - **`@bunnyts/core` form bodies (BREAKING):** a URL-encoded or multipart body with more than 1,000 fields is refused with `400 too_many_form_fields`. A `__proto__`, `constructor`, or `prototype` field in a URL-encoded body is refused with `400 prototype_pollution_rejected`; it used to be dropped (it still is with `rejectProtoKeys: false`). A repeated URL-encoded key is an array of its values, and no longer only the last one. A route with a `body` schema gets a multipart body as a plain object, not a `FormData`; without a schema nothing changes. `formDataToObject()` does the same conversion by hand. Only the media type selects the parser, so `multipart/form-data-x` is no longer read as a form.
@@ -61,6 +67,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`@bunnyts/core`, `@bunnyts/mcp`:** no module builds a `Map`, `Set` or `WeakMap` when it is loaded; they are made on first use, as `"sideEffects": false` says.
+- **`@bunnyts/openapi`:** a wildcard route such as `/files/*` is described as `/files/{wildcard}` with a path parameter, and a `204` or `304` response declares no content. Both made the document invalid or wrong for tools that read it.
 - **`@bunnyts/core`:** a route's `meta.headers` are sent on its error responses too (a thrown `BunnyError`, a failed validation, invalid JSON, a body over the limit), and when `security.headers` is `false`. A route declared with `cache-control: no-store` answered its errors without it.
 - **`@bunnyts/core`:** `dispose()` closes plugins that own a resource when the app never booted, and after a boot that failed. A failed boot no longer disposes a plugin that has no boot hook, which a later successful retry went on using. `ready()` after `dispose()` rejects.
 - **`@bunnyts/core`:** `dispose()` or `close()` called while an earlier call is still running waits for the same teardown. It resolved at once, so a process could exit before its plugins had closed.
