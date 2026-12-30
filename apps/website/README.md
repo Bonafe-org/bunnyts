@@ -85,6 +85,19 @@ To let projects import another package, add it to `playground/modules.ts`
 once its request path uses no Bun-only API, and to the list in the
 playground's "How this runs" note.
 
+## Adding a lesson
+
+1. Add it to a track in `lib/learn/curriculum.ts`. `kind: "interactive"` is checked in
+   the browser; `kind: "guided"` runs on the reader's machine and lists `checkpoints`.
+2. Write its prose in `content/learn/<track>/<id>.mdx`. No frontmatter: the title and
+   summary come from the curriculum.
+3. For an interactive lesson, add `lib/learn/lessons/<id>.ts` with a `starter`, a
+   `solution` and `checks`, and register it in `lib/learn/exercises.ts`. It can import
+   what `playground/modules.ts` allows.
+
+`bun test apps/website/test/learn.test.ts` then requires that the solution passes every
+check on the real packages, that the starter fails at least one, and that both type-check.
+
 ## Structure
 
 ```
@@ -103,6 +116,7 @@ apps/website/
 │   ├── llms.txt, llms-full.txt Index and full bundle for agents
 │   ├── search-index.json/      Search records for the command palette
 │   ├── explorer/               Architecture Explorer: package graph, request lifecycle
+│   ├── learn/                  Learning Center: the curriculum and one page per lesson
 │   ├── playground/             Playground page: editor, request builder, response
 │   ├── sandbox/route.ts        The frame user code runs in, under an isolating CSP
 │   ├── r/index.json/route.ts   Registry index
@@ -116,12 +130,14 @@ apps/website/
 │   ├── hero.tsx                Wordmark, headline, install command
 │   ├── platform/               Docs header, section tabs, navigation rail and sheet
 │   ├── explorer/               Explorer shell and its React Flow canvas (loaded on demand)
+│   ├── learn/                  Lesson exercise runner, checkpoints, progress (localStorage)
 │   ├── playground/             Playground shell and its CodeMirror editor (loaded on demand)
 │   ├── docs-toc.tsx            "On this page" rail and disclosure
 │   ├── mdx-components.tsx      Components available to MDX content
 │   ├── code-panel.tsx          Code surface with filename and copy button
 │   └── footer.tsx              Get started, registry, and repo links
 ├── content/docs/               MDX source for every docs page
+├── content/learn/              MDX prose for each lesson, as <track>/<lesson>.mdx
 ├── playground/                 The sandbox worker: runner, module allowlist, Bun stand-ins
 │                               (bundled to public/playground-runtime.js, not part of the Next app)
 ├── lib/
@@ -131,6 +147,7 @@ apps/website/
 │   ├── highlight.ts            Shiki highlighter (server only)
 │   ├── content/                Content registry: one description of every page
 │   ├── search.ts, commands.ts  Client search index; the palette's `bunny …` grammar
+│   ├── learn/                  Curriculum, exercises (starter, solution, checks) and marking
 │   ├── playground/             Templates, share links, sandbox policy and page-side client
 │   ├── architecture.ts         Explorer graphs, generated from the registry snapshot
 │   ├── architecture-meta.ts    Request lifecycle stages, each naming its function in core
@@ -142,5 +159,6 @@ apps/website/
     ├── docs-platform.test.ts   Navigation groups, related links, highlighting
     ├── search.test.ts          Content registry, search ranking, command grammar
     ├── architecture.test.ts    Explorer graphs against the registry and core's source
-    └── playground.test.ts      Templates on real core, sandbox policy, shims, share links
+    ├── playground.test.ts      Templates on real core, sandbox policy, shims, share links
+    └── learn.test.ts           Every lesson's solution against its checks, on real core
 ```

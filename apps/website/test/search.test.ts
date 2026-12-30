@@ -129,6 +129,24 @@ describe("command grammar", () => {
     })
   })
 
+  test("`bunny learn` opens the Learning Center, a track's first lesson, or a lesson", () => {
+    expect(parseCommand("bunny learn", context)).toMatchObject({ href: "/learn" })
+    expect(parseCommand("bunny learn validation", context)).toMatchObject({
+      type: "navigate",
+      href: "/learn/build/validation",
+    })
+    expect(parseCommand("bunny learn ship", context)).toMatchObject({
+      type: "navigate",
+      href: "/learn/ship/testing",
+    })
+    expect(parseCommand("bunny learn cookies", context)).toEqual({
+      type: "search",
+      query: "cookies",
+      kinds: ["lesson"],
+      pagesOnly: true,
+    })
+  })
+
   test("`bunny play` opens the playground, on a template when one is named", () => {
     expect(parseCommand("bunny play", context)).toMatchObject({ href: "/playground" })
     expect(parseCommand("bunny play todo", context)).toMatchObject({

@@ -1,0 +1,55 @@
+This lesson runs on your machine, in the project from [Create a project](/learn/start/setup).
+
+## Check the project
+
+```bash title="Terminal"
+bunx bunny check
+```
+
+`bunny check` runs lint, format, types, `bunny security` and `bunny doctor` together, and exits with `1` if any of them failed. It is the one command to run in CI.
+
+## Build
+
+```bash title="Terminal"
+bunx bunny build src/app.ts --bundle --minify
+```
+
+`bunny build` inspects the route graph and compiles the app with Bun's bundler:
+
+| Artifact                | Purpose                                                        |
+| ----------------------- | -------------------------------------------------------------- |
+| `dist/app.js`           | The production entrypoint, with unused framework code trimmed. |
+| `dist/route-graph.json` | A machine-readable list of the routes, used by tooling.        |
+
+## Run the build
+
+Stop `bun run dev` first, so port 3000 is free. Then:
+
+```bash title="Terminal"
+bun run dist/app.js
+```
+
+```bash title="Terminal"
+curl http://localhost:3000/health
+```
+
+This is what a container runs. The [Build & Deploy guide](/docs/deploy) has a two-stage Dockerfile that does exactly these steps, and covers graceful shutdown, multi-core scaling and what happens when startup fails.
+
+## Before real traffic
+
+Two more commands belong in CI before you build an image:
+
+```bash title="Terminal"
+bunx bunny env --check
+bunx bunny security --check
+```
+
+The first validates the environment variables your app declares. The second audits the security settings. The [Security guide](/docs/security) explains each default and what weakening it costs.
+
+## You are done
+
+You have built routes, validated input, shared context, handled errors, tested without a server, described the API, and compiled it. From here:
+
+- [Packages](/docs/packages) lists every component you can add with `bunny add`.
+- The [Architecture Explorer](/explorer) shows how they depend on each other.
+- The [Playground](/playground) is there whenever you want to try something.

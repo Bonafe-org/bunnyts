@@ -12,6 +12,7 @@ export interface PlatformTab {
 
 export const PLATFORM_TABS: readonly PlatformTab[] = [
   { label: "Docs", href: "/docs" },
+  { label: "Learn", href: "/learn" },
   { label: "Packages", href: "/docs/packages" },
   { label: "Explorer", href: "/explorer" },
   { label: "Playground", href: "/playground" },

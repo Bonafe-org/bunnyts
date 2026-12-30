@@ -350,6 +350,23 @@ export function relatedDocs(slugs: unknown): readonly DocNavItem[] {
   return slugs.flatMap((slug) => FLAT_DOCS.find((doc) => doc.slug === slug) ?? [])
 }
 
+/** MDX to React with the site's components, heading ids and code-block titles. */
+export function compileMdxSource(
+  source: string,
+): Promise<{ content: ReactElement; frontmatter: Partial<DocFrontmatter> }> {
+  return compileMDX<Partial<DocFrontmatter>>({
+    source,
+    components: mdxComponents,
+    options: {
+      parseFrontmatter: true,
+      mdxOptions: {
+        remarkPlugins: [remarkGfm, remarkCodeTitle],
+        rehypePlugins: [rehypeSlug],
+      },
+    },
+  })
+}
+
 export async function compileDoc(slugParts?: readonly string[]): Promise<CompiledDoc | null> {
   const slug = normalizeSlug(slugParts)
   const nav = findNavEntry(slug)
@@ -365,17 +382,7 @@ export async function compileDoc(slugParts?: readonly string[]): Promise<Compile
   }
 
   const toc = extractToc(source)
-  const { content, frontmatter } = await compileMDX<Partial<DocFrontmatter>>({
-    source,
-    components: mdxComponents,
-    options: {
-      parseFrontmatter: true,
-      mdxOptions: {
-        remarkPlugins: [remarkGfm, remarkCodeTitle],
-        rehypePlugins: [rehypeSlug],
-      },
-    },
-  })
+  const { content, frontmatter } = await compileMdxSource(source)
 
   return {
     slug,

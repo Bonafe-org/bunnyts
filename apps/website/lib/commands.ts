@@ -4,6 +4,7 @@
  * navigation, never to a canned animation.
  */
 import type { SearchKind } from "./content/search-records"
+import { FLAT_LESSONS, findTrack } from "./learn/curriculum"
 import { findTemplate } from "./playground/templates"
 
 export interface CommandSpec {
@@ -21,6 +22,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     usage: "bunny explore [package | lifecycle]",
     summary: "Open the Architecture Explorer",
   },
+  { name: "learn", usage: "bunny learn [track | lesson]", summary: "Open the Learning Center" },
   { name: "play", usage: "bunny play [template]", summary: "Open the playground" },
   { name: "packages", usage: "bunny packages", summary: "Browse every package" },
 ]
@@ -92,6 +94,17 @@ export function parseCommand(input: string, context: CommandContext): CommandAct
             label: `Explore @bunnyts/${target}`,
           }
         : { type: "search", query: target, kinds: ["package", "stage"], pagesOnly: true }
+    }
+    case "learn": {
+      const target = argument.toLowerCase()
+      if (!target) return { type: "navigate", href: "/learn", label: "Open the Learning Center" }
+      const lesson = FLAT_LESSONS.find((entry) => entry.id === target)
+      if (lesson) return { type: "navigate", href: lesson.href, label: `Learn: ${lesson.title}` }
+      const first = findTrack(target)?.lessons[0]
+      const track = first && FLAT_LESSONS.find((entry) => entry.id === first.id)
+      return track
+        ? { type: "navigate", href: track.href, label: `Start the "${track.track.title}" track` }
+        : { type: "search", query: target, kinds: ["lesson"], pagesOnly: true }
     }
     case "play": {
       const template = findTemplate(argument.toLowerCase())
