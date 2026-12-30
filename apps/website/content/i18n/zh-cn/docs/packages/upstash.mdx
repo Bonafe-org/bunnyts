@@ -1,0 +1,74 @@
+---
+sourceHash: 1cec9e17f6ab
+title: '@bunnyts/upstash'
+seoTitle: 适用于 BunnyTS API 的 Upstash QStash 与 Redis 存储
+description: 校验带签名的 Upstash QStash HTTP 任务，并用 Upstash Redis 支撑 BunnyTS 的限流、缓存和幂等。
+---
+
+`@bunnyts/upstash` 提供带签名的 [Upstash QStash](https://upstash.com/docs/qstash) HTTP 任务端点，以及可直接替换使用的 Upstash Redis / Ratelimit 存储适配器，适用于 `@bunnyts/rate-limit`、`@bunnyts/cache` 和 `@bunnyts/idempotency`。
+
+## 安装
+
+```bash title="Terminal"
+bunny add upstash
+```
+
+## 带签名的 QStash 任务端点
+
+`qstash()` 基于精确的原始字节和你配置的公开 `origin` 校验 `Upstash-Signature`（绝不信任 `Host` 请求头），通过 `nextSigningKey` 支持零停机的密钥轮换，并且 `devMode` 默认为 `false`，这样一个意外残留的 `QSTASH_DEV` 环境变量无法绕过生产环境的签名检查。
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {qstash} from '@bunnyts/upstash';
+
+export default new Bunny().use(
+  qstash<{readonly userId: string}>({
+    path: '/jobs/welcome',
+    origin: 'https://api.example.com',
+    currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY!,
+    nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
+    async handle({body, messageId}) {
+      console.log('processing', messageId, body.userId);
+    }
+  })
+);
+```
+
+## 分布式 Redis 存储
+
+把 Upstash 直接接入 BunnyTS 的内置中间件，这样限流、缓存的响应和幂等键可以在多个实例之间共享状态：
+
+```ts title="src/stores.ts"
+import {cache} from '@bunnyts/cache';
+import {Bunny} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {upstashCacheStore, upstashIdempotencyStore, upstashRateLimitStore} from '@bunnyts/upstash';
+import {Ratelimit} from '@upstash/ratelimit';
+import {Redis} from '@upstash/redis';
+
+const redis = Redis.fromEnv();
+const limiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(60, '1 m')
+});
+
+export default new Bunny()
+  .use(rateLimit({limit: 60, window: '1m', store: upstashRateLimitStore(limiter)}))
+  .use(cache({maxAge: 30, store: upstashCacheStore(redis)}))
+  .use(idempotency({store: upstashIdempotencyStore(redis)}))
+  .post('/orders', () => ({ok: true}));
+```
+
+## 选项
+
+### `qstash(config)`
+
+| 选项                | 默认值    | 说明                                                                         |
+| ------------------- | --------- | ---------------------------------------------------------------------------- |
+| `path`              | 必填      | 以 `POST` 挂载的路由路径。                                                   |
+| `origin`            | 必填      | QStash 发布到的公开源（例如 `"https://api.example.com"`），会与 `sub` 核对。 |
+| `currentSigningKey` | 必填      | 来自 Upstash Console 的 `QSTASH_CURRENT_SIGNING_KEY`。                       |
+| `nextSigningKey`    | —         | `QSTASH_NEXT_SIGNING_KEY`，在密钥轮换期间自动检查。                          |
+| `devMode`           | `false`   | 显式选择启用本地 QStash 开发服务器的密钥。绝不要在生产环境中启用。           |
+| `maxBytes`          | `1048576` | 签名校验之前读取的最大请求载荷。                                             |

@@ -1,0 +1,124 @@
+---
+sourceHash: 421481468bd8
+title: '@bunnyts/client-effect'
+seoTitle: Effect 客户端包
+description: 由 typeof router 推导类型的 Effect 客户端，失败带类型，中断会中止请求，无需 codegen。
+---
+
+`@bunnyts/client-effect` 是面向 [Effect](https://effect.website) 的 [`createTypedClient`](/docs/packages/client#inferred-client)：每个路由都是一个返回 `Effect` 的函数，因此调用只有在你运行它时才会执行，失败出现在错误通道中，并且可以与 `Effect.retry`、`Effect.timeout` 和 `Effect.all` 组合。
+
+## 安装
+
+```bash title="Terminal"
+bunny add client-effect
+bun add effect
+```
+
+## 用法
+
+客户端的类型来自一个 router 对象。这个示例把两端放在同一个文件里；在实际应用中，router 位于服务端，客户端只导入它的类型。
+
+```ts title="src/api.ts"
+import {fetchTransport, toRouteTable} from '@bunnyts/client';
+import {createEffectClient} from '@bunnyts/client-effect';
+import {notFound, ok, route} from '@bunnyts/core';
+import {Effect} from 'effect';
+
+// On the server: the router the app registers with `new Bunny().router(router)`.
+const router = {
+  users: {
+    get: route.get('/users/:id').handle(({params}) => {
+      if (params.id === 'missing') return notFound({code: 'user_not_found', id: params.id});
+      return ok({id: params.id, name: 'Ada'});
+    })
+  }
+};
+
+// On the client: only `typeof router` and the route table are needed.
+const api = createEffectClient<typeof router>(
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
+
+const name = api.users.get({params: {id: 'u_1'}}).pipe(
+  Effect.map((user) => user.name),
+  Effect.catchTag('ApiError', (error) =>
+    // `body` is `{ code: string; id: string }` here, from the handler's `notFound(...)`.
+    error.is(404) ? Effect.succeed(`no user ${error.body.id}`) : Effect.fail(error)
+  ),
+  Effect.retry({times: 2}),
+  Effect.timeout('5 seconds')
+);
+
+console.log(await Effect.runPromise(name));
+```
+
+与推导式客户端一样，浏览器 bundle 应当只以类型的形式导入 router，并从构建时写出的文件中加载路由表。参见[不让服务端代码进入浏览器 bundle](/docs/packages/client#keeping-the-server-out-of-a-browser-bundle)。
+
+## 结果与失败
+
+每个方法都返回 `Effect<Result, ApiError | TransportError>`。
+
+- **Result** 是处理函数的 2xx `ok()` / `created()` 响应的响应体，类型与实际到达的 JSON 一致。
+- **`ApiError`** 表示服务器以 400 或以上的状态码作答。它带有 `status`、`code`、`message` 和解码后的 `body`。`error.is(status)` 接受处理函数通过返回带类型的响应（例如 `notFound(body)`）所声明的状态码，并把 `body` 收窄为该响应的类型。其他任何状态码，例如校验产生的 `400` 或 `500`，仍然是 `ApiError`，其 `body` 为 `unknown`。
+- **`TransportError`** 表示没有收到响应：网络出错，或 transport 抛出了异常。原始错误保存在它的 `cause` 中。
+- **中断**会中止请求：Effect 会把自己的 `AbortSignal` 传给 transport，因此没有 `signal` 输入项。
+
+## 搭配 Effect 服务端
+
+使用 [`@bunnyts/effect`](/docs/packages/effect) 的 `effectRoute` 构建的路由，会把处理函数的结果以及 `.fails()` 中列出的类记录在它的类型里，因此失败的类型从服务端的错误类一直贯通到客户端的 `catchTag`：
+
+```ts title="src/api.ts"
+import {fetchTransport, toRouteTable} from '@bunnyts/client';
+import {createEffectClient} from '@bunnyts/client-effect';
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, effectRoute} from '@bunnyts/effect';
+import {Effect} from 'effect';
+
+class UserNotFound extends TaggedHttpError('UserNotFound', {
+  status: 404,
+  code: 'user_not_found'
+})<{readonly id: string}> {}
+
+const router = {
+  users: {
+    get: effectRoute
+      .get('/users/:id')
+      .fails(UserNotFound)
+      .handle(function* ({params}) {
+        if (params.id === 'missing') return yield* new UserNotFound({id: params.id});
+        return ok({id: params.id, name: 'Ada'});
+      })
+  }
+};
+
+const api = createEffectClient<typeof router>(
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
+
+const name = api.users.get({params: {id: 'u_1'}}).pipe(
+  Effect.map((user) => user.name),
+  Effect.catchTag('ApiError', (error) =>
+    // `error.body.error.code` is the literal "user_not_found".
+    error.is(404) ? Effect.succeed(error.body.error.message) : Effect.fail(error)
+  )
+);
+```
+
+响应体就是 BunnyTS 为错误发送的那一个，即 `{ error: { status, code, message, ... } }`，其中 `status` 和 `code` 是该类声明的字面量。没有显式 `code` 的类会把它的类型定为 `string`，因为默认的 code 是在运行时根据 tag 计算出来的。
+
+## 限制
+
+- 类型来自用 `route.*().handle()` 构建并归入 router 对象的路由。在 app 上链式注册的路由不带有客户端可以读取的类型。
+- 用 `bunnyEffect()` 的动词方法（`.get(path, opts, handler)`）注册的路由不在 router 对象中，因此客户端看不到它们。客户端要调用的路由请使用 `effectRoute`。
+- `error.is()` 信任状态码：如果 API 前面的代理以某个已声明的状态码和不同的响应体作答，它的类型仍会被当作处理函数的响应体。
+
+## 导出
+
+| 导出                 | 用途                                                                  |
+| -------------------- | --------------------------------------------------------------------- |
+| `createEffectClient` | 用一个 transport 和一个 router（或它的 `toRouteTable()`）构建客户端。 |
+| `ApiError`           | 状态码为 400 或以上的响应对应的失败；`is(status)` 收窄它的响应体。    |
+| `TransportError`     | 没有收到响应时的失败。                                                |
+| `EffectClient`       | 某个 router 对应的客户端类型，用于标注变量或服务。                    |

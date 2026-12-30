@@ -1,0 +1,60 @@
+---
+sourceHash: 3e964d91d94b
+title: '@bunnyts/proxy'
+seoTitle: Proxy reverso e API gateway para Bun
+description: Plugin de proxy reverso HTTP e API gateway com streaming e sem buffering, baseado no fetch() nativo do Bun.
+---
+
+`@bunnyts/proxy` transmite os corpos de requisição e de resposta por streaming diretamente para serviços upstream usando o `fetch()` nativo do Bun, remove os cabeçalhos hop-by-hop da RFC 9110, acrescenta os cabeçalhos `X-Forwarded-*`, impõe timeouts (`504 Gateway Timeout`) e trava a origem de destino contra SSRF.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add proxy
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {proxy} from '@bunnyts/proxy';
+
+export default new Bunny()
+  .use(
+    proxy({
+      prefix: '/api/billing',
+      target: 'https://billing.internal:8080',
+      stripPrefix: true,
+      timeoutMs: 10_000
+    })
+  )
+  .get('/health', () => ok({ok: true}));
+```
+
+Para encaminhamento por rota, use o helper standalone `proxy()` dentro de qualquer handler:
+
+```ts title="src/app.ts"
+import {proxy} from '@bunnyts/proxy';
+
+const forward = proxy({target: 'https://upstream.internal'});
+app.get('/reports/*', ({req}) => forward(req));
+app.post('/reports', ({req, body}) => forward(req, body));
+```
+
+Passe `body` nas requisições que têm corpo, porque ele já foi lido quando o handler é executado. Com `prefix`, a requisição é encaminhada antes disso e chega byte a byte.
+
+## Opções
+
+| Opção                   | Padrão      | Descrição                                                                                                                                                                                                    |
+| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `target`                | Obrigatório | Origem/URL base upstream absoluta `http:` ou `https:`. Os caminhos não podem subir acima do caminho base do destino (`502`).                                                                                 |
+| `prefix`                | `undefined` | Encaminha toda requisição sob este caminho antes do roteamento. Sem ele, `proxy()` retorna uma função para ser chamada a partir de um handler.                                                               |
+| `stripPrefix`           | `false`     | Remove `prefix` do pathname encaminhado antes de enviá-lo ao upstream.                                                                                                                                       |
+| `rewritePath`           | Identidade  | Função personalizada `(pathname, req) => string` de reescrita de caminho.                                                                                                                                    |
+| `timeoutMs`             | `30000`     | Quanto tempo esperar até o upstream começar a responder, em ms. Depois disso, é um `504`. `0` espera para sempre. Downloads e streams podem levar mais tempo.                                                |
+| `forwardedHeaders`      | `true`      | Define `X-Forwarded-Host` e `X-Forwarded-Proto` e acrescenta um valor a `X-Forwarded-For`.                                                                                                                   |
+| `trustForwardedHeaders` | `false`     | Mantém os cabeçalhos `X-Forwarded-*` que já estão na requisição. Ative-a apenas atrás de outro proxy que você opera; caso contrário, os clientes poderiam dizer ao upstream que vieram de qualquer endereço. |
+| `redirect`              | `"manual"`  | Modo de redirecionamento do `fetch()` (o padrão é `"manual"`, para que os clientes sigam os 3xx diretamente).                                                                                                |
+| `headers`               | `undefined` | Cabeçalhos extras estáticos injetados em toda requisição ao upstream.                                                                                                                                        |
+| `onRequest`             | `undefined` | Hook `(headers, req, targetUrl) => void` para personalizar os cabeçalhos de saída.                                                                                                                           |
+| `onResponse`            | `undefined` | Hook `(headers, res, req) => void` para personalizar os cabeçalhos da resposta do upstream.                                                                                                                  |

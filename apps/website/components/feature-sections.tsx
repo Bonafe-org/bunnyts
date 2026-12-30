@@ -1,12 +1,15 @@
-"use client"
+// The getting-started section: its opening header, then the path from an empty folder to a compiled binary, one step per scroll.
 
-import { useState } from "react"
 import { CodePanel } from "./code-panel"
 import { CreateCommand } from "./create-command"
+import { Chapter } from "./landing/chapter"
+import { type CollapseItem, Collapses } from "./landing/collapses"
+import { SectionHeader } from "./landing/section-header"
 import { Terminal } from "./terminal"
+import type { CopyLabels, LandingCopy, StepId } from "@/lib/landing-copy"
 
 const EXAMPLES = {
-  Routes: {
+  routes: {
     filename: "src/app.ts",
     code: `import { Bunny, created, notFound, ok } from "@bunnyts/core"
 import * as v from "valibot"
@@ -31,7 +34,7 @@ export default new Bunny()
     return created(user)
   })`,
   },
-  Test: {
+  test: {
     filename: "test/app.test.ts",
     code: `import { describe, expect, test } from "bun:test"
 import app from "../src/app.ts"
@@ -55,7 +58,7 @@ describe("users", () => {
   })
 })`,
   },
-  Client: {
+  client: {
     filename: "src/client.ts",
     code: `// bunx bunny add client && bunx bunny client ./client
 import { build } from "./client/client.js"
@@ -68,7 +71,7 @@ const grace = await api.postUsers({
   body: { name: "Grace", email: "grace@bunnyts.bonafe.org" },
 })`,
   },
-  OpenAPI: {
+  openapi: {
     filename: "src/docs.ts",
     code: `// bunx bunny add openapi && bunx bunny openapi openapi.json
 import { Bunny } from "@bunnyts/core"
@@ -82,7 +85,7 @@ export default new Bunny()
   .get("/openapi.json", ({ req }) => docs.spec(req))
   .get("/docs", ({ req }) => docs.docs(req))`,
   },
-  MCP: {
+  mcp: {
     filename: "src/mcp.ts",
     code: `// bunx bunny add mcp && bunx bunny mcp
 import { Bunny, ok } from "@bunnyts/core"
@@ -97,7 +100,7 @@ const api = new Bunny().get(
 const mcp = mcpServer(api.build())
 Bun.serve({ port: 5174, fetch: mcp.handle })`,
   },
-  Build: {
+  build: {
     filename: "terminal · app/",
     code: `bunx bunny build
 PORT=3000 ./dist/app
@@ -108,37 +111,61 @@ bunx bunny build --bundle --minify`,
   },
 } as const
 
-type TabName = "Setup" | keyof typeof EXAMPLES
+type ExampleId = keyof typeof EXAMPLES
 
-const TABS = ["Setup", ...Object.keys(EXAMPLES)] as TabName[]
+/** The walkthrough's steps in order; all but the first show a code sample. */
+const STEP_IDS = ["setup", ...Object.keys(EXAMPLES)] as readonly StepId[]
 
-export function StarterExamples() {
-  const [tab, setTab] = useState<TabName>("Setup")
+export function GettingStarted({
+  copy,
+  labels,
+}: {
+  readonly copy: LandingCopy["gettingStarted"]
+  readonly labels: CopyLabels
+}) {
+  return (
+    <SectionHeader
+      id="get-started"
+      scene="build"
+      eyebrow={copy.eyebrow}
+      title={copy.title}
+      action={<CreateCommand location="terminal" className="landing-command" labels={labels} />}
+      discover={{ label: copy.discover, href: "#examples" }}
+    >
+      {copy.body}
+    </SectionHeader>
+  )
+}
+
+export function StarterExamples({
+  copy,
+  labels,
+}: {
+  readonly copy: LandingCopy["examples"]
+  readonly labels: CopyLabels
+}) {
+  const steps: readonly CollapseItem[] = STEP_IDS.map((id) => ({
+    key: id,
+    label: copy.steps[id],
+    body:
+      id === "setup" ? (
+        <Terminal copy={copy.terminal} />
+      ) : (
+        <CodePanel {...EXAMPLES[id as ExampleId]} labels={labels} />
+      ),
+  }))
 
   return (
-    <section id="examples" className="home-section">
-      <div className="home-heading">
-        <h2>Your first API.</h2>
-        <div className="home-tabs" role="tablist" aria-label="Starter project">
-          {TABS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={name === tab}
-              onClick={() => setTab(name)}
-            >
-              {name}
-            </button>
-          ))}
+    <Chapter id="examples" scene="build" screens={steps.length - 1} reach="tall" label={copy.title}>
+      <div data-panel="right" className="landing-panel landing-panel-right" />
+      <div className="landing-container landing-sphere">
+        <h2 data-split="words" className="landing-sphere-title">
+          {copy.title}
+        </h2>
+        <div className="landing-sphere-list">
+          <Collapses items={steps} variant="media" />
         </div>
       </div>
-      <div role="tabpanel" aria-label={tab}>
-        {tab === "Setup" ? <Terminal /> : <CodePanel key={tab} {...EXAMPLES[tab]} />}
-      </div>
-      <div className="mt-8 flex justify-center">
-        <CreateCommand location="terminal" className="max-w-sm sm:text-sm" />
-      </div>
-    </section>
+    </Chapter>
   )
 }

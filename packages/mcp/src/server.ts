@@ -40,14 +40,17 @@ export const SUPPORTED_MCP_PROTOCOL_VERSIONS = [
   "2024-11-05",
 ] as const
 
-const SUPPORTED_PROTOCOL_SET: ReadonlySet<string> = new Set(SUPPORTED_MCP_PROTOCOL_VERSIONS)
+// The sets are built on first use, not when the module is loaded.
+let supportedProtocols: ReadonlySet<string> | undefined
+const isSupportedProtocol = (version: string): boolean =>
+  (supportedProtocols ??= new Set(SUPPORTED_MCP_PROTOCOL_VERSIONS)).has(version)
 
 function negotiateProtocolVersion(params: unknown): string {
   const requested =
     params && typeof params === "object"
       ? (params as { protocolVersion?: unknown }).protocolVersion
       : undefined
-  if (typeof requested === "string" && SUPPORTED_PROTOCOL_SET.has(requested)) {
+  if (typeof requested === "string" && isSupportedProtocol(requested)) {
     return requested
   }
   return LATEST_MCP_PROTOCOL_VERSION
@@ -106,7 +109,7 @@ export interface McpServerConfig {
 }
 
 /** Describe the MCP request itself, not the call it carries. */
-const NOT_FORWARDED = new Set([
+const NOT_FORWARDED_NAMES: readonly string[] = [
   "accept",
   "accept-encoding",
   "connection",
@@ -125,12 +128,15 @@ const NOT_FORWARDED = new Set([
   "trailer",
   "transfer-encoding",
   "upgrade",
-])
+]
+let notForwarded: ReadonlySet<string> | undefined
+const isNotForwarded = (name: string): boolean =>
+  (notForwarded ??= new Set(NOT_FORWARDED_NAMES)).has(name)
 
 function forwardedHeaders(req: Request): Record<string, string> {
   const out: Record<string, string> = {}
   req.headers.forEach((value, name) => {
-    if (!NOT_FORWARDED.has(name) && !name.startsWith("mcp-")) out[name] = value
+    if (!isNotForwarded(name) && !name.startsWith("mcp-")) out[name] = value
   })
   return out
 }
@@ -255,7 +261,7 @@ export function mcpServer(app: BunnyApp, cfg: McpServerConfig = {}): McpServer {
     }
 
     const headerVersion = req.headers.get("mcp-protocol-version")
-    if (headerVersion !== null && !SUPPORTED_PROTOCOL_SET.has(headerVersion)) {
+    if (headerVersion !== null && !isSupportedProtocol(headerVersion)) {
       return json(
         {
           jsonrpc: "2.0",

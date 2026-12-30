@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/auth-jwt"
+title: '@bunnyts/auth-jwt'
 seoTitle: JWT Auth Middleware for Bun
 description: HS256/RS256 JWT verification middleware and plugin with strict minimum secret enforcement.
 ---
@@ -15,18 +15,18 @@ bunny add auth-jwt
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
       secret: process.env.JWT_SECRET!,
-      issuer: "https://auth.example.com",
-      audience: "api",
-    }),
+      issuer: 'https://auth.example.com',
+      audience: 'api'
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 Middleware protects the routes registered **after** it, so put public routes such as login first. To protect every route whatever the order, use `authJwtPlugin({ secret })` and open individual routes, including static text ones such as `/health`, with `meta: { auth: false }`.
@@ -38,8 +38,8 @@ Pass `loadUser(payload)` to look up the user behind the token. Returning `null` 
 Use one of these instead of `secret` when someone else signs the tokens:
 
 ```ts
-authJwt({ jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json", issuer, audience })
-authJwt({ publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience })
+authJwt({jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json', issuer, audience});
+authJwt({publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience});
 ```
 
 | Option         | Default          | Description                                                                  |

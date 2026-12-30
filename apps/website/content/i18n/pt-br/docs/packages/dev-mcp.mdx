@@ -1,0 +1,44 @@
+---
+sourceHash: 2e952a3997c5
+title: '@bunnyts/dev-mcp'
+seoTitle: Servidor MCP de desenvolvimento para agentes de código
+description: Servidor MCP exclusivo de desenvolvimento, montado em /.bunny/mcp, para inspeção de rotas ao vivo, histórico de requisições e replay no mesmo processo.
+---
+
+`@bunnyts/dev-mcp` permite que agentes de código inspecionem as rotas, as requisições recentes e os erros do seu servidor de desenvolvimento em execução e invoquem handlers diretamente via MCP — enquanto, em produção, é compilado para um no-op.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add dev-mcp
+# or
+bun add -d @bunnyts/dev-mcp
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {devMcp} from '@bunnyts/dev-mcp';
+
+export default new Bunny().use(devMcp()).get('/users/:id', ({params}) => ok({id: params.id}));
+```
+
+## Ferramentas de desenvolvimento integradas
+
+| Ferramenta        | Finalidade                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `list_routes`     | Lista as rotas públicas registradas, os métodos e os metadados de esquema.                   |
+| `recent_requests` | Retorna as requisições recentes gravadas, os status e as durações a partir de `DevRecorder`. |
+| `invoke_route`    | Invoca um handler de rota no mesmo processo via `invoke()`, sem sair do servidor.            |
+
+## Quem pode se conectar
+
+Essas ferramentas podem ler o tráfego gravado e chamar qualquer rota, então somente processos na sua máquina podem se conectar. O endereço do socket precisa ser loopback, e requisições com um `Host` ou `Origin` externo são recusadas, o que impede que uma página web que você visite alcance o servidor. As credenciais nas requisições gravadas são mascaradas na saída das ferramentas.
+
+Em um contêiner, quem chama é o gateway, então permita-o explicitamente: `devMcp({ allowedHosts: ["172.17.0.1"] })`.
+
+<Callout title="Nenhum rastro em produção">
+  `devMcp()` se torna automaticamente um no-op quando `NODE_ENV === "production"`, a menos que
+  `enabled: true` seja passado explicitamente, e `bunny build` o remove durante o trimming AOT.
+</Callout>

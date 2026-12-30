@@ -1,0 +1,63 @@
+---
+sourceHash: 80e24cea4ca9
+title: '@bunnyts/health'
+seoTitle: 适用于 Bun 的 Kubernetes 健康检查
+description: Kubernetes 级别的 /healthz、/livez 和 /readyz 探针，支持并行依赖检查、超时、缓存和优雅排空模式。
+---
+
+`@bunnyts/health` 直接在 `preRoute` 中提供 `/livez`、`/readyz` 和 `/healthz` 探针，并行执行依赖检查并为每项检查设置超时，可选地缓存检查结果以吸收探针风暴，并暴露 `ctx.health` 用于零停机排空。
+
+## 安装
+
+```bash title="Terminal"
+bunny add health
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {health} from '@bunnyts/health';
+
+export default new Bunny()
+  .use(
+    health({
+      cacheMs: 2_000,
+      timeoutMs: 3_000,
+      checks: {
+        postgres: async () => {
+          await db`SELECT 1`;
+        },
+        redis: async () => {
+          await redis.ping();
+        }
+      }
+    })
+  )
+  .post('/admin/drain', ({ctx}) => {
+    ctx.health?.setDraining(true);
+    return ok({draining: true});
+  });
+```
+
+请在 `/admin/drain` 这样的路由前面加上认证，因为任何能调用它的人都能把该实例移出轮转。
+
+在滚动部署期间调用 `setDraining(true)` 后，`/readyz` 会立即变为 `503 Service Unavailable`（`status: "draining"`），而 `/livez` 继续返回 `200 OK`，直到处理中的流量全部完成。
+
+不应该把实例移出轮转的检查（例如针对缓存的检查）可以设为可选。它会被报告，但失败时 `/readyz` 仍然保持 `200`：
+
+```ts
+health({checks: {redis: {check: () => redis.ping(), required: false}}});
+```
+
+## 选项
+
+| 选项            | 默认值       | 说明                                                                                                     |
+| --------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
+| `path`          | `"/healthz"` | 综合健康报告的路径，设为 `false` 则禁用。                                                                |
+| `livenessPath`  | `"/livez"`   | 不执行任何检查的快速存活探针路径，设为 `false` 则禁用。                                                  |
+| `readinessPath` | `"/readyz"`  | 感知依赖和排空状态的就绪探针路径，设为 `false` 则禁用。                                                  |
+| `checks`        | `{}`         | 具名的检查函数，返回 `void`、`boolean` 或 `{ ok, message?, details? }`；也可以是 `{ check, required }`。 |
+| `timeoutMs`     | `3000`       | 每项检查的超时时间，单位为毫秒。                                                                         |
+| `cacheMs`       | `0`          | 把检查结果缓存 N 毫秒，保护数据库免受过于频繁的探测。                                                    |
+| `exposeErrors`  | `false`      | 在响应中包含失败检查的消息和详情。它们始终会被记录到日志。                                               |

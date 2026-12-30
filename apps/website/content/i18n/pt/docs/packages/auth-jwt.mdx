@@ -1,0 +1,76 @@
+---
+sourceHash: 31486f67e3e4
+title: '@bunnyts/auth-jwt'
+seoTitle: Middleware de autenticação JWT para Bun
+description: Middleware e plugin de verificação de JWT HS256/RS256 com imposição rigorosa de um tamanho mínimo do segredo.
+---
+
+`@bunnyts/auth-jwt` verifica cabeçalhos `Authorization: Bearer <token>` e anexa as claims verificadas a `ctx.user`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add auth-jwt
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
+
+export default new Bunny()
+  .use(
+    authJwt({
+      secret: process.env.JWT_SECRET!,
+      issuer: 'https://auth.example.com',
+      audience: 'api'
+    })
+  )
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
+```
+
+O middleware protege as rotas registadas **depois** dele, por isso coloque primeiro as rotas públicas, como a de login. Para proteger todas as rotas seja qual for a ordem, use `authJwtPlugin({ secret })` e abra rotas individuais, incluindo as de texto estático como `/health`, com `meta: { auth: false }`.
+
+Passe `loadUser(payload)` para procurar o utilizador por detrás do token. Devolver `null` ou `undefined` rejeita o pedido com `401 unknown_user`, pelo que os tokens de utilizadores eliminados deixam de funcionar.
+
+## Chaves públicas e JWKS
+
+Use uma destas opções em vez de `secret` quando é outra entidade a assinar os tokens:
+
+```ts
+authJwt({jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json', issuer, audience});
+authJwt({publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience});
+```
+
+| Opção          | Predefinição      | Descrição                                                                                              |
+| -------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| `jwksUrl`      | `undefined`       | Endereço das chaves públicas de quem assina. Tem de ser `https`, exceto em localhost.                  |
+| `jwksMaxAgeMs` | `600_000` (10 m)  | Durante quanto tempo as chaves são mantidas. Um token com um ID de chave desconhecido renova-as antes. |
+| `publicKey`    | `undefined`       | String PEM, JWK ou `KeyObject`.                                                                        |
+| `algorithms`   | A partir da chave | Restringe o que é aceite.                                                                              |
+
+São suportados RS256, RS384, RS512, ES256, ES384 e EdDSA. É a chave que decide que algoritmos são possíveis, pelo que um token não pode escolher um mais fraco, e as chaves RSA precisam de pelo menos 2048 bits. Se o fornecedor estiver em baixo, as chaves conhecidas continuam a funcionar; sem nenhuma chave, os pedidos recebem `503 auth_unavailable`.
+
+Defina `issuer` e `audience`. Sem eles, um token que o fornecedor emitiu para outra aplicação também é aceite.
+
+## Funções
+
+Este componente responde apenas a quem é o autor do pedido. Para saber o que este pode fazer, consulte [Funções e permissões](/docs/auth#roles-and-permissions).
+
+`authJwt()` também funciona numa sub-aplicação ou num `route.<verb>` individual.
+
+## Exportações e opções
+
+| Exportação                                 | Finalidade                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------- |
+| `authJwt(config)`                          | Middleware de rota que devolve `401` para tokens em falta/inválidos/expirados.  |
+| `authJwtPlugin(config)`                    | Exige um token em todas as rotas, exceto `meta: { auth: false }`.               |
+| `verifyJwt(token, opts)` / `verifyJwtSync` | Helpers autónomos de verificação de tokens.                                     |
+| `compileJwtVerifier(opts)`                 | Pré-compila o material da chave uma única vez para verificação no hot path.     |
+| `validateJwtSecret(secret)`                | Garante que o tamanho do segredo é de pelo menos `MIN_JWT_SECRET_BYTES` (`32`). |
+
+<Callout title="Proteção do tamanho do segredo" tone="warn">
+  Segredos com menos de 32 bytes lançam um erro no arranque, com `why`/`fix`. Passe
+  `allowShortSecret: true` apenas em fixtures de teste locais.
+</Callout>

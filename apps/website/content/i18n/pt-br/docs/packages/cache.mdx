@@ -1,0 +1,75 @@
+---
+sourceHash: 24bf1fd08a95
+title: '@bunnyts/cache'
+seoTitle: Middleware de cache de respostas para Bun
+description: Cache de respostas stale-while-revalidate com ETags fracos automáticos, respostas 304, proteção single-flight contra stampede e persistência em SQLite.
+---
+
+`@bunnyts/cache` armazena em cache respostas `GET`/`HEAD` indexadas por método e URL, trata `If-None-Match` → `304 Not Modified` e reúne atualizações concorrentes em uma única chamada em andamento.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add cache
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {cache} from '@bunnyts/cache';
+import {sqliteCache} from '@bunnyts/cache/sqlite';
+
+const store = sqliteCache({
+  path: './.bunny/cache.sqlite',
+  maxEntries: 50_000
+});
+
+export default new Bunny()
+  .use(
+    cache({
+      maxAge: 60,
+      staleWhileRevalidate: 300,
+      store
+    })
+  )
+  .get('/catalog', () => ok({generatedAt: Date.now()}));
+```
+
+## Usuários autenticados
+
+Uma requisição com um cabeçalho `Authorization`, `Cookie` ou `x-api-key`, ou com um usuário ou uma sessão em `ctx`, ignora o cache, para que um usuário não receba a resposta de outro. Para usar cache com chamadores autenticados, retorne em `key` aquilo de que a resposta depende:
+
+```ts
+cache({maxAge: 60, key: ({ctx}) => ctx.session?.get<string>('tenantId') ?? null});
+```
+
+Essas respostas são enviadas com `Cache-Control: private`, o que impede as CDNs de compartilhá-las. Retornar `null` ignora o cache.
+
+Requisições com um cabeçalho `Range` ignoram o cache. Erros, respostas parciais (`206`), streams de eventos e respostas que definem um cookie, têm `Vary` ou estão marcadas como `private`, `no-store` ou `no-cache` são repassados sem alteração e nunca são armazenados.
+
+## Mais de um servidor
+
+Os armazenamentos em memória e em SQLite pertencem a uma única máquina. Para compartilhar um cache entre servidores, mantenha-o no Redis:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {cache} from '@bunnyts/cache';
+import {redisCache} from '@bunnyts/cache/redis';
+
+export default new Bunny().use(cache({maxAge: 60, store: redisCache()}));
+```
+
+Ele usa o cliente embutido do Bun e lê `REDIS_URL`. Passe `client` para usar outra conexão, e `prefix` para mudar o início das chaves. Se o Redis estiver fora do ar, as requisições que precisam dele falham com um `500`.
+
+As entradas expiram sozinhas depois de `maxAge` mais `staleWhileRevalidate`.
+
+## Opções
+
+| Opção                  | Padrão            | Descrição                                                                                                                                                                                                                        |
+| ---------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxAge`               | Obrigatório       | Janela em que a resposta é considerada fresca, em segundos (`Cache-Control: public, max-age=...`).                                                                                                                               |
+| `staleWhileRevalidate` | `0`               | Janela de tolerância, em segundos, para servir a resposta obsoleta enquanto ela é atualizada em segundo plano.                                                                                                                   |
+| `store`                | `memoryCache()`   | LRU: 10.000 entradas, 64 MiB; altere com `memoryCache({ maxEntries, maxBytes })`. Ou um `CacheStore` personalizado, `sqliteCache({ path, maxEntries })` de `@bunnyts/cache/sqlite`, ou `redisCache()` de `@bunnyts/cache/redis`. |
+| `key`                  | Somente anônimos  | `({ req, ctx }) => string \| null`. Adicionado ao método e à URL; `null` ignora o cache.                                                                                                                                         |
+| `methods`              | `["GET", "HEAD"]` | Métodos HTTP que podem ser armazenados em cache.                                                                                                                                                                                 |
