@@ -24,6 +24,25 @@ describe("config", () => {
     expect(c.retention).toEqual({ eventDays: 30, auditDays: 30 })
   })
 
+  test("GitHub identity is asked for unless turned off, and tokens go to https only", () => {
+    expect(loadConfig(valid).github).toEqual({
+      required: true,
+      apiUrl: "https://api.github.com",
+    })
+    expect(loadConfig({ ...valid, WARREN_GITHUB_IDENTITY: "optional" }).github.required).toBe(false)
+    expect(() => loadConfig({ ...valid, WARREN_GITHUB_IDENTITY: "off" })).toThrow()
+    const enterprise = { ...valid, WARREN_GITHUB_API_URL: "https://github.example/api/v3" }
+    expect(loadConfig(enterprise).github.apiUrl).toBe("https://github.example/api/v3")
+    expect(
+      loadConfig({ ...valid, WARREN_GITHUB_API_URL: "http://127.0.0.1:7512" }).github.apiUrl,
+    ).toBe("http://127.0.0.1:7512")
+    for (const bad of ["http://github.example", "not a url", ""]) {
+      expect(() => loadConfig({ ...valid, WARREN_GITHUB_API_URL: bad })).toThrow(
+        /WARREN_GITHUB_API_URL/,
+      )
+    }
+  })
+
   test("an upstream node needs both its address and a token, and https off this machine", () => {
     expect(loadConfig(valid).upstream).toBeUndefined()
     const both = { WARREN_UPSTREAM_URL: "http://127.0.0.1:7501", WARREN_UPSTREAM_TOKEN: "wrn_x" }

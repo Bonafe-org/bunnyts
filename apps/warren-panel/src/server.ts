@@ -52,7 +52,8 @@ export function contentSecurityPolicy(warrenUrls: readonly string[]): string {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
-    "img-src 'self' data:",
+    // Pictures of GitHub accounts, and nothing else from anywhere else.
+    "img-src 'self' data: https://avatars.githubusercontent.com",
     `connect-src 'self' ${origins.join(" ")}`,
     "base-uri 'none'",
     "form-action 'none'",

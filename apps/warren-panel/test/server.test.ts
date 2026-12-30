@@ -21,6 +21,11 @@ describe("content security policy", () => {
     expect(policy).toContain("base-uri 'none'")
   })
 
+  test("pictures come from this page or GitHub's avatar host, nowhere else", () => {
+    expect(policy).toContain("img-src 'self' data: https://avatars.githubusercontent.com;")
+    expect(policy).not.toMatch(/img-src[^;]*\*/)
+  })
+
   test("an address a token could not be sent to is refused at start", () => {
     for (const bad of ["http://warren.example", "*", "https://*.example/x?y", ""]) {
       expect(() => contentSecurityPolicy([bad])).toThrow()

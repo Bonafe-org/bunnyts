@@ -36,6 +36,9 @@ export const TONE_CLASS: Record<Tone, string> = {
 export function refusal(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 401) return "The token was refused."
+    if (err.status === 403 && err.code === "github_identity_required") {
+      return "This Warren asks for a GitHub account first. With this token and a GitHub token in the environment, run: bun run github:link (in apps/warren)."
+    }
     if (err.status === 403) return "This token is not allowed to do that here."
     if (err.status === 404) return "Not found. Check the project id."
     if (err.status === 409) return "Someone already decided this, or it changed meanwhile."
