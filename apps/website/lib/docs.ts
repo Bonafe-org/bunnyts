@@ -240,7 +240,7 @@ function slugifyHeading(text: string): string {
   )
 }
 
-function extractToc(source: string): TocHeading[] {
+export function extractToc(source: string): TocHeading[] {
   const lines = source.replace(/\r\n?/g, "\n").split("\n")
   const headings: TocHeading[] = []
   const seen = new Map<string, number>()

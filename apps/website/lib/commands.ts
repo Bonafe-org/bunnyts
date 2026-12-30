@@ -1,0 +1,75 @@
+/**
+ * The palette's terminal grammar: `bunny <command> [argument]`. Parsing is pure, so the same
+ * rules can be tested here and run in the browser; every command resolves to a search or a
+ * navigation, never to a canned animation.
+ */
+import type { ContentKind } from "./content"
+
+export interface CommandSpec {
+  readonly name: string
+  readonly usage: string
+  readonly summary: string
+}
+
+export const COMMANDS: readonly CommandSpec[] = [
+  { name: "docs", usage: "bunny docs <query>", summary: "Search the guides and packages" },
+  { name: "explain", usage: "bunny explain <topic>", summary: "Find the guide for a concept" },
+  { name: "add", usage: "bunny add <package>", summary: "Open a package's reference" },
+  { name: "packages", usage: "bunny packages", summary: "Browse every package" },
+]
+
+export type CommandAction =
+  /** The input is not a command: search for it as typed. */
+  | {
+      readonly type: "search"
+      readonly query: string
+      readonly kinds?: readonly ContentKind[]
+      /** Match whole pages only, not the sections inside them. */
+      readonly pagesOnly?: boolean
+    }
+  | { readonly type: "navigate"; readonly href: string; readonly label: string }
+  /** `bunny` alone or an unknown command: show what can be typed. */
+  | { readonly type: "help"; readonly matching: readonly CommandSpec[] }
+
+export interface CommandContext {
+  /** Bare package names (`cors`, `auth-jwt`) that have a reference page. */
+  readonly packages: readonly string[]
+}
+
+const PREFIX = /^bunny(\s+|$)/i
+
+export function isCommandInput(input: string): boolean {
+  return PREFIX.test(input.trimStart())
+}
+
+export function parseCommand(input: string, context: CommandContext): CommandAction {
+  const trimmed = input.trim()
+  if (!PREFIX.test(trimmed)) return { type: "search", query: trimmed }
+
+  const [name = "", ...rest] = trimmed.replace(PREFIX, "").split(/\s+/).filter(Boolean)
+  const argument = rest.join(" ")
+  const command = name.toLowerCase()
+
+  switch (command) {
+    case "docs":
+      return argument
+        ? { type: "search", query: argument }
+        : { type: "navigate", href: "/docs", label: "Open the documentation" }
+    case "explain":
+      return argument
+        ? { type: "search", query: argument, kinds: ["doc"], pagesOnly: true }
+        : { type: "help", matching: COMMANDS.filter((spec) => spec.name === "explain") }
+    case "add": {
+      // The real CLI accepts `@bunnyts/cors` as well as `cors`.
+      const pkg = argument.toLowerCase().replace(/^@bunnyts\//, "")
+      if (!pkg) return { type: "navigate", href: "/docs/packages", label: "Browse every package" }
+      return context.packages.includes(pkg)
+        ? { type: "navigate", href: `/docs/packages/${pkg}`, label: `Open @bunnyts/${pkg}` }
+        : { type: "search", query: pkg, kinds: ["package"] }
+    }
+    case "packages":
+      return { type: "navigate", href: "/docs/packages", label: "Browse every package" }
+    default:
+      return { type: "help", matching: COMMANDS.filter((spec) => spec.name.startsWith(command)) }
+  }
+}

@@ -3,6 +3,7 @@ import { BunnyLogo } from "@/components/brand-assets"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { REPO_URL } from "@/lib/site"
 import { PlatformTabs } from "./platform-tabs"
+import { SearchTrigger } from "./search-trigger"
 
 function GitHubIcon() {
   return (
@@ -18,10 +19,11 @@ export function PlatformHeader() {
       <a href="#content" className="p-skip">
         Skip to content
       </a>
-      <div className="flex h-16 w-full items-center gap-6 px-5 sm:px-8">
+      <div className="flex h-16 w-full items-center gap-4 px-4 sm:gap-6 sm:px-8">
         <BunnyLogo />
         <PlatformTabs />
         <div className="ml-auto flex items-center gap-3">
+          <SearchTrigger />
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>
