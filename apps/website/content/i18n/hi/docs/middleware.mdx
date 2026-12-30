@@ -1,0 +1,144 @@
+---
+sourceHash: 4b67455202d5
+title: Middleware और Lifecycle
+seoTitle: Middleware और Request Lifecycle
+description: Route middleware, static decoration, प्रति-request derivation, plugin hooks और resources का graceful disposal।
+related: [routing, errors, security, packages/core]
+---
+
+BunnyTS तीन ज़िम्मेदारियों को अलग रखता है, ताकि hot paths तेज़ रहें और types सटीक रहें:
+
+1. **`.decorate()`** — Boot पर एक बार बनाया जाता है (database pools, caches, loggers)।
+2. **`.derive()`** — हर request पर एक बार चलता है और typed प्रति-request context निकालता है (authenticated user, request ID)।
+3. **`.use(middleware | plugin)`** — Route के execution को wrap करता है या पूरे request lifecycle में hook करता है।
+
+[Architecture Explorer](/explorer?view=lifecycle) उस lifecycle को stage दर stage दिखाता है, और हर stage core के उस function से जुड़ा है जो उसे implement करता है।
+
+## Static decoration और प्रति-request derivation
+
+`.decorate()` और `.derive()` दोनों लौटाए गए `Bunny` instance पर `Ctx` type parameter को widen करते हैं:
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {SQL} from 'bun';
+
+const api = new Bunny()
+  .decorate(() => ({
+    db: new SQL(process.env.DATABASE_URL!)
+  }))
+  .derive(({req}) => ({
+    requestId: req.headers.get('x-request-id') ?? crypto.randomUUID()
+  }))
+  .get('/users', async ({ctx}) => {
+    // ctx.db is SQL; ctx.requestId is string
+    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`;
+    return ok({requestId: ctx.requestId, rows});
+  });
+```
+
+### `Symbol.asyncDispose` के साथ automatic shutdown
+
+`[Symbol.asyncDispose]()` या `[Symbol.dispose]()` implement करने वाला कोई भी decorated object अपने आप बंद हो जाता है, जब server `SIGTERM`/`SIGINT` पर drain होता है या जब आप `api.close()` call करते हैं।
+
+```ts title="src/db.ts"
+import {SQL} from 'bun';
+
+export function createDb(url: string) {
+  const sql = new SQL(url);
+  return {
+    sql,
+    async [Symbol.asyncDispose]() {
+      await sql.close();
+    }
+  };
+}
+```
+
+## Route middleware
+
+Middleware का signature `({ ctx, input, req, path, params, next }) => Response | Promise<Response>` है। Chain का बाकी हिस्सा चलाने के लिए `next()` call करें, या short-circuit करने के लिए पहले ही response लौटा दें।
+
+```ts title="src/middleware/timing.ts"
+import {type Middleware} from '@bunnyts/core';
+
+export const serverTiming: Middleware = async ({next}) => {
+  const start = performance.now();
+  const res = await next();
+  if (res instanceof Response) {
+    res.headers.set('server-timing', `app;dur=${(performance.now() - start).toFixed(2)}`);
+  }
+  return res;
+};
+```
+
+Middleware को `.use(mw)` से globally या `route.get(...).use(mw)` से अलग-अलग routes पर लगाएँ:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {serverTiming} from './middleware/timing';
+
+export default new Bunny().use(serverTiming).get('/ping', () => ({pong: true}));
+```
+
+App और sub-app का middleware पहले चलता है, फिर route का अपना, चाहे जो भी पहले जोड़ा गया हो। इसलिए app पर लगा auth हमेशा, मान लीजिए, route पर लगे cache से पहले चलता है।
+
+Middleware body के parse हो जाने के बाद चलता है। उसे `input.body` से पढ़ें; `req` stream पहले ही consume हो चुकी होती है।
+
+### Lifecycle middleware helpers
+
+Wrap न करने वाले hooks के लिए, `@bunnyts/core` चार हल्के helpers export करता है:
+
+| Helper          | कब चलता है                                                   | Arguments                           |
+| --------------- | ------------------------------------------------------------ | ----------------------------------- |
+| `onStart(fn)`   | `next()` से पहले                                             | `{ ctx, input, req, path, params }` |
+| `onSuccess(fn)` | `next()` के resolve होने के बाद                              | `{ ctx, output, req }`              |
+| `onError(fn)`   | जब `next()` throw करता है (`fn` के बाद दोबारा throw करता है) | `{ ctx, error, req }`               |
+| `onFinish(fn)`  | हमेशा, `next()` के settle होने के बाद                        | `{ ctx, output?, error?, req }`     |
+
+## Plugins
+
+Plugins (`BunnyPlugin`) पूरे app के request stages में hook करते हैं, जिनमें route matching से पहले का `preRoute` भी शामिल है:
+
+```ts title="src/plugins/cors-gate.ts"
+import type {BunnyPlugin} from '@bunnyts/core';
+
+export const healthGate: BunnyPlugin = {
+  name: 'health-gate',
+  request: {
+    preRoute({req}) {
+      if (req.method === 'OPTIONS') {
+        return new Response(null, {status: 204});
+      }
+      return undefined;
+    },
+    before({ctx, req}) {
+      ctx.startedAt = performance.now();
+    },
+    after({res, ctx}) {
+      const ms = performance.now() - Number(ctx.startedAt ?? 0);
+      res.headers.set('x-response-time', `${ms.toFixed(2)}ms`);
+    },
+    onError({error, req}) {
+      console.error(`[${req.method} ${req.url}]`, error);
+    }
+  }
+};
+```
+
+| Hook                                          | कब                                               | Short-circuit कर सकता है? |
+| --------------------------------------------- | ------------------------------------------------ | ------------------------- |
+| `build(app)`                                  | एक बार, जब `app()` finalize होता है              | नहीं                      |
+| `context(env)`                                | एक बार boot पर, `ctx` को extend करने के लिए      | नहीं                      |
+| `request.preRoute({ req })`                   | Route lookup से पहले                             | हाँ — `Response` लौटाएँ   |
+| `request.before({ req, ctx, route, params })` | Route match के बाद, handler से पहले              | हाँ — `Response` लौटाएँ   |
+| `request.after({ req, ctx, res, route })`     | Handler के `Response` बनाने के बाद               | Headers बदलें             |
+| `request.onError({ req, ctx, error, route })` | जब कोई route या middleware throw करता है         | देखें/log करें            |
+| `request.onNotFound({ req })`                 | कोई route जवाब नहीं देता, `404` या `405` से पहले | हाँ — `Response` लौटाएँ   |
+| `request.onResponse({ req, res })`            | सबसे अंत में, हर response के लिए                 | Headers बदलें             |
+| `dispose()`                                   | जब app बंद होता है                               | नहीं                      |
+
+`request.before`, `derive()` के बाद और body पढ़े जाने या किसी schema की जाँच होने से पहले चलता है, और match हुए path parameters उसे `params` में text के रूप में मिलते हैं। वहीं जवाब देने के लिए `Response` लौटाएँ: handler, उसके बाद के `before` hooks और `after` hooks नहीं चलते, और response को फिर भी route के `meta.headers`, security headers और `request.onResponse` मिलते हैं। `BunnyError` throw करना पहले की तरह काम करता है।
+
+`dispose()` app बंद होने पर एक बार चलता है, तब भी जब app ने कभी कोई request serve नहीं किया या उसका boot विफल हुआ। विफल होने वाला boot केवल वही undo करता है जो उसने शुरू किया था: जिस plugin में `loadEnv`, `context` या `build` नहीं है, वह अगले प्रयास के लिए अपनी चीज़ें अपने पास रखता है।
+
+`after` केवल तब चलता है जब route सफल होता है। जिन headers की ज़रूरत हर response को है उनके लिए `onResponse` इस्तेमाल करें: यह errors, `404`, `405` और `preRoute` से आए responses को भी cover करता है। अगर यह या `onError` throw करता है, तो error log किया जाता है और response फिर भी भेजा जाता है।

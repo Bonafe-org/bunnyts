@@ -327,13 +327,18 @@ export function runEffectWithContext<R>(
         resolve(exit.value)
         return
       }
-      const outcome = causeToOutcome(exit.cause, ictx, options)
-      if (outcome.kind === "error") {
-        reject(outcome.error)
-        return
+      // An `onError` that throws must still settle the request, or it never answers.
+      try {
+        const outcome = causeToOutcome(exit.cause, ictx, options)
+        if (outcome.kind === "error") {
+          reject(outcome.error)
+          return
+        }
+        clearSideEffects(ictx)
+        resolve(outcome.response)
+      } catch (err) {
+        reject(err)
       }
-      clearSideEffects(ictx)
-      resolve(outcome.response)
     })
   })
 }

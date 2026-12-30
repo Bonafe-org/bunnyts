@@ -1,0 +1,64 @@
+---
+sourceHash: 59f4aadfc677
+title: '@bunnyts/polar'
+seoTitle: Bun के लिए Polar Checkout और Webhooks
+description: BunnyTS API में Polar checkout, customer portal और verified, typed webhooks जोड़ें।
+---
+
+`@bunnyts/polar` [Polar](https://polar.sh) checkout, customer portal और webhooks जोड़ता है, जिनमें हर event के लिए एक typed handler होता है। Polar merchant of record है, इसलिए sales tax और VAT वही संभालता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add polar
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {polar} from '@bunnyts/polar';
+import {createPolar, webhooks} from '@polar-sh/sdk/2026-10';
+
+const client = createPolar({accessToken: process.env.POLAR_ACCESS_TOKEN!});
+
+export default new Bunny()
+  // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
+  .use(
+    polar(client, {
+      products: {pro: '<product id>'},
+      successUrl: 'https://example.com/welcome',
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, email: session.user.email};
+      },
+      webhook: {
+        secret: process.env.POLAR_WEBHOOK_SECRET!,
+        validateEvent: webhooks.validateEvent,
+        on: {
+          'customer.state_changed': async (event) => {
+            const {external_id: userId, active_subscriptions} = event.data;
+            await setPlan(userId, active_subscriptions.length > 0);
+          }
+        }
+      }
+    })
+  );
+```
+
+Plan बेचने के लिए `/checkout/pro` का link दें और उसे manage करने के लिए `/portal` का। Polar में, `/webhooks/polar` पर एक webhook endpoint जोड़ें।
+
+Import में जो तारीख़ है, वह Polar का API version है। Polar पुराने versions हटा देता है, इसलिए समय-समय पर उसका changelog देखते रहें। किसी नए version पर जाने के लिए import बदलें: यह component उनमें से किसी के भी साथ काम करता है।
+
+Access webhook से दें, success page से नहीं, जिसे कोई भी खोल सकता है। Retries और duplicates के लिए [Billing](/docs/integrations/billing) देखें।
+
+## विकल्प
+
+| Option       | Default   | विवरण                                                                                                                       |
+| ------------ | --------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `products`   | कोई नहीं  | Product IDs, URL में इस्तेमाल होने वाले नाम के अनुसार।                                                                      |
+| `customer`   | कोई नहीं  | Signed-in user, `{ id, email?, name? }` के रूप में। इसे session से लें।                                                     |
+| `successUrl` | Polar का  | भुगतान के बाद कहाँ जाना है। `{CHECKOUT_ID}` replace कर दिया जाता है।                                                        |
+| `returnUrl`  | कोई नहीं  | Back buttons कहाँ ले जाते हैं।                                                                                              |
+| `webhook`    | कोई नहीं  | `secret` (या rotate करते समय एक array), client वाले ही version का `validateEvent`, और हर event के लिए एक handler वाला `on`। |
+| `paths`      | ऊपर देखें | `checkout`, `portal` और `webhook` के paths।                                                                                 |

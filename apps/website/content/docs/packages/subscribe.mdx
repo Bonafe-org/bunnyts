@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/subscribe"
+title: '@bunnyts/subscribe'
 seoTitle: SSE Subscriptions for BunnyTS APIs
 description: Unified async-generator subscription routes projecting to Server-Sent Events (SSE), MCP, and tRPC.
 ---
@@ -15,22 +15,22 @@ bunny add subscribe
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { subscribe } from "@bunnyts/subscribe"
+import {Bunny} from '@bunnyts/core';
+import {subscribe} from '@bunnyts/subscribe';
 
 const ticker = subscribe(
-  "/events/ticks",
-  async function* ({ signal }) {
-    let i = 0
+  '/events/ticks',
+  async function* ({signal}) {
+    let i = 0;
     while (!signal.aborted && i < 10) {
-      yield { event: "tick", id: String(i), data: { step: i++ } }
-      await Bun.sleep(1000)
+      yield {event: 'tick', id: String(i), data: {step: i++}};
+      await Bun.sleep(1000);
     }
   },
-  { name: "events.ticks", description: "Stream periodic heartbeat events" },
-)
+  {name: 'events.ticks', description: 'Stream periodic heartbeat events'}
+);
 
-export default new Bunny().use(ticker)
+export default new Bunny().use(ticker);
 ```
 
 `signal` is aborted when the client disconnects. Pass it to whatever you wait for, such as `fetch` or a queue, so the generator stops. Events are produced about as fast as the client reads them, with at most around 1 KB ready in advance.
@@ -40,11 +40,11 @@ export default new Bunny().use(ticker)
 Browsers reconnect on their own and send the `id` of the last event they got. It's passed to the handler as `lastEventId`, so the stream can continue from there:
 
 ```ts
-const orders = subscribe("/events/orders", async function* ({ signal, lastEventId }) {
+const orders = subscribe('/events/orders', async function* ({signal, lastEventId}) {
   for await (const order of ordersAfter(lastEventId, signal)) {
-    yield { id: order.id, data: order, retry: 2000 }
+    yield {id: order.id, data: order, retry: 2000};
   }
-})
+});
 ```
 
 `retry` tells the browser how many milliseconds to wait first. While there's nothing to send, a comment goes out every 5 seconds so that the connection isn't closed as idle; change it with `keepAliveMs`.
@@ -52,16 +52,16 @@ const orders = subscribe("/events/orders", async function* ({ signal, lastEventI
 ## Testing subscriptions with `collect()`
 
 ```ts title="test/subscribe.test.ts"
-import { expect, test } from "bun:test"
-import { collect } from "@bunnyts/subscribe"
+import {expect, test} from 'bun:test';
+import {collect} from '@bunnyts/subscribe';
 
-test("collects bounded events", async () => {
+test('collects bounded events', async () => {
   const events = await collect(async function* () {
-    yield { data: 1 }
-    yield { data: 2 }
-    yield { data: 3 }
-  }, 2)
+    yield {data: 1};
+    yield {data: 2};
+    yield {data: 3};
+  }, 2);
 
-  expect(events).toHaveLength(2)
-})
+  expect(events).toHaveLength(2);
+});
 ```

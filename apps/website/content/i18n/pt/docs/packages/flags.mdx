@@ -1,0 +1,65 @@
+---
+sourceHash: 39e0a2752f99
+title: '@bunnyts/flags'
+seoTitle: Feature flags para APIs BunnyTS com OpenFeature
+description: Leia feature flags numa API BunnyTS a partir do LaunchDarkly, do PostHog ou de qualquer outro fornecedor OpenFeature.
+---
+
+`@bunnyts/flags` coloca as feature flags em `ctx.flags`. Usa o [OpenFeature](https://openfeature.dev), a norma aberta, pelo que funciona com LaunchDarkly, PostHog, Datadog e outros, e é possível trocar de fornecedor sem alterar as rotas.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add flags
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {flags} from '@bunnyts/flags';
+import {OpenFeature} from '@openfeature/server-sdk';
+import {provider} from './flags';
+
+await OpenFeature.setProviderAndWait(provider);
+
+export default new Bunny()
+  .use(flags(OpenFeature, {context: ({ctx}) => ({targetingKey: ctx.auth?.current?.user.id})}))
+  .get('/search', async ({ctx}) => {
+    const beta = await ctx.flags!.boolean('new-search', false);
+    return {engine: beta ? 'new' : 'old'};
+  });
+```
+
+O segundo argumento é o valor por omissão. É o que recebe quando a flag não existe, tem outro tipo ou não é possível contactar o serviço. `string()`, `number()` e `object()` funcionam da mesma maneira.
+
+## Fornecedores
+
+Instale um com `bun add` e exporte-o a partir de `src/flags.ts`:
+
+### PostHog
+
+```ts title="src/flags.ts"
+import {PostHogServerProvider} from '@posthog/openfeature-node-provider';
+import {PostHog} from 'posthog-node';
+
+export const provider = new PostHogServerProvider(
+  new PostHog(process.env.POSTHOG_API_KEY!, {host: process.env.POSTHOG_HOST})
+);
+```
+
+### LaunchDarkly
+
+```ts title="src/flags.ts"
+import {LaunchDarklyProvider} from '@launchdarkly/openfeature-node-server';
+
+export const provider = new LaunchDarklyProvider(process.env.LAUNCHDARKLY_SDK_KEY!);
+```
+
+O OpenFeature lista [os restantes fornecedores](https://openfeature.dev/ecosystem).
+
+## Opções
+
+| Opção     | Predefinição | Descrição                                                                                                                         |
+| --------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `context` | Nenhuma      | A quem se destinam as flags. `targetingKey` é o ID do utilizador. É lido uma vez por pedido, quando a primeira flag é necessária. |

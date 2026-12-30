@@ -1,0 +1,206 @@
+{
+  "id": "EXP-0014-size",
+  "title": "Size of the executable",
+  "hypothesis": "A compiled BunnyTS app starts, uses memory, and takes up disk within 25% of Bun.serve() alone, and not more than Hono, Elysia, or Fastify.",
+  "unit": "MB",
+  "design": "randomized-complete-block",
+  "blocks": 2,
+  "warmupTrials": 1,
+  "seed": 20261230,
+  "parameters": {
+    "requestsBeforeMemory": 5000,
+    "hono": "5.0.7",
+    "elysia": "1.4.34",
+    "fastify": "5.12.10"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "62338df4e60bb1cbf3b8a25c3c1a50e12454d0bb+dirty"
+  },
+  "startedAt": "2026-12-30T12:25:08.165Z",
+  "durationMs": 55,
+  "order": [
+    [
+      "elysia",
+      "bunny-minimal",
+      "bun-serve",
+      "fastify",
+      "bunny-default",
+      "hono"
+    ],
+    [
+      "bunny-default",
+      "fastify",
+      "bunny-minimal",
+      "elysia",
+      "bun-serve",
+      "hono"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "bunny-minimal",
+      "description": "BunnyTS with MINIMAL_SECURITY, which matches what the others do by default",
+      "median": 78.65283203125,
+      "medianAbsoluteDeviation": 0,
+      "p05": 78.65283203125,
+      "p95": 78.65283203125,
+      "samples": [
+        78.65283203125,
+        78.65283203125
+      ]
+    },
+    {
+      "id": "bunny-default",
+      "description": "BunnyTS with its default security",
+      "median": 78.65283203125,
+      "medianAbsoluteDeviation": 0,
+      "p05": 78.65283203125,
+      "p95": 78.65283203125,
+      "samples": [
+        78.65283203125,
+        78.65283203125
+      ]
+    },
+    {
+      "id": "bun-serve",
+      "description": "Bun.serve() with a routes object and the same checks written by hand",
+      "median": 78.26171875,
+      "medianAbsoluteDeviation": 0,
+      "p05": 78.26171875,
+      "p95": 78.26171875,
+      "samples": [
+        78.26171875,
+        78.26171875
+      ]
+    },
+    {
+      "id": "hono",
+      "description": "Hono 5.0.7 on Bun",
+      "median": 78.49658203125,
+      "medianAbsoluteDeviation": 0,
+      "p05": 78.49658203125,
+      "p95": 78.49658203125,
+      "samples": [
+        78.49658203125,
+        78.49658203125
+      ]
+    },
+    {
+      "id": "elysia",
+      "description": "Elysia 1.4.34 on Bun",
+      "median": 82.67138671875,
+      "medianAbsoluteDeviation": 0,
+      "p05": 82.67138671875,
+      "p95": 82.67138671875,
+      "samples": [
+        82.67138671875,
+        82.67138671875
+      ]
+    },
+    {
+      "id": "fastify",
+      "description": "Fastify 5.12.10 on Bun, not on Node.js, where it is usually run",
+      "median": 86.56982421875,
+      "medianAbsoluteDeviation": 0,
+      "p05": 86.56982421875,
+      "p95": 86.56982421875,
+      "samples": [
+        86.56982421875,
+        86.56982421875
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "bunny-default",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": 0,
+        "low": 0,
+        "high": 0,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0,
+        "low": 0,
+        "high": 0,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    },
+    {
+      "variant": "bun-serve",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": -0.39111328125,
+        "low": -0.39111328125,
+        "high": -0.39111328125,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.004972653509724921,
+        "low": -0.004972653509724921,
+        "high": -0.004972653509724921,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "hono",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": -0.15625,
+        "low": -0.15625,
+        "high": -0.15625,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.001986578181163514,
+        "low": -0.001986578181163514,
+        "high": -0.001986578181163514,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "elysia",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": 4.0185546875,
+        "low": 4.0185546875,
+        "high": 4.0185546875,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.05109230759679913,
+        "low": 0.05109230759679913,
+        "high": 0.05109230759679913,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "fastify",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": 7.9169921875,
+        "low": 7.9169921875,
+        "high": 7.9169921875,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.1006574332168288,
+        "low": 0.1006574332168288,
+        "high": 0.1006574332168288,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

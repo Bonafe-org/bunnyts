@@ -1,0 +1,14 @@
+# Code shown on the site follows the WebStorm style of the project's author, not the
+# repository's own: single quotes, semicolons, no space inside braces, no trailing commas.
+# `bun run fmt` formats this folder with this file; the root `[fmt]` config skips it.
+[fmt]
+printWidth = 100
+tabWidth = 2
+useTabs = false
+semi = true
+singleQuote = true
+bracketSpacing = false
+trailingComma = "none"
+arrowParens = "always"
+endOfLine = "lf"
+ignorePatterns = ["terminal-session.json"]

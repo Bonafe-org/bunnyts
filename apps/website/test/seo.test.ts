@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test"
-import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import robots from "../app/robots"
 import sitemap from "../app/sitemap"
+import { landingCopy } from "../lib/landing-copy"
+import { landingMetadata } from "../lib/landing-meta"
 import { DESCRIPTION, HOME_TITLE, OG_IMAGE, pageMetadata } from "../lib/site"
 
 const ROOT = join(import.meta.dir, "..")
@@ -29,10 +30,11 @@ describe("crawling", () => {
 })
 
 describe("metadata", () => {
-  test("the homepage metadata uses the hero copy", async () => {
-    const hero = (await readFile(join(ROOT, "components/hero.tsx"), "utf8")).replace(/\s+/g, " ")
-    expect(hero).toContain(`${HOME_TITLE.replace("BunnyTS — ", "")}.`)
-    expect(hero).toContain(DESCRIPTION)
+  test("the homepage metadata uses the hero copy", () => {
+    const { hero, meta } = landingCopy("en")
+    expect(`${hero.lead} ${hero.rest}`).toBe(`${HOME_TITLE.replace("BunnyTS — ", "")}.`)
+    expect(meta.description).toBe(DESCRIPTION)
+    expect(landingMetadata("en").title).toEqual({ absolute: HOME_TITLE })
   })
 
   test("a page's social URL matches its canonical", () => {
