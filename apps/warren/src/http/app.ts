@@ -386,7 +386,7 @@ async function route(c: Ctx): Promise<Response> {
       if (d === "knowledge" || d === "experiments") {
         return knowledgeRoute(c, projectId, [d, e, f])
       }
-      if (d === "usage" || d === "budgets" || d === "reservations") {
+      if (d === "usage" || d === "budgets" || d === "reservations" || d === "upstream") {
         return governorProjectRoute(c, projectId, [d, e, f])
       }
       if (f !== undefined) throw new WarrenError(404, "not_found", "not found")
