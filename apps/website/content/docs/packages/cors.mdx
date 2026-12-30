@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/cors"
+title: '@bunnyts/cors'
 seoTitle: CORS Middleware for Bun
 description: Strict, zero-config-safe CORS plugin with pre-compiled O(1) allow-lists and preflight short-circuiting.
 ---
@@ -15,18 +15,18 @@ bunny add cors
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { cors } from "@bunnyts/cors"
+import {Bunny, ok} from '@bunnyts/core';
+import {cors} from '@bunnyts/cors';
 
 export default new Bunny()
   .use(
     cors({
-      origin: ["https://app.example.com", "https://admin.example.com"],
+      origin: ['https://app.example.com', 'https://admin.example.com'],
       credentials: true,
-      maxAge: 600,
-    }),
+      maxAge: 600
+    })
   )
-  .get("/health", () => ok({ ok: true }))
+  .get('/health', () => ok({ok: true}));
 ```
 
 ## Options

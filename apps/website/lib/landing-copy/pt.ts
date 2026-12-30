@@ -51,7 +51,7 @@ export const pt = {
     standing: "{rank}{suffix} lugar entre {count} frameworks medidas",
     ordinalSuffix: { other: "º" },
     footnote:
-      "{cpu} · Bun {bun} · Node {node} · {workers} worker · {connections} ligações · O BunnyTS corre em modo mínimo (cabeçalhos de segurança desligados).",
+      "{cpu} · Bun {bun} · Node {node} · {workers} worker · {connections} ligações · O BunnyTS corre em modo mínimo (cabeçalhos de segurança desligados) · medido antes do fork, como Hyper.",
     method: "Método e tabela completa",
   },
   gettingStarted: {

@@ -18,19 +18,26 @@ export interface AuditReport {
   readonly unauthenticatedMutations: readonly string[]
 }
 
-const AUTH_MIDDLEWARE = new Set([
+const AUTH_MIDDLEWARE_TAGS: readonly string[] = [
   "@bunnyts/auth",
   "@bunnyts/auth-jwt",
   "@bunnyts/api-key",
   "@bunnyts/basic-auth",
-])
-const READ_ONLY = new Set(["GET", "HEAD", "OPTIONS"])
+]
+const READ_ONLY_METHODS: readonly string[] = ["GET", "HEAD", "OPTIONS"]
+
+// The sets are built on first use, not when the module is loaded.
+let authMiddleware: ReadonlySet<string> | undefined
+let readOnly: ReadonlySet<string> | undefined
+const isAuthTag = (tag: string): boolean =>
+  (authMiddleware ??= new Set(AUTH_MIDDLEWARE_TAGS)).has(tag)
+const isReadOnly = (method: string): boolean =>
+  (readOnly ??= new Set(READ_ONLY_METHODS)).has(method)
 
 /** Custom auth middleware can't be recognised, so its routes declare `meta: { auth: true }`. */
 function requiresAuth(route: Route): boolean {
   return (
-    (route.meta as { auth?: unknown }).auth === true ||
-    (route.middlewareTags ?? []).some((tag) => AUTH_MIDDLEWARE.has(tag))
+    (route.meta as { auth?: unknown }).auth === true || (route.middlewareTags ?? []).some(isAuthTag)
   )
 }
 
@@ -52,7 +59,7 @@ export function auditMcp(app: BunnyApp): AuditReport {
     total: app.routeList.filter((r) => !r.meta.internal).length,
     tools,
     unauthenticatedMutations: tools
-      .filter((t) => !t.requiresAuth && !READ_ONLY.has(t.method))
+      .filter((t) => !t.requiresAuth && !isReadOnly(t.method))
       .map((t) => t.name),
   }
 }
@@ -61,7 +68,7 @@ export function formatAuditHuman(report: AuditReport): string {
   const lines: string[] = []
   lines.push(`MCP surface: ${report.exposedCount}/${report.total} routes exposed\n`)
   for (const t of report.tools) {
-    const auth = t.requiresAuth ? " [auth]" : READ_ONLY.has(t.method) ? "" : " [no auth]"
+    const auth = t.requiresAuth ? " [auth]" : isReadOnly(t.method) ? "" : " [no auth]"
     lines.push(`  ${t.method.padEnd(6)} ${t.path}${auth}`)
     lines.push(`    ${t.description}`)
   }

@@ -1,0 +1,93 @@
+---
+sourceHash: 2d46fdf4844c
+title: Compute e Blood
+seoTitle: Warren Compute — Trabalho determinístico sem modelo, e onde entra o Blood
+description: Hashing, listagem, pesquisa e diffs executados por um worker atrás de um único contrato, com lugar para um backend nativo escrito em Blood. O que está construído, o que não está e o que foi medido.
+---
+
+Os agentes gastam tokens de modelo em trabalho que um programa faz com exatidão: calcular hashes de ficheiros, listar um repositório, pesquisar texto, fazer o diff de uma árvore de trabalho. O worker de compute do Warren, [`apps/warren-compute`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-compute), executa esse trabalho sem um modelo e indica em cada resultado que implementação o produziu.
+
+## Estado
+
+| Parte                                                                     | Estado                                                                 |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Contrato, descoberta de capacidades através das labels dos workers        | Implementado, testado                                                  |
+| Backend TypeScript                                                        | Implementado, testado. Oferece todas as capacidades                    |
+| Executor de um backend nativo (um processo por pedido)                    | Implementado, testado com um programa substituto                       |
+| Um backend nativo escrito em Blood                                        | **Não está numa versão publicada.** Em revisão, só para `content.hash` |
+| Comparação de um backend nativo com o TypeScript                          | **Não publicada.** Os únicos números publicados são do TypeScript      |
+| Limites ao nível do SO para um programa nativo (ficheiros, rede, memória) | Nenhuns. Use um contentor                                              |
+
+## Capacidades
+
+| Capacidade        | O que faz                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `content.hash`    | SHA-256 dos ficheiros abaixo de uma raiz                                                                                 |
+| `filesystem.scan` | Os ficheiros abaixo de uma raiz, uma página de cada vez, respeitando o `.gitignore` dentro de uma árvore de trabalho git |
+| `code.search`     | Linhas que contêm uma cadeia de caracteres ou correspondem a uma expressão regular                                       |
+| `repository.diff` | O que mudou numa árvore de trabalho                                                                                      |
+
+Peça uma criando uma tarefa normal:
+
+```json
+{
+  "kind": "compute.content.hash",
+  "requiredLabels": ["compute:content.hash"],
+  "input": {
+    "schemaVersion": 1,
+    "capability": "content.hash",
+    "input": {"root": "/srv/repos/app", "paths": ["src/main.ts"]}
+  }
+}
+```
+
+O resultado indica o seu backend:
+
+```json
+{
+  "schemaVersion": 1,
+  "capability": "content.hash",
+  "output": {
+    "algorithm": "sha256",
+    "files": [{"path": "src/main.ts", "sha256": "…", "bytes": 1842}]
+  },
+  "truncated": false,
+  "provenance": {"backend": "typescript", "backendVersion": "1.5.0", "durationMs": 3}
+}
+```
+
+Uma tarefa criada por um agente espera por uma pessoa, como qualquer outra.
+
+## Onde entra o Blood
+
+O [Blood](https://github.com/anomalyco/blood) é uma linguagem de sistemas. A ideia é executar as partes críticas e exatas do compute num programa nativo e manter o TypeScript como a implementação que está sempre presente.
+
+O desenho faz com que um backend nativo seja seguro de acrescentar e seguro de perder:
+
+- **Opcional.** O backend TypeScript oferece todas as capacidades. Um backend nativo só é tentado primeiro para as capacidades que anuncia. O Warren funciona sem ele.
+- **Um processo separado, um por pedido.** É iniciado sem ambiente herdado, recebe uma linha de JSON e espera-se que responda com uma. Uma falha em código nativo pré-alfa termina esse processo, não o worker.
+- **Nada do que ele diz é aceite sem verificação.** A sua resposta tem de ser analisável, trazer o id do pedido, corresponder ao esquema de saída da capacidade e caber no limite de tamanho.
+- **O fallback é visível.** Se o backend nativo falhar ou responder fora do contrato, é executado o backend seguinte e o resultado regista `provenance.fallback`. É sempre possível saber que implementação produziu uma resposta, e que uma foi tentada e falhou.
+- **O mesmo contrato, logo as mesmas respostas.** Ambos os backends estão sujeitos a entradas e saídas idênticas, e é isso que permite comparar um backend nativo, e abandoná-lo, sem tocar em quem chama.
+
+### O que o Blood traz, segundo o que foi medido até agora
+
+No código publicado: ainda nada. Nenhum backend em Blood está numa versão publicada, e a única medição publicada ([E9](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/experiments/E9-compute-backends.md)) abrange apenas o backend TypeScript, que responde a cada carga de trabalho num repositório com cerca de mil ficheiros em menos de um segundo.
+
+Um backend em Blood para `content.hash` e as respetivas medições estão em revisão. Esta página indicará os seus resultados quando forem integrados, e apenas o que mediram.
+
+<Callout title="Leia isto antes de esperar velocidade" tone="warn">
+  O Blood está em pré-alfa e considera experimental o seu suporte para Windows. Um processo por
+  pedido custa tempo de arranque em cada chamada, pelo que um backend nativo pode perder com
+  entradas pequenas mesmo quando ganha com entradas grandes. Considere qualquer benefício como não
+  provado até que uma medição da sua carga de trabalho diga o contrário.
+</Callout>
+
+## Limites
+
+- O sistema operativo não impede um programa nativo de ler fora da raiz nem de abrir uma ligação de rede. As verificações de caminhos são feitas pelo worker antes de o programa arrancar. Para as impor, execute o worker num contentor apenas com as raízes montadas e sem rede.
+- A memória e a CPU não são limitadas.
+- Um resultado tem de caber num frame do worker: a saída está limitada a 192 KiB, e as respostas maiores são cortadas e marcadas como `truncated`.
+- Os agentes não podem iniciar tarefas de compute sem uma pessoa.
+
+O contrato, as entradas e saídas de cada capacidade e os códigos de erro estão em [`docs/compute.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/compute.md). A decisão e os seus compromissos estão no [ADR 0021](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/adr/0021-compute-backends.md).

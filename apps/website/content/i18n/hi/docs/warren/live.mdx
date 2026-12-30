@@ -1,0 +1,98 @@
+---
+sourceHash: 42ab248c2499
+title: Live View
+seoTitle: Bunny Warren Project को Browser में Live देखें
+description: इस page को अपनी मशीन पर चल रहे Warren से connect करें ताकि tasks, workers और events को होते हुए देख सकें, agents जो propose करते हैं उसे approve कर सकें, और messages भेज सकें।
+---
+
+<WarrenLive />
+
+आपकी मशीन पर Warren चल रहा हो, तो ऊपर का panel एक project को वैसे दिखाता है जैसे चीज़ें होती जाती हैं। न चल रहा हो, तो panel यही बताता है, और इस page का बाकी हिस्सा समझाता है कि connect कैसे करें।
+
+आपका token और आपके project का data आपके browser से सीधे आपके Warren तक जाता है। वे इस website को नहीं भेजे जाते।
+
+## Connect करें
+
+**1. इस page को अपने Warren को call करने दें।** Warren किसी browser page को तब तक जवाब नहीं देता जब तक उसका origin सूची में न हो। इस site का origin `apps/warren/.env` में जोड़ें और restart करें:
+
+```bash
+WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2999
+```
+
+अपनी address bar में दिखने वाला origin इस्तेमाल करें। जब आप docs को locally चलाते हैं तो वह `http://localhost:3001` होता है।
+
+**2. एक token और एक project id रखें।** Project का कोई भी member देख सकता है। इसके लिए reader का token काफ़ी है, और अगर आप केवल देखते हैं तो वही सही है। Approve करने, cancel करने और messages भेजने के लिए write access वाले व्यक्ति का token चाहिए।
+
+**3. अपना GitHub account link करें, एक बार।** Default रूप से Warren हर व्यक्ति और agent से किसी भी और चीज़ से पहले एक GitHub account माँगता है। `apps/warren` में, environment में अपने Warren token और एक GitHub token के साथ:
+
+```bash
+WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
+```
+
+Warren GitHub से पूछता है कि वह token किसका है, login और id रखता है, और token नहीं रखता। बिना किसी permission वाला token काफ़ी है। यह page कभी GitHub token नहीं माँगता।
+
+**4. Form भरें।** Address का default `http://127.0.0.1:7500` है। आपका browser आपके local network के devices तक पहुँचने की अनुमति माँग सकता है: उसके बिना page आपके Warren तक नहीं पहुँच सकता।
+
+## आप क्या देखते हैं
+
+- **Totals**: approval का इंतज़ार कर रहे tasks, चल रहे tasks, model calls और उनकी अनुमानित लागत, और कितनी बार किसी call को इंतज़ार करने को कहा गया।
+- **Tasks**: state, attempt और progress। जो किसी व्यक्ति का इंतज़ार कर रहे हैं वे पहले आते हैं। हर task दिखाता है कि उसे किसने बनाया, उनके GitHub account की तस्वीर और login के साथ, वह tool और session जिससे बनाने वाले के अनुसार वह आया, और वह worker तथा worker connection जिसने उसे लिया।
+- **Project में किसी member का हिस्सा**, उनकी तस्वीर दबाने पर: बनाए गए tasks, approvals, rejections, cancellations और messages, उनके नवीनतम events, और जब project किसी repository का नाम देता है तब GitHub पर उनके commits का link।
+- Project के **Workers**: online हैं या नहीं, और कितने slots व्यस्त हैं।
+- **Events**, सबसे नए पहले। हर एक खुलकर stored envelope को JSON के रूप में दिखाता है, और एक filter केवल वह दिखाता है जो किसी व्यक्ति ने किया।
+
+## एक व्यक्ति क्या कर सकता है
+
+- किसी agent द्वारा propose किए गए task को **approve या reject** करना। Stored input पहले दिखाया जाता है, और approve करना तब तक disabled रहता है जब तक वह पूरा screen पर न आ चुका हो। हर action दो बार दबाया जाता है: पहली बार दबाने पर पूछा जाता है, दूसरी बार पर action होता है।
+- Queued या चल रहे task को **cancel** करना।
+- सबको, चुने हुए members को, या किसी एक task के बारे में **message भेजना**। Members एक searchable सूची से चुने जाते हैं और ऐसे tags के रूप में दिखते हैं जिन्हें आप हटा सकते हैं, email के recipients की तरह। हर चुने हुए member को अपना अलग message मिलता है।
+
+व्यक्ति जो भी करता है वह event सूची में `person` mark होता है, ताकि वह agents और workers के किए से अलग दिखे।
+
+## Token कहाँ जाता है
+
+- वह एक password field में type किया जाता है और tab की memory में रखा जाता है। वह storage, address bar या किसी log में नहीं लिखा जाता। Page reload करने पर वह भुला दिया जाता है।
+- वह केवल `Authorization` header में भेजा जाता है, form में दिए address पर, जो या तो यह मशीन होनी चाहिए या `https`। Redirects अस्वीकार किए जाते हैं।
+- Events का text, text के रूप में ही draw होता है। Event की कोई चीज़ markup नहीं बनती।
+- तस्वीरें `avatars.githubusercontent.com` से आती हैं, बिना token और बिना referrer के request की जाती हैं। GitHub फिर भी देखता है कि आपके browser ने किन accounts की तस्वीरें माँगीं।
+
+<Callout title="Token के लिए browser, process से कमज़ोर जगह है" tone="warn">
+  सूची में दिए गए origin पर चल रही कोई भी script वहाँ type किए गए token का उपयोग कर सकती है। Expire
+  होने वाला token चुनें, जब आप केवल देखते हैं तो reader का token इस्तेमाल करें, और जो project मायने
+  रखता है उसके लिए किसी public site की जगह अपनी ही मशीन से serve होने वाला panel इस्तेमाल करें।
+</Callout>
+
+## आपकी मशीन पर panel
+
+वही panel अपने आप भी चलता है, केवल `127.0.0.1` पर serve होता है, ऐसी Content Security Policy के साथ जो उसे केवल उन्हीं Warren addresses को call करने देती है जिनके साथ उसे शुरू किया गया, और किसी को नहीं:
+
+```bash
+cd apps/warren-panel
+bun run start        # http://127.0.0.1:2999
+```
+
+इसे install करने के लिए HeroUI Pro licence चाहिए, क्योंकि यह HeroUI Pro components से बना है।
+
+एक terminal view भी है जिसे न browser चाहिए, न कोई CORS setting:
+
+```bash
+cd apps/warren-watch
+WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:7500 --project <project id>
+```
+
+## इसे data कैसे मिलता है
+
+Panel project का event log शुरू से पढ़ता है, फिर हर second पूछता है कि नया क्या है, और हर तीन seconds में workers को पढ़ता है। यह HTTP पर polling है, push connection नहीं।
+
+- Retention window (default रूप से 30 दिन) से पुराने events जा चुके होते हैं, इसलिए लंबे समय से चल रहा project अपने पहले दिन से replay नहीं होता।
+- किसी task के बारे में message event सूची में दिखता है, अभी उस task की timeline में नहीं।
+
+## यह connect नहीं होता
+
+| Page क्या कहता है                       | कारण                                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| No Warren found                         | उस address पर कुछ जवाब नहीं देता। जाँचें कि Warren चल रहा है और port सही है                                     |
+| Something answers, but not to this page | Warren इस page के origin के बिना `WARREN_CORS_ORIGINS` में चल रहा है, या बदलाव के बाद उसे restart नहीं किया गया |
+| The token was refused                   | Token ग़लत है, expire हो चुका है या revoke किया गया है                                                          |
+| This Warren asks for a GitHub account   | Token के actor ने कोई account link नहीं किया है। Step 3 की तरह `bun run github:link` चलाएँ                      |
+| Not found. Check the project id         | ऐसा कोई project नहीं है, या token का actor उसका member नहीं है। Warren यह नहीं बताता कि कौन-सी बात है           |

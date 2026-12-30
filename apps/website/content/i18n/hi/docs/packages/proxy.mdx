@@ -1,0 +1,60 @@
+---
+sourceHash: 3e964d91d94b
+title: '@bunnyts/proxy'
+seoTitle: Bun के लिए Reverse Proxy और API Gateway
+description: Zero-buffering streaming HTTP reverse proxy और API gateway plugin, जो Bun के native fetch() पर चलता है।
+---
+
+`@bunnyts/proxy` Bun के native `fetch()` से request और response bodies को सीधे upstream services तक stream करता है, RFC 9110 के hop-by-hop headers हटाता है, `X-Forwarded-*` headers जोड़ता है, timeouts लागू करता है (`504 Gateway Timeout`), और target origin को SSRF के विरुद्ध lock करता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add proxy
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {proxy} from '@bunnyts/proxy';
+
+export default new Bunny()
+  .use(
+    proxy({
+      prefix: '/api/billing',
+      target: 'https://billing.internal:8080',
+      stripPrefix: true,
+      timeoutMs: 10_000
+    })
+  )
+  .get('/health', () => ok({ok: true}));
+```
+
+हर route के लिए अलग forwarding चाहिए तो किसी भी handler के भीतर standalone `proxy()` helper इस्तेमाल करें:
+
+```ts title="src/app.ts"
+import {proxy} from '@bunnyts/proxy';
+
+const forward = proxy({target: 'https://upstream.internal'});
+app.get('/reports/*', ({req}) => forward(req));
+app.post('/reports', ({req, body}) => forward(req, body));
+```
+
+जिन requests में body होती है, उनके लिए `body` दें, क्योंकि handler के चलने तक वह पहले ही पढ़ी जा चुकी होती है। `prefix` के साथ, request उससे पहले ही forward हो जाती है और byte-दर-byte पहुँचती है।
+
+## विकल्प
+
+| विकल्प                  | Default     | विवरण                                                                                                                                                                                                         |
+| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `target`                | ज़रूरी      | Absolute `http:` या `https:` upstream origin/base URL। Paths target के base path से ऊपर नहीं जा सकते (`502`)।                                                                                                 |
+| `prefix`                | `undefined` | इस path के नीचे की हर request को routing से पहले forward करता है। इसके बिना, `proxy()` एक function लौटाता है जिसे handler से call किया जाता है।                                                               |
+| `stripPrefix`           | `false`     | Upstream को भेजने से पहले forward किए गए pathname से `prefix` हटा देता है।                                                                                                                                    |
+| `rewritePath`           | Identity    | Custom `(pathname, req) => string` path rewriter।                                                                                                                                                             |
+| `timeoutMs`             | `30000`     | Upstream के जवाब देना शुरू करने का कितनी देर इंतज़ार करना है, ms में। उसके बाद `504` मिलता है। `0` हमेशा इंतज़ार करता है। Downloads और streams ज़्यादा समय ले सकते हैं।                                       |
+| `forwardedHeaders`      | `true`      | `X-Forwarded-Host`, `X-Forwarded-Proto` सेट करता है, और `X-Forwarded-For` में जोड़ता है।                                                                                                                      |
+| `trustForwardedHeaders` | `false`     | Request पर पहले से मौजूद `X-Forwarded-*` headers बनाए रखता है। इसे केवल तभी सेट करें जब आगे कोई दूसरा proxy हो जिसे आप ख़ुद चलाते हैं; वरना clients upstream को बता सकते हैं कि वे किसी भी address से आए हैं। |
+| `redirect`              | `"manual"`  | `fetch()` का redirect mode (default `"manual"` है, ताकि clients 3xx को सीधे follow करें)।                                                                                                                     |
+| `headers`               | `undefined` | Static अतिरिक्त headers, जो हर upstream request में जोड़े जाते हैं।                                                                                                                                           |
+| `onRequest`             | `undefined` | बाहर जाने वाले headers को customize करने के लिए hook `(headers, req, targetUrl) => void`।                                                                                                                     |
+| `onResponse`            | `undefined` | Upstream response headers को customize करने के लिए hook `(headers, res, req) => void`।                                                                                                                        |

@@ -1,0 +1,77 @@
+---
+sourceHash: f644771cc766
+title: Warren
+seoTitle: Bunny Warren — Coordenando o trabalho entre pessoas, agentes e máquinas
+description: Um plano de controle que registra e distribui o trabalho feito em torno de uma base de código por pessoas, agentes de IA e máquinas, com uma pessoa no comando do que os agentes iniciam.
+---
+
+<WarrenLive />
+
+O Bunny Warren é uma camada de coordenação para o trabalho de engenharia feito por pessoas, agentes de IA e máquinas. O Git versiona o código-fonte; o Warren registra e distribui o que acontece em torno dele: tarefas, execuções de testes, builds, achados, uso de modelos e o que uma pessoa decidiu sobre tudo isso.
+
+É um único processo Bun com PostgreSQL e NATS JetStream por trás. Ele fica no repositório do BunnyTS em [`apps/warren`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren), mas não usa o framework: nada nele importa `@bunnyts/*`, e um teste garante isso.
+
+<Callout title="Não é um pacote" tone="note">
+  O Warren não é instalado com `bunny add`. É um serviço que você executa a partir do repositório.
+  Ele está no início: leia [o que não está construído](#what-is-not-built) antes de depender dele.
+</Callout>
+
+## Para que serve
+
+Quando vários agentes e máquinas trabalham em uma mesma base de código, surgem três perguntas que o Git não responde:
+
+- **Quem está fazendo o quê agora?** O Warren entrega cada tarefa a exatamente um worker por vez e registra cada tentativa.
+- **Quem permitiu?** Uma tarefa criada por um agente espera até que uma pessoa a aprove. Um agente não pode aprovar nem escrever em nome de uma pessoa.
+- **Quanto custou, e o que se aprendeu?** O uso de modelos é reportado por chamada e precificado a partir de um catálogo que você informa. As afirmações sobre o projeto ficam sem confirmação até que uma pessoa que não as fez confira as evidências.
+
+## As peças
+
+| Peça                     | O que faz                                                                                                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Atores**               | Quatro tipos: humano, agente, worker, serviço. Cada um tem o próprio bearer token. Um agente é um ator próprio e não herda nada da pessoa que o iniciou                           |
+| **Projetos**             | O acesso vem somente da participação: owner, member ou reader. Ser admin não dá acesso a nenhum projeto                                                                           |
+| **Log de eventos**       | Toda mudança é um evento em um log append-only no PostgreSQL, gravado junto com o estado que ele descreve e depois repassado ao NATS JetStream                                    |
+| **Tarefas e workers**    | Os workers se conectam de dentro para fora via WebSocket e recebem tarefas por meio de leases. Uma tarefa nunca fica com dois workers ao mesmo tempo                              |
+| **Aprovação**            | Uma tarefa vinda de um agente ou de um worker começa como `proposed` e só é executada depois que uma pessoa a aprova                                                              |
+| **Mensagens de pessoas** | Uma pessoa pode escrever para o projeto, para um membro ou sobre uma tarefa. A mensagem é armazenada como um evento que nenhum agente consegue forjar                             |
+| **Governor**             | Um registro de uso das chamadas de modelo, custo estimado, orçamentos com reservas e controle de ritmo diante dos rate limits dos provedores                                      |
+| **Conhecimento**         | Afirmações com evidências que passam de observadas a propostas e a verificadas por uma pessoa                                                                                     |
+| **Compute**              | Trabalho determinístico que não precisa de modelo (hash, listagem, busca, diff), executado por um worker atrás de um único contrato. Veja [Compute e Blood](/docs/warren/compute) |
+
+[Como funciona](/docs/warren/how-it-works) percorre cada uma delas.
+
+## Execute
+
+Requer Bun 1.5+ e Docker.
+
+```bash
+cd apps/warren
+cp .env.example .env          # then replace every CHANGE_ME
+docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
+bun run migrate               # safe to repeat
+bun run start                 # API on 127.0.0.1:7500
+```
+
+Para obter um primeiro token de admin, gere um token e o hash dele com o comando de uma linha que está em `.env.example`, defina `WARREN_BOOTSTRAP_TOKEN_SHA256` e reinicie.
+
+## Acompanhe
+
+Há três visões de um projeto em execução, e elas mostram a mesma coisa porque compartilham o código que lê o log de eventos:
+
+- **Esta seção da documentação.** Com um Warren rodando na sua máquina, o topo desta página vira um painel ao vivo. Veja [Visão ao vivo](/docs/warren/live).
+- **Um painel na porta 2999**, servido da sua máquina por [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel).
+- **Uma visão no terminal**, [`apps/warren-watch`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-watch).
+
+## O que não está construído
+
+Dito com clareza, para que nada aqui pareça mais do que é:
+
+- **Sem isolamento de execução.** Os handlers de um worker rodam com os mesmos direitos do processo do worker. Use um contêiner.
+- **Um único processo de plano de controle.** As conexões dos workers ficam na memória dele; um segundo processo não é suportado.
+- **O agendamento é do mais antigo para o mais novo.** Sem prioridades e sem equidade entre projetos.
+- **Orçamentos e controle de ritmo são cooperativos.** Eles valem para quem reserva e pergunta antes. O Warren não intercepta chamadas de modelo.
+- **Todo custo é uma estimativa** a partir dos preços de tabela que você informou. Não é uma fatura.
+- **Sem artefatos, sem integração com o GitHub, sem roteamento de modelos, sem previsão.**
+- **Os eventos são mantidos por 30 dias por padrão.**
+
+A lista completa está em [`docs/architecture.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/architecture.md) e [`docs/readiness.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/readiness.md).

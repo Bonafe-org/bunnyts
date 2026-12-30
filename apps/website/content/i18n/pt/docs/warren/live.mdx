@@ -1,0 +1,98 @@
+---
+sourceHash: 42ab248c2499
+title: Vista em direto
+seoTitle: Observar um projeto do Bunny Warren em direto no browser
+description: Ligue esta página a um Warren a executar na sua máquina para observar tarefas, workers e eventos à medida que acontecem, aprovar o que os agentes propõem e enviar mensagens.
+---
+
+<WarrenLive />
+
+Com um Warren a executar na sua máquina, o painel acima mostra um projeto à medida que as coisas acontecem. Sem um, o painel di-lo, e o resto desta página explica como ligar.
+
+O seu token e os dados do seu projeto vão do seu browser diretamente para o seu Warren. Não são enviados para este site.
+
+## Ligar
+
+**1. Permita que esta página chame o seu Warren.** O Warren não responde a nenhuma página de browser cuja origem não esteja indicada. Acrescente a origem deste site a `apps/warren/.env` e reinicie:
+
+```bash
+WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2999
+```
+
+Use a origem que está na sua barra de endereços. Quando executa a documentação localmente, é `http://localhost:3001`.
+
+**2. Tenha um token e um id de projeto.** Qualquer membro do projeto pode observar. O token de um leitor chega para isso, e é o indicado se for apenas observar. Aprovar, cancelar e enviar mensagens exigem o token de uma pessoa com acesso de escrita.
+
+**3. Associe a sua conta do GitHub, uma vez.** Por omissão, o Warren pede a todas as pessoas e agentes uma conta do GitHub antes de qualquer outra coisa. Em `apps/warren`, com o seu token do Warren e um token do GitHub no ambiente:
+
+```bash
+WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
+```
+
+O Warren pergunta ao GitHub de quem é esse token, fica com o login e o id e não fica com o token. Um token sem permissões é suficiente. Esta página nunca pede um token do GitHub.
+
+**4. Preencha o formulário.** O endereço predefinido é `http://127.0.0.1:7500`. O seu browser pode pedir permissão para aceder a dispositivos na sua rede local: sem ela, a página não consegue chegar ao seu Warren.
+
+## O que vê
+
+- **Totais**: tarefas à espera de aprovação, tarefas em execução, chamadas a modelos com o respetivo custo estimado e quantas vezes foi dito a uma chamada que esperasse.
+- **Tarefas**: estado, tentativa e progresso. As que esperam por uma pessoa aparecem primeiro. Cada uma mostra quem a criou, com a imagem e o login da sua conta do GitHub, a ferramenta e a sessão de onde o criador disse que veio, e o worker e a ligação do worker que ficaram com ela.
+- **A participação de um membro no projeto**, ao carregar na sua imagem: tarefas criadas, aprovações, rejeições, cancelamentos e mensagens, os seus eventos mais recentes e uma ligação para os seus commits no GitHub quando o projeto indica um repositório.
+- **Workers** do projeto: online ou não, e quantos slots estão ocupados.
+- **Eventos**, os mais recentes primeiro. Cada um abre-se para mostrar o envelope guardado em JSON, e um filtro mostra apenas o que uma pessoa fez.
+
+## O que uma pessoa pode fazer
+
+- **Aprovar ou rejeitar** uma tarefa que um agente propôs. O input guardado é mostrado primeiro, e a aprovação fica desativada até que todo ele tenha estado no ecrã. Cada ação é premida duas vezes: a primeira pergunta, a segunda atua.
+- **Cancelar** uma tarefa que esteja em fila ou em execução.
+- **Enviar uma mensagem** a todos, a membros escolhidos ou sobre uma tarefa. Os membros são escolhidos numa lista pesquisável e mostrados como etiquetas que pode remover, como os destinatários de um email. Cada membro escolhido recebe uma mensagem própria.
+
+Tudo o que uma pessoa faz é marcado com `person` na lista de eventos, para se distinguir do que os agentes e os workers fizeram.
+
+## Para onde vai o token
+
+- É escrito num campo de palavra-passe e mantido na memória do separador. Não é escrito no armazenamento, na barra de endereços nem num log. Recarregar a página esquece-o.
+- É enviado apenas no cabeçalho `Authorization`, para o endereço do formulário, que tem de ser esta máquina ou `https`. Os redirecionamentos são recusados.
+- O texto dos eventos é desenhado como texto. Nada do que vem de um evento se torna markup.
+- As imagens vêm de `avatars.githubusercontent.com`, pedidas sem o token e sem referrer. O GitHub continua a ver de que contas o seu browser pediu as imagens.
+
+<Callout title="Um browser é um lugar mais fraco para um token do que um processo" tone="warn">
+  Qualquer script a executar numa origem indicada pode usar um token lá escrito. Prefira um token
+  que expire, use o token de um leitor quando for apenas observar e, para um projeto que importe,
+  use o painel servido a partir da sua própria máquina em vez de um site público.
+</Callout>
+
+## O painel na sua máquina
+
+O mesmo painel funciona de forma autónoma, servido apenas em `127.0.0.1`, com uma Content Security Policy que o deixa chamar os endereços do Warren com que foi iniciado e nada mais:
+
+```bash
+cd apps/warren-panel
+bun run start        # http://127.0.0.1:2999
+```
+
+Instalá-lo exige uma licença do HeroUI Pro, porque é construído com componentes do HeroUI Pro.
+
+Há também uma vista de terminal que não precisa de browser nem de nenhuma definição de CORS:
+
+```bash
+cd apps/warren-watch
+WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:7500 --project <project id>
+```
+
+## Como obtém os dados
+
+O painel lê o registo de eventos do projeto desde o início, depois pede o que há de novo uma vez por segundo e lê os workers de três em três segundos. É polling por HTTP, não uma ligação push.
+
+- Os eventos mais antigos do que a janela de retenção (30 dias por omissão) já não existem, pelo que um projeto de longa duração não é reproduzido desde o seu primeiro dia.
+- Uma mensagem sobre uma tarefa aparece na lista de eventos, mas ainda não na cronologia dessa tarefa.
+
+## Não liga
+
+| O que a página diz                        | Causa                                                                                                                  |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Nenhum Warren encontrado                  | Nada responde nesse endereço. Verifique se o Warren está a executar e se a porta está certa                            |
+| Algo responde, mas não a esta página      | O Warren está a executar sem a origem desta página em `WARREN_CORS_ORIGINS`, ou não foi reiniciado depois da alteração |
+| O token foi recusado                      | O token está errado, expirou ou foi revogado                                                                           |
+| Este Warren pede uma conta do GitHub      | O ator do token não associou nenhuma. Execute `bun run github:link` como no passo 3                                    |
+| Não encontrado. Verifique o id do projeto | Esse projeto não existe, ou o ator do token não é membro dele. O Warren não diz qual dos dois                          |

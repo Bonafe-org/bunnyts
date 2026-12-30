@@ -45,7 +45,7 @@ export const en = {
     standing: "{rank}{suffix} of {count} frameworks measured",
     ordinalSuffix: { one: "st", two: "nd", few: "rd", other: "th" },
     footnote:
-      "{cpu} · Bun {bun} · Node {node} · {workers} worker · {connections} conns · BunnyTS runs in minimal mode (security headers off).",
+      "{cpu} · Bun {bun} · Node {node} · {workers} worker · {connections} conns · BunnyTS runs in minimal mode (security headers off) · measured before the fork, as Hyper.",
     method: "Method and full table",
   },
   gettingStarted: {

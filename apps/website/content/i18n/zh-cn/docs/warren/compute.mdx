@@ -1,0 +1,92 @@
+---
+sourceHash: 2d46fdf4844c
+title: 计算与 Blood
+seoTitle: Warren 计算 — 不需要模型的确定性工作，以及 Blood 的位置
+description: 哈希、列举、搜索和差异比较由 worker 在同一份契约之下运行，并为用 Blood 编写的原生后端留有位置。已构建什么、未构建什么，以及已测量了什么。
+---
+
+智能体把模型 token 花在程序可以精确完成的工作上：对文件做哈希、列举仓库、搜索文本、比较工作树的差异。Warren 的计算 worker [`apps/warren-compute`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-compute) 不用模型就能运行这些工作，并在每个结果中说明是哪个实现产生了它。
+
+## 状态
+
+| 部分                                           | 状态                                                     |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| 契约、通过 worker 标签发现能力                 | 已实现，已测试                                           |
+| TypeScript 后端                                | 已实现，已测试。提供每一项能力                           |
+| 原生后端的运行器（每个请求一个进程）           | 已实现，已针对一个替身程序测试                           |
+| 用 Blood 编写的原生后端                        | **未包含在任何发布版本中。** 评审中，仅限 `content.hash` |
+| 原生后端与 TypeScript 的对比                   | **未发布。** 已发布的数字只有 TypeScript 的              |
+| 对原生程序的操作系统级限制（文件、网络、内存） | 无。请使用容器                                           |
+
+## 能力
+
+| 能力              | 作用                                                           |
+| ----------------- | -------------------------------------------------------------- |
+| `content.hash`    | 某个根目录下文件的 SHA-256                                     |
+| `filesystem.scan` | 某个根目录下的文件，每次一页，在 git 工作树内遵循 `.gitignore` |
+| `code.search`     | 包含某个字符串或匹配某个正则表达式的行                         |
+| `repository.diff` | 工作树中发生了哪些变化                                         |
+
+创建一个普通任务即可请求其中一项：
+
+```json
+{
+  "kind": "compute.content.hash",
+  "requiredLabels": ["compute:content.hash"],
+  "input": {
+    "schemaVersion": 1,
+    "capability": "content.hash",
+    "input": {"root": "/srv/repos/app", "paths": ["src/main.ts"]}
+  }
+}
+```
+
+结果会指明它的后端：
+
+```json
+{
+  "schemaVersion": 1,
+  "capability": "content.hash",
+  "output": {
+    "algorithm": "sha256",
+    "files": [{"path": "src/main.ts", "sha256": "…", "bytes": 1842}]
+  },
+  "truncated": false,
+  "provenance": {"backend": "typescript", "backendVersion": "1.5.0", "durationMs": 3}
+}
+```
+
+智能体创建的任务和其他任务一样，要等人来批准。
+
+## Blood 的位置
+
+[Blood](https://github.com/anomalyco/blood) 是一门系统语言。思路是把计算中高频、精确的部分放在原生程序中运行，并保留 TypeScript 作为始终存在的实现。
+
+这样的设计让原生后端可以安全地加入，也可以安全地失去：
+
+- **可选。** TypeScript 后端提供每一项能力。原生后端只会在它声明的能力上被优先尝试。没有它，Warren 照样运行。
+- **独立的进程，每个请求一个。** 它启动时不继承任何环境，得到一行 JSON，并应当以一行 JSON 作答。pre-alpha 原生代码中的崩溃只会结束那个进程，而不是 worker。
+- **它说的任何内容都不会未经检查就被采信。** 它的回答必须能解析、带有请求的 id、符合该能力的输出 schema，并且不超过大小限制。
+- **回退是可见的。** 如果原生后端崩溃或给出契约之外的回答，下一个后端就会运行，结果中会记录 `provenance.fallback`。你始终可以知道是哪个实现产生了答案，以及有一个实现被尝试过并失败了。
+- **相同的契约，所以相同的答案。** 两个后端都遵循完全相同的输入和输出，正因如此，原生后端才可以被拿来对比，也可以被去掉，而不必改动调用方。
+
+### Blood 带来了什么（按目前已测量的结果）
+
+就已发布的代码而言：目前还没有。没有任何 Blood 后端包含在发布版本中，唯一已发布的测量（[E9](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/experiments/E9-compute-backends.md)）只涵盖 TypeScript 后端，它在一个约一千个文件的仓库上，不到一秒就能完成每一项工作负载。
+
+针对 `content.hash` 的 Blood 后端及其测量正在评审中。合并之后，本页会说明它们的结果，并且只说明它们测量过的内容。
+
+<Callout title="在期待速度之前请先读这段" tone="warn">
+  Blood 处于 pre-alpha 阶段，并称其 Windows 支持为实验性的。每个请求一个进程，意味着每次调用
+  都要付出启动时间，所以原生后端即使在大输入上胜出，也可能在小输入上落败。
+  在针对你的工作负载的测量给出相反结论之前，请把任何收益都视为未经证实。
+</Callout>
+
+## 限制
+
+- 操作系统不会阻止原生程序读取根目录之外的内容或打开网络连接。路径检查由 worker 在程序启动之前完成。要强制执行这些限制，请在只挂载了这些根目录且没有网络的容器中运行 worker。
+- 内存和 CPU 没有上限。
+- 一个结果必须能放进一个 worker 帧：输出上限为 192 KiB，更大的回答会被截断并标记为 `truncated`。
+- 没有人的参与，智能体无法启动计算任务。
+
+契约、每一项能力的输入和输出，以及错误码，见 [`docs/compute.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/compute.md)。这项决策及其取舍见 [ADR 0021](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/adr/0021-compute-backends.md)。
