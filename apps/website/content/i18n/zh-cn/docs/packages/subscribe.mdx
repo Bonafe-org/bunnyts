@@ -1,0 +1,68 @@
+---
+sourceHash: bfb770180eb4
+title: '@bunnyts/subscribe'
+seoTitle: 适用于 BunnyTS API 的 SSE 订阅
+description: 统一的异步生成器订阅路由，可投影为 Server-Sent Events (SSE)、MCP 和 tRPC。
+---
+
+`@bunnyts/subscribe` 用标准的 `async function*` 生成器定义流式路由，通过 `AbortSignal` 处理客户端中止，并且开箱即可投影为 HTTP SSE。
+
+## 安装
+
+```bash title="Terminal"
+bunny add subscribe
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {subscribe} from '@bunnyts/subscribe';
+
+const ticker = subscribe(
+  '/events/ticks',
+  async function* ({signal}) {
+    let i = 0;
+    while (!signal.aborted && i < 10) {
+      yield {event: 'tick', id: String(i), data: {step: i++}};
+      await Bun.sleep(1000);
+    }
+  },
+  {name: 'events.ticks', description: 'Stream periodic heartbeat events'}
+);
+
+export default new Bunny().use(ticker);
+```
+
+客户端断开连接时，`signal` 会被中止。请把它传给你正在等待的东西，例如 `fetch` 或队列，这样生成器就会停止。事件的产生速度大致与客户端读取的速度一致，最多提前准备好约 1 KB。
+
+## 重新连接
+
+浏览器会自行重新连接，并发送它们收到的最后一个事件的 `id`。它会作为 `lastEventId` 传给处理函数，这样流就可以从那里继续：
+
+```ts
+const orders = subscribe('/events/orders', async function* ({signal, lastEventId}) {
+  for await (const order of ordersAfter(lastEventId, signal)) {
+    yield {id: order.id, data: order, retry: 2000};
+  }
+});
+```
+
+`retry` 告诉浏览器先等待多少毫秒。在没有内容可发送时，每 5 秒会发出一条注释，以免连接因空闲而被关闭；可以用 `keepAliveMs` 更改这一间隔。
+
+## 使用 `collect()` 测试订阅
+
+```ts title="test/subscribe.test.ts"
+import {expect, test} from 'bun:test';
+import {collect} from '@bunnyts/subscribe';
+
+test('collects bounded events', async () => {
+  const events = await collect(async function* () {
+    yield {data: 1};
+    yield {data: 2};
+    yield {data: 3};
+  }, 2);
+
+  expect(events).toHaveLength(2);
+});
+```

@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/inngest"
+title: '@bunnyts/inngest'
 seoTitle: Inngest Durable Functions for BunnyTS APIs
 description: Serve durable Inngest background jobs, retries, and multi-step workflows from a BunnyTS API on Bun.
 ---
@@ -15,21 +15,21 @@ bunny add inngest
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { inngest } from "@bunnyts/inngest"
-import { Inngest } from "inngest"
+import {Bunny} from '@bunnyts/core';
+import {inngest} from '@bunnyts/inngest';
+import {Inngest} from 'inngest';
 
-const client = new Inngest({ id: "my-app" })
+const client = new Inngest({id: 'my-app'});
 
 const sendWelcome = client.createFunction(
-  { id: "send-welcome", triggers: [{ event: "app/user.created" }] },
-  async ({ event, step }) => {
-    await step.sleep("wait-a-bit", "5m")
-    return { sentTo: event.data.email }
-  },
-)
+  {id: 'send-welcome', triggers: [{event: 'app/user.created'}]},
+  async ({event, step}) => {
+    await step.sleep('wait-a-bit', '5m');
+    return {sentTo: event.data.email};
+  }
+);
 
-export default new Bunny().use(inngest({ client, functions: [sendWelcome] }))
+export default new Bunny().use(inngest({client, functions: [sendWelcome]}));
 ```
 
 In production, configure `INNGEST_SIGNING_KEY` (or pass `signingKey` to `new Inngest(...)`) so Inngest rejects unsigned invocations.

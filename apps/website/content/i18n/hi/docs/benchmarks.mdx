@@ -1,0 +1,82 @@
+---
+sourceHash: 03e0b9b08e3e
+title: Benchmarks
+seoTitle: BunnyTS बनाम Hono, Elysia, Fastify Benchmarks
+description: BunnyTS, Elysia, Hono, h3, Fastify, Express, Koa, Nest, Gin, Echo और Laravel के लिए throughput, memory और bundle size, पूरी विधि के साथ।
+---
+
+दो machines से लिए गए माप के दो sets। इनकी आपस में तुलना नहीं की जा सकती।
+
+## आज का BunnyTS
+
+2026-12-30 को Windows 11 और Bun 1.5.0 वाले Intel Core Ultra 9 185H पर मापा गया, सभी servers Bun पर। हर तुलना random क्रम में चलती है और दोहराई जाती है, और 95% का interval देती है। जब interval में शून्य शामिल होता है, तो हम कहते हैं कि कोई दिखने वाला अंतर नहीं है।
+
+- **प्रति request CPU, दूसरे frameworks के मुकाबले:** [सात तरह के routes](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0011.md) पर, minimal mode वाले BunnyTS और Elysia में छह पर फ़र्क नहीं किया जा सकता, और errors पर Elysia कम इस्तेमाल करता है। Hono छह routes पर थोड़ा ज़्यादा इस्तेमाल करता है, और Fastify सभी सात पर ज़्यादा।
+- **मिला-जुला traffic:** जब routes, connections और जवाब के sizes [random तरीक़े से चुने गए](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0013.md), तो Elysia ने BunnyTS से 3% से 12% ज़्यादा CPU इस्तेमाल किया, Hono ने 10% से 24%, और Fastify ने 33% से 64%।
+- **`Bun.serve()` के ऊपर की लागत:** मिले-जुले traffic के साथ CPU की कोई दिखने वाली लागत नहीं है, और सबसे धीमे 1% जवाबों में 2% से 11% ज़्यादा समय लगता है। एक सरल route पर, [1 से 1024 connections तक](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0012.md), वह अंतर दिखाई नहीं देता।
+- **Default security settings:** मिले-जुले traffic के साथ इनकी लागत 1% से 15% ज़्यादा CPU है।
+- **Compiled app:** यह 5,000 requests के बाद [20 ms में start होता है और 21 MB इस्तेमाल करता है](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0014.md), जो `Bun.serve()` से 1.7 MB ज़्यादा और Hono से 2.2 MB कम है।
+
+ये handlers लगभग कोई काम नहीं करते। एक database query की लागत यहाँ के किसी भी अंतर से कहीं ज़्यादा होती है, इसलिए केवल इन आँकड़ों के आधार पर framework न चुनें। हर record [experiments folder](https://github.com/Bonafe-org/bunnyts/tree/main/docs/experiments) में है, उसे बनाने वाली script के साथ।
+
+## Fork से पहले
+
+<Callout>
+  यह table Hyper पर मापी गई थी, यानी वह project जिससे BunnyTS fork हुआ है। Runtime code तब से बदल
+  चुका है, इसलिए BunnyTS नाम वाली row आज के version का वर्णन नहीं करती। हर आँकड़ा एक ही run से है,
+  बिना interval के, और पास-पास की rows को rank नहीं किया जा सकता।
+</Callout>
+
+<BenchmarkTable />
+
+## हर column क्या मापता है
+
+| Column         | Request                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| Plain text     | `GET /plaintext` जो `Hello, World!` लौटाता है, हर batch में 16 pipelined requests के साथ |
+| JSON           | `GET /json` जो नया serialize किया गया object लौटाता है, बिना pipelining के               |
+| Params + query | query string के साथ `GET /users/:id`, बिना pipelining के                                 |
+| JSON POST      | JSON body के साथ `POST /users`, बिना pipelining के                                       |
+| Memory         | Load runs के बाद server process की resident memory                                       |
+| Bundle         | किसी hello-world app का minified JavaScript bundle                                       |
+
+Homepage का **Params + POST** tab, `Params + query` और `JSON POST` columns का औसत है।
+
+## Security setting
+
+दोनों sets में BunnyTS build minimal mode में चलता है, जब तक कुछ और न कहा गया हो (response security headers, method-override checks, HSTS और request timeouts बंद रहते हैं, जबकि body size limits, JSON nesting depth caps और prototype-pollution guards चालू रहते हैं)। यह उन frameworks की baseline से मेल खाता है जो अपने आप security headers नहीं जोड़ते (और यही वह preset है जो Cloudflare या Nginx जैसे edge proxy के पीछे इस्तेमाल होता है)।
+
+Local में `bun run bench:tfb` चलाने पर BunnyTS का benchmark उसकी सभी out-of-the-box सुरक्षाएँ चालू रखकर भी होता है (`bunny-default`)।
+
+## इन आँकड़ों को कैसे पढ़ें
+
+- **Load generator और server एक ही machine पर चलते हैं।** आपके hardware पर absolute आँकड़े अलग होंगे। Rows की तुलना करें, totals की नहीं।
+- **Runtimes अलग-अलग हैं।** BunnyTS, Elysia, Hono और h3, Bun AOT builds के रूप में चलते हैं। Fastify, Koa, Express और Nest, Node.js पर चलते हैं। इन समूहों के बीच के अंतर का एक हिस्सा runtime से आता है, framework से नहीं।
+- **Handlers लगभग कोई काम नहीं करते।** जैसे ही कोई route database से query करता है या schema validation चलाता है, response time पर वही काम हावी हो जाता है और frameworks के बीच का अंतर घट जाता है।
+
+## इसे खुद चलाएँ
+
+यह suite BunnyTS repository में [`tools/bench-techempower.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-techempower.ts) के रूप में है। ये settings प्रकाशित run से मेल खाती हैं:
+
+```bash title="Terminal"
+git clone https://github.com/Bonafe-org/bunnyts && cd bunny
+bun install
+TFB_SERVER_WORKERS=1 TFB_LOAD_WORKERS=2 TFB_CONNS=64 TFB_DURATION_MS=2000 bun run bench:tfb
+```
+
+नतीजे `bench-reports/techempower.json` में लिखे जाते हैं।
+
+## Package का असर
+
+हर package doc page, registry manifest (`/r/<name>.json`, `/r/index.json`), `/mcp` response और `bunny add <pkg> --info` output में [`tools/bench-packages.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-packages.ts) से मापा गया bundle delta और runtime पर असर शामिल होता है:
+
+- **Bundle delta** — `@bunnyts/core` के ऊपर जुड़ने वाले minified (`Bun.build({ minify: true, target: "bun" })`) और level-9 gzipped KB, जिसमें ज़रूरी npm peer SDKs external चिह्नित होते हैं और अलग से गिने जाते हैं (`core`, `client`, `cli` और `create-bunnyts` standalone totals बताते हैं; `agent-rules` `0 B` runtime JS ship करता है)।
+- **Hot-path latency** — bare `@bunnyts/core` के मुकाबले 50,000 in-process `app.fetch()` calls के 7 interleaved rounds में प्रति request median overhead (`+µs/req`), जहाँ preflight assertions यह पुष्टि करते हैं कि हर middleware वाकई चला।
+- **Execution scope** — जो packages केवल boot, build या dev time पर चलते हैं वे `0 µs/req` बताते हैं; route-scoped handlers `route` बताते हैं; external SDK wrappers synthetic req/s आँकड़ों की जगह `Network I/O` बताते हैं।
+
+```bash title="Terminal"
+bun run bench:packages               # full bundle + hot-path latency snapshot
+bun run bench:packages --bundle-only # deterministic bundle sizes only
+```
+
+गति से आगे के अंतरों के लिए [Comparison](/docs/comparison) देखें।

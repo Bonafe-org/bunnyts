@@ -2,6 +2,8 @@
 
 - **Status**: Accepted
 - **Date**: 2026-12-29
+- **Amended**: 2026-12-29, when `filesystem.scan`, `code.search` and `repository.diff`
+  were added: the parts about git, bounded lists and regular expressions.
 
 ## Problem
 
@@ -52,12 +54,38 @@ A new worker app, `apps/warren-compute`, and option 3 for native code.
   resolve, after following links, to one of them or below; every other path is relative
   to that root and is refused if it leaves it. With no list the worker does not start.
 
+- **Bounded lists.** A capability that returns a list builds it against `maxResults`
+  and `maxOutputBytes` and stops there with `truncated: true`, giving a cursor where a
+  next page makes sense. The registry's refusal of an oversized output
+  (`resource_exhausted`) stays as the check on a backend that does not.
+- **Git is a program the TypeScript backend starts, not a library.** Listing a work
+  tree with `.gitignore` applied and comparing it with a commit are asked of `git`
+  itself, through one helper (`apps/warren-compute/src/git.ts`): an argument array and
+  never a shell, the resolved root as working directory, a capped amount of output, a
+  kill when the request is cancelled or late, and an environment of `PATH` plus settings
+  that switch off system and user configuration, prompts, index locks and pathspec
+  magic. Anything from a request that reaches git's arguments is validated first: a
+  commit is 7 to 40 hexadecimal characters, a path is a `RelativePath` after `--`.
+  Reimplementing ignore rules and rename detection was the alternative; it would
+  disagree with git in the cases that matter. Without git, scans walk the directories
+  and `repository.diff` is `unsupported`.
+- **The index of files holds no contents.** `filesystem.scan` returns paths, sizes and
+  a binary flag; `repository.diff` returns names and statuses. Only `code.search`
+  returns text, and only a preview of at most 200 characters per match.
+
 Persistent native processes, WebAssembly and a shared library are left until a
 measurement shows that process start-up matters for a real workload.
 
 ## Trade-offs
 
-- A process per request costs start-up time on every call. Not yet measured.
+- A process per request costs start-up time on every call. Not yet measured for a
+  native program: [E9](../experiments/E9-compute-backends.md) timed the TypeScript
+  backend only. It does show the same cost for git, which the TypeScript backend also
+  starts per request: about 100 ms for a `repository.diff` on Windows, most of it
+  process start-up.
+- Every page of a scan lists the whole tree again. Pages stay correct without the worker
+  keeping state between requests; a large repository pays for it on each page.
+- Regular expressions run in the worker's own thread. See Security.
 - The contract lists capabilities in Warren's core, so adding one is a change to
   Warren, not only to a worker. That is the price of checking every backend's output.
 - Agents cannot start compute tasks without a person (ADR 0017). Compute is meant to be
@@ -82,6 +110,25 @@ What it does **not** give:
   program (`SystemRoot`, `PATH`, `TEMP`, `USERPROFILE` and seven more). `PATH` is
   replaced with the system directory; the others cannot be withheld.
 - Killing the program does not kill processes it started itself.
+
+What starting git adds:
+
+- Git reads the repository's own `.git/config`. `core.fsmonitor` is forced off, but a
+  clean filter configured there can run when git compares files. A root is therefore
+  trusted as far as its repository configuration is: authorise only such roots, or run
+  the worker in a container.
+- With user configuration switched off there is no `safe.directory`, so git refuses a
+  repository owned by another user. That fails closed: a scan walks instead, and a diff
+  is `invalid_input`.
+
+What `code.search` adds:
+
+- A regular expression is matched in the worker's thread and cannot be interrupted
+  inside one match. The deadline and cancellation are checked between files and between
+  lines; a catastrophic pattern on one long line holds the thread, heartbeats included,
+  until Warren's lease on the task expires. Patterns are capped at 256 characters, which
+  limits this without preventing it. Matching in a thread that can be terminated is the
+  fix, and is not built.
 
 File contents never appear in an error message, and a backend's unexpected error is
 replaced with a fixed text before it leaves the worker.

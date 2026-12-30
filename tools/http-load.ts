@@ -6,6 +6,10 @@ export interface LoadResult {
   readonly p95Us: number
   readonly p99Us: number
   readonly count: number
+  /** Answers with a status of 500 or more. */
+  readonly serverErrors: number
+  /** Connections that failed or closed before the end of the run. */
+  readonly brokenConnections: number
 }
 
 // ASCII byte signature for "content-length:" (lowercased)
@@ -81,135 +85,138 @@ function findResponseEnd(data: Uint8Array, start: number, end: number): number {
 /**
  * Fast zero-allocation HTTP/1.1 keep-alive load generator over `Bun.connect`.
  * Uses a hard deadline timer so stalled sockets can never hang the suite.
+ *
+ * The connections open before the clock starts. With several requests, each one repeats the
+ * list, starting at a different place.
  */
 export async function runHttpLoad(
   port: number,
-  rawRequest: string,
+  rawRequest: string | readonly string[],
   durationMs: number,
   concurrency: number,
   pipeline: number,
 ): Promise<LoadResult> {
-  const reqBytes = new TextEncoder().encode(rawRequest)
-  const batchBytes = new Uint8Array(reqBytes.length * pipeline)
-  for (let i = 0; i < pipeline; i++) batchBytes.set(reqBytes, i * reqBytes.length)
+  const requests = typeof rawRequest === "string" ? [rawRequest] : rawRequest
+  if (requests.length === 0) throw new RangeError("the load needs at least one request")
+  const batches = requests.map((request) => new TextEncoder().encode(request.repeat(pipeline)))
 
   const latencies: number[] = []
   let totalCompleted = 0
+  let serverErrors = 0
+  let brokenConnections = 0
   let running = true
-  const startWall = performance.now()
-  const deadline = startWall + durationMs
-  const openSockets = new Set<import("bun").Socket<undefined>>()
+  let deadline = Number.POSITIVE_INFINITY
 
-  const hardStop = setTimeout(() => {
-    running = false
-    for (const s of openSockets) {
-      try {
-        s.end()
-      } catch {
-        // ignore
+  /** Opens one connection. The function it returns sends requests until the deadline. */
+  const connect = async (index: number): Promise<() => void> => {
+    let leftover: Uint8Array | null = null
+    let unsent: Uint8Array | null = null
+    let turn = index
+    let inFlight = 0
+    let batchStart = 0
+    let closed = false
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      if (running) brokenConnections++
+      // A normal close would keep the client's port busy for minutes, and a long experiment
+      // would run out of them.
+      sock.terminate()
+      finished()
+    }
+
+    const write = (bytes: Uint8Array) => {
+      const sent = Math.max(0, sock.write(bytes))
+      unsent = sent < bytes.length ? bytes.subarray(sent) : null
+    }
+
+    const sendBatch = () => {
+      if (performance.now() >= deadline) running = false
+      if (!running || closed) {
+        finish()
+        return
+      }
+      batchStart = performance.now()
+      inFlight = pipeline
+      write(batches[turn++ % batches.length] as Uint8Array)
+    }
+
+    const onData = (chunk: Uint8Array) => {
+      let data: Uint8Array
+      if (leftover === null) {
+        data = chunk
+      } else {
+        data = new Uint8Array(leftover.length + chunk.length)
+        data.set(leftover, 0)
+        data.set(chunk, leftover.length)
+        leftover = null
+      }
+
+      let offset = 0
+      const len = data.length
+      while (offset < len) {
+        const msgEnd = findResponseEnd(data, offset, len)
+        if (msgEnd === -1) break
+        // "HTTP/1.1 500": the first digit of the status is the tenth byte.
+        if ((data[offset + 9] as number) >= 53) serverErrors++
+        offset = msgEnd
+        inFlight--
+        totalCompleted++
+      }
+
+      if (offset < len) {
+        leftover = data.slice(offset)
+      }
+
+      if (inFlight <= 0) {
+        const perReqUs = ((performance.now() - batchStart) * 1000) / pipeline
+        if (latencies.length < 40_000) latencies.push(perReqUs)
+        sendBatch()
       }
     }
-  }, durationMs + 500)
 
-  const worker = async (): Promise<void> => {
-    return new Promise<void>((resolveWorker) => {
-      let leftover: Uint8Array | null = null
-      let inFlight = 0
-      let batchStart = performance.now()
-      let sock: import("bun").Socket<undefined> | null = null
-      let settled = false
-      const finish = () => {
-        if (settled) return
-        settled = true
-        if (sock) openSockets.delete(sock)
-        resolveWorker()
-      }
-
-      const sendBatch = () => {
-        if (!running || !sock) {
-          if (sock) {
-            try {
-              sock.end()
-            } catch {
-              // ignore
-            }
-          }
-          finish()
-          return
-        }
-        if (performance.now() >= deadline) {
-          running = false
-          try {
-            sock.end()
-          } catch {
-            // ignore
-          }
-          finish()
-          return
-        }
-        batchStart = performance.now()
-        inFlight = pipeline
-        sock.write(batchBytes)
-      }
-
-      const onData = (chunk: Uint8Array) => {
-        let data: Uint8Array
-        if (leftover === null) {
-          data = chunk
-        } else {
-          data = new Uint8Array(leftover.length + chunk.length)
-          data.set(leftover, 0)
-          data.set(chunk, leftover.length)
-          leftover = null
-        }
-
-        let offset = 0
-        const len = data.length
-        while (offset < len) {
-          const msgEnd = findResponseEnd(data, offset, len)
-          if (msgEnd === -1) break
-          offset = msgEnd
-          inFlight--
-          totalCompleted++
-        }
-
-        if (offset < len) {
-          leftover = data.slice(offset)
-        }
-
-        if (inFlight <= 0) {
-          const perReqUs = ((performance.now() - batchStart) * 1000) / pipeline
-          if (latencies.length < 40_000) latencies.push(perReqUs)
-          sendBatch()
-        }
-      }
-
-      Bun.connect({
-        hostname: "127.0.0.1",
-        port,
-        socket: {
-          open(s) {
-            sock = s
-            openSockets.add(s)
-            sendBatch()
-          },
-          data(_s, chunk) {
-            onData(chunk)
-          },
-          close() {
-            finish()
-          },
-          error() {
-            finish()
-          },
+    const onClose = () => {
+      closed = true
+      if (batchStart > 0) finish()
+    }
+    const sock = await Bun.connect({
+      hostname: "127.0.0.1",
+      port,
+      socket: {
+        data: (_s, chunk) => onData(chunk),
+        drain: () => {
+          if (unsent) write(unsent)
         },
-      }).catch(finish)
+        close: onClose,
+        error: onClose,
+      },
     })
+    stops.push(finish)
+    return sendBatch
   }
 
-  const workers: Promise<void>[] = []
-  for (let i = 0; i < concurrency; i++) workers.push(worker())
-  await Promise.all(workers)
+  let open = concurrency
+  const { promise: allFinished, resolve } = Promise.withResolvers<void>()
+  const finished = () => {
+    if (--open === 0) resolve()
+  }
+  const stops: (() => void)[] = []
+  const starts: (() => void)[] = []
+  // Windows refuses more than 200 connections that the server has not accepted yet.
+  for (let first = 0; first < concurrency; first += 100) {
+    const group = Math.min(100, concurrency - first)
+    starts.push(...(await Promise.all(Array.from({ length: group }, (_, i) => connect(first + i)))))
+  }
+
+  const startWall = performance.now()
+  deadline = startWall + durationMs
+  const hardStop = setTimeout(() => {
+    running = false
+    for (const stop of stops) stop()
+  }, durationMs + 500)
+  for (const start of starts) start()
+  await allFinished
   clearTimeout(hardStop)
 
   const elapsedSec = (performance.now() - startWall) / 1000
@@ -222,5 +229,7 @@ export async function runHttpLoad(
     p95Us: Math.round(pct(0.95) * 10) / 10,
     p99Us: Math.round(pct(0.99) * 10) / 10,
     count: totalCompleted,
+    serverErrors,
+    brokenConnections,
   }
 }

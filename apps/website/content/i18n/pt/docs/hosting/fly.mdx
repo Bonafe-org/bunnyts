@@ -1,0 +1,106 @@
+---
+sourceHash: 65b7b18500ed
+title: Fly.io
+seoTitle: Fazer deploy de uma API BunnyTS no Fly.io
+description: Execute o BunnyTS em Fly.io Machines com oven/bun:1.5-alpine, health checks em /readyz, confiança em Fly-Client-IP, reusePort em vários núcleos e o preset de ambiente fly().
+---
+
+O Fly.io executa MicroVMs Firecracker de longa duração perto dos seus utilizadores — ideal para APIs BunnyTS que usam `bun:sqlite` em volumes, WebSockets, `@bunnyts/cron` e `reusePort` em vários núcleos.
+
+## 1. Validar o ambiente com `fly()`
+
+```ts title="src/env.ts"
+import {createEnv, e, fly, secret} from '@bunnyts/env';
+
+export const env = createEnv({
+  extends: [fly()],
+  server: {
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
+```
+
+Todas as variáveis `FLY_*` (`FLY_APP_NAME`, `FLY_REGION`, `FLY_MACHINE_ID`, `FLY_ALLOC_ID`, `FLY_PUBLIC_IP`, `FLY_IMAGE_REF`) são opcionais localmente, para que `bun dev` funcione sem ser preciso simulá-las.
+
+## 2. Configurar `Fly-Client-IP` e `/readyz`
+
+O Fly Proxy substitui sempre o cabeçalho `Fly-Client-IP` nos pedidos externos. Passe `trustedHeader: "fly-client-ip"` a `@bunnyts/rate-limit`, `@bunnyts/ip-filter` ou `clientIp()` quando a sua aplicação só for alcançável através do Fly Proxy:
+
+```ts title="src/app.ts"
+import {Bunny, clientIp, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedHeader: 'fly-client-ip'}))
+  .get('/whoami', ({req}) =>
+    ok({
+      ip: clientIp(req, {trustedHeader: 'fly-client-ip'}),
+      region: env.FLY_REGION ?? 'local'
+    })
+  );
+```
+
+## 3. Adicionar `Dockerfile` e `fly.toml`
+
+```dockerfile title="Dockerfile"
+FROM oven/bun:1.5-alpine AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bunx bunny build src/app.ts --bundle --minify
+
+FROM oven/bun:1.5-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+COPY --from=build /app/dist ./dist
+EXPOSE 3000
+USER bun
+CMD ["bun", "run", "dist/app.js"]
+```
+
+```toml title="fly.toml"
+app = "my-bunny-api"
+primary_region = "iad"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[http_service.checks]]
+  interval = "15s"
+  timeout = "3s"
+  grace_period = "5s"
+  method = "GET"
+  path = "/readyz"
+```
+
+## 4. Fazer deploy
+
+```bash title="Terminal"
+fly launch --no-deploy
+fly secrets set DATABASE_URL="postgres://..."
+fly deploy
+```
+
+<Callout title="Encerramento controlado">
+  O Fly envia `SIGINT` por omissão (`kill_signal = "SIGINT"`). O `.listen()` e o `bunny build` do
+  BunnyTS drenam automaticamente os pedidos em curso e executam a libertação de plugins/recursos
+  tanto no `SIGINT` como no `SIGTERM`.
+</Callout>

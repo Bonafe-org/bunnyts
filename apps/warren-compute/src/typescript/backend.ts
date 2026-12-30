@@ -1,44 +1,31 @@
 /** The backend that is always there: every capability, in this process, in TypeScript. */
-import { stat } from "node:fs/promises"
 import { ComputeFailure } from "bunny-warren/compute"
 import type { BackendOutput, BackendRequest, BackendStatus, ComputeBackend } from "../backend.ts"
-import { resolveInside } from "../paths.ts"
+import { codeSearch } from "./code-search.ts"
+import { contentHash } from "./content-hash.ts"
+import { filesystemScan } from "./filesystem-scan.ts"
+import { repositoryDiff } from "./repository-diff.ts"
+import type { Run, RunContext } from "./runner.ts"
 
-type Run = (request: BackendRequest, signal: AbortSignal) => Promise<BackendOutput>
-
-async function contentHash(request: BackendRequest, signal: AbortSignal): Promise<BackendOutput> {
-  const root = request.input["root"] as string
-  const paths = request.input["paths"] as string[]
-  const files: Record<string, unknown>[] = []
-  const listed = paths.slice(0, request.limits.maxResults)
-  for (const path of listed) {
-    signal.throwIfAborted()
-    const target = await resolveInside(root, path)
-    if (target === null) {
-      files.push({ path, error: "not_found" })
-      continue
-    }
-    if (!(await stat(target)).isFile()) {
-      files.push({ path, error: "not_a_file" })
-      continue
-    }
-    const hasher = new Bun.CryptoHasher("sha256")
-    let bytes = 0
-    // Streamed, so a large file costs one chunk of memory, not its size.
-    for await (const chunk of Bun.file(target).stream()) {
-      signal.throwIfAborted()
-      hasher.update(chunk)
-      bytes += chunk.byteLength
-    }
-    files.push({ path, sha256: hasher.digest("hex"), bytes })
-  }
-  return { output: { algorithm: "sha256", files }, truncated: listed.length < paths.length }
+const RUNNERS: Readonly<Record<string, Run>> = {
+  "code.search": codeSearch,
+  "content.hash": contentHash,
+  "filesystem.scan": filesystemScan,
+  "repository.diff": repositoryDiff,
 }
 
-const RUNNERS: Readonly<Record<string, Run>> = { "content.hash": contentHash }
+export interface TypeScriptBackendOptions {
+  /** The git program. Default `git`, found through `PATH`. */
+  readonly git?: string
+}
 
 export class TypeScriptBackend implements ComputeBackend {
   readonly name = "typescript"
+  readonly #context: RunContext
+
+  constructor(options: TypeScriptBackendOptions = {}) {
+    this.#context = { git: options.git ?? "git" }
+  }
 
   async probe(): Promise<BackendStatus> {
     return { available: true, version: Bun.version, capabilities: Object.keys(RUNNERS) }
@@ -50,7 +37,7 @@ export class TypeScriptBackend implements ComputeBackend {
       throw new ComputeFailure("unsupported", `typescript does not offer ${request.capability}`)
     }
     try {
-      return await run(request, signal)
+      return await run(request, signal, this.#context)
     } catch (err) {
       if (signal.aborted) throw signal.reason
       throw err

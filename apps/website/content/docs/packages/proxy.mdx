@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/proxy"
+title: '@bunnyts/proxy'
 seoTitle: Reverse Proxy and API Gateway for Bun
 description: Zero-buffering streaming HTTP reverse proxy and API gateway plugin powered by Bun's native fetch().
 ---
@@ -15,29 +15,29 @@ bunny add proxy
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { proxy } from "@bunnyts/proxy"
+import {Bunny, ok} from '@bunnyts/core';
+import {proxy} from '@bunnyts/proxy';
 
 export default new Bunny()
   .use(
     proxy({
-      prefix: "/api/billing",
-      target: "https://billing.internal:8080",
+      prefix: '/api/billing',
+      target: 'https://billing.internal:8080',
       stripPrefix: true,
-      timeoutMs: 10_000,
-    }),
+      timeoutMs: 10_000
+    })
   )
-  .get("/health", () => ok({ ok: true }))
+  .get('/health', () => ok({ok: true}));
 ```
 
 For per-route forwarding, use the standalone `proxy()` helper inside any handler:
 
 ```ts title="src/app.ts"
-import { proxy } from "@bunnyts/proxy"
+import {proxy} from '@bunnyts/proxy';
 
-const forward = proxy({ target: "https://upstream.internal" })
-app.get("/reports/*", ({ req }) => forward(req))
-app.post("/reports", ({ req, body }) => forward(req, body))
+const forward = proxy({target: 'https://upstream.internal'});
+app.get('/reports/*', ({req}) => forward(req));
+app.post('/reports', ({req, body}) => forward(req, body));
 ```
 
 Pass `body` for requests that have one, because it's already been read when the handler runs. With `prefix`, the request is forwarded before that and arrives byte for byte.

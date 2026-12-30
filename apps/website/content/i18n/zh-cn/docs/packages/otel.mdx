@@ -1,0 +1,59 @@
+---
+sourceHash: 6fd12952a222
+title: '@bunnyts/otel'
+seoTitle: 为 BunnyTS API 提供 OpenTelemetry 链路追踪
+description: OpenTelemetry 请求追踪中间件，以及内置的按路由 SLO 延迟直方图。
+---
+
+`@bunnyts/otel` 把每个路由的延迟记录到内置的 `SloRecorder` 中，并在提供了 OpenTelemetry `Tracer` 时发出 HTTP span（`http.method`、`http.route`、`http.url`、`http.duration_ms`）。
+
+## 安装
+
+```bash title="Terminal"
+bunny add otel
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {SloRecorder, otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
+
+const recorder = new SloRecorder();
+
+export default new Bunny()
+  .use(
+    otel({
+      tracer: trace.getTracer('billing-api'),
+      recorder
+    })
+  )
+  .get('/health', () => ok({ok: true}));
+```
+
+## 跨服务的 trace
+
+默认情况下，`otel()` 会为每个请求开始一个新的 trace（`acceptTraceparent: false`），因此不可信的公开调用方无法伪造 trace ID、用 `-00` 抑制追踪，或用 `-01` 强制 100% 采样。要把当前活动的 span 传给你调用的内部服务，请添加 `traceHeaders(c)`：
+
+```ts
+app.get('/orders', async (c) => {
+  const res = await fetch('https://orders.internal/list', {headers: traceHeaders(c)});
+  return ok(await res.json());
+});
+```
+
+如果位于会净化传入 `traceparent` 请求头的可信内部网关或服务网格之后，可以通过 `otel({ acceptTraceparent: true })` 主动启用，以延续调用方的 trace（或者在没有 tracer 的情况下转发时传入 `traceHeaders(c, { trustIncoming: true })`）。
+
+## 搭配 Effect
+
+在 [`@bunnyts/effect`](/docs/packages/effect) 应用中，[`@bunnyts/effect-otel`](/docs/packages/effect-otel) 通过同一个 tracer 导出 `Effect.withSpan` 和 `Effect.fn` 的 span，并嵌套在请求的 span 之下。
+
+## 导出
+
+| 导出                                               | 用途                                                  |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| `otel({ tracer?, recorder?, acceptTraceparent? })` | 走同步快速路径的中间件，记录耗时并发出 span。         |
+| `traceHeaders(c, { trustIncoming? })`              | 用于传出请求的 `traceparent` 和 `tracestate` 请求头。 |
+| `SloRecorder`                                      | 轻量级的按路由延迟直方图和 SLO 阈值跟踪器。           |
+| `SloTarget`                                        | 按路由 p95/p99 延迟目标的类型定义。                   |

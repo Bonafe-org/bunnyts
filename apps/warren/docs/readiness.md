@@ -1,6 +1,6 @@
 # Readiness
 
-An honest account of what Warren is today. Date: 2026-12-29.
+An honest account of what Warren is today. Date: 2026-12-30.
 
 **Warren is a working prototype on one development machine. It has not been deployed,
 has had no security review, and has no users.**
@@ -24,6 +24,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Knowledge records and experiments                                          | Implemented, tested                                 |
 | LangGraph.js adapter                                                       | Implemented, tested with a scripted model only      |
 | Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; Blood backend matches in tests |
+| Commands in a container per execution, under a policy (ADR 0025)           | Implemented, tested on Docker Desktop and in CI     |
 
 ## Measured
 
@@ -39,6 +40,7 @@ Each has a file in `docs/experiments/` with method, numbers and limits.
 | E6         | Pacing avoids provider rate-limit responses that uncoordinated clients cause                |
 | E7         | A restored backup is complete and usable, and refills an empty broker (small data only)     |
 | E8         | Two nodes sharing a third node's budget never exceed it; the owner ends with what was spent |
+| E12        | A container per execution adds about one second on Docker Desktop                           |
 
 All on one machine, over loopback. None of it says anything about a network, several
 machines, or sustained load.
@@ -61,8 +63,10 @@ machines, or sustained load.
 
 1. An independent security review. Warren's own tests cover credential leaks,
    guessing, flooding and encrypted connections (ADR 0015), on one machine.
-2. Execution isolation for agents (ADR 0012); per-execution credentials exist. Until then
-   agents may only have harmless tools.
+2. Isolation for hostile code. Commands run in a container per execution with no
+   network (ADR 0025), which contains code the operator would run anyway; it shares the
+   host's kernel. In-process agent tools must still be harmless ones, and the LangGraph
+   adapter has no tool that asks for a sandboxed command yet.
 3. One real provider integrated and reconciled against its billing, to learn how far
    the estimates are off.
 4. Running the control plane as more than one process, or accepting it as a single

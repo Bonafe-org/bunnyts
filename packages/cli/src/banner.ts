@@ -1,15 +1,15 @@
 /**
  * BunnyTS terminal wordmark & banner.
  *
- * Upright block capitals, `BUNNY` in bone and `TS` in the clover accent — the
- * same two flat colors as the site (`--bone`, `--clover` in
+ * Upright block capitals, `BUNNY` in white and `TS` in the red accent — the
+ * same two flat colors as the site (`--color-fg`, `--color-blood` in
  * `apps/website/app/globals.css`). No gradients: the mark reads the same at
  * every color depth.
  *
  * Adapts to terminal capabilities:
  *   - 24-bit truecolor (`COLORTERM=truecolor|24bit`) — exact brand colors
  *   - 256-color (`TERM=*256color*`)                  — nearest xterm-256 pair
- *   - 16-color                                       — bold white + bold green
+ *   - 16-color                                       — bold white + bold red
  *   - `NO_COLOR` / plain                             — monochrome Unicode
  *   - `TERM=dumb` / non-Unicode                      — ASCII fallback
  *
@@ -45,12 +45,12 @@ const SITE = "bunnyts.bonafe.org"
 
 type RGB = readonly [number, number, number]
 
-const BONE: RGB = [243, 239, 230]
-const CLOVER: RGB = [194, 245, 58]
+const WHITE: RGB = [255, 255, 255]
+const BLOOD: RGB = [255, 26, 43]
 const MUTED: RGB = [138, 134, 126]
 const RULE: RGB = [58, 56, 52]
 
-const ANSI_256 = { bone: 230, clover: 155, muted: 245, rule: 238 } as const
+const ANSI_256 = { white: 231, blood: 197, muted: 245, rule: 238 } as const
 
 export type ColorDepth = "none" | "16" | "256" | "truecolor"
 
@@ -79,18 +79,18 @@ export function detectColorDepth(
   return "16"
 }
 
-type Tone = "bone" | "clover" | "muted" | "rule"
+type Tone = "white" | "blood" | "muted" | "rule"
 
 const TRUECOLOR: Readonly<Record<Tone, RGB>> = {
-  bone: BONE,
-  clover: CLOVER,
+  white: WHITE,
+  blood: BLOOD,
   muted: MUTED,
   rule: RULE,
 }
 
 const ANSI_16: Readonly<Record<Tone, string>> = {
-  bone: "1;37",
-  clover: "1;32",
+  white: "1;37",
+  blood: "1;31",
   muted: "2",
   rule: "90",
 }
@@ -130,7 +130,7 @@ export function renderBanner(version: string, opts: BannerOptions = {}): string 
   const lines: string[] = [""]
   for (const row of rows) {
     lines.push(
-      `  ${paint(glyph(row.name), "bone", depth)}${paint(glyph(row.suffix), "clover", depth)}`,
+      `  ${paint(glyph(row.name), "white", depth)}${paint(glyph(row.suffix), "blood", depth)}`,
     )
   }
   lines.push(`  ${paint((unicode ? "─" : "-").repeat(width), "rule", depth)}`)
@@ -142,7 +142,7 @@ export function renderBanner(version: string, opts: BannerOptions = {}): string 
     width - versionText.length - dot.length - TAGLINE.length - SITE.length - 2,
   )
   lines.push(
-    `  ${paint(versionText, "clover", depth, true)} ${paint(dot, "rule", depth)} ${paint(TAGLINE, "muted", depth)}${" ".repeat(gap)}${paint(SITE, "bone", depth)}`,
+    `  ${paint(versionText, "blood", depth, true)} ${paint(dot, "rule", depth)} ${paint(TAGLINE, "muted", depth)}${" ".repeat(gap)}${paint(SITE, "white", depth)}`,
   )
 
   lines.push("")

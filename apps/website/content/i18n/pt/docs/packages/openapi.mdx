@@ -1,0 +1,59 @@
+---
+sourceHash: b5385e6d83e0
+title: '@bunnyts/openapi'
+seoTitle: Pacote gerador de OpenAPI 3.1 e 3.2
+description: Serializador de documentos OpenAPI 3.1 / 3.2 com suporte incluído para Standard JSON Schema v1, conversores substituíveis e handlers de Scalar API Reference.
+---
+
+`@bunnyts/openapi` projeta a tabela de rotas BunnyTS, os esquemas `params` / `query` / `headers` / `body`, os contratos `.throws()`, os resumos e descrições de `meta` e os metadados `.deprecated()` num documento JSON OpenAPI 3.1 (`3.1.0` / `3.1.1`) ou OpenAPI `3.2.0`, juntamente com o HTML da [Scalar](https://github.com/scalar/scalar) API Reference pronto a montar (com Swagger UI disponível através de `ui: "swagger"`).
+
+Os esquemas que implementam o **Standard JSON Schema v1** (`~standard.jsonSchema`, suportado nativamente por Zod v4+, `@bunnyts/effect` v4 e ArkType v2.1+) são convertidos automaticamente, sem qualquer configuração adicional.
+
+O Valibot não implementa o Standard JSON Schema, pelo que os esquemas Valibot precisam de [`valibotConverter`](/docs/packages/openapi-valibot). Sem ele, aparecem na especificação como um simples `{ "type": "object" }`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add openapi openapi-valibot
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+import * as v from 'valibot';
+
+const api = new Bunny().post(
+  '/users',
+  {body: v.object({email: v.pipe(v.string(), v.email())}), meta: {summary: 'Create user'}},
+  ({body}) => ok({email: body.email})
+);
+
+const oa = openapiHandlers(api.build(), {
+  title: 'Acme API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0', // or "3.1.0" (default) / "3.1.1"
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
+
+api.get('/openapi.json', ({req}) => oa.spec(req));
+api.get('/docs', ({req}) => oa.docs(req));
+
+export default api;
+```
+
+Declare o que uma rota envia com [`responses`](/docs/openapi#describe-responses). Sem isso, a especificação tem um `200` sem tipo.
+
+## Exportações
+
+| Exportação                             | Finalidade                                                                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openapiHandlers(app, config)`         | Devolve os handlers de rota `{ spec, docs, doc }` para a especificação JSON + Scalar API Reference (ou Swagger UI através de `ui: "swagger"`). |
+| `generate(app, config)`                | Função pura que devolve o objeto `OpenAPIDoc` (`3.1.0`, `3.1.1` ou `3.2.0`).                                                                   |
+| `scalarHtml(opts)`                     | Gera o HTML autónomo da Scalar API Reference a apontar para `specUrl` (UI por omissão).                                                        |
+| `swaggerHtml(opts)`                    | Gera o HTML autónomo do Swagger UI 5 a apontar para `specUrl` (alternativa de ativação explícita).                                             |
+| `standardJsonSchemaConverter`          | Conversor incluído de Standard JSON Schema v1 (aplicado automaticamente a Zod v4, Effect v4, ArkType v2.1+).                                   |
+| `firstConverter` / `fallbackConverter` | Compõe implementações explícitas de `SchemaConverter` (`zod` v3, `valibot`, `arktype`, `effect`).                                              |

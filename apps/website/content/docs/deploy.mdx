@@ -2,6 +2,7 @@
 title: Build & Deploy
 seoTitle: Build and Deploy a BunnyTS API with Docker
 description: Compile single-file AOT binaries with Bun 1.5, scale across CPU cores with reusePort, and deploy in minimal containers.
+related: [hosting, security, packages/health]
 ---
 
 ## AOT production build
@@ -28,29 +29,29 @@ bunny build src/app.ts --explain
 In production Linux containers, spawn one Bun worker per CPU core sharing the same port via `SO_REUSEPORT`:
 
 ```ts title="src/cluster.ts"
-import { availableParallelism } from "node:os"
+import {availableParallelism} from 'node:os';
 
-const workers = Math.max(1, availableParallelism())
+const workers = Math.max(1, availableParallelism());
 
 for (let i = 0; i < workers; i++) {
-  Bun.spawn(["bun", "run", "dist/app.js"], {
-    env: { ...process.env, BUNNY_REUSE_PORT: "1" },
-    stdout: "inherit",
-    stderr: "inherit",
-  })
+  Bun.spawn(['bun', 'run', 'dist/app.js'], {
+    env: {...process.env, BUNNY_REUSE_PORT: '1'},
+    stdout: 'inherit',
+    stderr: 'inherit'
+  });
 }
 ```
 
 Enable `reusePort` directly on `new Bunny({ ... })`:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   port: Number(process.env.PORT ?? 3000),
-  hostname: "0.0.0.0",
-  reusePort: process.env.BUNNY_REUSE_PORT === "1",
-}).get("/health", "ok")
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
+}).get('/health', 'ok');
 ```
 
 ## Graceful shutdown
@@ -63,6 +64,8 @@ Compiled binaries (`bunny build`) and programmatic `.listen()` calls install `SI
 
 Docker kills a container after 10 seconds and Kubernetes after 30. For longer requests, raise both that limit and `.listen({ drainTimeoutMs: 25_000 })`. A second signal exits at once.
 
+`close()` disposes the app with the server, so `.listen()` after it builds and boots the app again. Calling `.listen()` on a server that is already listening throws: call `close()` first. A `close()` made while another is running waits for the same shutdown.
+
 On Windows a process that is stopped by another process (`taskkill`, a service manager, `process.kill()`) is terminated at once and none of these steps run, because Windows does not deliver `SIGTERM` to it. Call `app.close()` yourself from whatever tells your service to shut down.
 
 ## When startup fails
@@ -72,14 +75,14 @@ On Windows a process that is stopped by another process (`taskkill`, a service m
 To start listening immediately while waiting on a dependency that may still be coming up (such as a database in `docker compose`), opt into `startup: "retry"`:
 
 ```ts title="src/app.ts"
-import { Bunny, defineEnv, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, defineEnv, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+const envSchema = v.object({STRIPE_KEY: v.pipe(v.string(), v.minLength(20))});
 
-export default new Bunny({ startup: "retry" })
-  .use(defineEnv({ schema: envSchema }))
-  .get("/health", () => ok({ up: true }))
+export default new Bunny({startup: 'retry'})
+  .use(defineEnv({schema: envSchema}))
+  .get('/health', () => ok({up: true}));
 ```
 
 | Mode                   | Behavior                                                                                                                                                                                                                  | Best for                                                                          |
@@ -90,15 +93,15 @@ export default new Bunny({ startup: "retry" })
 For apps served directly with Bun's `export default` (without calling `.listen()`), call `await app.ready()` before exporting to reject with the original error before Bun binds the port:
 
 ```ts title="src/server.ts"
-import { Bunny, defineEnv, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, defineEnv, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+const envSchema = v.object({STRIPE_KEY: v.pipe(v.string(), v.minLength(20))});
 
-const app = new Bunny().use(defineEnv({ schema: envSchema })).get("/health", () => ok({ up: true }))
+const app = new Bunny().use(defineEnv({schema: envSchema})).get('/health', () => ok({up: true}));
 
-await app.ready()
-export default app
+await app.ready();
+export default app;
 ```
 
 ## Minimal Dockerfile

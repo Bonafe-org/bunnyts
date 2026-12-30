@@ -9,15 +9,15 @@ Unkey builds your GitHub repository and runs BunnyTS as a long-lived Bun server 
 ## 1. Validate env
 
 ```ts title="src/env.ts"
-import { createEnv, e, secret } from "@bunnyts/env"
+import {createEnv, e, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   server: {
-    PORT: e.port({ default: 8080 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-    UNKEY_REGION: e.string({ default: "local" }),
-  },
-})
+    PORT: e.port({default: 8080}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']})),
+    UNKEY_REGION: e.string({default: 'local'})
+  }
+});
 ```
 
 Unkey sets `PORT` (`8080` by default) and injects `UNKEY_REGION`, `UNKEY_DEPLOYMENT_ID`, `UNKEY_ENVIRONMENT_SLUG`, `UNKEY_INSTANCE_ID`, and `UNKEY_GIT_COMMIT_SHA`, among others. Declare the ones you read.
@@ -27,22 +27,22 @@ Unkey sets `PORT` (`8080` by default) and injects `UNKEY_REGION`, `UNKEY_DEPLOYM
 Unkey's gateway terminates TLS and replaces `X-Forwarded-For` with the client's IP (`trustedProxies: 1`):
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
   .use(health())
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () => ok({ ok: true, region: env.UNKEY_REGION }))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true, region: env.UNKEY_REGION}));
 ```
 
 <Callout title="Use /livez for the health check">
