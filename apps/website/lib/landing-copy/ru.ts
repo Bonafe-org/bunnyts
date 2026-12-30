@@ -138,6 +138,7 @@ export const ru = {
     issues: "Issues",
     migrating: "Переход с Hyper",
     brandAssets: "Материалы бренда",
+    designBy: "Дизайн: {studio}",
     forkOf: "форк {upstream}",
   },
   motion: { reduce: "Уменьшить анимацию", restore: "Включить анимацию" },

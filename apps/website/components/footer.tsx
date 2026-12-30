@@ -4,7 +4,7 @@ import { BrandAssetsButton, BunnyLogo } from "./brand-assets"
 import type { FooterCopy, MotionCopy } from "@/lib/landing-copy"
 import { en } from "@/lib/landing-copy/en"
 import { DEFAULT_LOCALE, type LocaleCode, landingPath } from "@/lib/locales"
-import { REPO_URL, UPSTREAM_NAME, UPSTREAM_URL } from "@/lib/site"
+import { DESIGNER_NAME, DESIGNER_URL, REPO_URL, UPSTREAM_NAME, UPSTREAM_URL } from "@/lib/site"
 import { MotionToggle } from "./landing/motion-toggle"
 import { ThemeToggle } from "./theme-toggle"
 
@@ -58,6 +58,7 @@ export function Footer({
   readonly motion?: MotionCopy
   readonly locale?: LocaleCode
 } = {}) {
+  const [beforeStudio = "", afterStudio = ""] = copy.designBy.split("{studio}")
   const [beforeUpstream = "", afterUpstream = ""] = copy.forkOf.split("{upstream}")
   return (
     <footer className="site-footer" data-immersive={immersive ? "" : undefined}>
@@ -91,7 +92,11 @@ export function Footer({
       </div>
       <div className="landing-shell site-footer-legal">
         <span>
-          © {new Date().getFullYear()} BunnyTS · MIT · {beforeUpstream}
+          © {new Date().getFullYear()} BunnyTS · MIT · {beforeStudio}
+          <a href={DESIGNER_URL} target="_blank" rel="noreferrer" className="underline">
+            {DESIGNER_NAME}
+          </a>
+          {afterStudio} · {beforeUpstream}
           <a href={UPSTREAM_URL} target="_blank" rel="noreferrer" className="underline">
             {UPSTREAM_NAME}
           </a>

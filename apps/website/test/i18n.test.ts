@@ -69,6 +69,7 @@ describe("landing copy", () => {
     expect(ecosystem.exploreAll).toContain("{count}")
     expect(labels.copyCommand).toContain("{command}")
     expect(footer.forkOf).toContain("{upstream}")
+    expect(footer.designBy).toContain("{studio}")
   })
 
   test("fill replaces known placeholders and leaves the rest", () => {

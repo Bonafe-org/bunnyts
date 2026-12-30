@@ -5,6 +5,9 @@ export const SITE_NAME = "BunnyTS"
 /** The project BunnyTS is forked from; credited in the footer and the docs. */
 export const UPSTREAM_NAME = "Hyper"
 export const UPSTREAM_URL = "https://github.com/pontusab/hyper"
+/** The studio that designed the site; credited in the footer. */
+export const DESIGNER_NAME = "Bonafé"
+export const DESIGNER_URL = "https://github.com/Bonafe-org"
 export const REPO_URL = "https://github.com/Bonafe-org/bunnyts"
 
 /** Same copy as the hero headline and description in `components/hero.tsx`. */

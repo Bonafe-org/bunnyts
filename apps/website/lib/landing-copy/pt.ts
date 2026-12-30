@@ -139,6 +139,7 @@ export const pt = {
     issues: "Issues",
     migrating: "Migrar do Hyper",
     brandAssets: "Recursos da marca",
+    designBy: "Design da {studio}",
     forkOf: "um fork do {upstream}",
   },
   motion: { reduce: "Reduzir movimento", restore: "Ativar movimento" },

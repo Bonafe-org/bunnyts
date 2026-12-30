@@ -138,6 +138,7 @@ export const ptBR = {
     issues: "Issues",
     migrating: "Migrando do Hyper",
     brandAssets: "Recursos da marca",
+    designBy: "Design da {studio}",
     forkOf: "um fork do {upstream}",
   },
   motion: { reduce: "Reduzir movimento", restore: "Ativar movimento" },

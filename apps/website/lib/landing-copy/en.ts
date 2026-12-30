@@ -132,6 +132,7 @@ export const en = {
     issues: "Issues",
     migrating: "Migrating from Hyper",
     brandAssets: "Brand assets",
+    designBy: "Design by {studio}",
     forkOf: "a fork of {upstream}",
   },
   motion: { reduce: "Reduce motion", restore: "Turn motion on" },

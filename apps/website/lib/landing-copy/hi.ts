@@ -138,6 +138,7 @@ export const hi = {
     issues: "Issues",
     migrating: "Hyper से माइग्रेशन",
     brandAssets: "ब्रांड एसेट",
+    designBy: "डिज़ाइन: {studio}",
     forkOf: "{upstream} का फ़ोर्क",
   },
   motion: { reduce: "मोशन कम करें", restore: "मोशन चालू करें" },
