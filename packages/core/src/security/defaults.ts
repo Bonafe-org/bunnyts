@@ -135,6 +135,32 @@ export function applyDefaultHeadersDirect(
   }
 }
 
+function writeOverrides(target: Headers, overrides: Readonly<Record<string, string>>): void {
+  for (const name in overrides) {
+    const value = overrides[name]
+    // A route's own headers can't bring `Server` back.
+    if (value !== undefined && name.toLowerCase() !== "server") target.set(name, value)
+  }
+}
+
+/**
+ * Set a route's own `meta.headers` on a response when the baseline headers are off: they are
+ * part of the route's contract, not of the security policy.
+ */
+export function applyHeaderOverrides(
+  res: Response,
+  overrides: Readonly<Record<string, string>>,
+): Response {
+  try {
+    writeOverrides(res.headers, overrides)
+    return res
+  } catch {
+    const headers = new Headers(res.headers)
+    writeOverrides(headers, overrides)
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers })
+  }
+}
+
 /**
  * Apply baseline security headers to a `Response`, mutating in place when possible
  * and cloning only for immutable responses (e.g. `Response.redirect`).

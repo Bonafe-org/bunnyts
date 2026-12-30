@@ -138,7 +138,7 @@ export interface WsSocketData {
   readonly error?: (ctx: WsErrorCtx) => void | Promise<void>
 }
 
-const upgradeServers = new WeakMap<Request, UpgradeServer>()
+let upgradeServers: WeakMap<Request, UpgradeServer> | undefined
 
 export function bindUpgradeServer(req: Request, server: unknown): void {
   if (
@@ -146,12 +146,12 @@ export function bindUpgradeServer(req: Request, server: unknown): void {
     typeof server === "object" &&
     typeof (server as Partial<UpgradeServer>).upgrade === "function"
   ) {
-    upgradeServers.set(req, server as UpgradeServer)
+    ;(upgradeServers ??= new WeakMap()).set(req, server as UpgradeServer)
   }
 }
 
 export function getUpgradeServer(req: Request): UpgradeServer | undefined {
-  return upgradeServers.get(req)
+  return upgradeServers?.get(req)
 }
 
 function isLoopbackUrl(raw: string): boolean {

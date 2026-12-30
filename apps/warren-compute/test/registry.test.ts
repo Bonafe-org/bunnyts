@@ -109,7 +109,12 @@ describe("discovery", () => {
     })
     await registry.refresh()
     expect(registry.backends()).toEqual(["typescript"])
-    expect(registry.capabilities()).toEqual(["content.hash"])
+    expect(registry.capabilities()).toEqual([
+      "code.search",
+      "content.hash",
+      "filesystem.scan",
+      "repository.diff",
+    ])
     expect(logs.some((m) => m.includes("fake unavailable"))).toBe(true)
   })
 

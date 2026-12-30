@@ -120,6 +120,7 @@ typecheck --explain[=<mode>]
 typecheck -p <tsconfig>
 typecheck: bunny typecheck [files...] [options]
 update --check
+update --install
 update --json
 update -f, --force
 update -n, --dry-run

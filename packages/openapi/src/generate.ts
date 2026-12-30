@@ -84,8 +84,8 @@ export function generate(app: BunnyApp, cfg: GenerateConfig = {}): OpenAPIDoc {
 
   for (const r of app.routeList) {
     if (r.meta.internal) continue
-    const p = toOpenApiPath(r.path)
-    const operation = buildOperation(r, converters, registry)
+    const { path: p, wildcards } = toOpenApiPath(r.path)
+    const operation = buildOperation(r, wildcards, converters, registry)
     if (!paths[p]) paths[p] = {}
     paths[p][r.method.toLowerCase()] = operation
   }
@@ -105,8 +105,29 @@ export function generate(app: BunnyApp, cfg: GenerateConfig = {}): OpenAPIDoc {
   }
 }
 
-function toOpenApiPath(path: string): string {
-  return path.replace(PATH_PARAM, "{$1}")
+/** A `204` or `304` response never carries a body (RFC 9110). */
+function isBodiless(status: string): boolean {
+  return status === "204" || status === "304"
+}
+
+interface OpenApiPath {
+  readonly path: string
+  /** Parameter names given to each `*`, in order. */
+  readonly wildcards: readonly string[]
+}
+
+/** `:id` becomes `{id}`; `*`, which OpenAPI does not have, a parameter named `wildcard`. */
+function toOpenApiPath(path: string): OpenApiPath {
+  const taken = new Set(Array.from(path.matchAll(PATH_PARAM), (match) => match[1]!))
+  const wildcards: string[] = []
+  const templated = path.replace(PATH_PARAM, "{$1}").replace(/\*/g, () => {
+    let name = "wildcard"
+    for (let n = 2; taken.has(name); n++) name = `wildcard${n}`
+    taken.add(name)
+    wildcards.push(name)
+    return `{${name}}`
+  })
+  return { path: templated, wildcards }
 }
 
 function isPlainRecord(v: unknown): v is Record<string, unknown> {
@@ -310,6 +331,7 @@ function routeHintBase(r: Route): string {
 
 function buildOperation(
   r: Route,
+  wildcards: readonly string[],
   converters: readonly SchemaConverter[],
   registry: ComponentRegistry,
 ): OpenAPIOperation {
@@ -332,6 +354,10 @@ function buildOperation(
       required: true,
       schema: sub ?? { type: "string" },
     })
+  }
+  for (const name of wildcards) {
+    const schema = paramProps?.["*"] ?? { type: "string" }
+    parameters.push({ name, in: "path", required: true, schema })
   }
   if (r.query) {
     appendObjectParameters(parameters, "query", r.query, converters, registry, `${hint}_Query`)
@@ -361,6 +387,10 @@ function buildOperation(
   const responses: OpenAPIOperation["responses"] = {}
   const declared = Object.entries(r.responses ?? {})
   for (const [status, schema] of declared) {
+    if (isBodiless(status)) {
+      responses[status] = { description: "success" }
+      continue
+    }
     responses[status] = {
       description: "success",
       content: {
@@ -379,9 +409,11 @@ function buildOperation(
   if (declared.length === 0) responses["200"] = { description: "success" }
   if (responseExamples !== undefined) {
     // Integer keys iterate in ascending order, so this is the lowest declared status.
-    const first = Object.values(responses)[0]!
-    first.content = {
-      "application/json": { ...first.content?.["application/json"], example: responseExamples },
+    const first = Object.entries(responses).find(([status]) => !isBodiless(status))?.[1]
+    if (first) {
+      first.content = {
+        "application/json": { ...first.content?.["application/json"], example: responseExamples },
+      }
     }
   }
 
