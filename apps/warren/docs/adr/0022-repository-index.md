@@ -1,4 +1,4 @@
-# ADR 0020 — A repository index in Warren's PostgreSQL, written by indexers only
+# ADR 0022 — A repository index in Warren's PostgreSQL, written by indexers only
 
 - **Status**: Accepted
 - **Date**: 2026-12-29
@@ -88,7 +88,7 @@ TypeScript compiler, and Warren's process must do neither.
   indexer's own rules (relative paths and the repository's packages), not by
   `tsconfig.json`, and that a symbol's type is unknown.
 - **Changes are found by hash.** Listing and hashing go through the compute contract
-  (ADR 0019), so a native backend can do them; parsing stays in TypeScript.
+  (ADR 0021), so a native backend can do them; parsing stays in TypeScript.
 
 ## Trade-offs
 
@@ -132,5 +132,5 @@ TypeScript compiler, and Warren's process must do neither.
 
 ## Migration
 
-`0011_repository_index.sql` adds five tables and their indexes. Additive; nothing
+`0013_repository_index.sql` adds five tables and their indexes. Additive; nothing
 existing changes. One event type is added, `warren.repository.indexed`.

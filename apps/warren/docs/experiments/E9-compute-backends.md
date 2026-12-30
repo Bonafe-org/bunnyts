@@ -1,4 +1,4 @@
-# E8 — Compute workloads per backend
+# E9 — Compute workloads per backend
 
 - **Date**: 2026-12-29
 - **Status**: Run for the TypeScript backend only. Expectation held. **No native
@@ -21,7 +21,7 @@ backend will later be measured against, with this same script.
 
 ## Method
 
-Script: `experiments/e8-compute-backends.ts <directory> [warm] [native program]`.
+Script: `experiments/e9-compute-backends.ts <directory> [warm] [native program]`.
 
 For each case and each backend it starts a new process, builds a `ComputeRegistry` with
 that one backend (so nothing can fall back), and sends the same request eleven times
@@ -121,7 +121,7 @@ counted against whatever it saves.
 
 ```sh
 cd apps/warren
-bun experiments/e8-compute-backends.ts ../.. 10
+bun experiments/e9-compute-backends.ts ../.. 10
 ```
 
 The directory's contents decide the numbers, so a different checkout gives different
@@ -130,5 +130,5 @@ item counts. With a native program that follows the protocol in
 on the same requests, and cases it does not offer are printed as skipped:
 
 ```sh
-bun experiments/e8-compute-backends.ts ../.. 10 /path/to/native-program
+bun experiments/e9-compute-backends.ts ../.. 10 /path/to/native-program
 ```

@@ -74,7 +74,7 @@ Create the first admin with the bootstrap hash, then use that token to create ac
 - **Secrets in data.** A request body that contains a recognised credential is refused
   (`422 secret_detected`), and one in a worker's report is masked. Only known formats
   are recognised: keep secrets out of task inputs, events and knowledge records anyway.
-- **The repository index is written by indexers, not agents** (ADR 0020). Give the
+- **The repository index is written by indexers, not agents** (ADR 0022). Give the
   indexer its own `service` actor with the member role. The index holds names and
   paths taken from source code: treat them as data.
 - **Budgets are not a spending guarantee.** Keep the provider's own spending limits on.
