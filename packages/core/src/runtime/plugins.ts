@@ -43,11 +43,19 @@ export interface BunnyPlugin {
     readonly onNotFound?: (args: {
       readonly req: Request
     }) => Response | undefined | Promise<Response | undefined>
+    /**
+     * Runs after `derive()` and before the body is read or any schema is checked. Returning a
+     * `Response` answers the request with it: the handler, the `before` hooks after this one
+     * and the `after` hooks do not run, and the response still gets the route's and the
+     * security headers.
+     */
     readonly before?: (args: {
       readonly req: Request
       readonly ctx: AppContext
       readonly route?: Route
-    }) => void | Promise<void>
+      /** The matched path parameters, as text and before the route's `params` schema. */
+      readonly params: Readonly<Record<string, string>>
+    }) => void | Response | Promise<void | Response>
     readonly after?: (args: {
       readonly req: Request
       readonly ctx: AppContext
@@ -145,13 +153,21 @@ export function compileHooks(plugins: readonly BunnyPlugin[]): CompiledHooks {
   }
 }
 
+/** True when a plugin has no boot-time hook (`loadEnv`, `context` or `build`). */
+export function isBootlessPlugin(plugin: BunnyPlugin): boolean {
+  return !plugin.loadEnv && !plugin.context && !plugin.build
+}
+
 export async function disposePlugins(
   plugins: readonly BunnyPlugin[],
   count: number = plugins.length,
+  skipBootless = false,
 ): Promise<void> {
   for (let i = count - 1; i >= 0; i--) {
+    const plugin = plugins[i]
+    if (plugin === undefined || (skipBootless && isBootlessPlugin(plugin))) continue
     try {
-      await plugins[i]?.dispose?.()
+      await plugin.dispose?.()
     } catch (err) {
       console.error("bunny: plugin dispose failed:", err)
     }
@@ -200,7 +216,11 @@ export function bootPlugins(
 
   const applyEnv = (loaded: EnvBootResult): void => {
     env = env === EMPTY_OBJ ? { ...loaded.env } : { ...env, ...loaded.env }
-    if (loaded.wrapScope) wrapScope = loaded.wrapScope
+    if (loaded.wrapScope) {
+      const inner = loaded.wrapScope
+      const outer = wrapScope
+      wrapScope = outer ? (fn) => outer(() => inner(fn)) : inner
+    }
   }
 
   const applyCtx = (added: object): void => {
@@ -210,9 +230,14 @@ export function bootPlugins(
     }
   }
 
+  let rolledBack = false
   const rollback = (err: unknown): Promise<never> | never => {
+    if (rolledBack) throw err
+    rolledBack = true
     if (built === 0 && disposers.length === 0) throw err
-    return disposePlugins(plugins, built)
+    // Only what this attempt booted is undone. A plugin with no boot hook owns something made
+    // outside the boot, which a retry still needs: `dispose()` on the app closes it, once.
+    return disposePlugins(plugins, built, true)
       .then(() => runDisposers(disposers))
       .then(() => {
         throw err
