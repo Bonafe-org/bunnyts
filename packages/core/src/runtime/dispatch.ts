@@ -26,6 +26,7 @@ import {
 import {
   type SecurityDefaults,
   applyDefaultHeadersDirect,
+  applyHeaderOverrides,
   findMethodOverrideHeader,
 } from "../security/defaults.ts"
 import { BunnyError, asBunnyError } from "../security/error.ts"
@@ -125,8 +126,15 @@ function finalizeOutput(
   cr: PreparedRoute,
   ictx: RequestContext | undefined,
 ): Response {
-  const res = finalize(coerce(v, rt.useHeaders), https, rt, cr.headers, cr.hasMiddleware)
-  return ictx !== undefined ? ictx.applyResponseSideEffects(res) : res
+  // Staged headers go on first, so the route's own `meta.headers` win on every path.
+  const res = coerce(v, rt.useHeaders)
+  return finalize(
+    ictx !== undefined ? ictx.applyResponseSideEffects(res) : res,
+    https,
+    rt,
+    cr.headers,
+    cr.hasMiddleware,
+  )
 }
 
 /** Finalize sync or async handler output on the zero-overhead fast path. */
@@ -164,7 +172,7 @@ export function finishOutput(
         out,
         cr.timeoutMs,
         (v) => finalizeOutput(v, https, rt, cr, ictx),
-        (e) => handleErrorSync(e, https, rt, false, req),
+        (e) => handleErrorSync(e, https, rt, false, req, cr.headers),
       )
     : finalizeOutput(out, https, rt, cr, ictx)
 }
@@ -185,22 +193,26 @@ export async function dispatchFullAsync(
 ): Promise<Response> {
   const { hooks } = rt
   let ctx: AppContext | undefined
+  const rec: Record<string, unknown> = { ...booted.staticCtx }
   try {
-    const rec: Record<string, unknown> = { ...booted.staticCtx }
     for (const derive of hooks.derive) {
       const added = await derive({ ctx: toAppContext(rec), env: booted.env, req })
       if (added && typeof added === "object") Object.assign(rec, added)
     }
     ctx = applyCtxOverride(rec, req)
 
-    for (const hook of hooks.before) await hook({ req, ctx, route: cr.route })
+    for (const hook of hooks.before) {
+      const answer = await hook({ req, ctx, route: cr.route, params })
+      if (answer instanceof Response) return finalize(answer, https, rt, cr.headers)
+    }
     const run = runRouteBody(rt, cr, params, req, ctx)
     const res = cr.timeoutMs > 0 ? await withTimeout(run, cr.timeoutMs) : await run
     for (const hook of hooks.after) await hook({ req, ctx, res, route: cr.route })
     return finalize(res, https, rt, cr.headers, cr.hasMiddleware || hooks.after.length > 0)
   } catch (e) {
     if (hooks.onError.length > 0) {
-      ctx ??= applyCtxOverride({ ...booted.staticCtx }, req)
+      // A `derive()` that failed keeps what the ones before it added.
+      ctx ??= applyCtxOverride(rec, req)
       for (const hook of hooks.onError) {
         try {
           await hook({ req, ctx, error: e, route: cr.route })
@@ -209,7 +221,7 @@ export async function dispatchFullAsync(
         }
       }
     }
-    return handleErrorSync(e, https, rt, hooks.reportsErrors, req)
+    return handleErrorSync(e, https, rt, hooks.reportsErrors, req, cr.headers)
   }
 }
 
@@ -257,7 +269,7 @@ export function finalize(
   overrides: Record<string, string> | null = null,
   mayMutate = true,
 ): Response {
-  if (!rt.useHeaders) return res
+  if (!rt.useHeaders) return overrides === null ? res : applyHeaderOverrides(res, overrides)
   if (!mayMutate && overrides === null && !https && consumePrebakedFlag(res)) return res
   const emitHsts =
     https && rt.hstsEnv !== false && (process.env.NODE_ENV ?? "development") === rt.hstsEnv
@@ -298,6 +310,7 @@ export function handleErrorSync(
   rt: RuntimeConfig,
   alreadyReported = false,
   req?: Request,
+  routeHeaders: Record<string, string> | null = null,
 ): Response {
   let err: BunnyError
   if (e instanceof BunnyError) {
@@ -323,7 +336,7 @@ export function handleErrorSync(
     formatBunnyError(err, rt, req, rt.useHeaders),
     https,
     rt,
-    null,
+    routeHeaders,
     rt.formatError !== undefined,
   )
 }

@@ -566,6 +566,9 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
   declare stop?: (drain?: boolean) => Promise<void>
 
   listen(portOrOpts?: number | ListenOptions): this & { stop(drain?: boolean): Promise<void> } {
+    if (this.#server !== undefined) {
+      throw new Error("bunny: listen() was called while the server is already listening; call close() first.")
+    }
     const built = this.build()
     if (process.env.BUNNY_SKIP_LISTEN) {
       return this as this & { stop(drain?: boolean): Promise<void> }
@@ -593,8 +596,11 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
     const s = this.#server
     delete this.stop
     this.#server = undefined
+    // The built app is disposed with the server, so the next `listen()` builds and boots anew.
+    const built = this.#built
+    this.#built = undefined
     await stopServer(this, s, drain, drainLimitMs)
-    await this.#built?.dispose()
+    await built?.dispose()
   }
 
   [Symbol.asyncDispose](): Promise<void> {
