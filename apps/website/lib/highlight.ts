@@ -1,5 +1,5 @@
-/** Server-side syntax highlighting for docs code blocks: Shiki with a CSS-variable theme. */
-import { createCssVariablesTheme, createHighlighter, type Highlighter } from "shiki"
+/** Server-side syntax highlighting for docs code blocks: Shiki with GitHub's default themes. */
+import { createHighlighter, type Highlighter } from "shiki"
 
 const LANGS = ["ts", "tsx", "js", "json", "bash", "toml", "dockerfile", "yaml", "sql"] as const
 type Lang = (typeof LANGS)[number]
@@ -12,18 +12,17 @@ const ALIASES: Readonly<Record<string, Lang>> = {
   yml: "yaml",
 }
 
-/** Token colors come from `--code-*` in `app/platform.css`, so both themes share one render. */
-const THEME = createCssVariablesTheme({
-  name: "bunny",
-  variablePrefix: "--code-",
-  variableDefaults: {},
-  fontStyle: true,
-})
+/**
+ * Code is shown in GitHub's default colors. Each token carries both themes' colors as
+ * `--shiki-dark` and `--shiki-light`, and `app/platform.css` picks one, so a page is rendered
+ * once for both site themes.
+ */
+export const CODE_THEMES = { dark: "github-dark-default", light: "github-light-default" } as const
 
 let highlighter: Promise<Highlighter> | undefined
 
 function getHighlighter(): Promise<Highlighter> {
-  highlighter ??= createHighlighter({ themes: [THEME], langs: [...LANGS] })
+  highlighter ??= createHighlighter({ themes: Object.values(CODE_THEMES), langs: [...LANGS] })
   return highlighter
 }
 
@@ -55,7 +54,9 @@ export async function highlightCode(
   const shiki = await getHighlighter()
   return shiki.codeToHtml(code, {
     lang: resolveLang(lang),
-    theme: "bunny",
+    themes: CODE_THEMES,
+    // No inline `color`: the stylesheet chooses between the two variables.
+    defaultColor: false,
     transformers: [
       {
         pre(node) {
