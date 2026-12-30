@@ -24,7 +24,7 @@ function encodeBody(body: unknown, headers: Headers): BodyInit | undefined {
     headers.delete("content-type") // fetch adds one with the right boundary.
     return body
   }
-  if (body instanceof URLSearchParams || body instanceof Blob || body instanceof ReadableStream) {
+  if (body instanceof URLSearchParams || body instanceof Blob || isReadableStream(body)) {
     return body
   }
   if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {
@@ -34,6 +34,11 @@ function encodeBody(body: unknown, headers: Headers): BodyInit | undefined {
   if (typeof body === "string" && headers.has("content-type")) return body
   if (!headers.has("content-type")) headers.set("content-type", "application/json")
   return JSON.stringify(body)
+}
+
+/** React Native has no `ReadableStream` global, and `instanceof` on a missing one throws. */
+function isReadableStream(body: unknown): body is ReadableStream {
+  return typeof ReadableStream !== "undefined" && body instanceof ReadableStream
 }
 
 const defaultDecode = async (res: Response): Promise<unknown> => {
@@ -71,7 +76,7 @@ export function fetchTransport(cfg: FetchTransportConfig): Transport {
       const url = joinUrl(cleanBase, input.url)
       const init: RequestInit & { duplex?: "half" } = { method: input.method, headers }
       if (body !== undefined) init.body = body
-      if (body instanceof ReadableStream) init.duplex = "half"
+      if (isReadableStream(body)) init.duplex = "half"
       if (input.signal) init.signal = input.signal
       const res = await fetchImpl(url, init)
       const data = await decode(res)

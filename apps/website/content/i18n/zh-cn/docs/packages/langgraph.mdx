@@ -1,0 +1,105 @@
+---
+sourceHash: 2d43ad06da59
+title: '@bunnyts/langgraph'
+seoTitle: 通过 BunnyTS API 提供 LangGraph 线程服务
+description: 对外提供 LangGraph 图，每段用户对话一个线程，在 Bun 上使用 SQLite 检查点，并通过 HTTP 应答中断。
+---
+
+`@bunnyts/langgraph` 对外提供 [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview) 的图，或者来自 `createAgent()` 的智能体，每段对话一个线程。线程属于发起它的用户。
+
+它构建在 [`@bunnyts/langchain`](/docs/packages/langchain) 之上，并在 Bun 1.5 上搭配 `@langchain/langgraph` 1.8 进行测试。
+
+## 安装
+
+```bash title="Terminal"
+bunny add langgraph
+bun add @langchain/langgraph @langchain/langgraph-checkpoint-sqlite
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({
+  model: 'anthropic:claude-sonnet-5-6',
+  tools: [],
+  checkpointer: bunSqliteSaver()
+});
+
+export default new Bunny().router({
+  support: graphRoutes('/support', agent, {
+    owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+    input: z.object({message: z.string().max(4_000)}),
+    toInput: ({body}) => ({messages: [{role: 'user', content: body.input.message}]})
+  })
+});
+```
+
+| 路由                                    | 作用                                 |
+| --------------------------------------- | ------------------------------------ |
+| `POST /support/threads/:id/runs`        | 运行下一步，并以结果应答。           |
+| `POST /support/threads/:id/runs/stream` | 同上，以 server-sent events 的形式。 |
+| `GET /support/threads/:id/state`        | 线程的值、接下来的节点和中断。       |
+| `DELETE /support/threads/:id`           | 删除线程。                           |
+
+一次运行的请求体是 `{ "input": ... }`。流式路由、预算、超时和 `onFinish` 的工作方式与 [`agentRoutes()`](/docs/packages/langchain) 中相同。
+
+图需要一个 checkpointer。没有它，`graphRoutes()` 会在启动时抛出错误。
+
+## 线程属于谁
+
+`owner` 是必填的。线程的 id 由客户端选择，线程按所有者和该 id 一起存储。两个用户使用同一个 id 就是两个线程，请求别人线程的用户会得到 `404`。没有所有者的请求会得到 `401`。
+
+请从 `ctx` 返回用户的 id，它是由认证填入的。不要从请求头或请求体中读取它。
+
+## 保存线程
+
+`bunSqliteSaver()` 把线程保存在 SQLite 文件中，默认为 `./.bunny/langgraph.sqlite`，所以它们在重启后仍然存在。它是 LangGraph 自己的 `SqliteSaver`，运行在 `bun:sqlite` 上：LangGraph 的默认驱动 `better-sqlite3` 无法在 Bun 中加载。
+
+SQLite 文件适合单台服务器。对于多台服务器，请使用 LangGraph 的 Postgres checkpointer，`graphRoutes()` 以相同的方式接受它。这种组合没有在这里测试过。
+
+## 中断
+
+调用 `interrupt()` 的图会停下来等待。中断的值在线程的状态中，请求体为 `{ "resume": ... }` 的运行会应答它。
+
+```ts
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({
+  model: 'anthropic:claude-sonnet-5-6',
+  tools: [],
+  checkpointer: bunSqliteSaver()
+});
+
+export const support = graphRoutes('/support', agent, {
+  owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+  input: z.object({message: z.string()}),
+  resume: z.object({approved: z.boolean()})
+});
+```
+
+```bash title="Terminal"
+curl -X POST localhost:3000/support/threads/t1/runs \
+  -H 'content-type: application/json' -d '{"resume":{"approved":true}}'
+```
+
+没有 `resume` schema 时，用于恢复的请求会被拒绝。对中断的应答往往决定了某件不可逆的事情是否发生，所以要检查谁可以给出应答：线程的所有者可以，其他人都不行。
+
+## 选项
+
+`graphRoutes()` 接受 [`agentRoutes()`](/docs/packages/langchain#options) 除 `body` 之外的选项，以及下面这些：
+
+| 选项      | 默认值   | 说明                          |
+| --------- | -------- | ----------------------------- |
+| `owner`   | 必填     | 线程属于谁。                  |
+| `input`   | 必填     | 请求体中 `input` 的 schema。  |
+| `resume`  | 拒绝恢复 | 请求体中 `resume` 的 schema。 |
+| `toInput` | 输入本身 | 图在新的一步中的输入。        |

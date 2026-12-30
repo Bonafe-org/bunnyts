@@ -1,0 +1,105 @@
+---
+sourceHash: 2d43ad06da59
+title: '@bunnyts/langgraph'
+seoTitle: Servir threads LangGraph a partir de uma API BunnyTS
+description: Sirva um grafo LangGraph com uma thread por conversa de utilizador, checkpoints em SQLite no Bun e interrupções respondidas através de HTTP.
+---
+
+`@bunnyts/langgraph` serve um grafo [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview), ou um agente de `createAgent()`, com uma thread por conversa. Uma thread pertence ao utilizador que a iniciou.
+
+Assenta em [`@bunnyts/langchain`](/docs/packages/langchain) e é testado no Bun 1.5 com `@langchain/langgraph` 1.8.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add langgraph
+bun add @langchain/langgraph @langchain/langgraph-checkpoint-sqlite
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({
+  model: 'anthropic:claude-sonnet-5-6',
+  tools: [],
+  checkpointer: bunSqliteSaver()
+});
+
+export default new Bunny().router({
+  support: graphRoutes('/support', agent, {
+    owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+    input: z.object({message: z.string().max(4_000)}),
+    toInput: ({body}) => ({messages: [{role: 'user', content: body.input.message}]})
+  })
+});
+```
+
+| Rota                                    | O que faz                                                 |
+| --------------------------------------- | --------------------------------------------------------- |
+| `POST /support/threads/:id/runs`        | Executa o passo seguinte e responde com o resultado.      |
+| `POST /support/threads/:id/runs/stream` | O mesmo, como server-sent events.                         |
+| `GET /support/threads/:id/state`        | Os valores, os nós seguintes e as interrupções da thread. |
+| `DELETE /support/threads/:id`           | Apaga a thread.                                           |
+
+O corpo de uma execução é `{ "input": ... }`. A rota de streaming, os orçamentos, os tempos limite e `onFinish` funcionam como em [`agentRoutes()`](/docs/packages/langchain).
+
+O grafo precisa de um checkpointer. Sem ele, `graphRoutes()` lança uma exceção no arranque.
+
+## De quem é a thread
+
+`owner` é obrigatório. O cliente escolhe o id de uma thread, e a thread é guardada sob o dono e esse id em conjunto. O mesmo id vindo de dois utilizadores são duas threads, e um utilizador que peça a de outra pessoa recebe `404`. Um pedido sem dono recebe `401`.
+
+Devolva o id do utilizador a partir de `ctx`, que a autenticação preencheu. Não o leia de um cabeçalho nem do corpo.
+
+## Guardar as threads
+
+`bunSqliteSaver()` guarda as threads num ficheiro SQLite, `./.bunny/langgraph.sqlite` por omissão, pelo que sobrevivem a um reinício. É o próprio `SqliteSaver` do LangGraph a correr sobre `bun:sqlite`: o driver por omissão do LangGraph, `better-sqlite3`, não carrega no Bun.
+
+Um ficheiro SQLite serve para um único servidor. Para vários, use o checkpointer Postgres do LangGraph, que `graphRoutes()` aceita da mesma maneira. Essa combinação não é testada aqui.
+
+## Interrupções
+
+Um grafo que chama `interrupt()` para e fica à espera. O valor da interrupção está no estado da thread, e uma execução cujo corpo seja `{ "resume": ... }` responde-lhe.
+
+```ts
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({
+  model: 'anthropic:claude-sonnet-5-6',
+  tools: [],
+  checkpointer: bunSqliteSaver()
+});
+
+export const support = graphRoutes('/support', agent, {
+  owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+  input: z.object({message: z.string()}),
+  resume: z.object({approved: z.boolean()})
+});
+```
+
+```bash title="Terminal"
+curl -X POST localhost:3000/support/threads/t1/runs \
+  -H 'content-type: application/json' -d '{"resume":{"approved":true}}'
+```
+
+Sem um esquema `resume`, os pedidos que retomam são recusados. A resposta a uma interrupção decide muitas vezes se algo irreversível acontece, por isso verifique quem a pode dar: o dono da thread pode, e mais ninguém.
+
+## Opções
+
+`graphRoutes()` aceita as opções de [`agentRoutes()`](/docs/packages/langchain#options), exceto `body`, e ainda estas:
+
+| Opção     | Predefinição    | Descrição                              |
+| --------- | --------------- | -------------------------------------- |
+| `owner`   | Obrigatório     | De quem é a thread.                    |
+| `input`   | Obrigatório     | Esquema para `input` no corpo.         |
+| `resume`  | Retoma recusada | Esquema para `resume` no corpo.        |
+| `toInput` | A entrada       | A entrada do grafo para um novo passo. |
