@@ -127,7 +127,12 @@ export class GroupBuilder implements GroupConfigEntry {
     )
     if (input.query !== undefined) ictx.setParsedQuery(input.query)
     if (input.headers !== undefined) ictx.setParsedHeaders(input.headers)
-    const result = await match.handler(ictx)
+    let result: Awaited<ReturnType<typeof match.handler>>
+    try {
+      result = await match.handler(ictx)
+    } finally {
+      ictx.flushDeferred()
+    }
     return (result instanceof Response ? ictx.applyResponseSideEffects(result) : result) as T
   }
 }

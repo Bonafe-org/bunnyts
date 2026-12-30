@@ -24,7 +24,7 @@ import {
   createRuntimeConfig,
   dispatchFullAsync,
   finalize,
-  finishOutput,
+  runHandler,
   handleErrorSync,
   noRouteResponse,
   prepareRoute,
@@ -66,6 +66,9 @@ export function getStartupController(target: BunnyApp): StartupController | unde
  * const api = app({ routes: [route.get("/health").handle(() => ({ ok: true }))] })
  * ```
  */
+/** How long `dispose()` waits for `defer()` tasks that are still running. */
+const DEFERRED_DRAIN_LIMIT_MS = 10_000
+
 export function app(config: AppConfig = {}): BunnyApp {
   const security: SecurityDefaults =
     config.security === undefined
@@ -108,7 +111,28 @@ export function app(config: AppConfig = {}): BunnyApp {
   }
 
   const hooks = compileHooks(plugins)
-  const rt = createRuntimeConfig(security, hooks, config.formatError)
+  // Batches of `defer()` tasks that are still running, for `dispose()` to wait on.
+  let runningDeferred: Set<Promise<void>> | null = null
+  const trackDeferred = (running: Promise<void>): void => {
+    const set = (runningDeferred ??= new Set())
+    set.add(running)
+    running.finally(() => set.delete(running))
+  }
+  const drainDeferred = async (): Promise<void> => {
+    if (runningDeferred === null || runningDeferred.size === 0) return
+    const set = runningDeferred
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const settled = (async () => {
+      while (set.size > 0) await Promise.allSettled([...set])
+    })()
+    const limit = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, DEFERRED_DRAIN_LIMIT_MS)
+    })
+    await Promise.race([settled, limit])
+    clearTimeout(timer)
+  }
+
+  const rt = createRuntimeConfig(security, hooks, config.formatError, trackDeferred)
   const websocket = wsRuntime?.createHandler(config.websocket, security.bodyLimitBytes)
 
   let bootedPromise: Promise<BootedState> | null = null
@@ -189,7 +213,7 @@ export function app(config: AppConfig = {}): BunnyApp {
       if (!cr.hasInput) {
         try {
           const ictx = new RequestContext(req, params, booted.staticCtx)
-          return finishOutput(cr.handler(ictx), https, rt, cr, req, ictx)
+          return runHandler(ictx, https, rt, cr, req)
         } catch (e) {
           return handleErrorSync(e, https, rt, false, req, cr.headers)
         }
@@ -281,23 +305,23 @@ export function app(config: AppConfig = {}): BunnyApp {
   const routes = buildBunRoutes(preparedRoutes, rt, () => bootedCache, bootForRequest, dispatch)
 
   let disposed = false
-  const dispose =
-    hasDispose || needsBoot
-      ? async (): Promise<void> => {
-          if (disposed) return
-          disposed = true
-          onDisposeHook?.()
-          retryStatus = "idle"
-          const booted = (await bootedPromise?.catch(() => null)) ?? bootedCache
-          if (booted !== null) {
-            await disposePlugins(plugins)
-            await booted.disposeContext?.()
-          } else if (hasDispose) {
-            // Never booted, or the boot failed and rolled back what it had started.
-            await disposePlugins(plugins.filter(isBootlessPlugin))
-          }
-        }
-      : noopAsync
+  const dispose = async (): Promise<void> => {
+    if (disposed) return
+    disposed = true
+    onDisposeHook?.()
+    retryStatus = "idle"
+    // Before the plugins go: a deferred task may still use what they own.
+    await drainDeferred()
+    if (!hasDispose && !needsBoot) return
+    const booted = (await bootedPromise?.catch(() => null)) ?? bootedCache
+    if (booted !== null) {
+      await disposePlugins(plugins)
+      await booted.disposeContext?.()
+    } else if (hasDispose) {
+      // Never booted, or the boot failed and rolled back what it had started.
+      await disposePlugins(plugins.filter(isBootlessPlugin))
+    }
+  }
 
   const instance: BunnyApp = {
     fetch,
