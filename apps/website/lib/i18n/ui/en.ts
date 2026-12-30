@@ -67,6 +67,7 @@ export const en: UiCopy = {
       client: "Typed Client",
       nextjs: "Next.js",
       desktop: "Desktop",
+      agents: "AI Agents",
       openapi: "OpenAPI",
       mcp: "MCP",
       auth: "Auth & Sessions",
