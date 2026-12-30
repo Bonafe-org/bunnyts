@@ -120,6 +120,12 @@ describe.skipIf(DB_URL === undefined)("warren-panel", () => {
 
   test("a reader watches but cannot step in", async () => {
     const client = new PanelClient(base, reader.token)
+    // The names to choose recipients from are readable with any membership.
+    expect((await client.members(projectId)).map((m) => [m.name, m.kind, m.role])).toEqual([
+      ["panel-agent", "agent", "member"],
+      ["panel-person", "human", "owner"],
+      ["panel-reader", "human", "reader"],
+    ])
     expect((await client.events(projectId, "0", 500)).events.length).toBeGreaterThan(0)
     const refused = await client
       .sendMessage(projectId, { id: Bun.randomUUIDv7(), to: { kind: "project" }, text: "hello" })

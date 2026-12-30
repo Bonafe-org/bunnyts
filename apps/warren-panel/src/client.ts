@@ -47,6 +47,13 @@ export type Recipient =
   | { readonly kind: "actor"; readonly actorId: string }
   | { readonly kind: "task"; readonly taskId: string }
 
+export interface Member {
+  readonly actorId: string
+  readonly kind: "human" | "agent" | "worker" | "service"
+  readonly name: string
+  readonly role: "owner" | "member" | "reader"
+}
+
 export interface SentMessage {
   readonly id: string
   readonly to: Recipient
@@ -164,6 +171,15 @@ export class PanelClient implements ProjectReader {
         ...(signal && { signal }),
       })
     ).workers
+  }
+
+  /** Everyone in the project who can still act, by name. */
+  async members(projectId: string, signal?: AbortSignal): Promise<Member[]> {
+    return (
+      await this.#call("GET", `/v1/projects/${pathId(projectId)}/members`, {
+        ...(signal && { signal }),
+      })
+    ).members
   }
 
   /** The task as stored, including the input a worker would be given. */
