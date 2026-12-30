@@ -58,6 +58,7 @@ All are schema version 1.
 | `warren.admission.finished`                                | `{ admissionId, provider, model, outcome, inputTokens, outputTokens, cooldownMs }` |
 | `warren.usage.recorded`                                    | The usage record                                                                   |
 | `warren.usage.revised`                                     | The usage record after provider numbers replaced an estimate                       |
+| `warren.federation.upstream_set`                           | `{ upstreamProjectId, previous }`                                                  |
 | `warren.budget.set`                                        | `{ budget, previous }`                                                             |
 | `warren.reservation.granted`                               | `{ reservation, softLimitsCrossed }`                                               |
 | `warren.reservation.denied`                                | `{ reservationId, denials }`                                                       |
