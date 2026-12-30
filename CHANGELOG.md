@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`bunny update`:** reports the peer packages an update needs that `package.json` doesn't list and offers to install them (`--install` does it without asking), lists components pulled in or bumped as dependencies, and adds new keys to `.env.local`. `--json` carries the same as `added`, `missingPeerDeps` and `envVars`.
+- **`@bunnyts/core`:** `defer(task)` in a handler's context runs `task` after the response is produced, so an audit log, a webhook or a metric doesn't make the client wait. Tasks run in the order queued, at most 64 a request; one that throws is logged and the rest still run, and they run when the handler fails too. `close()` and `dispose()` wait up to 10 seconds for the ones still running.
 - **`@bunnyts/core`:** `.mount(prefix, handler)` serves a Fetch handler — a function or an object with `fetch`, such as a Hono app or GraphQL Yoga — under a prefix, behind the app's middleware, `.derive()`, body limit, timeout, error handling and security headers. The handler gets `X-Forwarded-For` rewritten to the address `clientIp()` found, unless you set `trustForwardedHeaders`. `.all(path, handler)` registers one handler on every method.
 - **Bunny Warren compute worker:** three capabilities next to `content.hash`, on the TypeScript backend: `filesystem.scan` lists the files below a root in stable pages (through git in a work tree, so `.gitignore` is honoured), `code.search` finds literal or regular-expression matches line by line, and `repository.diff` reports what differs between a commit and the work tree. Every result stays inside `maxResults` and `maxOutputBytes` and says when it was cut. No native backend implements them yet. [Reference](apps/warren/docs/compute.md).
 - **`bunny init`:** `--offline` installs the template's components from the copy bundled with the CLI and does not ask the registry, as `bunny add --offline` does.
@@ -41,6 +43,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - **Bunny Warren (BREAKING):** the API listens on port `2999` by default, not `7500`, and `warren-watch` looks for it there. Set `WARREN_HTTP_PORT=7500` (and `WARREN_URL` / `WARREN_WORKER_URL` for clients and workers) to keep the old port.
+- **`bunny update` (BREAKING for scripts):** exits with `2` when every component named isn't installed, and with `1` when one couldn't be fetched. Both used to exit with `0`.
+- **`bunny add`:** asks to install only the peer packages `package.json` doesn't list yet.
 - **`@bunnyts/core` (BREAKING):** a route's `meta.headers` win over the same header set through `ctx.responseHeaders` in the handler, on every path. Without a plugin hook the handler's value used to win; with one, the route's did.
 - **`@bunnyts/core`:** `request.before` receives the matched `params` and may return a `Response`. That answers the request before the body is read or a schema is checked; the handler, the `before` hooks after it and the `after` hooks do not run, and the response still gets the route's and the security headers.
 - **`@bunnyts/core` (BREAKING):** `.listen()` on a server that is already listening throws. It used to start a second server that `close()` could not stop.
