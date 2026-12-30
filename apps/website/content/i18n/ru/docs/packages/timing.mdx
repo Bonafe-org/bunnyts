@@ -1,0 +1,48 @@
+---
+sourceHash: 429a3b1df828
+title: '@bunnyts/timing'
+seoTitle: Middleware Server-Timing для Bun
+description: Плагин и middleware высокоточного заголовка Server-Timing на основе Bun.nanoseconds().
+---
+
+`@bunnyts/timing` измеряет длительность запросов и операций с субмикросекундной точностью с помощью `Bun.nanoseconds()` и выдаёт стандартные заголовки `Server-Timing`, которые нативно отображаются в DevTools Chrome, Safari и Firefox. И плагин, и middleware сохраняют синхронный быстрый путь BunnyTS без единого Promise.
+
+## Установка
+
+```bash title="Terminal"
+bunny add timing
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {timing} from '@bunnyts/timing';
+
+export default new Bunny().use(timing({crossOrigin: true})).get('/users', async ({ctx}) => {
+  ctx.timing?.start('auth', 'Verify session');
+  // ...
+  ctx.timing?.end('auth');
+
+  const users = await ctx.timing?.measure('db', () => queryUsers(), 'Postgres query');
+  return ok({users});
+});
+```
+
+Регистрируйте `timing()` первым, чтобы он измерял middleware, идущие после него. Он работает также во подприложении или на отдельном маршруте.
+
+## Экспорты и параметры
+
+| Экспорт              | Назначение                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `timing(cfg?)`       | Middleware, которое добавляет `ctx.timing` и записывает `Server-Timing`.                                                             |
+| `timingPlugin(cfg?)` | То же самое в виде плагина. Он охватывает каждый маршрут приложения, включая зарегистрированные раньше него и завершающиеся ошибкой. |
+
+| Параметр           | По умолчанию | Описание                                                                                              |
+| ------------------ | ------------ | ----------------------------------------------------------------------------------------------------- |
+| `total`            | `true`       | Автоматически дописывает общую длительность запроса (`total;dur=...`).                                |
+| `totalName`        | `"total"`    | Имя токена метрики для общей длительности.                                                            |
+| `totalDescription` | `"Total"`    | Необязательное описание для общей длительности.                                                       |
+| `precision`        | `2`          | Число знаков после запятой для значений в миллисекундах.                                              |
+| `enabled`          | `true`       | Булево значение или предикат `(req: Request) => boolean`, определяющий, выдавать ли заголовки timing. |
+| `crossOrigin`      | `false`      | Задаёт `Timing-Allow-Origin` (`true` → `"*"` или явная строка origin).                                |

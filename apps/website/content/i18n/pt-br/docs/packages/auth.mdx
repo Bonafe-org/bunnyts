@@ -1,0 +1,52 @@
+---
+sourceHash: d32b4b8bc85f
+title: '@bunnyts/auth'
+seoTitle: Contexto de sessão e proteção de rotas para APIs BunnyTS
+description: A sessão compartilhada em ctx.auth e a proteção de rotas que servem de base para o suporte a Better Auth e Clerk.
+---
+
+`@bunnyts/auth` coloca a sessão em `ctx.auth` e protege rotas privadas. [`@bunnyts/better-auth`](/docs/packages/better-auth) e [`@bunnyts/clerk`](/docs/packages/clerk) são construídos sobre ele e o instalam para você. Adicione-o por conta própria apenas para conectar outro provedor.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add auth
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {authContext, requireSession} from '@bunnyts/auth';
+import {Bunny} from '@bunnyts/core';
+
+const sessions = {};
+
+const auth = authContext<{userId: string}>({
+  key: sessions,
+  lookup: async (req) => findSession(req.headers.get('cookie')) // null when signed out
+});
+
+export default new Bunny()
+  .use(auth)
+  .use(requireSession())
+  .get('/me', async ({ctx}) => ({id: (await ctx.auth.require()).userId}));
+```
+
+A sessão é buscada na primeira vez que uma requisição a pede, e no máximo uma vez. Uma busca que lança um erro resulta em `500`, nunca em um usuário autenticado.
+
+## `ctx.auth`
+
+| Membro      | Descrição                                                                            |
+| ----------- | ------------------------------------------------------------------------------------ |
+| `session()` | A sessão, ou `null` quando não há usuário autenticado.                               |
+| `require()` | A sessão. Responde com `401` quando não há usuário autenticado.                      |
+| `current`   | A sessão, se ela já foi buscada. Nunca dispara uma busca, então serve bem para logs. |
+
+`requireSession()` é um middleware que responde com `401` a menos que o chamador esteja autenticado. Ele protege as rotas adicionadas depois dele. A auditoria de MCP e o `bunny security --check` o reconhecem.
+
+## Opções
+
+| Opção    | Padrão      | Descrição                                                                                                                     |
+| -------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `key`    | Obrigatório | Um objeto que identifica o provedor, para que sub-apps montados compartilhem uma única busca.                                 |
+| `lookup` | Obrigatório | Encontra a sessão de uma requisição. Verifique tudo o que o cliente enviou. Retorne `null` quando não há usuário autenticado. |

@@ -1,0 +1,204 @@
+---
+sourceHash: 6fa709dd29b9
+title: Маршрутизация
+seoTitle: Маршрутизация и типизированные параметры пути в Bun
+description: Цепочки методов HTTP, типизированные параметры пути, статические ответы, билдеры маршрутов и композиция подприложений.
+related: [context, validation, middleware, errors]
+---
+
+## Методы HTTP
+
+`new Bunny()` предоставляет `.get()`, `.post()`, `.put()`, `.patch()`, `.delete()`, `.head()` и `.options()`. Каждый метод изменяет билдер и возвращает `this`.
+
+```ts title="src/app.ts"
+import {Bunny, created, noContent, ok} from '@bunnyts/core';
+
+const api = new Bunny()
+  .get('/health', 'ok')
+  .get('/users/:id', ({params}) => ok({id: params.id}))
+  .post('/users', () => created({id: 'u_1'}))
+  .delete('/users/:id', () => noContent());
+```
+
+Передача строкового литерала вторым аргументом (как в `.get("/health", "ok")`) или вызов `route.<verb>(path).staticResponse(res)` регистрирует статический `Response`, в который заголовки безопасности по умолчанию встроены на этапе сборки. Каждый запрос получает его копию после проверки переопределения метода, без запуска обработчика. Если подключены middleware, хуки плагинов или `.derive()`, запрос проходит через них, как у любого другого маршрута.
+
+Bun также может отдавать сам `Response`, вообще не вызывая BunnyTS. Это происходит, только когда ничему не нужно читать запрос: задайте `security: { rejectMethodOverride: false, hstsEnv: false }` и примите, что такой маршрут больше не отклоняет переопределение метода и не добавляет HSTS.
+
+Пути сопоставляются точно: `/users/` — это не `/users`.
+
+`.all(path, handler)` регистрирует один и тот же обработчик для всех семи методов. Он принимает те же параметры и статическую строку, что и методы HTTP.
+
+## Вывод типов параметров пути
+
+Токены `:param` выводятся на уровне типов прямо из литерала пути:
+
+```ts title="src/routes/registry.ts"
+import {Bunny} from '@bunnyts/core';
+
+const api = new Bunny()
+  // params: { org: string; repo: string }
+  .get('/orgs/:org/repos/:repo', ({params}) => ({
+    org: params.org,
+    repo: params.repo
+  }))
+  // Delimiters like `@` and `.` terminate param names:
+  // params: { name: string; version: string }
+  .get('/r/:name@:version.json', ({params}) => params);
+```
+
+Чтобы приводить или валидировать параметры (например, числовые идентификаторы или UUID), передайте схему Standard Schema `params` в объекте параметров — см. [Валидация](/docs/validation).
+
+## Подприложения и префиксы
+
+Монтируйте модульные экземпляры `Bunny` с помощью `prefix` в конструкторе или `.use(prefix, sub)` с двумя аргументами:
+
+```ts title="src/routes/users.ts"
+import {Bunny, ok} from '@bunnyts/core';
+
+export const users = new Bunny()
+  .get('/', () => ok([]))
+  .get('/:id', ({params}) => ok({id: params.id}));
+```
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {users} from './routes/users';
+
+export default new Bunny().use('/api/v1/users', users);
+```
+
+При монтировании подприложения переносятся его middleware, `.derive()`, `.decorate()`, `dispose` плагинов и хуки плагинов уровня маршрута (`request.before`, `request.after`, `request.onError` — например, `authRateLimit()`), ограниченные маршрутами подприложения. Плагины уровня всего приложения (`preRoute`, `onResponse`, `onNotFound`, `context`, `build` — например, `cors()`, `csp()`, `webhook({ path })`, `log()`, `staticFiles()`), `env` и `security` должны регистрироваться в корневом приложении; монтирование подприложения, которое их объявляет, выбрасывает ошибку при запуске, а не отбрасывает их молча.
+
+## Монтирование Fetch-обработчика
+
+`.mount(prefix, handler)` обслуживает всё, что отвечает на `Request` объектом `Response`: функцию или объект с методом `fetch`, например приложение Hono, GraphQL Yoga или другое приложение BunnyTS. Для Better Auth его монтирует [`@bunnyts/better-auth`](/docs/packages/better-auth), добавляя типизированную сессию.
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+
+const legacy = {
+  fetch: (req: Request) => Response.json({path: new URL(req.url).pathname})
+};
+
+const api = new Bunny()
+  .get('/health', 'ok')
+  .mount('/legacy', legacy)
+  .mount('/hooks', (req) => new Response(req.method), {bodyLimitBytes: 5_000_000});
+```
+
+`GET /legacy/users/42` приходит в обработчик как `/users/42`, а строка запроса и процентное кодирование остаются такими, какими пришли. `/legacy` и `/legacy/` приходят в него как `/`. Ваш собственный маршрут под этим префиксом, например `.get("/legacy/status", ...)`, имеет приоритет над смонтированным обработчиком.
+
+Монтирование состоит из обычных маршрутов для каждого метода, поэтому то, что защищает ваши маршруты, защищает и его: сначала выполняются middleware приложения и `.derive()`, действуют ограничение размера тела и таймаут, выброшенная ошибка превращается в `500` без её сообщения, а ответ получает заголовки безопасности и теряет любой заголовок `server`.
+
+| Параметр                | По умолчанию                | Что делает                                                                                               |
+| ----------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `stripPrefix`           | `true`                      | `false` передаёт обработчику полный путь.                                                                |
+| `use`                   | нет                         | Middleware для этого монтирования, после middleware приложения.                                          |
+| `bodyLimitBytes`        | `security.bodyLimitBytes`   | Максимальный размер тела запроса.                                                                        |
+| `timeoutMs`             | `security.requestTimeoutMs` | Ограничение времени для обработчика.                                                                     |
+| `meta`                  | `{ internal: true }`        | Метаданные маршрута. Смонтированные маршруты не попадают в OpenAPI и MCP, пока вы явно этого не укажете. |
+| `clientIp`              | адрес сокета                | Как определять адрес вызывающей стороны за прокси, как для `clientIp()`.                                 |
+| `trustForwardedHeaders` | `false`                     | `true` пропускает заголовки пересылки клиента без изменений.                                             |
+
+Обработчик никогда не видит заголовки `X-Forwarded-For`, `X-Real-IP` и `Forwarded`, которые отправил клиент. `X-Forwarded-For` перезаписывается адресом, который определил `clientIp()`, а два других удаляются, потому что смонтированное приложение, которое ограничивает частоту запросов или ведёт логи по ним, приняло бы любой адрес, написанный клиентом. Задавайте `trustForwardedHeaders: true`, только когда смонтированному обработчику нужны исходные заголовки и он сам выполняет проверки прокси.
+
+BunnyTS не знает маршрутов смонтированного обработчика: их нет в `bunny routes`, в документе OpenAPI и в типизированном клиенте. Для другого приложения BunnyTS предпочтительнее [`.use(prefix, sub)`](#sub-apps--prefixes), который всё это сохраняет.
+
+## Самостоятельные билдеры `route.<verb>`
+
+Для крупных кодовых баз или RPC-маршрутизаторов на простых объектах объявляйте маршруты как неизменяемые значения с помощью `route` и компонуйте их через `.use()` или `.router()`:
+
+```ts title="src/routes/posts.ts"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export const listPosts = route
+  .get('/posts')
+  .query(v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}))
+  .meta({name: 'posts.list', summary: 'List recent posts'})
+  .handle(({query}) => ok({limit: query.limit, items: []}));
+
+export const getPost = route
+  .get('/posts/:id')
+  .params(v.object({id: v.pipe(v.string(), v.uuid())}))
+  .handle(({params}) => ok({id: params.id}));
+```
+
+Монтируйте отдельные маршруты, массивы маршрутов, `group("/prefix")` или целое пространство имён ESM:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import * as posts from './routes/posts';
+
+export default new Bunny().use(posts);
+```
+
+## Полиморфный `.use()`
+
+| Аргумент                      | Поведение                                                                                     |
+| ----------------------------- | --------------------------------------------------------------------------------------------- |
+| `(prefix, subApp)`            | Монтирует все маршруты и middleware из `subApp` под `prefix`.                                 |
+| `subApp` (`Bunny`)            | Объединяет `subApp`, используя его собственный `prefix`.                                      |
+| `Route` или `Route[]`         | Добавляет самостоятельные обработчики `route.<verb>`.                                         |
+| `GroupBuilder` / `RouteGroup` | Разворачивает дерево `group("/prefix")` в приложение.                                         |
+| `BunnyPlugin`                 | Устанавливает хуки жизненного цикла (`preRoute`, `before`, `after`, `onError`, `onNotFound`). |
+| Функция `Middleware`          | Добавляет middleware маршрутов к маршрутам, зарегистрированным в этом экземпляре.             |
+| Объект пространства имён ESM  | Рекурсивно собирает все экспортированные значения `Route`.                                    |
+
+## WebSockets (`.ws()`)
+
+Регистрируйте нативные для Bun маршруты WebSocket с помощью `.ws(path, opts)`. BunnyTS выполняет middleware, `.derive()` и валидацию по схеме **до** вызова `server.upgrade()` и автоматически предоставляет `app.websocket` для `.listen()` и сервера Bun на основе экспорта по умолчанию:
+
+```ts title="src/routes/chat.ts"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const ChatMessage = v.object({text: v.pipe(v.string(), v.minLength(1))});
+
+export default new Bunny().ws('/chat/:room', {
+  message: ChatMessage,
+  open({ws, params}) {
+    ws.subscribe(params.room);
+  },
+  onMessage({ws, params, message}) {
+    ws.publish(params.room, JSON.stringify({text: message.text}));
+    return {ack: true};
+  },
+  close({ws, params}) {
+    ws.unsubscribe(params.room);
+  }
+});
+```
+
+Безопасные настройки по умолчанию, встроенные в `.ws()`:
+
+- **Защита от Cross-Site WebSocket Hijacking (CSWSH):** запросы с браузерным заголовком `Origin` должны совпадать с origin запроса, со значением из `allowedOrigins` или с loopback-адресом, когда и клиент, и сервер находятся на loopback (локальная разработка). Передавайте `allowAnyOrigin: true` только для намеренно публичных cross-origin сокетов.
+- **Ограниченные фреймы и backpressure:** `maxPayloadLength` наследует `security.bodyLimitBytes` (`1 MB`), `idleTimeout` по умолчанию равен `120s`, `backpressureLimit` по умолчанию равен `1 MB` при `closeOnBackpressureLimit: true`, а также `sendPings: true`. Переопределяйте для всего сервера через `new Bunny({ websocket: { ... } })`.
+- **Валидируемые и изолированные от сбоев колбэки:** JSON-сообщения, которые валидирует `message`, проходят через защиту ядра от чрезмерной глубины и prototype pollution, а синхронные исключения и асинхронные отклонения внутри `open`, `onMessage`, `drain` или `close` направляются в `error()`, а не обрушивают Bun.
+
+## Параметры сервера
+
+Bun нативно обслуживает `export default new Bunny(...)` на `process.env.PORT ?? 3000` без вызова `.listen()`. Передавайте параметры сервера прямо в `new Bunny({ ... })` (или вызывайте `.listen(...)` при программном запуске):
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+
+export default new Bunny({
+  port: 3000,
+  hostname: '0.0.0.0',
+  idleTimeout: 10,
+  reusePort: true
+}).get('/health', 'ok');
+```
+
+| Параметр                  | По умолчанию                                              | Примечания                                                                                                                                                                       |
+| ------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `port`                    | `process.env.PORT ?? 3000`                                | Порт прослушивания.                                                                                                                                                              |
+| `hostname`                | `"0.0.0.0"` в продакшене, `"localhost"` в разработке      | Адрес привязки.                                                                                                                                                                  |
+| `idleTimeout`             | `10`                                                      | `idleTimeout` Bun в секундах.                                                                                                                                                    |
+| `maxRequestBodySize`      | Наибольший `bodyLimitBytes` среди всех маршрутов (`1 MB`) | Жёсткое ограничение для всего сервера, которое обеспечивает `Bun.serve`.                                                                                                         |
+| `reusePort`               | `false`                                                   | Включает `SO_REUSEPORT` для масштабирования на несколько воркеров.                                                                                                               |
+| `http2` / `http3` / `tls` | `undefined`                                               | Передаются в `Bun.serve`. Для HTTP/3 нужны `tls` и открытый UDP-порт.                                                                                                            |
+| `drain`                   | `true`                                                    | Перехватывает `SIGTERM`/`SIGINT` и даёт завершиться выполняющимся запросам.                                                                                                      |
+| `drainTimeoutMs`          | `9000`                                                    | Сколько сигнал ждёт открытые запросы. Только для `.listen()`.                                                                                                                    |
+| `startup`                 | `"strict"`                                                | Политика при сбое запуска для `.listen()`: `"strict"` (инициализация до открытия порта, быстрый отказ) или `"retry"` (открыть порт, фоновые повторы с задержкой 1–30 с + `503`). |

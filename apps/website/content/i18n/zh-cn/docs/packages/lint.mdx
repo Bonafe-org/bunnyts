@@ -1,0 +1,78 @@
+---
+sourceHash: ef20edffad62
+title: '@bunnyts/lint'
+seoTitle: 适用于 Bun API 的安全 Lint 规则
+description: 用于 bun lint 的规则，能发现可伪造的客户端地址、泄漏的错误、公开的密钥、丢失的 cookie 和不安全的比较。
+---
+
+`@bunnyts/lint` 为 `bun lint` 添加 BunnyTS 规则。它没有任何依赖，也不会在你的服务器中运行任何东西。
+
+## 安装
+
+```bash title="Terminal"
+bunny add lint
+```
+
+## 使用
+
+`bunny init` 会替你配置好。在现有应用中，从 `bunfig.toml` 加载插件，并按名称开启每条规则：
+
+```toml
+[lint]
+plugins = ["./src/bunny/lint/index.ts"]
+ignorePatterns = ["src/bunny"]
+
+[lint.rules]
+"bunny/client-ip" = "error"
+"bunny/no-error-leak" = "error"
+"bunny/no-secret-fallback" = "error"
+"bunny/preserve-set-cookie" = "error"
+"bunny/timing-safe-secret" = "error"
+```
+
+然后运行 `bun lint`，或者运行 `bunny check` 把它和其他检查关卡一起执行。在运行 `bun lint` 的编辑器中，这些规则也会显示出来。
+
+## 规则
+
+| 规则                        | 报告的问题                                                                               |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| `bunny/client-ip`           | 读取 `X-Forwarded-For` 及类似的请求头，客户端可以把它们设为任意值。请使用 `clientIp()`。 |
+| `bunny/import-boundaries`   | 跨越你在 `bunfig.toml` 中描述的目录边界的导入。在你描述边界之前处于关闭状态。            |
+| `bunny/no-error-leak`       | 在响应中发送所捕获错误的消息或堆栈。已收窄为你自己的类的错误是允许的。                   |
+| `bunny/no-secret-fallback`  | `process.env.SESSION_SECRET ?? "dev"`，变量缺失时会使用一个公开的密钥运行。              |
+| `bunny/preserve-set-cookie` | 用 `set()` 复制响应头，这样只会保留最后一个 `Set-Cookie`。                               |
+| `bunny/timing-safe-secret`  | 用 `===` 比较密钥。请使用 `timingSafeEqualStr()`。                                       |
+
+## 导入边界
+
+`bunny/import-boundaries` 阻止一个目录导入另一个目录。在你描述自己的目录之前，它什么都不做：
+
+```toml
+[lint.rules]
+"bunny/import-boundaries" = [
+  "error",
+  { boundaries = [
+    { from = "web/**", deny = "src/**", allow = "src/contracts.ts", allowTypes = true, reason = "Server code must not reach the browser." },
+    { from = "src/domain/**", deny = ["src/http/**", "@bunnyts/*"], except = "**/*.test.ts" },
+  ] },
+]
+```
+
+| 键           | 含义                                               |
+| ------------ | -------------------------------------------------- |
+| `from`       | 边界适用的文件                                     |
+| `deny`       | 这些文件不得导入的内容：项目路径或包名             |
+| `allow`      | 虽然被 `deny` 覆盖但仍然允许的导入                 |
+| `except`     | 虽然被 `from` 覆盖但边界会跳过的文件               |
+| `allowTypes` | 放行 `import type`，因为它不会在输出中留下任何东西 |
+| `reason`     | 附加到提示消息中                                   |
+
+除最后两个之外，每个键都接受一个 glob 或一个列表。路径从 `bun lint` 运行所在的目录开始计算。相对导入按它指向的文件匹配，其他导入按名称匹配，因此 `@/db` 这样的别名会按 `@/db` 匹配。
+
+## 局限
+
+- 这些规则依据的是单个文件中的名称和代码形态。它们不会跨变量或跨文件追踪一个值，因此检查通过并不能证明应用是安全的。
+- `timing-safe-secret` 会跳过仅名为 `token` 的变量，因为它是解析器 token 的可能性和是密钥的可能性一样大。
+- 这些规则都没有自动修复，因为每一种修复都会改变代码的行为。
+
+用 `// eslint-disable-next-line bunny/client-ip` 可以对单独一行关闭某条规则。

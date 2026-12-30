@@ -1,0 +1,74 @@
+---
+sourceHash: e44e52e11a96
+title: '@bunnyts/rate-limit'
+seoTitle: Bun के लिए Rate Limiting Middleware
+description: Fixed-window rate limiting middleware, SQLite store, और auth endpoints की अपने-आप सुरक्षा करने वाला plugin।
+---
+
+`@bunnyts/rate-limit` हर key (IP या custom extractor) के लिए request throughput की सीमा तय करता है, `Retry-After` के साथ `429 Too Many Requests` भेजता है, और `authRateLimit` देता है जो `meta.authEndpoint = true` से चिह्नित routes की अपने-आप सुरक्षा करता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add rate-limit
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {authRateLimit, rateLimit} from '@bunnyts/rate-limit';
+import {sqliteRateLimit} from '@bunnyts/rate-limit/sqlite';
+
+export default new Bunny()
+  .use(
+    rateLimit({
+      window: '1m',
+      limit: 120,
+      store: sqliteRateLimit({path: './.bunny/ratelimit.sqlite'})
+    })
+  )
+  .use(authRateLimit({window: '1m', limit: 5}))
+  .post('/login', {meta: {authEndpoint: true}}, () => ok({ok: true}));
+```
+
+## किस address पर limit लगती है
+
+Key socket का address होती है; IPv6 callers को canonical `/64` के अनुसार समूहित किया जाता है, और dual-stack IPv4-mapped addresses (`::ffff:a.b.c.d`) को खोलकर उनका IPv4 address लिया जाता है। `X-Forwarded-For` अनदेखा किया जाता है, क्योंकि clients इसे कुछ भी सेट कर सकते हैं। Proxy के पीछे, `trustedProxies` को उतनी संख्या पर सेट करें जितने proxies आप चलाते हैं, या `trustedHeader` को ऐसे header पर जिसे आपका edge हमेशा overwrite करता है:
+
+```ts
+rateLimit({window: '1m', limit: 120, trustedProxies: 1});
+authRateLimit({trustedHeader: 'cf-connecting-ip'});
+```
+
+Address के अलावा किसी और चीज़ को गिनने के लिए `key` दें। जो requests एक ही limit साझा करती हैं, उनके लिए वही string लौटाएँ:
+
+```ts
+rateLimit({window: '1m', limit: 600, key: (req, ctx) => String(ctx.user?.id)});
+```
+
+`authRateLimit()` सभी middleware से पहले चलता है, इसलिए उसकी `key` को `.derive()` की values दिखती हैं, लेकिन `ctx.user` नहीं। जिस route का अपना `rateLimit()` है, उस पर दोनों limits लगती हैं।
+
+## एक से ज़्यादा server
+
+In-memory और SQLite stores एक ही machine के होते हैं। कई servers होने पर, हर एक पूरी limit की अनुमति दे देता। इसकी जगह Redis में गिनें:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {redisRateLimit} from '@bunnyts/rate-limit/redis';
+
+export default new Bunny().use(rateLimit({window: '1m', limit: 120, store: redisRateLimit()}));
+```
+
+यह Bun का built-in client इस्तेमाल करता है और `REDIS_URL` पढ़ता है। किसी दूसरे connection के लिए `client` दें, और keys जिससे शुरू होती हैं उसे बदलने के लिए `prefix`। अगर Redis बंद है, तो जिन requests को उसकी ज़रूरत है वे `500` के साथ fail होती हैं।
+
+## Exports
+
+| Export                                       | Entrypoint                   | उद्देश्य                                                                                  |
+| -------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------- |
+| `rateLimit({ window, limit, store?, key? })` | `@bunnyts/rate-limit`        | Route/app rate-limit middleware।                                                          |
+| `authRateLimit({ window, limit, store? })`   | `@bunnyts/rate-limit`        | `meta.authEndpoint = true` वाले routes को अलग-थलग buckets में अपने-आप rate-limit करता है। |
+| `memoryLimiter({ maxEntries? })`             | `@bunnyts/rate-limit`        | सीमित in-memory limiter store (default: `100_000` keys)।                                  |
+| `sqliteRateLimit({ path? })`                 | `@bunnyts/rate-limit/sqlite` | WAL-mode `bun:sqlite` store, जो restarts के बाद भी बना रहता है।                           |
+| `redisRateLimit({ client?, prefix? })`       | `@bunnyts/rate-limit/redis`  | कई servers के बीच साझा एक limit।                                                          |

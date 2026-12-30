@@ -1,0 +1,128 @@
+---
+sourceHash: 6c6339159144
+title: Tratamento de erros
+seoTitle: Tratamento estruturado de erros de API
+description: Payloads BunnyError estruturados, campos why/fix sobre os quais os agentes podem agir, contratos de erro declarados e hooks de erro personalizados.
+related: [validation, middleware, testing]
+---
+
+O BunnyTS separa os **erros de contrato** (devolvidos através de helpers como `notFound()`) dos **erros lançados** (`BunnyError`). Todos os erros não capturados são normalizados na fronteira num envelope JSON consistente, sem expor stack traces internos.
+
+## Lançar `BunnyError`
+
+Use `createError` (ou `new BunnyError(...)`) para associar um código de estado HTTP, um `code` legível por máquina e orientações opcionais `why` / `fix`:
+
+```ts title="src/routes/billing.ts"
+import {Bunny, createError, ok} from '@bunnyts/core';
+
+export const billing = new Bunny().post('/charges', async ({ctx}) => {
+  const customer = await ctx.billing.findCustomer();
+  if (!customer) {
+    throw createError({
+      status: 404,
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      why: 'No billing profile is linked to the authenticated account.',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
+  }
+  return ok({charged: true});
+});
+```
+
+Resposta enviada aos clientes:
+
+```json title="404 JSON response"
+{
+  "error": {
+    "status": 404,
+    "code": "customer_not_found",
+    "message": "Customer record does not exist",
+    "why": "No billing profile is linked to the authenticated account.",
+    "fix": "Create a customer via POST /customers before charging."
+  }
+}
+```
+
+### Campos de `BunnyErrorInit`
+
+| Campo     | Tipo                      | Enviado na resposta? | Descrição                                                                            |
+| --------- | ------------------------- | -------------------- | ------------------------------------------------------------------------------------ |
+| `status`  | `number`                  | Sim                  | Código de estado HTTP (por omissão, `500`).                                          |
+| `message` | `string`                  | Sim                  | Resumo do erro legível por humanos.                                                  |
+| `code`    | `string`                  | Sim                  | Código de máquina estável (por exemplo, `"email_exists"`).                           |
+| `why`     | `string`                  | Sim                  | Explicação, segura para quem chama, do motivo por que o pedido falhou.               |
+| `fix`     | `string`                  | Sim                  | Instrução concreta de recuperação (também apresentada nos erros de ferramentas MCP). |
+| `links`   | `readonly string[]`       | Sim                  | URLs de documentação ou de resolução de problemas.                                   |
+| `details` | `Record<string, unknown>` | Sim                  | Metadados estruturados (os segredos são ocultados nos logs).                         |
+| `cause`   | `unknown`                 | **Não**              | Preservado em `Error.cause` para os logs do servidor, removido das respostas HTTP.   |
+
+## Declarar contratos de erro de rota com `.throws()`
+
+Nos builders `route.<verb>`, declare os códigos de estado de erro esperados com `.throws()`, para que as especificações OpenAPI e os clientes gerados incluam ramos de erro tipados:
+
+```ts title="src/routes/users.ts"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export const getUser = route
+  .get('/users/:id')
+  .throws({
+    404: v.object({code: v.literal('user_not_found'), message: v.string()})
+  })
+  .handle(({params}) => ok({id: params.id}));
+```
+
+## Caminhos e métodos desconhecidos
+
+Um caminho a que nenhuma rota corresponde é um `404` com `code: "not_found"`. Um caminho que existe com outros métodos é um `405` com `code: "method_not_allowed"`, e um cabeçalho `Allow` enumera-os. Um pedido `OPTIONS` a um caminho desses recebe um `204` vazio com o mesmo cabeçalho, a menos que exista uma rota ou um plugin como `cors()` que lhe responda.
+
+## RFC 9457 Problem Details e `formatError`
+
+Passe `formatError: problemJson()` a `new Bunny({ ... })` (ou `app({ ... })`) para emitir respostas `application/problem+json` da [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) em todos os caminhos de erro — `BunnyError`s lançados, falhas de validação, `404`, `405` (preservando `Allow`), limites de corpo e `500`s não tratados:
+
+```ts title="src/app.ts"
+import {Bunny, problem, problemJson} from '@bunnyts/core';
+
+export default new Bunny({
+  formatError: problemJson({typeBase: 'https://api.example.com/errors/'})
+}).get('/orders/:id', ({params}) => {
+  if (params.id === 'missing') {
+    return problem(404, {
+      code: 'order_not_found',
+      title: 'Order not found',
+      detail: 'No order matches that ID.'
+    });
+  }
+  return {id: params.id};
+});
+```
+
+`problemJson()` define `Content-Type: application/problem+json; charset=utf-8`, remove as query strings de `instance` para que os tokens nunca sejam expostos nos corpos de erro e mantém os membros de extensão `code`, `fix`, `links` e `details` do BunnyTS. Também pode passar qualquer função `(error: BunnyError, req?: Request) => Response` a `formatError` para envelopes de resposta personalizados — se o seu formatador lançar um erro, o BunnyTS regista o erro em log e recorre a uma resposta `500` segura.
+
+## Observar erros
+
+Use o helper de middleware `onError` ou o hook `request.onError` de um plugin para reportar erros a logs, ao Sentry ou ao OpenTelemetry sem alterar a serialização da resposta:
+
+```ts title="src/plugins/error-reporter.ts"
+import {asBunnyError, type BunnyPlugin} from '@bunnyts/core';
+
+export const errorReporter: BunnyPlugin = {
+  name: 'error-reporter',
+  reportsErrors: true,
+  request: {
+    onError({error, req}) {
+      const err = asBunnyError(error);
+      if (err.status >= 500) {
+        console.error(req.method, new URL(req.url).pathname, err.status, err.cause ?? err);
+      }
+    }
+  }
+};
+```
+
+<Callout title="Erros desconhecidos">
+  Tudo o que não seja um `BunnyError` torna-se um `500` genérico com `code: "internal_error"`, e o
+  original é impresso em stderr. Defina `reportsErrors: true` num plugin que registe ele próprio os
+  erros em log, para evitar imprimi-los duas vezes.
+</Callout>

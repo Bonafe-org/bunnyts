@@ -1,0 +1,75 @@
+---
+sourceHash: 260a0fd5f33b
+title: '@bunnyts/stripe'
+seoTitle: Checkout e webhooks do Stripe para Bun
+description: Adicione o checkout do Stripe, o portal do cliente e webhooks verificados e tipados a uma API BunnyTS.
+---
+
+`@bunnyts/stripe` adiciona o checkout do [Stripe](https://stripe.com), o portal do cliente e webhooks com um handler tipado por evento.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add stripe
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {stripe} from '@bunnyts/stripe';
+import Stripe from 'stripe';
+
+const client = new Stripe(process.env.STRIPE_SECRET_KEY!);
+
+export default new Bunny()
+  // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
+  .use(
+    stripe(client, {
+      products: {pro: {price: 'price_123', mode: 'subscription'}},
+      successUrl: 'https://example.com/welcome',
+      returnUrl: 'https://example.com/settings',
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, stripeId: session.user.stripeId};
+      },
+      webhook: {
+        secret: process.env.STRIPE_WEBHOOK_SECRET!,
+        on: {
+          'checkout.session.completed': async (event) => {
+            const {client_reference_id: userId, customer} = event.data.object;
+            await saveStripeId(userId, customer);
+          },
+          'customer.subscription.updated': async (event) => {
+            const {metadata, status} = event.data.object;
+            await setPlan(metadata.user_id, status);
+          }
+        }
+      }
+    })
+  );
+```
+
+Crie um link para `/checkout/pro` para vender o plano e para `/portal` para gerenciá-lo. No Stripe, adicione um endpoint de webhook em `/webhooks/stripe` ou encaminhe os eventos enquanto você desenvolve:
+
+```bash title="Terminal"
+stripe listen --forward-to localhost:3000/webhooks/stripe
+```
+
+O ID do seu usuário está em `client_reference_id` no checkout e em `metadata.user_id` no checkout e na assinatura dele. Salve o ID de cliente do Stripe a partir de `checkout.session.completed` e retorne-o como `stripeId`. Sem ele, não há portal, e comprar de novo cria um segundo cliente.
+
+Libere o acesso a partir do webhook, não da página de sucesso, que qualquer pessoa pode abrir. Veja [Cobrança](/docs/integrations/billing) para saber sobre novas tentativas e duplicatas.
+
+## Opções
+
+| Opção        | Padrão                  | Descrição                                                                                               |
+| ------------ | ----------------------- | ------------------------------------------------------------------------------------------------------- |
+| `products`   | Nenhum                  | `{ price, mode, quantity? }` pelo nome usado na URL. `mode` é `"subscription"` ou `"payment"`.          |
+| `customer`   | Nenhum                  | O usuário logado, como `{ id, email?, stripeId? }`. Obtenha-o a partir da sessão.                       |
+| `successUrl` | Obrigatório para vender | Para onde ir depois do pagamento. `{CHECKOUT_SESSION_ID}` é substituído.                                |
+| `returnUrl`  | Nenhum                  | Para onde os botões de voltar levam.                                                                    |
+| `checkout`   | Nenhum                  | Mais opções do Stripe para todo checkout, como `{ automatic_tax: { enabled: true } }`.                  |
+| `webhook`    | Nenhum                  | `secret` começa com `whsec_` (ou é um array durante a rotação). `on` tem um handler por tipo de evento. |
+| `paths`      | Veja acima              | Caminhos de `checkout`, `portal` e `webhook`.                                                           |
+
+O webhook espera eventos snapshot, que são o padrão do Stripe. Eventos thin não são suportados.

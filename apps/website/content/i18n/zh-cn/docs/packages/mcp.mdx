@@ -1,0 +1,113 @@
+---
+sourceHash: cee26c249626
+title: '@bunnyts/mcp'
+seoTitle: 适用于 BunnyTS API 的 MCP 服务器包
+description: Model Context Protocol 服务器与暴露面审计工具，把主动启用的 BunnyTS 路由暴露为智能体工具。
+---
+
+`@bunnyts/mcp` 通过 Model Context Protocol 提供带有 `meta.mcp` 标注的路由，并让工具调用经由 `invoke()` 路由，因此校验、认证以及 `BunnyError` 的 `why`/`fix` 负载都与 HTTP 完全一致。
+
+## 安装
+
+```bash title="Terminal"
+bunny add mcp
+```
+
+## 用法
+
+```ts title="src/mcp.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {auditMcp, formatAuditHuman, mcpServer} from '@bunnyts/mcp';
+import * as v from 'valibot';
+
+const api = new Bunny().get(
+  '/orders/:id',
+  {
+    params: v.object({id: v.string()}),
+    meta: {name: 'orders.get', mcp: {description: 'Fetch an order by ID'}}
+  },
+  ({params}) => ok({id: params.id, status: 'paid'})
+);
+
+const built = api.build();
+console.log(formatAuditHuman(auditMcp(built)));
+
+const mcp = mcpServer(built);
+Bun.serve({port: 5174, fetch: mcp.handle});
+```
+
+## 认证、来源与输入
+
+工具调用会携带 MCP 请求的请求头（包括 `Authorization` 和 `Cookie`）以及调用方的 IP。因此认证中间件和限流的工作方式与通过 HTTP 时相同。
+
+来自网页的请求会被拒绝，除非该页面位于 localhost 或已列在 `allowedOrigins` 中。非浏览器的客户端不发送 `Origin`，不受影响。
+
+工具输入的描述来自路由的 schema。Zod v4、ArkType 和 Effect 的 schema 无需任何配置。对于 Valibot，请传入一个转换器：
+
+```ts
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+
+mcpServer(app, {converters: [valibotConverter], allowedOrigins: ['https://app.example.com']});
+```
+
+## OAuth 2.1 资源服务器（RFC 9728）
+
+传入 `oauth`，即可把 MCP 服务器作为符合标准的 OAuth 2.1 资源服务器加以保护：
+
+- 提供 `GET /.well-known/oauth-protected-resource`（以及按路径限定的 `/.well-known/oauth-protected-resource<resourcePath>`），其中包含你的 `resource`、`authorization_servers`、`bearer_methods_supported: ["header"]` 和 `scopes_supported`。
+- 当没有 Bearer 令牌或 `verifyToken` 拒绝该令牌时，返回 `401 Unauthorized` 并带有 `WWW-Authenticate: Bearer resource_metadata="..."`。
+- 强制执行 RFC 8707 的 audience 绑定（`principal.audience` 必须包含 `oauth.resource`），以阻止为其他 API 签发的令牌。
+- 通过 `toolScopes` 强制执行每个工具的 scope，返回 `403 Forbidden` 并带有 `WWW-Authenticate: Bearer error="insufficient_scope", scope="...", resource_metadata="..."`，让 MCP 客户端可以请求增量授权。
+
+```ts title="src/mcp-oauth.ts"
+import {compileJwksVerifier} from '@bunnyts/auth-jwt';
+import {Bunny, ok} from '@bunnyts/core';
+import {mcpServer} from '@bunnyts/mcp';
+
+const app = new Bunny()
+  .get('/invoices', {meta: {name: 'invoices.list', mcp: {description: 'List invoices'}}}, () =>
+    ok([{id: 'inv_1'}])
+  )
+  .post(
+    '/invoices',
+    {meta: {name: 'invoices.create', mcp: {description: 'Create an invoice'}}},
+    () => ok({id: 'inv_2'})
+  )
+  .build();
+
+const verifyJwt = compileJwksVerifier({
+  jwksUrl: 'https://auth.example.com/.well-known/jwks.json',
+  issuer: 'https://auth.example.com',
+  audience: 'https://api.example.com/mcp'
+});
+
+const mcp = mcpServer(app, {
+  oauth: {
+    resource: 'https://api.example.com/mcp',
+    authorizationServers: ['https://auth.example.com'],
+    scopesSupported: ['invoices:read', 'invoices:write'],
+    toolScopes: {'invoices.create': ['invoices:write']},
+    verifyToken: async (token) => {
+      const claims = await verifyJwt(token);
+      return {
+        sub: typeof claims.sub === 'string' ? claims.sub : undefined,
+        audience: claims.aud as string | string[] | undefined,
+        scopes: typeof claims.scope === 'string' ? claims.scope : undefined
+      };
+    }
+  }
+});
+
+Bun.serve({port: 5174, fetch: mcp.handle});
+```
+
+如果你把 `mcp.handle` 挂载在 `/mcp` 这样的子路径下，请用 `protectedResourceMetadata(oauthConfig)` 在源的根路径导出 well-known 文档。
+
+## 导出
+
+| 导出                                | 用途                                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `mcpServer(app, config?)`           | 创建一个 MCP HTTP 处理函数（`{ handle }`），提供 `initialize`、`tools/list`、`tools/call` 和 RFC 9728。 |
+| `protectedResourceMetadata(config)` | 返回 RFC 9728 `/.well-known/oauth-protected-resource` 的 JSON `Response`，用于挂载在根路径。            |
+| `auditMcp(app)`                     | 列出每个工具、它是否要求认证，以及哪些工具无需认证就能更改数据。                                        |
+| `formatAuditHuman(report)`          | 把 `AuditReport` 格式化为终端/CI 输出（`bunny mcp --audit`）。                                          |

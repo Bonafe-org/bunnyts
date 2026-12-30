@@ -1,0 +1,49 @@
+---
+sourceHash: 5a09f34d85d3
+title: '@bunnyts/sentry'
+seoTitle: Отслеживание ошибок Sentry для API на BunnyTS
+description: Отправляйте непредвиденные ошибки из API на BunnyTS в Sentry с группировкой по маршруту, без шума от 404 и непройденной валидации.
+---
+
+`@bunnyts/sentry` отправляет непредвиденные ошибки в [Sentry](https://sentry.io) и называет их по маршруту. `404`, непройденная валидация и другие ошибки, предназначенные вызывающей стороне, не отправляются, поэтому никто не сможет исчерпать ими вашу квоту.
+
+## Установка
+
+```bash title="Terminal"
+bunny add sentry
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import './instrument';
+import {Bunny} from '@bunnyts/core';
+import {sentry} from '@bunnyts/sentry';
+import * as Sentry from '@sentry/bun';
+
+export default new Bunny()
+  .use(sentry(Sentry, {user: ({ctx}) => ctx.auth?.current && {id: ctx.auth.current.user.id}}))
+  .get('/', () => ({ok: true}));
+```
+
+```ts title="src/instrument.ts"
+import * as Sentry from '@sentry/bun';
+
+Sentry.init({dsn: process.env.SENTRY_DSN});
+```
+
+Чтобы трассировать ещё и запросы, задайте `tracesSampleRate` в `Sentry.init()` и загружайте этот файл раньше всего остального, в `bunfig.toml`:
+
+```toml title="bunfig.toml"
+preload = ["./src/instrument.ts"]
+```
+
+Ошибки по-прежнему выводятся в stderr. С [`@bunnyts/log`](/docs/packages/log) у каждого отчёта есть идентификатор запроса в теге `request_id`. Отчёты, ожидающие отправки, отправляются при завершении работы.
+
+## Параметры
+
+| Параметр         | По умолчанию | Описание                                                                                     |
+| ---------------- | ------------ | -------------------------------------------------------------------------------------------- |
+| `user`           | Нет          | Пользователь, которого нужно прикрепить. Возвращайте только то, что хотите хранить в Sentry. |
+| `ignore`         | Нет          | Верните `true`, чтобы пропустить ошибку.                                                     |
+| `flushTimeoutMs` | `2000`       | Сколько времени при завершении работы ждать отправки отчётов.                                |

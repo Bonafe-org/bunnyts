@@ -5,11 +5,21 @@ import { AudienceToggle } from "./audience-context"
 import { BenchmarkTable } from "./benchmark-table"
 import { CodePanel } from "./code-panel"
 import { CreateCommand } from "./create-command"
+import {
+  LearnCommand,
+  LearnDeployNext,
+  LearnPort,
+  LearnProject,
+  LearnSetupNote,
+  LearnWhen,
+} from "./learn/personal"
+import { highlightCode, parseHighlightLines } from "@/lib/highlight"
 
 interface CodeChildProps {
   readonly className?: string
   readonly children?: ReactNode
   readonly "data-title"?: string
+  readonly "data-lines"?: string
 }
 
 const LANG_LABELS: Record<string, string> = {
@@ -25,7 +35,7 @@ const LANG_LABELS: Record<string, string> = {
   yaml: "YAML",
 }
 
-function MdxPre({ children }: ComponentPropsWithoutRef<"pre">) {
+async function MdxPre({ children }: ComponentPropsWithoutRef<"pre">) {
   const child = children as ReactElement<CodeChildProps> | undefined
   const props = child?.props
   const raw = typeof props?.children === "string" ? props.children : ""
@@ -35,9 +45,11 @@ function MdxPre({ children }: ComponentPropsWithoutRef<"pre">) {
   const title = props?.["data-title"]
   const filename = title || LANG_LABELS[lang] || lang || "code"
 
+  const html = await highlightCode(code, lang, parseHighlightLines(props?.["data-lines"]))
+
   return (
     <div className="my-6">
-      <CodePanel code={code} filename={filename} />
+      <CodePanel code={code} filename={filename} html={html} />
     </div>
   )
 }
@@ -74,7 +86,7 @@ export function Callout({
   readonly tone?: "note" | "warn"
   readonly children: ReactNode
 }) {
-  const accent = tone === "warn" ? "border-l-amber-400/80" : "border-l-clover"
+  const accent = tone === "warn" ? "border-l-amber-400/80" : "border-l-blood"
   return (
     <aside
       className={`my-6 border border-white/6 border-l-2 ${accent} bg-bg-deep px-4 py-3.5 text-sm leading-relaxed text-zinc-300`}
@@ -101,4 +113,10 @@ export const mdxComponents = {
   AgentToolSetup,
   AudienceToggle,
   BenchmarkTable,
+  LearnCommand,
+  LearnDeployNext,
+  LearnPort,
+  LearnProject,
+  LearnSetupNote,
+  LearnWhen,
 }

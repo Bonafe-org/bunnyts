@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/billing"
+title: '@bunnyts/billing'
 seoTitle: Checkout and Customer Portal Routes for Bun
 description: The shared checkout and customer portal routes that Stripe and Polar support build on.
 ---
@@ -15,24 +15,24 @@ bunny add billing
 ## Usage
 
 ```ts title="src/app.ts"
-import { billing } from "@bunnyts/billing"
-import { Bunny } from "@bunnyts/core"
+import {billing} from '@bunnyts/billing';
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny().use(
   billing(
     {
       checkout: async (priceId: string, customer) => createCheckout(priceId, customer?.id),
-      portal: async (customer) => findPortalUrl(customer.id), // null without an account
+      portal: async (customer) => findPortalUrl(customer.id) // null without an account
     },
     {
-      products: { pro: "price_1" },
-      customer: async ({ ctx }) => {
-        const session = await ctx.auth.session()
-        return session && { id: session.user.id, email: session.user.email }
-      },
-    },
-  ),
-)
+      products: {pro: 'price_1'},
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, email: session.user.email};
+      }
+    }
+  )
+);
 ```
 
 ## Routes

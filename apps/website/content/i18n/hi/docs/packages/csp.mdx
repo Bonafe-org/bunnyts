@@ -1,0 +1,46 @@
+---
+sourceHash: 01df90497fd9
+title: '@bunnyts/csp'
+seoTitle: Bun के लिए Content-Security-Policy Middleware
+description: सख़्त Content-Security-Policy plugin, जिसमें JSON-API defaults, हर response के लिए nonces और report-only rollout का support है।
+---
+
+`@bunnyts/csp` default रूप से JSON APIs के लिए बनी एक lockdown policy (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests`) लागू करता है और HTML responses के लिए हर request के nonces को support करता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add csp
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny, html} from '@bunnyts/core';
+import {csp} from '@bunnyts/csp';
+
+export default new Bunny()
+  .use(
+    csp({
+      nonce: true,
+      directives: {
+        'default-src': ["'self'"],
+        'script-src': ["'self'"]
+      },
+      reportUri: '/csp-report'
+    })
+  )
+  .get('/', ({ctx}) => html(`<script nonce="${ctx.cspNonce}">console.log("ok")</script>`));
+```
+
+Headers हर response पर होते हैं, errors और `404`s समेत।
+
+## विकल्प
+
+| विकल्प       | Default            | विवरण                                                                                                             |
+| ------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `directives` | सख़्त API lockdown | Directive map, जो defaults के ऊपर merge होता है।                                                                  |
+| `nonce`      | `false`            | हर response के लिए `ctx.cspNonce` पर एक cryptographic nonce बनाता है और `script-src` में `'nonce-...'` जोड़ता है। |
+| `reportOnly` | `false`            | Policy लागू करने की जगह `Content-Security-Policy-Report-Only` भेजता है।                                           |
+| `reportUri`  | `undefined`        | `report-uri` directive और `Report-To` endpoint header जोड़ता है।                                                  |
+| `headers`    | `undefined`        | `permissionsPolicy`, `referrerPolicy`, `COEP`, `COOP` और `CORP` के लिए वैकल्पिक overrides।                        |

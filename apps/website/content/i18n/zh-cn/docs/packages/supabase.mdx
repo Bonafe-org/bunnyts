@@ -1,0 +1,65 @@
+---
+sourceHash: 02bfddc84f17
+title: '@bunnyts/supabase'
+seoTitle: 为 BunnyTS API 提供 Supabase 认证与 Webhook
+description: 用 getClaims() 验证 Supabase JWT 并放到 ctx.auth 上，同时处理带签名的 Supabase Database Webhooks 或 Auth Hooks。
+---
+
+`@bunnyts/supabase` 通过 `supabase.auth.getClaims()` 验证 [Supabase](https://supabase.com) 访问令牌，把验证通过的声明放到 `ctx.auth` 上，并为 Supabase Database Webhooks 和 Auth Hooks 挂载带签名的 Standard Webhooks 端点。
+
+## 安装
+
+```bash title="Terminal"
+bunny add supabase
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {requireSession, supabaseAuth, supabaseWebhook} from '@bunnyts/supabase';
+import {createClient} from '@supabase/supabase-js';
+
+const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+  auth: {persistSession: false, autoRefreshToken: false}
+});
+
+export default new Bunny()
+  .use(supabaseAuth(supabase))
+  .use(
+    supabaseWebhook({
+      secret: process.env.SUPABASE_WEBHOOK_SECRET!,
+      on: {
+        INSERT(event) {
+          console.log(event.table, event.record);
+        }
+      }
+    })
+  )
+  .use(requireSession())
+  .get('/me', async ({ctx}) => {
+    const {userId, email, role} = await ctx.auth.require();
+    return {userId, email, role};
+  });
+```
+
+对于非对称签名密钥（ES256/RS256），`getClaims()` 会依据 Supabase 缓存的 JWKS（`/.well-known/jwks.json`）在本地验证令牌，无需每个请求都往返一次 Auth 服务。
+
+## 选项
+
+### `supabaseAuth(client, config?)`
+
+| 选项       | 默认值                          | 说明                                                                |
+| ---------- | ------------------------------- | ------------------------------------------------------------------- |
+| `getToken` | `Authorization: Bearer <token>` | 自定义的令牌提取函数。没有令牌时返回 `null`。                       |
+| `jwks`     | 由 Supabase 获取并缓存          | 静态的 JSON Web Key Set，用于在不发起任何网络请求的情况下验证令牌。 |
+
+### `supabaseWebhook(config)`
+
+| 选项           | 默认值                 | 说明                                                                              |
+| -------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| `secret`       | 必填                   | Supabase 签名密钥（`v1,whsec_…` 或 `whsec_…`），轮换密钥期间可以是数组。          |
+| `path`         | `"/webhooks/supabase"` | 以 `POST` 挂载的路由路径。                                                        |
+| `on`           | 必填                   | 以事件 `type`（`INSERT`、`UPDATE`、`DELETE` 或自定义 hook）为键的带类型处理函数。 |
+| `toleranceSec` | `300`                  | 投递的最大时效，单位为秒，超过后作为重放尝试予以拒绝。                            |
+| `maxBytes`     | `1048576`              | 检查签名之前读取的请求体的最大大小。                                              |

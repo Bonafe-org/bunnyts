@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/session"
+title: '@bunnyts/session'
 seoTitle: Cookie Sessions and CSRF for Bun
 description: Signed HttpOnly cookie sessions with SQLite persistence and double-submit CSRF protection.
 ---
@@ -17,30 +17,30 @@ bunny add session
 `bunny add` also writes a random `SESSION_SECRET` to `.env.local`. Set another one in production.
 
 ```ts title="src/app.ts"
-import { Bunny, noContent, ok } from "@bunnyts/core"
-import { csrfGuard, session } from "@bunnyts/session"
-import { sqliteSessions } from "@bunnyts/session/sqlite"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
 
 export default new Bunny()
   .use(
     session({
       secret: process.env.SESSION_SECRET!, // >= 32 bytes
-      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
-      cookieName: "sid",
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
       ttlMs: 7 * 24 * 60 * 60 * 1000,
-      rolling: true,
-    }),
+      rolling: true
+    })
   )
   .use(csrfGuard())
-  .post("/login", async ({ ctx }) => {
-    await ctx.session.regenerate()
-    ctx.session.set("userId", "u_1")
-    return ok({ signedIn: true })
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
   })
-  .post("/logout", async ({ ctx }) => {
-    await ctx.session.destroy()
-    return noContent()
-  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
 ```
 
 ## More than one server
@@ -48,13 +48,13 @@ export default new Bunny()
 The in-memory and SQLite stores belong to one machine. Behind a load balancer, keep sessions in Redis:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { session } from "@bunnyts/session"
-import { redisSessions } from "@bunnyts/session/redis"
+import {Bunny} from '@bunnyts/core';
+import {session} from '@bunnyts/session';
+import {redisSessions} from '@bunnyts/session/redis';
 
 export default new Bunny().use(
-  session({ secret: process.env.SESSION_SECRET!, store: redisSessions() }),
-)
+  session({secret: process.env.SESSION_SECRET!, store: redisSessions()})
+);
 ```
 
 It uses Bun's built-in client and reads `REDIS_URL`. Pass `client` for another connection, and `prefix` to change what keys start with. If Redis is down, requests that need it fail with a `500`.
@@ -64,8 +64,8 @@ It uses Bun's built-in client and reads `REDIS_URL`. Pass `client` for another c
 Only what you pass to `ctx.session.set()` is saved, on top of what's stored at that moment, so two requests that change different keys keep both. Changing an object you got from the session isn't enough; set it again:
 
 ```ts
-const cart = ctx.session.get<string[]>("cart") ?? []
-ctx.session.set("cart", [...cart, "sku_1"])
+const cart = ctx.session.get<string[]>('cart') ?? [];
+ctx.session.set('cart', [...cart, 'sku_1']);
 ```
 
 Nothing is saved when the handler throws, except that `destroy()` still signs the user out.

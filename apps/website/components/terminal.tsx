@@ -132,8 +132,18 @@ function linesAt(recording: Recording, index: number) {
   return Array.from(lines)
 }
 
-/** Replays a real CLI session captured by `scripts/record-terminal.ts`. */
-export function Terminal() {
+const SESSION_LABEL =
+  "Recorded terminal session: creating, starting, testing, and building a BunnyTS app"
+
+/**
+ * Replays a real CLI session captured by `scripts/record-terminal.ts`. The session itself is
+ * as recorded; `copy` puts its description and chapter names in another language.
+ */
+export function Terminal({
+  copy,
+}: {
+  readonly copy?: { readonly label: string; readonly chapters: readonly string[] }
+} = {}) {
   const [recording, setRecording] = useState<Recording>()
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(true)
@@ -250,7 +260,7 @@ export function Terminal() {
       <div
         ref={screen}
         role="region"
-        aria-label="Recorded terminal session: creating, starting, testing, and building a BunnyTS app"
+        aria-label={copy?.label ?? SESSION_LABEL}
         tabIndex={0}
         onScroll={({ currentTarget: el }) => {
           // Only scrolling up stops following; layout changes also fire this event.
@@ -296,7 +306,7 @@ export function Terminal() {
               className="absolute inset-x-0 -top-px h-px origin-left bg-white/70 will-change-transform"
               style={{ transform: "scaleX(0)" }}
             />
-            {name}
+            {copy?.chapters[i] ?? name}
           </button>
         ))}
       </div>

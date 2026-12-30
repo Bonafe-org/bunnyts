@@ -1,0 +1,49 @@
+---
+sourceHash: 5a09f34d85d3
+title: '@bunnyts/sentry'
+seoTitle: Rastreamento de erros com Sentry para APIs BunnyTS
+description: Reporte ao Sentry os erros inesperados de uma API BunnyTS, agrupados por rota, sem o ruído de 404s e de validações que falharam.
+---
+
+`@bunnyts/sentry` reporta erros inesperados ao [Sentry](https://sentry.io), nomeados de acordo com a rota. Um `404`, uma validação que falhou e outros erros destinados ao chamador ficam de fora, para que ninguém consiga esgotar a sua cota com eles.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add sentry
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import './instrument';
+import {Bunny} from '@bunnyts/core';
+import {sentry} from '@bunnyts/sentry';
+import * as Sentry from '@sentry/bun';
+
+export default new Bunny()
+  .use(sentry(Sentry, {user: ({ctx}) => ctx.auth?.current && {id: ctx.auth.current.user.id}}))
+  .get('/', () => ({ok: true}));
+```
+
+```ts title="src/instrument.ts"
+import * as Sentry from '@sentry/bun';
+
+Sentry.init({dsn: process.env.SENTRY_DSN});
+```
+
+Para também rastrear requisições, defina `tracesSampleRate` em `Sentry.init()` e carregue o arquivo antes de todo o resto, no `bunfig.toml`:
+
+```toml title="bunfig.toml"
+preload = ["./src/instrument.ts"]
+```
+
+Os erros continuam sendo impressos em stderr. Com [`@bunnyts/log`](/docs/packages/log), cada relatório tem o ID da requisição como a tag `request_id`. Os relatórios pendentes são enviados no encerramento.
+
+## Opções
+
+| Opção            | Padrão | Descrição                                                                          |
+| ---------------- | ------ | ---------------------------------------------------------------------------------- |
+| `user`           | Nenhum | O usuário a anexar. Retorne apenas o que você quer que fique armazenado no Sentry. |
+| `ignore`         | Nenhum | Retorne `true` para ignorar um erro.                                               |
+| `flushTimeoutMs` | `2000` | Por quanto tempo o encerramento espera o envio dos relatórios.                     |
