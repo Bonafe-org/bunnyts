@@ -10,37 +10,37 @@ has had no security review, and has no users.**
 Tested means automated tests against real PostgreSQL and NATS on one laptop, including
 failure cases (duplicates, restarts, disconnections, concurrency).
 
-| Area                                                                       | State                                                   |
-| -------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                     |
-| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                     |
-| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                      |
-| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                     |
-| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                     |
-| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                     |
-| Usage ledger and cost estimates                                            | Implemented, tested                                     |
-| Budgets and reservations                                                   | Implemented, tested                                     |
-| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only      |
-| Knowledge records and experiments                                          | Implemented, tested                                     |
-| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only          |
-| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; Blood backend for one capability   |
-| Repository index: storage, ingest protocol, read routes (ADR 0022)         | Implemented, tested                                     |
-| Agent tools over the index, execution read scope (ADR 0023)                | Implemented, tested with a scripted model only          |
+| Area                                                                       | State                                                    |
+| -------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                      |
+| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                      |
+| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                       |
+| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                      |
+| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                      |
+| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                      |
+| Usage ledger and cost estimates                                            | Implemented, tested                                      |
+| Budgets and reservations                                                   | Implemented, tested                                      |
+| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only       |
+| Knowledge records and experiments                                          | Implemented, tested                                      |
+| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only           |
+| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; Blood backend for one capability    |
+| Repository index: storage, ingest protocol, read routes (ADR 0022)         | Implemented, tested                                      |
+| Agent tools over the index, execution read scope (ADR 0023)                | Implemented, tested with a scripted model only           |
 | Context selection from the index (ADR 0024)                                | Implemented; finds named code, weak on plain words (E10) |
 
 ## Measured
 
 Each has a file in `docs/experiments/` with method, numbers and limits.
 
-| Experiment | Finding                                                                                    |
+| Experiment | Finding                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------- |
-| E1         | Republished events cause no duplicate effects                                              |
-| E2         | A broker restart or outage under load loses nothing; backlog clears in 6 to 10 s           |
-| E3         | gRPC and WebSocket both work for workers on Bun; WebSocket chosen                          |
-| E4         | LangGraph.js runs on Bun and resumes after a process kill; it repeats the interrupted step |
-| E5         | Concurrent reservations never exceed a hard limit                                          |
-| E6         | Pacing avoids provider rate-limit responses that uncoordinated clients cause               |
-| E7         | A restored backup is complete and usable, and refills an empty broker (small data only)    |
+| E1         | Republished events cause no duplicate effects                                               |
+| E2         | A broker restart or outage under load loses nothing; backlog clears in 6 to 10 s            |
+| E3         | gRPC and WebSocket both work for workers on Bun; WebSocket chosen                           |
+| E4         | LangGraph.js runs on Bun and resumes after a process kill; it repeats the interrupted step  |
+| E5         | Concurrent reservations never exceed a hard limit                                           |
+| E6         | Pacing avoids provider rate-limit responses that uncoordinated clients cause                |
+| E7         | A restored backup is complete and usable, and refills an empty broker (small data only)     |
 | E8         | Two nodes sharing a third node's budget never exceed it; the owner ends with what was spent |
 
 All on one machine, over loopback. None of it says anything about a network, several
