@@ -1,0 +1,43 @@
+---
+sourceHash: 2fa3f73a4aa6
+title: 计费
+seoTitle: 通过 BunnyTS API 销售订阅
+description: 通过 BunnyTS API 使用 Stripe 或 Polar 销售套餐，把购买记录关联到你的用户，并安全地处理 webhook 重试。
+---
+
+| 使用                            | 适用情况                                       |
+| ------------------------------- | ---------------------------------------------- |
+| [Stripe](/docs/packages/stripe) | 你想要最多的支付方式，并且自己作为卖方。       |
+| [Polar](/docs/packages/polar)   | 你希望由提供商作为卖方，并处理销售税和增值税。 |
+
+两者都会添加同样的三个路由：
+
+| 路由                        | 说明                         |
+| --------------------------- | ---------------------------- |
+| `GET /checkout/:product`    | 重定向到支付页面。           |
+| `GET /portal`               | 重定向到客户管理套餐的页面。 |
+| `POST /webhooks/<provider>` | 验证事件并调用你的处理函数。 |
+
+## 开通权限
+
+在 webhook 到达时开通权限，而不是在支付成功页面上。任何人都能打开那个页面，而付了款的人也可能在页面加载完之前就关掉标签页。
+
+## 重复与顺序
+
+当你的处理函数失败或响应缓慢时，提供商会重新发送事件，所以同一个事件可能到达两次。请把这次投递的 `id` 与对应的变更放在同一个事务里保存：
+
+```ts nocheck
+"checkout.session.completed": (event, { id }) =>
+  db.transaction(async (tx) => {
+    const isNew = await tx.insertIgnore("webhook_events", { id })
+    if (isNew) await tx.addCredits(event.data.object.client_reference_id, 100)
+  }),
+```
+
+事件也可能乱序到达。当顺序很重要时，请从提供商那里获取当前的订阅，而不要信任事件。
+
+如果处理函数抛出异常，提供商会收到 `500` 并重试。请把耗时的工作移到队列里：Polar 大约等待 10 秒，Stripe 大约 20 秒。
+
+## 限制 checkout
+
+每次访问 `/checkout/:product` 都会在提供商那里创建一个 checkout。请在计费路由之前加上 [`rateLimit()`](/docs/packages/rate-limit)，这样脚本就无法创建成千上万个。

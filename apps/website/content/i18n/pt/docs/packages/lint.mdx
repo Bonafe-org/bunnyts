@@ -1,0 +1,78 @@
+---
+sourceHash: ef20edffad62
+title: '@bunnyts/lint'
+seoTitle: Regras de lint de segurança para APIs em Bun
+description: Regras para o bun lint que detetam endereços de cliente falsificáveis, erros expostos, segredos públicos, cookies perdidos e comparações inseguras.
+---
+
+`@bunnyts/lint` adiciona regras do BunnyTS ao `bun lint`. Não tem dependências, e nada é executado no seu servidor.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add lint
+```
+
+## Utilização
+
+`bunny init` trata desta configuração. Numa aplicação existente, carregue o plugin a partir de `bunfig.toml` e ative cada regra pelo nome:
+
+```toml
+[lint]
+plugins = ["./src/bunny/lint/index.ts"]
+ignorePatterns = ["src/bunny"]
+
+[lint.rules]
+"bunny/client-ip" = "error"
+"bunny/no-error-leak" = "error"
+"bunny/no-secret-fallback" = "error"
+"bunny/preserve-set-cookie" = "error"
+"bunny/timing-safe-secret" = "error"
+```
+
+Depois execute `bun lint`, ou `bunny check` para o executar com as outras verificações. As regras também aparecem num editor que execute `bun lint`.
+
+## Regras
+
+| Regra                       | O que reporta                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `bunny/client-ip`           | A leitura de `X-Forwarded-For` e de cabeçalhos semelhantes, que um cliente pode definir com qualquer valor. Use `clientIp()`. |
+| `bunny/import-boundaries`   | Um import que atravessa as fronteiras entre pastas descritas em `bunfig.toml`. Desativada até que as descreva.                |
+| `bunny/no-error-leak`       | O envio da mensagem ou do stack de um erro apanhado numa resposta. Um erro restringido a uma classe sua é permitido.          |
+| `bunny/no-secret-fallback`  | `process.env.SESSION_SECRET ?? "dev"`, que é executado com um segredo público quando a variável está em falta.                |
+| `bunny/preserve-set-cookie` | A cópia de cabeçalhos com `set()`, que mantém apenas o último `Set-Cookie`.                                                   |
+| `bunny/timing-safe-secret`  | A comparação de um segredo com `===`. Use `timingSafeEqualStr()`.                                                             |
+
+## Fronteiras de imports
+
+`bunny/import-boundaries` impede uma pasta de importar outra. Não faz nada até que descreva as suas pastas:
+
+```toml
+[lint.rules]
+"bunny/import-boundaries" = [
+  "error",
+  { boundaries = [
+    { from = "web/**", deny = "src/**", allow = "src/contracts.ts", allowTypes = true, reason = "Server code must not reach the browser." },
+    { from = "src/domain/**", deny = ["src/http/**", "@bunnyts/*"], except = "**/*.test.ts" },
+  ] },
+]
+```
+
+| Chave        | Significado                                                       |
+| ------------ | ----------------------------------------------------------------- |
+| `from`       | Ficheiros a que a fronteira se aplica                             |
+| `deny`       | O que não podem importar: caminhos do projeto ou nomes de pacotes |
+| `allow`      | Imports que são aceites apesar de `deny` os abranger              |
+| `except`     | Ficheiros que a fronteira ignora apesar de `from` os abranger     |
+| `allowTypes` | Deixa passar `import type`, porque não deixa nada no resultado    |
+| `reason`     | Acrescentada à mensagem                                           |
+
+Cada uma aceita um glob ou uma lista, exceto as duas últimas. Os caminhos começam na pasta em que o `bun lint` é executado. Um import relativo é comparado pelo ficheiro para que aponta, e qualquer outro import pelo seu nome, pelo que um alias como `@/db` é comparado como `@/db`.
+
+## Limites
+
+- As regras guiam-se por nomes e formas dentro de um único ficheiro. Não seguem um valor através de variáveis ou de outros ficheiros, pelo que uma execução sem avisos não prova que uma aplicação é segura.
+- `timing-safe-secret` ignora uma variável chamada apenas `token`, que é tão frequentemente um token de um parser como um segredo.
+- Nenhuma delas tem correção automática, porque cada correção altera o que o código faz.
+
+Desative uma regra numa só linha com `// eslint-disable-next-line bunny/client-ip`.

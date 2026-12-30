@@ -1,0 +1,97 @@
+---
+sourceHash: 59ff3656ec47
+title: Unkey
+seoTitle: BunnyTS API को Unkey पर Deploy करें
+description: Automatic Bun builds, /livez health checks, trustedProxies, और API keys, rate limits व OpenAPI के लिए gateway policies के साथ BunnyTS को GitHub से Unkey पर deploy करें।
+---
+
+Unkey आपकी GitHub repository को build करता है और BunnyTS को लंबे समय तक चलने वाले Bun server के रूप में चलाता है — WebSockets, `@bunnyts/cron` और connection pools के support के साथ, बिना किसी Dockerfile के। हर deployment Unkey gateway के पीछे रहता है, जो API keys, rate limits और requests को आपके app तक पहुँचने से पहले जाँच सकता है।
+
+## 1. Env validate करें
+
+```ts title="src/env.ts"
+import {createEnv, e, secret} from '@bunnyts/env';
+
+export const env = createEnv({
+  server: {
+    PORT: e.port({default: 8080}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']})),
+    UNKEY_REGION: e.string({default: 'local'})
+  }
+});
+```
+
+Unkey `PORT` set करता है (default रूप से `8080`) और `UNKEY_REGION`, `UNKEY_DEPLOYMENT_ID`, `UNKEY_ENVIRONMENT_SLUG`, `UNKEY_INSTANCE_ID` और `UNKEY_GIT_COMMIT_SHA` समेत कई और variables inject करता है। जिन्हें आप पढ़ते हैं उन्हें declare करें।
+
+## 2. `0.0.0.0` पर bind करें, `/livez` expose करें, और gateway पर trust करें
+
+Unkey का gateway TLS terminate करता है और `X-Forwarded-For` को client के IP से बदल देता है (`trustedProxies: 1`):
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: '0.0.0.0'
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health())
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true, region: env.UNKEY_REGION}));
+```
+
+<Callout title="Health check के लिए /livez इस्तेमाल करें">
+  Unkey उस instance को restart कर देता है जो अपने health check में लगातार fail होता रहता है, और
+  restart किसी बंद पड़े database को ठीक नहीं करेगा। `/livez` कोई dependency check नहीं चलाता।
+  `/readyz` और `/healthz` कोई required check fail होने पर `503` लौटाते हैं, इसलिए इन्हें तभी
+  इस्तेमाल करें जब हर check [optional](/docs/packages/health) (`required: false`) हो।
+</Callout>
+
+## 3. `package.json` और `.bun-version` configure करें
+
+```json title="package.json"
+{
+  "scripts": {
+    "build": "bunny build src/app.ts --bundle --minify",
+    "start": "bun run dist/app.js"
+  }
+}
+```
+
+```text title=".bun-version"
+1.5.0
+```
+
+`@bunnyts/cli` को अपनी dev dependencies में जोड़ें ताकि `bunny` उपलब्ध रहे, और `bun.lock` को commit करें। Unkey `package.json` और `bun.lock` से Bun को पहचानता है, `.bun-version` में लिखा version install करता है, फिर आपकी `build` और `start` scripts चलाता है।
+
+## 4. Deploy करें
+
+1. Unkey dashboard में **Projects** > **Create project** खोलें और **GitHub repository** चुनें। अगर GitHub अभी connect नहीं है तो पहले **Connect GitHub** चुनें।
+2. अपनी repository चुनें और build को **Automatic** पर रहने दें।
+3. आपके app को जिन variables की ज़रूरत है, जैसे `DATABASE_URL`, उन्हें **Environment variables** के नीचे जोड़ें, और secrets के लिए **Sensitive** चालू करें। `bunny build` आपके app को load करता है, इसलिए जिन variables की उसे ज़रूरत है वे build से पहले set होने चाहिए। Unkey उन्हें build और चल रहे app, दोनों को देता है।
+4. **Deploy** चुनें।
+5. **App settings** > **Environments** > **production** खोलें, **Runtime** card पर **Configure** click करें, और **Health check path** को `/livez` पर set करें। **preview** के लिए भी यही करें। यह अगले deployment से लागू होता है।
+
+इसके बाद, आपकी default branch पर push production में ship होता है, और बाकी हर branch को एक preview deployment मिलता है। Unkey की [GitHub से deploy करने](https://www.unkey.com/docs/compute/get-started/deploy-from-github) और [health checks](https://www.unkey.com/docs/compute/configure/health-checks) की guides देखें।
+
+Database चाहिए? Dashboard से कोई [PlanetScale Postgres या MySQL database](https://www.unkey.com/docs/compute/integrations/planetscale/overview) बनाएँ या connect करें, और Unkey हर deployment के लिए उसका URL आपके चुने हुए variable में set कर देता है।
+
+## 5. Gateway policies जोड़ें (वैकल्पिक)
+
+अपने app में **Policies** > **Add policy** खोलें और उन्हें इसी क्रम में जोड़ें:
+
+1. **[Key Auth](https://www.unkey.com/docs/compute/gateway/api-key-auth)** एक वैध Unkey API key ज़रूरी बनाता है।
+2. **[Rate Limit](https://www.unkey.com/docs/compute/gateway/rate-limiting)** उस caller के आधार पर गिन सकता है जिसे Key Auth ने पहचाना।
+3. **[OpenAPI Validation](https://www.unkey.com/docs/compute/gateway/openapi-validation)** path, query, headers और body को आपके spec से जाँचता है। Key Auth के बाद आने के कारण, यह बिना key वाले callers को `401` देता है, `400` नहीं।
+
+OpenAPI validation के लिए, `@bunnyts/openapi` से [`/openapi.json` serve करें](/docs/openapi) और वह path **App settings** > **Advanced** के नीचे डालें। Default `openapiVersion` (`3.1.0`) ही रखें, क्योंकि gateway OpenAPI 3.0 और 3.1 पढ़ता है।
+
+Unkey spec को gateway के ज़रिए fetch करता है, इसलिए Key Auth को `/v1/` जैसे किसी ऐसे prefix से match करें जो `/openapi.json` को public रहने दे। Policy में किए गए बदलाव अगले deployment से लागू होते हैं।
+
+पूरे app के लिए [BunnyTS template](https://github.com/unkey-templates/bunny) देखें, जो Postgres वाला एक team link shortener है और जिसकी policies `gateway/policies.json` में हैं, या [live demo](https://bunny-web-workspace-templates.unkey.app) आज़माएँ।

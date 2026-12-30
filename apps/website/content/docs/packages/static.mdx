@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/static"
+title: '@bunnyts/static'
 seoTitle: Static File Server for Bun
 description: Zero-copy static file and SPA server plugin powered by Bun.file() with Range, ETag 304, and precompressed sidecar support.
 ---
@@ -15,20 +15,20 @@ bunny add static
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { staticFiles } from "@bunnyts/static"
+import {Bunny, ok} from '@bunnyts/core';
+import {staticFiles} from '@bunnyts/static';
 
 export default new Bunny()
   .use(
     staticFiles({
-      root: "./public",
-      prefix: "/assets",
+      root: './public',
+      prefix: '/assets',
       maxAge: 31536000,
       immutable: true,
-      precompressed: true,
-    }),
+      precompressed: true
+    })
   )
-  .get("/api/health", () => ok({ ok: true }))
+  .get('/api/health', () => ok({ok: true}));
 ```
 
 For single-page applications, enable `spa: true` so paths without a file extension that match neither a file nor a route get `index.html`:
@@ -36,10 +36,10 @@ For single-page applications, enable `spa: true` so paths without a file extensi
 ```ts title="src/app.ts"
 export default new Bunny().use(
   staticFiles({
-    root: "./dist",
-    spa: true,
-  }),
-)
+    root: './dist',
+    spa: true
+  })
+);
 ```
 
 An unknown path below `/api` gets `index.html` too. For a `404` there, add a route for `/api/*`.

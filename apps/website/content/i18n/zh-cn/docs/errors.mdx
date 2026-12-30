@@ -1,0 +1,128 @@
+---
+sourceHash: 6c6339159144
+title: 错误处理
+seoTitle: 结构化的 API 错误处理
+description: 结构化的 BunnyError 载荷、可供智能体据以行动的 why/fix 字段、声明式的错误契约，以及自定义错误钩子。
+related: [validation, middleware, testing]
+---
+
+BunnyTS 把**契约错误**（通过 `notFound()` 这类辅助函数返回）与**抛出的错误**（`BunnyError`）区分开来。每个未捕获的错误都会在边界处被规范化为一致的 JSON 信封，不会泄露内部的堆栈跟踪。
+
+## 抛出 `BunnyError`
+
+使用 `createError`（或 `new BunnyError(...)`）附加 HTTP 状态码、机器可读的 `code`，以及可选的 `why` / `fix` 指引：
+
+```ts title="src/routes/billing.ts"
+import {Bunny, createError, ok} from '@bunnyts/core';
+
+export const billing = new Bunny().post('/charges', async ({ctx}) => {
+  const customer = await ctx.billing.findCustomer();
+  if (!customer) {
+    throw createError({
+      status: 404,
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      why: 'No billing profile is linked to the authenticated account.',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
+  }
+  return ok({charged: true});
+});
+```
+
+发送给客户端的实际响应：
+
+```json title="404 JSON response"
+{
+  "error": {
+    "status": 404,
+    "code": "customer_not_found",
+    "message": "Customer record does not exist",
+    "why": "No billing profile is linked to the authenticated account.",
+    "fix": "Create a customer via POST /customers before charging."
+  }
+}
+```
+
+### `BunnyErrorInit` 字段
+
+| 字段      | 类型                      | 输出到响应？ | 说明                                                            |
+| --------- | ------------------------- | ------------ | --------------------------------------------------------------- |
+| `status`  | `number`                  | 是           | HTTP 状态码（默认为 `500`）。                                   |
+| `message` | `string`                  | 是           | 供人阅读的错误摘要。                                            |
+| `code`    | `string`                  | 是           | 稳定的机器代码（例如 `"email_exists"`）。                       |
+| `why`     | `string`                  | 是           | 可以安全展示给调用方的说明，解释请求为什么失败。                |
+| `fix`     | `string`                  | 是           | 具体的恢复指示（也会出现在 MCP 工具错误中）。                   |
+| `links`   | `readonly string[]`       | 是           | 文档或故障排查的 URL。                                          |
+| `details` | `Record<string, unknown>` | 是           | 结构化的元数据（密钥在日志中会被脱敏）。                        |
+| `cause`   | `unknown`                 | **否**       | 保留在 `Error.cause` 上供服务器日志使用，会从 HTTP 响应中剥离。 |
+
+## 用 `.throws()` 声明路由的错误契约
+
+在 `route.<verb>` 构建器上，用 `.throws()` 声明预期的错误状态码，这样 OpenAPI 规范和生成的客户端就会包含带类型的错误分支：
+
+```ts title="src/routes/users.ts"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export const getUser = route
+  .get('/users/:id')
+  .throws({
+    404: v.object({code: v.literal('user_not_found'), message: v.string()})
+  })
+  .handle(({params}) => ok({id: params.id}));
+```
+
+## 未知的路径和方法
+
+没有任何路由匹配的路径会得到 `404`，并带有 `code: "not_found"`。路径存在但只支持其他方法时会得到 `405`，并带有 `code: "method_not_allowed"`，同时由 `Allow` 响应头列出这些方法。对这样的路径发起 `OPTIONS` 请求会得到一个空的 `204` 并带有同样的响应头，除非你有路由或像 `cors()` 这样的插件来应答它。
+
+## RFC 9457 Problem Details 与 `formatError`
+
+向 `new Bunny({ ... })`（或 `app({ ... })`）传入 `formatError: problemJson()`，即可为每一条错误路径输出 [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) 的 `application/problem+json` 响应，包括抛出的 `BunnyError`、校验失败、`404`、`405`（保留 `Allow`）、请求体限制，以及未处理的 `500`：
+
+```ts title="src/app.ts"
+import {Bunny, problem, problemJson} from '@bunnyts/core';
+
+export default new Bunny({
+  formatError: problemJson({typeBase: 'https://api.example.com/errors/'})
+}).get('/orders/:id', ({params}) => {
+  if (params.id === 'missing') {
+    return problem(404, {
+      code: 'order_not_found',
+      title: 'Order not found',
+      detail: 'No order matches that ID.'
+    });
+  }
+  return {id: params.id};
+});
+```
+
+`problemJson()` 会设置 `Content-Type: application/problem+json; charset=utf-8`，从 `instance` 中去掉查询字符串以确保令牌绝不会泄露到错误响应体中，并保留 BunnyTS 的 `code`、`fix`、`links` 和 `details` 扩展成员。你也可以向 `formatError` 传入任意 `(error: BunnyError, req?: Request) => Response` 函数来自定义响应信封；如果你的格式化函数抛出异常，BunnyTS 会记录该错误并回退到一个安全的 `500` 响应。
+
+## 观测错误
+
+使用 `onError` 中间件辅助函数或插件的 `request.onError` 钩子，可以把错误上报到日志、Sentry 或 OpenTelemetry，而不改变响应的序列化：
+
+```ts title="src/plugins/error-reporter.ts"
+import {asBunnyError, type BunnyPlugin} from '@bunnyts/core';
+
+export const errorReporter: BunnyPlugin = {
+  name: 'error-reporter',
+  reportsErrors: true,
+  request: {
+    onError({error, req}) {
+      const err = asBunnyError(error);
+      if (err.status >= 500) {
+        console.error(req.method, new URL(req.url).pathname, err.status, err.cause ?? err);
+      }
+    }
+  }
+};
+```
+
+<Callout title="未知错误">
+  任何不是 `BunnyError` 的错误都会变成一个通用的 `500`，并带有 `code: "internal_error"`，
+  原始错误则会打印到 stderr。如果插件自己会记录错误，请在该插件上设置 `reportsErrors: true`，
+  以避免重复打印。
+</Callout>

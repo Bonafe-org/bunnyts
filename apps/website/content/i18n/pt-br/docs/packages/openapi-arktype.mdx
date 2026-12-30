@@ -1,0 +1,32 @@
+---
+sourceHash: 1292d6837bc4
+title: '@bunnyts/openapi-arktype'
+seoTitle: Conversor de ArkType para OpenAPI
+description: Plugin SchemaConverter de ArkType v2 para @bunnyts/openapi, sem dependências.
+---
+
+`@bunnyts/openapi-arktype` detecta estruturalmente esquemas ArkType v2 e delega ao método nativo `.toJsonSchema()` deles, sem exigir o ArkType como dependência de runtime.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add openapi-arktype
+```
+
+## Uso
+
+```ts title="src/openapi.ts"
+import {openapiHandlers} from '@bunnyts/openapi';
+import {arktypeConverter} from '@bunnyts/openapi-arktype';
+import {api} from './app';
+
+export const oa = openapiHandlers(api.build(), {
+  title: 'Inventory API',
+  version: '1.0.0',
+  converters: [arktypeConverter]
+});
+```
+
+| Export             | Tipo              | Descrição                                                           |
+| ------------------ | ----------------- | ------------------------------------------------------------------- |
+| `arktypeConverter` | `SchemaConverter` | Detecta esquemas ArkType v2 via `toJsonSchema` e emite JSON Schema. |

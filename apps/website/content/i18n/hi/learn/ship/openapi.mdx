@@ -1,0 +1,57 @@
+---
+sourceHash: 4cf574bfb982
+---
+
+आपके routes पहले से बताते हैं कि API क्या स्वीकार करता है: paths, methods, schemas। `@bunnyts/openapi` इसे एक OpenAPI document में बदल देता है, इसलिए वर्णन code से अलग नहीं हो सकता।
+
+## Route का वर्णन करें
+
+`meta` में वह रहता है जो schema नहीं कह सकता, जैसे एक पंक्ति का summary:
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export const api = new Bunny().get(
+  '/users',
+  {
+    query: v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}),
+    meta: {summary: 'List users'}
+  },
+  ({query}) => ok({limit: query.limit, items: []})
+);
+```
+
+## Document बनाएँ
+
+`openapiHandlers()` build किए गए app को पढ़ता है। Converter उसे बताता है कि आपके validator के schemas को JSON Schema में कैसे बदलना है:
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+
+const api = new Bunny().get('/health', () => ok({ok: true}));
+
+const oa = openapiHandlers(api.build(), {
+  title: 'My API',
+  version: '1.0.0',
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
+
+api.get('/openapi.json', ({req}) => oa.spec(req));
+
+export default api;
+```
+
+`oa.spec(req)` जवाब में document देता है। [OpenAPI guide](/docs/openapi) में browse किया जा सकने वाला `/docs` page, response schemas और CLI से file लिखना भी शामिल है।
+
+## आपका काम
+
+App में एक route है और handlers बन चुके हैं, पर document को कुछ भी serve नहीं करता।
+
+1. `POST /users` route में `meta: { summary: "Create user" }` जोड़ें।
+2. `GET /openapi.json` जोड़ें जो जवाब में `oa.spec(req)` दे।
+
+Checks पास होने के बाद project को playground में खोलें और document पढ़ें: Valibot schema का `email` नियम उसमें मौजूद है।

@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/evlog"
+title: '@bunnyts/evlog'
 seoTitle: evlog Wide-Event Observability for BunnyTS APIs
 description: Native evlog integration for BunnyTS with one-line config, typed ctx.log, AsyncLocalStorage useLogger(), structured errors, streaming deferral, and drains.
 ---
@@ -17,47 +17,47 @@ bunny add evlog
 Define your configuration once in `evlog.config.ts` and pass it directly to `evlog()`. No `initLogger()`, `toLoggerConfig()`, `toMiddlewareOptions()`, or context generic boilerplate is required:
 
 ```ts title="evlog.config.ts"
-import { defineEvlog } from "evlog"
-import { createAxiomDrain } from "evlog/axiom"
+import {defineEvlog} from 'evlog';
+import {createAxiomDrain} from 'evlog/axiom';
 
 export default defineEvlog({
-  service: "orders-api",
+  service: 'orders-api',
   drain: createAxiomDrain(),
   sampling: {
-    rates: { info: 10 },
-    keep: [{ status: 400 }, { duration: 1000 }],
-  },
-})
+    rates: {info: 10},
+    keep: [{status: 400}, {duration: 1000}]
+  }
+});
 ```
 
 ```ts title="src/app.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog, useLogger } from "@bunnyts/evlog"
-import config from "./evlog.config.ts"
+import {bunny} from '@bunnyts/core';
+import {evlog, useLogger} from '@bunnyts/evlog';
+import config from './evlog.config.ts';
 
 async function loadOrder(id: string) {
-  useLogger().set({ order: { id, status: "paid" } })
-  return { id, status: "paid" }
+  useLogger().set({order: {id, status: 'paid'}});
+  return {id, status: 'paid'};
 }
 
 export default bunny()
   .use(evlog(config))
-  .get("/orders/:id", async ({ params, ctx }) => {
-    ctx.log.set({ actor: { role: "member" } })
-    return loadOrder(params.id)
-  })
+  .get('/orders/:id', async ({params, ctx}) => {
+    ctx.log.set({actor: {role: 'member'}});
+    return loadOrder(params.id);
+  });
 ```
 
 You can also configure inline without a config file:
 
 ```ts title="src/app.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog } from "@bunnyts/evlog"
-import { createFsDrain } from "evlog/fs"
+import {bunny} from '@bunnyts/core';
+import {evlog} from '@bunnyts/evlog';
+import {createFsDrain} from 'evlog/fs';
 
 export default bunny()
-  .use(evlog({ service: "orders-api", drain: createFsDrain() }))
-  .get("/health", "ok")
+  .use(evlog({service: 'orders-api', drain: createFsDrain()}))
+  .get('/health', 'ok');
 ```
 
 ## Accessing the logger
@@ -72,26 +72,26 @@ export default bunny()
 Both `@bunnyts/core`'s `createError()` (`BunnyError`) and `evlog`'s `createError()` (`EvlogError`) work seamlessly. Both share `status`, `code`, `message`, `why`, and `fix`:
 
 ```ts title="src/routes/tickets.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog } from "@bunnyts/evlog"
-import { createError } from "evlog"
+import {bunny} from '@bunnyts/core';
+import {evlog} from '@bunnyts/evlog';
+import {createError} from 'evlog';
 
 export default bunny()
-  .use(evlog({ service: "tickets" }))
-  .post("/tickets", ({ ctx }) => {
-    ctx.log.set({ actor: { id: "bot_7", role: "viewer" } })
+  .use(evlog({service: 'tickets'}))
+  .post('/tickets', ({ctx}) => {
+    ctx.log.set({actor: {id: 'bot_7', role: 'viewer'}});
     throw createError({
       status: 403,
-      code: "TICKET_DENIED",
-      message: "Ticket creation denied",
-      why: "Viewers cannot open tickets",
-      fix: "Ask a workspace admin to review the role",
-      internal: { policyVersion: "2026-q4" },
-    })
-  })
+      code: 'TICKET_DENIED',
+      message: 'Ticket creation denied',
+      why: 'Viewers cannot open tickets',
+      fix: 'Ask a workspace admin to review the role',
+      internal: {policyVersion: '2026-q4'}
+    });
+  });
 ```
 
-`EvlogError` is bridged to a `BunnyError` wire response (compatible with `formatError: problemJson()` for RFC 9457), while `internal` is stripped from the HTTP response and kept only in the emitted wide event. Non-`EvlogError`, non-`BunnyError` exceptions remain masked as `500 Internal Server Error` on the wire.
+`EvlogError` is bridged to a `BunnyError` wire response (compatible with `formatError: problemJson()` for RFC 9457), while `internal` is stripped from the HTTP response and kept only in the emitted wide event. An `EvlogError` that arrives wrapped as the cause of a `500 internal_error`, as a failed Effect does, is unwrapped and answers with its own status. Non-`EvlogError`, non-`BunnyError` exceptions remain masked as `500 Internal Server Error` on the wire.
 
 ## Streaming responses
 

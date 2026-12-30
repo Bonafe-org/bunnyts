@@ -1,0 +1,76 @@
+---
+sourceHash: 31486f67e3e4
+title: '@bunnyts/auth-jwt'
+seoTitle: Bun के लिए JWT Auth Middleware
+description: HS256/RS256 JWT verification middleware और plugin, जो secret की न्यूनतम लंबाई को सख़्ती से लागू करता है।
+---
+
+`@bunnyts/auth-jwt` `Authorization: Bearer <token>` headers को verify करता है और verified claims को `ctx.user` पर जोड़ता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add auth-jwt
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
+
+export default new Bunny()
+  .use(
+    authJwt({
+      secret: process.env.JWT_SECRET!,
+      issuer: 'https://auth.example.com',
+      audience: 'api'
+    })
+  )
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
+```
+
+Middleware उन routes की सुरक्षा करता है जो उसके **बाद** register हुए हैं, इसलिए login जैसे public routes पहले रखें। क्रम चाहे जो हो, हर route की सुरक्षा के लिए `authJwtPlugin({ secret })` इस्तेमाल करें और अलग-अलग routes को, जिनमें `/health` जैसे static text वाले routes भी शामिल हैं, `meta: { auth: false }` से खोलें।
+
+Token के पीछे के user को खोजने के लिए `loadUser(payload)` पास करें। `null` या `undefined` लौटाने पर request `401 unknown_user` के साथ अस्वीकार हो जाता है, इसलिए हटाए जा चुके users के tokens काम करना बंद कर देते हैं।
+
+## Public keys और JWKS
+
+जब tokens पर कोई और sign करता हो, तब `secret` की जगह इनमें से कोई एक इस्तेमाल करें:
+
+```ts
+authJwt({jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json', issuer, audience});
+authJwt({publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience});
+```
+
+| Option         | Default          | विवरण                                                                                          |
+| -------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| `jwksUrl`      | `undefined`      | Signer की public keys का address। `https` होना ज़रूरी है, localhost को छोड़कर।                 |
+| `jwksMaxAgeMs` | `600_000` (10 m) | Keys कितनी देर तक रखी जाती हैं। अनजान key ID वाला token उन्हें समय से पहले refresh कर देता है। |
+| `publicKey`    | `undefined`      | PEM string, JWK या `KeyObject`।                                                                |
+| `algorithms`   | Key से           | जो स्वीकार किया जाता है, उसे सीमित करता है।                                                    |
+
+RS256, RS384, RS512, ES256, ES384 और EdDSA supported हैं। कौन-से algorithms संभव हैं, यह key तय करती है, इसलिए कोई token कमज़ोर algorithm नहीं चुन सकता, और RSA keys में कम से कम 2048 bits होने चाहिए। अगर provider down है, तो ज्ञात keys काम करती रहती हैं; जब कोई भी key न हो, तो requests को `503 auth_unavailable` मिलता है।
+
+`issuer` और `audience` set करें। इनके बिना, वह token भी स्वीकार हो जाता है जो provider ने किसी दूसरे app के लिए जारी किया था।
+
+## Roles
+
+यह component सिर्फ़ यह बताता है कि caller कौन है। वे क्या कर सकते हैं, इसके लिए [Roles और permissions](/docs/auth#roles-and-permissions) देखें।
+
+`authJwt()` किसी sub-app या किसी एक `route.<verb>` पर भी काम करता है।
+
+## Exports और options
+
+| Export                                     | उद्देश्य                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `authJwt(config)`                          | Route middleware जो token के न होने, अमान्य होने या expire होने पर `401` लौटाता है। |
+| `authJwtPlugin(config)`                    | हर route पर token ज़रूरी करता है, `meta: { auth: false }` को छोड़कर।                |
+| `verifyJwt(token, opts)` / `verifyJwtSync` | Token verification के standalone helpers।                                           |
+| `compileJwtVerifier(opts)`                 | Hot-path verification के लिए key material को एक बार pre-compile करता है।            |
+| `validateJwtSecret(secret)`                | Assert करता है कि secret की लंबाई कम से कम `MIN_JWT_SECRET_BYTES` (`32`) है।        |
+
+<Callout title="Secret की लंबाई की जाँच" tone="warn">
+  32 bytes से छोटे secrets पर boot के समय `why`/`fix` error throw होता है। `allowShortSecret: true`
+  सिर्फ़ local test fixtures में पास करें।
+</Callout>

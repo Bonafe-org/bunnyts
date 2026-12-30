@@ -1,0 +1,105 @@
+---
+sourceHash: 65b7b18500ed
+title: Fly.io
+seoTitle: 将 BunnyTS API 部署到 Fly.io
+description: 在 Fly.io Machines 上运行 BunnyTS，使用 oven/bun:1.5-alpine、/readyz 健康检查、Fly-Client-IP 信任、多核 reusePort 和 fly() 环境变量预设。
+---
+
+Fly.io 在靠近用户的位置运行长期存活的 Firecracker MicroVM，非常适合使用 volume 上的 `bun:sqlite`、WebSocket、`@bunnyts/cron` 和多核 `reusePort` 的 BunnyTS API。
+
+## 1. 使用 `fly()` 校验环境变量
+
+```ts title="src/env.ts"
+import {createEnv, e, fly, secret} from '@bunnyts/env';
+
+export const env = createEnv({
+  extends: [fly()],
+  server: {
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
+```
+
+所有 `FLY_*` 变量（`FLY_APP_NAME`、`FLY_REGION`、`FLY_MACHINE_ID`、`FLY_ALLOC_ID`、`FLY_PUBLIC_IP`、`FLY_IMAGE_REF`）在本地都是可选的，所以 `bun dev` 不需要为它们提供假值就能运行。
+
+## 2. 配置 `Fly-Client-IP` 和 `/readyz`
+
+对于外部请求，Fly Proxy 总是会覆盖 `Fly-Client-IP` 请求头。当你的应用只能通过 Fly Proxy 访问时，请把 `trustedHeader: "fly-client-ip"` 传给 `@bunnyts/rate-limit`、`@bunnyts/ip-filter` 或 `clientIp()`：
+
+```ts title="src/app.ts"
+import {Bunny, clientIp, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedHeader: 'fly-client-ip'}))
+  .get('/whoami', ({req}) =>
+    ok({
+      ip: clientIp(req, {trustedHeader: 'fly-client-ip'}),
+      region: env.FLY_REGION ?? 'local'
+    })
+  );
+```
+
+## 3. 添加 `Dockerfile` 和 `fly.toml`
+
+```dockerfile title="Dockerfile"
+FROM oven/bun:1.5-alpine AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bunx bunny build src/app.ts --bundle --minify
+
+FROM oven/bun:1.5-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+COPY --from=build /app/dist ./dist
+EXPOSE 3000
+USER bun
+CMD ["bun", "run", "dist/app.js"]
+```
+
+```toml title="fly.toml"
+app = "my-bunny-api"
+primary_region = "iad"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[http_service.checks]]
+  interval = "15s"
+  timeout = "3s"
+  grace_period = "5s"
+  method = "GET"
+  path = "/readyz"
+```
+
+## 4. 部署
+
+```bash title="Terminal"
+fly launch --no-deploy
+fly secrets set DATABASE_URL="postgres://..."
+fly deploy
+```
+
+<Callout title="优雅关闭">
+  Fly 默认发送 `SIGINT`（`kill_signal = "SIGINT"`）。BunnyTS 的 `.listen()` 和 `bunny build` 在收到
+  `SIGINT` 和 `SIGTERM` 时都会自动排空处理中的请求，并执行插件/资源的释放。
+</Callout>

@@ -1,19 +1,23 @@
 "use client"
 
+/** "On this page": a sticky right rail on wide screens, a disclosure above the article below. */
 import { useEffect, useMemo, useState } from "react"
 import type { TocHeading } from "@/lib/docs"
 import { useAudience } from "./audience-context"
+import { useUi } from "./i18n/locale-context"
 
-export function DocsToc({ headings: all }: { readonly headings: readonly TocHeading[] }) {
+function useVisibleHeadings(all: readonly TocHeading[]): readonly TocHeading[] {
   const { audience } = useAudience()
-  const headings = useMemo(
+  return useMemo(
     () => all.filter((h) => h.audience === undefined || h.audience === audience),
     [all, audience],
   )
+}
+
+function useActiveHeading(headings: readonly TocHeading[]): string {
   const [activeId, setActiveId] = useState<string>(headings[0]?.id ?? "")
 
   useEffect(() => {
-    if (headings.length === 0) return
     const elements = headings
       .map((h) => document.getElementById(h.id))
       .filter((el): el is HTMLElement => el !== null)
@@ -35,37 +39,74 @@ export function DocsToc({ headings: all }: { readonly headings: readonly TocHead
     return () => observer.disconnect()
   }, [headings])
 
+  return activeId
+}
+
+function TocList({
+  headings,
+  activeId,
+  onNavigate,
+}: {
+  readonly headings: readonly TocHeading[]
+  readonly activeId: string
+  readonly onNavigate?: () => void
+}) {
+  return (
+    <ul className="p-toc-list">
+      {headings.map((h) => (
+        <li key={h.id}>
+          <a
+            href={`#${h.id}`}
+            onClick={onNavigate}
+            aria-current={activeId === h.id ? "location" : undefined}
+            className={`p-toc-link ${h.level === 3 ? "pl-5" : "pl-3"}`}
+          >
+            {h.text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function DocsToc({ headings: all }: { readonly headings: readonly TocHeading[] }) {
+  const headings = useVisibleHeadings(all)
+  const activeId = useActiveHeading(headings)
+  const { onThisPage } = useUi().copy.doc
   if (headings.length === 0) return null
 
   return (
     <aside
-      aria-label="On this page"
+      aria-label={onThisPage}
       className="sticky top-24 hidden max-h-[calc(100vh-7rem)] w-52 shrink-0 overflow-y-auto xl:block"
     >
-      <div className="mb-3 font-mono text-[11px] font-medium tracking-[0.1em] text-zinc-500 uppercase">
-        On this page
-      </div>
-      <ul className="space-y-1.5 border-l border-white/6">
-        {headings.map((h) => {
-          const active = activeId === h.id
-          return (
-            <li key={h.id}>
-              <a
-                href={`#${h.id}`}
-                className={`block border-l -ml-px py-0.5 text-[12.5px] leading-snug transition-colors ${
-                  h.level === 3 ? "pl-5" : "pl-3"
-                } ${
-                  active
-                    ? "border-white text-white"
-                    : "border-transparent text-zinc-500 hover:text-zinc-200"
-                }`}
-              >
-                {h.text}
-              </a>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="p-nav-heading !px-0">{onThisPage}</div>
+      <TocList headings={headings} activeId={activeId} />
     </aside>
+  )
+}
+
+export function DocsTocDisclosure({ headings: all }: { readonly headings: readonly TocHeading[] }) {
+  const headings = useVisibleHeadings(all)
+  const activeId = useActiveHeading(headings)
+  const [open, setOpen] = useState(false)
+  const { onThisPage } = useUi().copy.doc
+  if (headings.length < 2) return null
+  const active = headings.find((h) => h.id === activeId)
+
+  return (
+    <details
+      className="p-toc-disclosure xl:hidden"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>
+        <span className="p-toc-disclosure-label">{onThisPage}</span>
+        <span className="truncate">{active?.text ?? headings[0]?.text}</span>
+      </summary>
+      <nav aria-label={onThisPage}>
+        <TocList headings={headings} activeId={activeId} onNavigate={() => setOpen(false)} />
+      </nav>
+    </details>
   )
 }

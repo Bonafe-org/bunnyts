@@ -1,0 +1,57 @@
+---
+sourceHash: 97597d492102
+title: '@bunnyts/better-auth'
+seoTitle: Better Auth com Bun e TypeScript
+description: Sirva o Better Auth a partir de uma API BunnyTS, leia a sua sessão tipada em ctx.auth e proteja as rotas privadas.
+---
+
+`@bunnyts/better-auth` serve as rotas de início de sessão do [Better Auth](https://better-auth.com) e coloca a sua sessão em `ctx.auth`, tipada com os campos da sua configuração e dos seus plugins.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add better-auth
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {betterAuth, requireSession, withAuth} from '@bunnyts/better-auth';
+import {Bunny} from '@bunnyts/core';
+import {auth} from './auth';
+
+const account = new Bunny()
+  .use(withAuth(auth))
+  .use(requireSession())
+  .get('/me', async ({ctx}) => ({user: (await ctx.auth.require()).user}));
+
+export default new Bunny().use(betterAuth(auth)).use(account);
+```
+
+```ts title="src/auth.ts"
+import {Database} from 'bun:sqlite';
+import {betterAuth} from 'better-auth';
+
+export const auth = betterAuth({
+  database: new Database('auth.sqlite'),
+  emailAndPassword: {enabled: true}
+});
+```
+
+Defina `BETTER_AUTH_SECRET` e `BETTER_AUTH_URL` e, em seguida, crie as tabelas com `bunx --bun auth@latest migrate`.
+
+As rotas ficam em `/api/auth/*`, ou onde o `basePath` do Better Auth indicar. Se a aplicação tiver um prefixo que não corresponda, falha no arranque.
+
+Uma sub-aplicação não sabe o que a aplicação raiz adiciona a `ctx`. `withAuth(auth)` dá-lhe um `ctx.auth` tipado e partilha a procura com a aplicação raiz.
+
+## `ctx.auth`
+
+`session()` devolve `{ user, session }` ou `null`, e `require()` responde com `401` quando não há sessão iniciada. Consulte [`@bunnyts/auth`](/docs/packages/auth).
+
+## Opções
+
+| Opção      | Predefinição         | Descrição                                                                                                                                     |
+| ---------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clientIp` | O endereço do socket | Como encontrar o endereço do autor do pedido [atrás de um proxy](/docs/auth#behind-a-proxy). O Better Auth aplica o rate limit com base nele. |
+
+Atrás de um proxy, defina `clientIp`. Caso contrário, todos os visitantes partilham o rate limit do proxy. O `X-Forwarded-For` enviado pelo cliente é descartado, porque qualquer pessoa o pode enviar.

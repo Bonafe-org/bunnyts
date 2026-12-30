@@ -7,24 +7,24 @@ description: Receive signed webhooks from Resend, Clerk, Supabase, Svix, and oth
 `webhookEvents()` from [`@bunnyts/webhook`](/docs/packages/webhook) adds a route that verifies each delivery and calls the handler for its type:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { webhookEvents } from "@bunnyts/webhook"
+import {Bunny} from '@bunnyts/core';
+import {webhookEvents} from '@bunnyts/webhook';
 
 type MailEvent =
-  | { type: "email.delivered"; data: { email_id: string } }
-  | { type: "email.bounced"; data: { email_id: string; to: string[] } }
+  | {type: 'email.delivered'; data: {email_id: string}}
+  | {type: 'email.bounced'; data: {email_id: string; to: string[]}};
 
 export default new Bunny().use(
   webhookEvents<MailEvent>({
-    path: "/webhooks/resend",
+    path: '/webhooks/resend',
     secret: process.env.RESEND_WEBHOOK_SECRET!,
     on: {
-      "email.bounced": async (event) => {
-        await stopMailing(event.data.to)
-      },
-    },
-  }),
-)
+      'email.bounced': async (event) => {
+        await stopMailing(event.data.to);
+      }
+    }
+  })
+);
 ```
 
 ## Services
@@ -45,13 +45,13 @@ export default new Bunny().use(
 
 ```ts
 webhookEvents<AcmeEvent>({
-  path: "/webhooks/acme",
+  path: '/webhooks/acme',
   verify: async (body, headers) => {
-    const event = await acme.webhooks.verify(body, headers.get("acme-signature"))
-    return { event, id: event.id }
+    const event = await acme.webhooks.verify(body, headers.get('acme-signature'));
+    return {event, id: event.id};
   },
-  on: {},
-})
+  on: {}
+});
 ```
 
 Every handler also gets `{ id, req, ctx }`. The `id` stays the same when a delivery is sent again, so use it to [skip duplicates](/docs/integrations/billing#duplicates-and-order).

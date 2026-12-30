@@ -6,17 +6,17 @@ import { BRAND, ICON_PATH, NAME_PATH, SUFFIX_PATH } from "../components/hero-mar
 
 const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8")
 
-test("bone and ink wordmarks share one grid-drawn, font-independent silhouette", async () => {
-  const bone = await read("../public/brand/bunny-wordmark.svg")
+test("white and ink wordmarks share one grid-drawn, font-independent silhouette", async () => {
+  const white = await read("../public/brand/bunny-wordmark.svg")
   const ink = await read("../public/brand/bunny-wordmark-ink.svg")
-  expect(bone).toContain(`d="${NAME_PATH}"`)
-  expect(bone).toContain(`d="${SUFFIX_PATH}"`)
-  expect(bone).not.toContain("<text")
+  expect(white).toContain(`d="${NAME_PATH}"`)
+  expect(white).toContain(`d="${SUFFIX_PATH}"`)
+  expect(white).not.toContain("<text")
   expect(ink).toContain('fill="#181715"')
   expect(
-    bone
-      .replace(`fill="${BRAND.bone}"`, 'fill="#181715"')
-      .replace(`fill="${BRAND.clover}"`, `fill="${BRAND.cloverInk}"`),
+    white
+      .replace(`fill="${BRAND.white}"`, 'fill="#181715"')
+      .replace(`fill="${BRAND.blood}"`, `fill="${BRAND.bloodInk}"`),
   ).toBe(ink)
 })
 

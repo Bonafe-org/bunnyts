@@ -1,0 +1,49 @@
+---
+sourceHash: ca938670d66b
+title: Comparação
+seoTitle: BunnyTS vs Hono vs Elysia vs Fastify vs Express
+description: Como o BunnyTS se compara com Hono, Elysia, Fastify e Express em runtimes, validação, clientes tipados, OpenAPI e propriedade do código, e quando escolher cada um.
+---
+
+Escolha o BunnyTS se faz deploy em Bun, quer o código-fonte da framework no seu repositório e quer que uma única definição de rota gere um cliente tipado, uma especificação OpenAPI e ferramentas MCP. Escolha o Hono ou o Elysia se precisar de fazer deploy para além do Bun. Escolha o Fastify ou o Express se vai continuar em Node.js.
+
+## Resumo
+
+|                | BunnyTS                                                           | Hono                                                                       | Elysia                                                         | Fastify                                                          | Express                |
+| -------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------- |
+| Runtime        | Bun                                                               | Bun, Node.js, Deno, Cloudflare Workers e outros                            | Otimizado para Bun; também Node.js, Deno e Workers             | Node.js                                                          | Node.js                |
+| Validação      | Qualquer biblioteca [Standard Schema](https://standardschema.dev) | Pequeno validador integrado, ou middleware Standard Schema                 | Esquemas TypeBox integrados, ou Standard Schema                | JSON Schema                                                      | À sua escolha          |
+| Cliente tipado | [Gerado a partir das rotas](/docs/client)                         | [Inferido a partir do tipo da aplicação](https://hono.dev/docs/guides/rpc) | [Inferido com o Eden](https://elysiajs.com/eden/overview.html) | Não incluído no núcleo                                           | Não incluído no núcleo |
+| OpenAPI        | [`@bunnyts/openapi`](/docs/packages/openapi)                      | [Zod OpenAPI](https://hono.dev/examples/zod-openapi) e outros add-ons      | [Plugin OpenAPI](https://elysiajs.com/patterns/openapi.html)   | [`@fastify/swagger`](https://github.com/fastify/fastify-swagger) | Pacotes de terceiros   |
+| Instalado como | Código-fonte TypeScript em `src/bunny/`                           | pacote npm                                                                 | pacote npm                                                     | pacote npm                                                       | pacote npm             |
+
+## BunnyTS vs Hono
+
+O [Hono](https://hono.dev/docs/) assenta em Web Standards e executa o mesmo código em Cloudflare Workers, Deno, Bun, Node.js e AWS Lambda. O BunnyTS só é executado em Bun e usa diretamente o router nativo do Bun.
+
+- **Escolha o Hono** se faz deploy para o edge ou se pode vir a mudar de runtime mais tarde.
+- **Escolha o BunnyTS** se está comprometido com o Bun e quer que a validação, o OpenAPI, um cliente tipado e o MCP venham da mesma definição de rota.
+
+## BunnyTS vs Elysia
+
+O [Elysia](https://elysiajs.com/at-glance.html) é a alternativa mais próxima: ambos são frameworks TypeScript concebidas em torno do Bun. O Elysia infere os tipos do cliente com o Eden e não precisa de geração de código. O BunnyTS [gera um cliente](/docs/client) a partir do grafo de rotas.
+
+- **Escolha o Elysia** se quer tipos de cliente sem um passo de geração, ou esquemas TypeBox integrados.
+- **Escolha o BunnyTS** se quer ser dono do código da framework e editá-lo, ou expor rotas selecionadas a agentes como [ferramentas MCP](/docs/mcp).
+
+## BunnyTS vs Fastify e Express
+
+O [Fastify](https://fastify.dev/) e o [Express](https://expressjs.com/) são frameworks Node.js estabelecidas, com ecossistemas de plugins muito maiores do que o do BunnyTS.
+
+- **Escolha o Fastify ou o Express** se trabalha em Node.js ou depende dos plugins que já existem para eles.
+- **Escolha o BunnyTS** para uma nova API em Bun, em que o [routing](/docs/routing), a [validação](/docs/validation) e as [predefinições de segurança](/docs/security) vêm de uma única framework.
+
+## Quando o BunnyTS é a escolha errada
+
+- Precisa de executar em Node.js, Deno ou Cloudflare Workers já hoje. Por agora, o BunnyTS está focado no Bun; está prevista para mais tarde uma interface padrão de adaptadores de runtime, quando o núcleo estabilizar.
+- Quer que as atualizações da framework cheguem apenas através do npm. Os componentes do BunnyTS são ficheiros de código-fonte que se atualizam com [`bunny update`](/docs/registry).
+- Precisa já hoje de um grande catálogo de plugins de terceiros.
+
+## Desempenho
+
+Os [Benchmarks](/docs/benchmarks) têm o débito, a memória e o tamanho do bundle de todas estas frameworks, juntamente com o método e as suas limitações.

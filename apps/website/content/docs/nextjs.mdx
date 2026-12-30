@@ -39,17 +39,17 @@ It never replaces your files. The ones you already have, such as `src/app.ts`, a
 Both use [the inferred client](/docs/packages/client), so a call is the same in either place:
 
 ```tsx title="web/app/notes/page.tsx"
-import { api } from "../../lib/api/server.ts"
+import {api} from '../../lib/api/server.ts';
 
 export default async function NotesPage() {
-  const notes = await api.notes.list()
+  const notes = await api.notes.list();
   return (
     <ul>
       {notes.map((note) => (
         <li key={note.id}>{note.title}</li>
       ))}
     </ul>
-  )
+  );
 }
 ```
 

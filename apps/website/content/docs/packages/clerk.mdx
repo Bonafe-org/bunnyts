@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/clerk"
+title: '@bunnyts/clerk'
 seoTitle: Clerk Authentication for BunnyTS APIs
 description: Verify Clerk sessions in a BunnyTS API, read the user and organization on ctx.auth, and guard private routes.
 ---
@@ -15,22 +15,22 @@ bunny add clerk
 ## Usage
 
 ```ts title="src/app.ts"
-import { createClerkClient } from "@clerk/backend"
-import { clerk, requireSession } from "@bunnyts/clerk"
-import { Bunny } from "@bunnyts/core"
+import {createClerkClient} from '@clerk/backend';
+import {clerk, requireSession} from '@bunnyts/clerk';
+import {Bunny} from '@bunnyts/core';
 
 const client = createClerkClient({
   secretKey: process.env.CLERK_SECRET_KEY!,
-  publishableKey: process.env.CLERK_PUBLISHABLE_KEY!,
-})
+  publishableKey: process.env.CLERK_PUBLISHABLE_KEY!
+});
 
 export default new Bunny()
-  .use(clerk(client, { authorizedParties: ["https://example.com"] }))
+  .use(clerk(client, {authorizedParties: ['https://example.com']}))
   .use(requireSession())
-  .get("/me", async ({ ctx }) => {
-    const { userId, orgId } = await ctx.auth.require()
-    return { userId, orgId }
-  })
+  .get('/me', async ({ctx}) => {
+    const {userId, orgId} = await ctx.auth.require();
+    return {userId, orgId};
+  });
 ```
 
 From your frontend, send the token from Clerk's `getToken()` as `Authorization: Bearer <token>`. On the same domain, Clerk's cookie works too.
@@ -40,12 +40,12 @@ From your frontend, send the token from Clerk's `getToken()` as `Authorization: 
 The session has Clerk's `has()`:
 
 ```ts
-app.delete("/projects/:id", async ({ ctx, params }) => {
-  const session = await ctx.auth.require()
-  if (!session.has({ role: "org:admin" })) return forbidden()
-  await deleteProject(params.id, session.orgId)
-  return noContent()
-})
+app.delete('/projects/:id', async ({ctx, params}) => {
+  const session = await ctx.auth.require();
+  if (!session.has({role: 'org:admin'})) return forbidden();
+  await deleteProject(params.id, session.orgId);
+  return noContent();
+});
 ```
 
 Only session tokens are accepted, not OAuth or machine tokens. A session that still has a required step left, such as setting up two-factor authentication, counts as signed out. A page opened directly in the browser with an expired cookie gets a `401` rather than Clerk's redirect, so load pages from your frontend.
