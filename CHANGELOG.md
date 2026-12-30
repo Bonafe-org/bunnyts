@@ -45,6 +45,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Website:** the landing page's backdrop images are served resized and as AVIF or WebP through `next/image`, the hero's is preloaded, and each is fetched once; the backdrop draws at a capped resolution and at half rate while idle. The header shows GitHub's mark, with its name on hover, and each language has its flag.
 - **Website:** the landing page is published in Brazilian Portuguese (`/pt-br`), European Portuguese (`/pt`), Simplified Chinese (`/zh-cn`), Russian (`/ru`) and Hindi (`/hi`) as well as English, with a language button in the header and `hreflang` links between them. See [Website languages](docs/website-languages.md).
 - **Website:** the landing page is rebuilt as one scroll narrative: a full-screen image canvas that morphs between chapters, pinned sections for the benchmarks, the first-API walkthrough and the package catalog, and a red accent. The header and footer are restyled and shared with the docs, which now show the footer too. The backdrop reacts to the pointer. Built with GSAP, Lenis and HeroUI v3. The motion always runs; the "Reduce motion" control in the footer turns it off.
+- **Website:** on a translated landing page, links to the docs go to the docs in the same language.
 
 ### Changed
 

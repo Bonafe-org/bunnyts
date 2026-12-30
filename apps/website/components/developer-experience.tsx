@@ -3,11 +3,15 @@
 import type { LandingCopy } from "@/lib/landing-copy"
 import { PillLink } from "./landing/pill-link"
 import { SectionHeader } from "./landing/section-header"
+import { localizedPath } from "@/lib/i18n/paths"
+import type { LocaleCode } from "@/lib/locales"
 
 export function DeveloperExperience({
   copy,
+  locale,
 }: {
   readonly copy: LandingCopy["developerExperience"]
+  readonly locale: LocaleCode
 }) {
   return (
     <SectionHeader
@@ -16,7 +20,7 @@ export function DeveloperExperience({
       eyebrow={copy.eyebrow}
       title={copy.title}
       action={
-        <PillLink href="/docs" dot>
+        <PillLink href={localizedPath(locale, "/docs")} dot>
           {copy.action}
         </PillLink>
       }
