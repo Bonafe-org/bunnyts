@@ -210,7 +210,20 @@ export class Worker implements AsyncDisposable {
 
   /** Sends a lease report. Final ones are kept until acknowledged. */
   #report(frame: Unsent<Reportable>, final: boolean): void {
-    const full = { ...frame, seq: ++this.#seq } as Reportable
+    let full = { ...frame, seq: ++this.#seq } as Reportable
+    if (full.t === "complete" && pack(full).byteLength > MAX_FRAME_BYTES) {
+      // A frame over the limit is never sent, so a result that large would leave the
+      // task running for ever while this worker kept renewing its lease.
+      this.#log(`result of lease ${full.leaseId} too large; failing the task`)
+      full = {
+        t: "fail",
+        seq: full.seq,
+        leaseId: full.leaseId,
+        fencing: full.fencing,
+        error: `result exceeds the ${MAX_FRAME_BYTES}-byte frame limit`,
+        retryable: false,
+      }
+    }
     if (final) this.#unacked.set(full.seq, full)
     this.#send(full)
   }
