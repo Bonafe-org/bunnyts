@@ -1,0 +1,47 @@
+---
+sourceHash: 01b352a58ea3
+title: "@bunnyts/api-key"
+seoTitle: Bun के लिए API Key Auth Middleware
+description: Constant-time API key और Bearer token authentication middleware, जिसमें SHA-256 static hashing, scopes और TTL caching शामिल हैं।
+---
+
+`@bunnyts/api-key` keys को `Authorization: Bearer <key>` और custom headers (default रूप से `x-api-key`) से निकालता है, static keys को पहले से hash किए गए SHA-256 digests के ज़रिए `timingSafeEqual` से या किसी async `verify` callback से validate करता है, key prefixes और scopes लागू करता है, और `ctx.apiKey` भरता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add api-key
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { apiKey } from "@bunnyts/api-key"
+
+export default new Bunny()
+  .use(
+    apiKey({
+      prefix: "sk_live_",
+      scopes: ["read:models"],
+      cacheTtlMs: 30_000,
+      verify: async (key) => lookupApiKeyInDb(key),
+    }),
+  )
+  .get("/v1/models", ({ ctx }) => ok({ caller: ctx.apiKey?.id }))
+```
+
+## विकल्प
+
+| विकल्प            | Default         | विवरण                                                                                                                                    |
+| ----------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `keys`            | `undefined`     | Static keys की सूची (`string[]`) या `Record<string, ApiKeyInfo>`, जिसे boot पर पहले से hash किया जाता है।                                |
+| `verify`          | `undefined`     | Dynamic `(key, req) => ApiKeyInfo \| boolean \| null` callback (sync या async)। कोई भी falsy return value `401` के साथ अस्वीकार होती है। |
+| `headers`         | `["x-api-key"]` | वे header नाम जिनमें API key खोजी जाती है।                                                                                               |
+| `bearer`          | `true`          | `Authorization: Bearer <key>` स्वीकार करें।                                                                                              |
+| `queryParam`      | `undefined`     | वैकल्पिक query parameter का नाम (URLs में secrets लीक होने से बचाने के लिए default रूप से बंद)।                                          |
+| `prefix`          | `undefined`     | जो keys इस prefix से शुरू नहीं होतीं, उन्हें `verify` तक पहुँचने से पहले ही अस्वीकार कर देता है।                                         |
+| `scopes`          | `undefined`     | वे ज़रूरी scopes जो verify हुई key के पास होने चाहिए (न होने पर `403 Forbidden`)।                                                        |
+| `cacheTtlMs`      | `0`             | `verify` के नतीजों के लिए in-memory TTL cache, जिसकी key SHA-256 digest होती है (plaintext कभी नहीं)।                                    |
+| `cacheMaxEntries` | `1000`          | Cache की गई verification entries की ऊपरी सीमा।                                                                                           |
+| `realm`           | `"api"`         | `WWW-Authenticate: Bearer` challenge header में भेजा जाने वाला realm।                                                                    |

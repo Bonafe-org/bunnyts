@@ -1,0 +1,41 @@
+---
+sourceHash: 55b6849c17b6
+title: "@bunnyts/basic-auth"
+seoTitle: 适用于 Bun 的 HTTP Basic 认证中间件
+description: 恒定时间的 HTTP Basic 认证中间件，不受针对用户名的计时侧信道影响。
+---
+
+`@bunnyts/basic-auth` 使用 HTTP Basic 认证保护内部端点、指标抓取和 staging 预览。静态密码在启动时用 SHA-256 预先哈希，并在每个请求上通过 `timingSafeEqual` 比较（包括未知用户名），从而防止基于计时的用户枚举。
+
+## 安装
+
+```bash title="Terminal"
+bunny add basic-auth
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { basicAuth } from "@bunnyts/basic-auth"
+
+export default new Bunny()
+  .use(
+    basicAuth({
+      username: "admin",
+      password: process.env.ADMIN_PASSWORD!,
+      realm: "Internal Dashboard",
+    }),
+  )
+  .get("/metrics", ({ ctx }) => ok({ user: ctx.basicUser }))
+```
+
+## 选项
+
+| 选项       | 默认值         | 说明                                                                           |
+| ---------- | -------------- | ------------------------------------------------------------------------------ |
+| `username` | `undefined`    | 单个静态用户名（与 `password` 配对）。                                         |
+| `password` | `undefined`    | 单个静态密码（与 `username` 配对）。                                           |
+| `users`    | `undefined`    | `{ [username]: password }` 形式的静态映射。                                    |
+| `verify`   | `undefined`    | 自定义的同步或异步校验函数 `(username, password, req) => boolean`。            |
+| `realm`    | `"Restricted"` | 在 `WWW-Authenticate: Basic realm="...", charset="UTF-8"` 中发送的质询 realm。 |

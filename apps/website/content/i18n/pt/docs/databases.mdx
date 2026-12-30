@@ -1,0 +1,123 @@
+---
+sourceHash: 6fbe1295ae24
+title: Bases de dados
+seoTitle: Usar Drizzle, Prisma ou bun:sql
+description: Ligue bun:sql, Drizzle ou Prisma ao ctx através de .decorate(), registe em log a duração das queries com @bunnyts/log e feche as pools de forma limpa.
+---
+
+Os clientes de base de dados pertencem ao `.decorate()`, para que as pools sejam inicializadas uma única vez no arranque, fiquem fortemente tipadas em `ctx` e sejam esvaziadas de forma limpa no encerramento através de `Symbol.asyncDispose`.
+
+## `bun:sql` (Postgres / SQLite / MySQL integrados)
+
+```ts title="src/db.ts"
+import { SQL } from "bun"
+
+export function createDb(url: string) {
+  const sql = new SQL(url)
+  return {
+    sql,
+    async [Symbol.asyncDispose]() {
+      await sql.close()
+    },
+  }
+}
+```
+
+```ts title="src/app.ts"
+import { Bunny, notFound, ok } from "@bunnyts/core"
+import { createDb } from "./db"
+
+export default new Bunny()
+  .decorate(() => ({
+    db: createDb(process.env.DATABASE_URL!),
+  }))
+  .get("/users/:id", async ({ params, ctx }) => {
+    const [user] = await ctx.db.sql`
+      SELECT id, email FROM users WHERE id = ${params.id} LIMIT 1
+    `
+    return user ? ok(user) : notFound({ code: "user_not_found" })
+  })
+```
+
+## Drizzle ORM
+
+```ts title="src/db.ts"
+import { SQL } from "bun"
+import { drizzle } from "drizzle-orm/bun-sql"
+import * as schema from "./schema"
+
+export function createDrizzle(url: string) {
+  const client = new SQL(url)
+  const db = drizzle({ client, schema })
+  return {
+    db,
+    async [Symbol.asyncDispose]() {
+      await client.close()
+    },
+  }
+}
+```
+
+## Prisma
+
+```ts title="src/db.ts"
+import { PrismaClient } from "@prisma/client"
+
+export function createPrisma() {
+  const prisma = new PrismaClient()
+  return {
+    prisma,
+    async [Symbol.asyncDispose]() {
+      await prisma.$disconnect()
+    },
+  }
+}
+```
+
+## Duração das queries nos logs
+
+`wrapBunSql` regista em log um evento `db.query` com a duração de cada query e o ID do pedido a que pertence. Passe o logger como uma função, porque `ctx.log` só é definido depois de `.derive()` ser executado:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { type LogBuilder, log } from "@bunnyts/log"
+import { wrapBunSql } from "@bunnyts/log/bun-sql"
+import { SQL } from "bun"
+
+declare module "@bunnyts/core" {
+  interface AppContext {
+    log: LogBuilder
+  }
+}
+
+const sql = new SQL(process.env.DATABASE_URL!)
+
+export default new Bunny()
+  .use(log({ service: "api" }))
+  .derive(({ ctx }) => ({
+    db: wrapBunSql(sql, () => ctx.log),
+  }))
+  .get("/users", async ({ ctx }) => {
+    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`
+    return ok(rows)
+  })
+```
+
+## Testar com `testApp()`
+
+Troque o decorator da base de dados de produção por `memoryDb()` ou por um contentor de teste dentro de `testApp()`, sem modificar `src/app.ts`:
+
+```ts title="test/users.test.ts"
+import { expect, test } from "bun:test"
+import { testApp } from "@bunnyts/core"
+import { memoryDb } from "@bunnyts/testing"
+import api from "../src/app"
+
+test("returns users from test db", async () => {
+  await using clone = testApp(api, {
+    decorate: [() => ({ db: memoryDb() })],
+  })
+  const res = await clone.fetch(new Request("http://test/health"))
+  expect(res.status).toBe(200)
+})
+```

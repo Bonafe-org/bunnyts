@@ -1,0 +1,65 @@
+---
+sourceHash: b943183db5e9
+title: "@bunnyts/webhook"
+seoTitle: 适用于 Bun 的 Webhook 签名验证
+description: 零依赖的 HMAC webhook 签名验证，支持 Stripe、GitHub、Slack、Standard Webhooks（Svix）和自定义提供方。
+---
+
+`@bunnyts/webhook` 使用常数时间的 `timingSafeEqual`，依据原始请求体的精确字节验证传入的 webhook 签名，支持多密钥轮换，强制执行防重放攻击的时间戳窗口，并暴露 `ctx.webhook`。
+
+## 安装
+
+```bash title="Terminal"
+bunny add webhook
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { webhook } from "@bunnyts/webhook"
+
+export default new Bunny()
+  .use(
+    webhook({
+      path: "/webhooks/stripe",
+      provider: "stripe",
+      secret: [process.env.STRIPE_WEBHOOK_SECRET!, process.env.STRIPE_WEBHOOK_SECRET_PREV!],
+      toleranceSec: 300,
+    }),
+  )
+  .post("/webhooks/stripe", ({ ctx }) => {
+    const event = ctx.webhook?.json<{ type: string }>()
+    return ok({ received: event?.type })
+  })
+```
+
+如果想为每种事件类型提供一个带类型的处理函数，请使用 `webhookEvents()`。它接受任何 Standard Webhooks 发送方，例如 Resend、Clerk 或 Supabase。参见 [Webhooks](/docs/integrations/webhooks)。
+
+不设置 `path` 时，`webhook()` 是用于单个路由的中间件。此时 JSON 请求体已经被解析，因此它检查的是重新序列化后的副本，这可能会拒绝一个有效的签名。
+
+`path` 是精确路径，而不是路由模式。带有 `:` 或 `*` 的路径会在启动时抛出错误；要匹配多个路径，请传入列表或函数。
+
+## 内置提供方
+
+| 提供方       | 验证的请求头                                                              | 重放保护             |
+| ------------ | ------------------------------------------------------------------------- | -------------------- |
+| `"stripe"`   | `stripe-signature`（`t=...,v1=...`，HMAC-SHA256 hex）                     | 有（`toleranceSec`） |
+| `"github"`   | `x-hub-signature-256`（`sha256=...`，HMAC-SHA256 hex）                    | —                    |
+| `"slack"`    | `x-slack-signature`（`v0=...`）+ `x-slack-request-timestamp`              | 有（`toleranceSec`） |
+| `"standard"` | `webhook-id`/`timestamp`/`signature`（Standard Webhooks / Svix）          | 有（`toleranceSec`） |
+| `"hmac"`     | 自定义的 `header`、`prefix`、`algorithm`（`sha256`/`sha512`）、`encoding` | —                    |
+
+## 选项
+
+| 选项           | 默认值              | 说明                                                                                      |
+| -------------- | ------------------- | ----------------------------------------------------------------------------------------- |
+| `path`         | `undefined`         | 路径、路径列表或 `(pathname, req) => boolean`，用于在请求体被解析之前进行验证。推荐设置。 |
+| `provider`     | `"hmac"`            | 提供方预设（`"stripe"`、`"github"`、`"slack"`、`"standard"`、`"hmac"`）。                 |
+| `secret`       | 必填                | 单个签名密钥，或用于零停机密钥轮换的密钥数组。                                            |
+| `maxBytes`     | `1_048_576`         | 检查签名之前读取的负载的最大大小。超过的负载返回 `413`。                                  |
+| `toleranceSec` | `300`               | 允许的最大时钟偏差 / 重放窗口，单位为秒（`0` 表示禁用）。                                 |
+| `header`       | `"x-signature-256"` | 签名请求头的名称（用于 `provider: "hmac"`）。                                             |
+| `prefix`       | `""`                | 解码前剥离的可选前缀（用于 `provider: "hmac"`）。                                         |
+| `algorithm`    | `"sha256"`          | `"sha256"` 或 `"sha512"`（用于 `provider: "hmac"`）。                                     |
+| `encoding`     | `"hex"`             | `"hex"` 或 `"base64"`（用于 `provider: "hmac"`）。                                        |

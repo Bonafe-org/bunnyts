@@ -1,0 +1,64 @@
+---
+sourceHash: 3fdef5eca500
+title: 托管
+seoTitle: 面向 BunnyTS API 的 Bun 原生托管
+description: 将 BunnyTS 部署到 Bun 原生平台 — Fly.io、Railway、Render、Unkey、Vercel Functions，或 Docker 和 VPS — 无需任何运行时适配器。
+---
+
+BunnyTS **原生面向 Bun**（`Bun.serve()`、`bun:sqlite`、`Bun.file()`、`Bun.password` 以及 AOT 构建）。可以部署到任何直接运行 Bun 的地方，不需要 Node 兼容层或运行时适配器。
+
+## Bun 原生平台
+
+| 平台                                  | 运行时模型               | Bun 1.5+                                           | `reusePort` / WebSockets / Cron | `@bunnyts/env` 预设 |
+| ------------------------------------- | ------------------------ | -------------------------------------------------- | ------------------------------- | ------------------- |
+| [Fly.io](/docs/hosting/fly)           | 长期运行的 MicroVM       | 是（`oven/bun:1.5-alpine`）                        | 完全支持                        | `fly()`             |
+| [Railway](/docs/hosting/railway)      | 长期运行的容器           | 是（Railpack 自动检测 `bun.lock`）                 | 完全支持                        | `railway()`         |
+| [Render](/docs/hosting/render)        | 长期运行的 Web 服务      | 是（默认原生 Bun 1.5）                             | 完全支持                        | `render()`          |
+| [Unkey](/docs/hosting/unkey)          | 长期运行的容器           | 是（自动检测，在 `.bun-version` 中固定版本）       | 完全支持                        | —                   |
+| [Vercel](/docs/hosting/vercel)        | Vercel Functions（Beta） | Beta（`vercel.json` 中的 `bunVersion: "1.4.x"`）\* | 无状态的 Fluid compute          | `vercel()`          |
+| [Docker 和 VPS](/docs/hosting/docker) | 自托管容器               | 是（`oven/bun:1.5-alpine`）                        | 完全支持                        | —                   |
+
+\*Vercel Functions 以 Beta 形式运行原生 `Bun.serve()`（截至 2026 年 12 月为 `"bunVersion": "1.4.x"`）。关于无状态存储的要求和当前的运行时限制，请查看 [Vercel 指南](/docs/hosting/vercel)。
+
+## 其他运行时
+
+BunnyTS 目前只专注于 Bun，不提供面向 Cloudflare Workers、Node.js 或 Deno 的运行时适配器。等 Bun 原生的核心和组件契约稳定之后，我们计划引入一个统一的标准运行时适配器接口，让其他宿主可以干净地接入，而无需在核心或各个包中加入针对特定运行时的分支。
+
+## 生产环境检查清单（适用于所有托管平台）
+
+无论部署到哪里，上线之前都要确认四件事：
+
+1. **绑定 `0.0.0.0` 和 `PORT`。** 容器托管平台会动态分配 `PORT`，并通过容器网络接口而不是 `127.0.0.1` 路由外部流量。
+2. **在启动时校验环境变量和密钥。** 使用 [`@bunnyts/env`](/docs/packages/env) 并搭配你所用平台的预设（`fly()`、`railway()`、`render()`、`vercel()`），并在 CI 中运行 `bunny env --check`。
+3. **暴露 `/readyz` 和 `/livez`。** 添加 [`@bunnyts/health`](/docs/packages/health)，这样滚动部署只有在依赖可达之后才会切换流量，并在收到 `SIGTERM` 时干净地排空。
+4. **显式配置代理信任。** BunnyTS 的 `clientIp()` 默认忽略 `X-Forwarded-For`，因此调用方无法通过伪造来绕过限流或 IP 过滤。请设置 `trustedProxies` 或 `trustedHeader`，使其与你所用平台的边缘代理相匹配。
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { createEnv, e, fly, bunnyEnv, secret } from "@bunnyts/env"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+
+const env = createEnv({
+  extends: [fly()],
+  server: {
+    PORT: e.port({ default: 3000 }),
+    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
+  },
+})
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: "0.0.0.0",
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health())
+  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
+  .get("/hello", () => ok({ ok: true, region: env.FLY_REGION ?? "local" }))
+```
+
+<Callout title="CI 关卡">
+  在构建部署产物之前，先运行 `bunny env --check` 和 `bunny security --check`。
+</Callout>

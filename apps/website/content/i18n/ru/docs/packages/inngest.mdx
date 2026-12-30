@@ -1,0 +1,45 @@
+---
+sourceHash: 9b790fca23b6
+title: "@bunnyts/inngest"
+seoTitle: Durable-функции Inngest для API на BunnyTS
+description: Обслуживайте надёжные фоновые задачи Inngest, повторные попытки и многошаговые процессы из API на BunnyTS в Bun.
+---
+
+`@bunnyts/inngest` обслуживает durable-функции [Inngest](https://inngest.com) из вашего приложения BunnyTS по `GET`, `POST` и `PUT`, сохраняя исходные тела запросов нетронутыми для проверки подписи Inngest и при этом работая внутри цепочки middleware и заголовков безопасности BunnyTS.
+
+## Установка
+
+```bash title="Terminal"
+bunny add inngest
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { inngest } from "@bunnyts/inngest"
+import { Inngest } from "inngest"
+
+const client = new Inngest({ id: "my-app" })
+
+const sendWelcome = client.createFunction(
+  { id: "send-welcome", triggers: [{ event: "app/user.created" }] },
+  async ({ event, step }) => {
+    await step.sleep("wait-a-bit", "5m")
+    return { sentTo: event.data.email }
+  },
+)
+
+export default new Bunny().use(inngest({ client, functions: [sendWelcome] }))
+```
+
+В продакшене задайте `INNGEST_SIGNING_KEY` (или передайте `signingKey` в `new Inngest(...)`), чтобы Inngest отклонял неподписанные вызовы.
+
+## Параметры
+
+| Параметр    | По умолчанию     | Описание                                                       |
+| ----------- | ---------------- | -------------------------------------------------------------- |
+| `client`    | Обязательный     | Ваш экземпляр `Inngest` из `new Inngest(...)`.                 |
+| `functions` | Обязательный     | Массив функций, созданных через `client.createFunction(...)`.  |
+| `path`      | `"/api/inngest"` | Путь маршрута, зарегистрированного для `GET`, `POST` и `PUT`.  |
+| `maxBytes`  | `4194304`        | Максимальный размер данных шага в байтах (по умолчанию 4 МиБ). |

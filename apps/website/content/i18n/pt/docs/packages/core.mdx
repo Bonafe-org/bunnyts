@@ -1,0 +1,54 @@
+---
+sourceHash: a4728f4c5d0e
+title: "@bunnyts/core"
+seoTitle: "Referência da API de @bunnyts/core"
+description: Runtime HTTP central, compilador para Bun.serve({ routes }), validação com Standard Schema, predefinições de segurança e helpers de resposta.
+---
+
+`@bunnyts/core` é a base de runtime de todas as aplicações BunnyTS. Compila cadeias de verbos, construtores de rotas, respostas estáticas (com os cabeçalhos de segurança predefinidos já incorporados, tanto para `app.fetch()` como para `.listen()`) e subaplicações para `Bun.serve({ routes })`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add core
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import { Bunny, created, notFound, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
+
+export default new Bunny()
+  .get("/health", "ok")
+  .get("/users/:id", ({ params }) =>
+    params.id === "1" ? ok({ id: "1" }) : notFound({ code: "user_not_found" }),
+  )
+  .post("/users", { body: CreateUser }, ({ body }) =>
+    created({ id: crypto.randomUUID(), email: body.email }),
+  )
+```
+
+## Exportações principais
+
+| Exportação                                                            | Finalidade                                                                                                                                                                  |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Bunny` / `bunny(opts?)`                                              | Construtor de aplicações encadeável com `.get()`, `.post()`, `.ws()`, `.use()`, `.decorate()`, `.derive()`, `.ready()`, `.listen()` (com `startup: "strict" \| "retry"`).   |
+| `app(config)`                                                         | Compilador de aplicações imutável de baixo nível que devolve `BunnyApp` (`fetch`, `routes`, `websocket`, `routeList`, `config`, `ready`, `dispose`, `Symbol.asyncDispose`). |
+| `route.<verb>(path)`                                                  | `RouteBuilder` imutável com `.params()`, `.query()`, `.body()`, `.headers()`, `.derive()`, `.responses()`, `.throws()`, `.meta()`, `.handle()`.                             |
+| `group(prefix)` / `resource(...)`                                     | Grupos de rotas modulares e construtores de recursos REST.                                                                                                                  |
+| `defineEnv(cfg)` / `decorate(fn)` / `derive(fn)`                      | Plugins componíveis para env validado no arranque (`useEnv()`), singletons estáticos em `ctx` e derivação de `ctx` por pedido.                                              |
+| `validateResponses(opts?)`                                            | Plugin componível e com âmbito que valida e remove campos não declarados em função dos Standard Schemas de `.responses()` (`mode: "throw" \| "log"`).                       |
+| `invoke(api, input)` / `testApp(api, overrides)`                      | Invocação autónoma de rotas dentro do processo e clones de teste isolados e com âmbito, que aceitam `BunnyApp` ou `Bunny`.                                                  |
+| `toOpenAPI` / `toMCPManifest` / `toClientManifest`                    | Projeções autónomas de contrato que aceitam `BunnyApp`, `Bunny` ou `readonly Route[]`.                                                                                      |
+| `ok`, `created`, `noContent`, `text`, `html`, `sse`, `stream`, `file` | Helpers de resposta pré-construídos e sem alocações.                                                                                                                        |
+| `BunnyError` / `createError` / `asBunnyError`                         | Erros estruturados para envio ao cliente com `status`, `code`, `why`, `fix`.                                                                                                |
+| `problemJson(opts?)` / `problem(status, init?)`                       | Formatador de erros `application/problem+json` da RFC 9457 (`formatError`) e helper de resposta.                                                                            |
+| `acceptsEncoding(header, encoding)`                                   | Indica se um cabeçalho `Accept-Encoding` permite uma codificação, incluindo `q=0` e `*`.                                                                                    |
+| `onStart`, `onSuccess`, `onError`, `onFinish`                         | Helpers de middleware de ciclo de vida que não envolvem o handler.                                                                                                          |
+| `DEFAULT_SECURITY` / `MINIMAL_SECURITY`                               | Bases de segurança que podem ser desativadas.                                                                                                                               |
+| `.all(path, handler)` / `.mount(prefix, handler, opts?)`              | Um handler em todos os métodos; um handler Fetch (`(req) => Response` ou `{ fetch }`) servido sob um prefixo, atrás das proteções da aplicação.                             |
+| `formDataToObject(form, opts?)`                                       | Um `FormData` como objeto simples para um esquema: chaves repetidas como arrays, chaves de protótipo e mais de `maxFields` (1000) entradas recusadas.                       |
+| `parseEnv` / `secret` / `useEnv`                                      | Validação do ambiente no arranque, acesso ao env com âmbito de pedido e marcadores de ocultação em logs.                                                                    |

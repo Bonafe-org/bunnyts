@@ -1,0 +1,110 @@
+---
+sourceHash: c98b4bd3c8a7
+title: OpenAPI
+seoTitle: Генерация спецификаций OpenAPI из маршрутов TypeScript
+description: Генерируйте JSON-спецификации OpenAPI 3.1 / 3.2 и отдавайте Scalar API Reference прямо из объявленных маршрутов и валидаторов Standard Schema.
+related: [validation, client, packages/openapi]
+---
+
+`@bunnyts/openapi` преобразует таблицу маршрутов BunnyTS и входные схемы Standard Schema в документ OpenAPI 3.1 (`3.1.0` / `3.1.1`) или OpenAPI `3.2.0` — без отдельных YAML-файлов и декораторов, которые пришлось бы поддерживать.
+
+Схемы, реализующие **Standard JSON Schema v1** (`~standard.jsonSchema`, нативно поддерживается в Zod v4+, `@bunnyts/effect` v4 и ArkType v2.1+), преобразуются автоматически, без какой-либо дополнительной настройки.
+
+Valibot не реализует Standard JSON Schema, поэтому схемам Valibot нужен [`valibotConverter`](/docs/packages/openapi-valibot). Без него они попадают в спецификацию как простой `{ "type": "object" }`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add openapi openapi-valibot
+# Zod v4 and ArkType v2.1+ only need `openapi`.
+# For older versions, add openapi-zod or openapi-arktype.
+```
+
+## Отдача `/openapi.json` и `/docs`
+
+Используйте `openapiHandlers(app, config)`, чтобы подключить JSON-спецификацию и интерактивный [Scalar](https://github.com/scalar/scalar) API Reference (по умолчанию; передайте `ui: "swagger"`, чтобы использовать Swagger UI):
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
+import * as v from "valibot"
+
+const api = new Bunny().post(
+  "/users",
+  {
+    body: v.object({ email: v.pipe(v.string(), v.email()) }),
+    meta: { summary: "Create user", tags: ["users"] },
+  },
+  ({ body }) => ok({ id: crypto.randomUUID(), email: body.email }),
+)
+
+const oa = openapiHandlers(api.build(), {
+  title: "Acme API",
+  version: "1.0.0",
+  openapiVersion: "3.2.0", // or "3.1.0" (default) / "3.1.1"
+  specUrl: "/openapi.json",
+  converters: [valibotConverter],
+})
+
+api.get("/openapi.json", ({ req }) => oa.spec(req))
+api.get("/docs", ({ req }) => oa.docs(req))
+
+export default api
+```
+
+## Описание ответов
+
+Тип возвращаемого значения обработчика во время выполнения неизвестен, поэтому объявите, что он отправляет, через `responses`:
+
+```ts title="src/users.ts"
+import { Bunny, created } from "@bunnyts/core"
+import * as v from "valibot"
+
+const User = v.object({ id: v.string(), email: v.string() })
+const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
+
+export const users = new Bunny().post(
+  "/users",
+  { body: CreateUser, responses: { 201: User } },
+  ({ body }) => created({ id: crypto.randomUUID(), email: body.email }),
+)
+```
+
+Они заменяют в спецификации `200` по умолчанию, а [сгенерированные клиенты](/docs/client) используют их как тип результата. В билдерах `route.<verb>` для этого есть метод `.responses({ 201: User })`. Схемы служат документацией: ответы по ним не проверяются.
+
+## Статическая генерация спецификации через CLI
+
+Экспортируйте `openapi.json` в CI или при релизных сборках, не запуская сервер:
+
+```bash title="Terminal"
+bunny openapi ./openapi.json --openapi-version 3.2.0
+```
+
+Команда использует те из конвертеров `openapi-valibot`, `openapi-zod` и `openapi-arktype`, которые установлены.
+
+## Конвертеры схем
+
+| Библиотека схем              | Пакет конвертера                | Экспорт                                       |
+| ---------------------------- | ------------------------------- | --------------------------------------------- |
+| Zod v4 / Effect v4 / ArkType | Встроенный (`@bunnyts/openapi`) | `standardJsonSchemaConverter` (автоматически) |
+| Zod v3 и v4                  | `@bunnyts/openapi-zod`          | `zodConverter`                                |
+| Valibot                      | `@bunnyts/openapi-valibot`      | `valibotConverter`                            |
+| ArkType                      | `@bunnyts/openapi-arktype`      | `arktypeConverter`                            |
+| Effect Schema                | `@bunnyts/effect`               | `effectSchemaConverter`                       |
+
+Если в приложении во подприложениях смешаны разные библиотеки схем, передайте несколько конвертеров в массиве `converters`; `@bunnyts/openapi` сначала проверяет явно указанные конвертеры, а затем автоматически переходит к `standardJsonSchemaConverter`.
+
+С Zod `z.date()` и `z.coerce.date()` документируются как строки `date-time`, а типы, у которых нет представления в JSON Schema, например `z.bigint()`, — как `{}`.
+
+## Поля метаданных маршрута
+
+Аннотируйте маршруты через `meta`, чтобы обогатить сгенерированную спецификацию:
+
+| Поле `meta`   | Соответствие в OpenAPI                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| `name`        | `operationId`                                                                              |
+| `summary`     | `summary`                                                                                  |
+| `description` | `description`                                                                              |
+| `tags`        | `tags`                                                                                     |
+| `deprecated`  | `deprecated: true` + заголовок ответа `Sunset` при использовании `.deprecated({ sunset })` |

@@ -1,0 +1,60 @@
+---
+sourceHash: f7abfc7dba15
+title: "@bunnyts/proxy"
+seoTitle: Обратный прокси и API-шлюз для Bun
+description: Плагин потокового обратного HTTP-прокси и API-шлюза без буферизации на основе нативного fetch() из Bun.
+---
+
+`@bunnyts/proxy` потоково передаёт тела запросов и ответов напрямую upstream-сервисам с помощью нативного `fetch()` из Bun, удаляет hop-by-hop-заголовки по RFC 9110, дописывает заголовки `X-Forwarded-*`, применяет тайм-ауты (`504 Gateway Timeout`) и жёстко фиксирует целевой origin для защиты от SSRF.
+
+## Установка
+
+```bash title="Terminal"
+bunny add proxy
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { proxy } from "@bunnyts/proxy"
+
+export default new Bunny()
+  .use(
+    proxy({
+      prefix: "/api/billing",
+      target: "https://billing.internal:8080",
+      stripPrefix: true,
+      timeoutMs: 10_000,
+    }),
+  )
+  .get("/health", () => ok({ ok: true }))
+```
+
+Для пересылки на уровне отдельного маршрута используйте самостоятельный хелпер `proxy()` внутри любого обработчика:
+
+```ts title="src/app.ts"
+import { proxy } from "@bunnyts/proxy"
+
+const forward = proxy({ target: "https://upstream.internal" })
+app.get("/reports/*", ({ req }) => forward(req))
+app.post("/reports", ({ req, body }) => forward(req, body))
+```
+
+Передавайте `body` для запросов, у которых оно есть, потому что к моменту запуска обработчика оно уже прочитано. С `prefix` запрос пересылается до этого и приходит байт в байт.
+
+## Параметры
+
+| Параметр                | По умолчанию  | Описание                                                                                                                                                                                         |
+| ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `target`                | Обязателен    | Абсолютный origin или базовый URL upstream со схемой `http:` или `https:`. Пути не могут выходить выше базового пути цели (`502`).                                                               |
+| `prefix`                | `undefined`   | Пересылает каждый запрос под этим путём до маршрутизации. Без него `proxy()` возвращает функцию, которую нужно вызывать из обработчика.                                                          |
+| `stripPrefix`           | `false`       | Удаляет `prefix` из пересылаемого пути перед отправкой в upstream.                                                                                                                               |
+| `rewritePath`           | Без изменений | Своя функция перезаписи пути `(pathname, req) => string`.                                                                                                                                        |
+| `timeoutMs`             | `30000`       | Сколько ждать, пока upstream начнёт отвечать, в мс. После этого — `504`. `0` означает ждать бесконечно. Загрузки и потоки могут длиться дольше.                                                  |
+| `forwardedHeaders`      | `true`        | Задаёт `X-Forwarded-Host`, `X-Forwarded-Proto` и дописывает `X-Forwarded-For`.                                                                                                                   |
+| `trustForwardedHeaders` | `false`       | Сохраняет заголовки `X-Forwarded-*`, уже присутствующие в запросе. Включайте только за другим прокси, которым управляете вы; иначе клиенты смогут сообщить upstream, что пришли с любого адреса. |
+| `redirect`              | `"manual"`    | Режим редиректов `fetch()` (по умолчанию `"manual"`, чтобы клиенты сами следовали ответам 3xx).                                                                                                  |
+| `headers`               | `undefined`   | Статические дополнительные заголовки, добавляемые в каждый запрос к upstream.                                                                                                                    |
+| `onRequest`             | `undefined`   | Хук `(headers, req, targetUrl) => void` для настройки исходящих заголовков.                                                                                                                      |
+| `onResponse`            | `undefined`   | Хук `(headers, res, req) => void` для настройки заголовков ответа upstream.                                                                                                                      |

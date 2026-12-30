@@ -1,7 +1,10 @@
 /** Header shared by Docs and the other platform sections: mark, section tabs, utilities. */
 import { BunnyLogo } from "@/components/brand-assets"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { uiCopy } from "@/lib/i18n/ui"
+import { DEFAULT_LOCALE, type LocaleCode } from "@/lib/locales"
 import { REPO_URL } from "@/lib/site"
+import { PlatformLanguageMenu } from "./platform-language-menu"
 import { PlatformTabs } from "./platform-tabs"
 import { SearchTrigger } from "./search-trigger"
 
@@ -13,17 +16,19 @@ function GitHubIcon() {
   )
 }
 
-export function PlatformHeader() {
+export function PlatformHeader({ locale = DEFAULT_LOCALE }: { readonly locale?: LocaleCode }) {
+  const copy = uiCopy(locale).header
   return (
     <header className="p-header">
       <a href="#content" className="p-skip">
-        Skip to content
+        {copy.skip}
       </a>
       <div className="flex h-16 w-full items-center gap-4 px-4 sm:gap-6 sm:px-8">
         <BunnyLogo />
         <PlatformTabs />
         <div className="ml-auto flex items-center gap-3">
           <SearchTrigger />
+          <PlatformLanguageMenu />
           <div className="hidden sm:block">
             <ThemeToggle />
           </div>

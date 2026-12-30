@@ -1,0 +1,39 @@
+---
+sourceHash: 34f2988697b9
+---
+
+O status faz parte da sua API. O BunnyTS tem um helper para cada um dos mais comuns, para que o handler diga o que quer dizer:
+
+| Helper               | Status | Use quando                                         |
+| -------------------- | ------ | -------------------------------------------------- |
+| `ok(body)`           | 200    | A requisição funcionou e há um corpo.              |
+| `created(body)`      | 201    | A requisição criou algo novo.                      |
+| `noContent()`        | 204    | A requisição funcionou e não há corpo.             |
+| `notFound({ code })` | 404    | O que foi pedido não existe.                       |
+| `conflict({ code })` | 409    | A requisição entra em conflito com o estado atual. |
+
+Dê aos helpers de erro um `code`: uma string estável com base na qual um cliente pode decidir o que fazer, enquanto uma mensagem serve apenas para pessoas.
+
+```ts title="src/app.ts"
+import { Bunny, notFound, ok } from "@bunnyts/core"
+
+const items = new Map<string, { id: string; name: string }>()
+
+export default new Bunny().get("/items/:id", ({ params }) => {
+  const item = items.get(params.id)
+  return item ? ok(item) : notFound({ code: "item_not_found" })
+})
+```
+
+## 404 ou 405
+
+O BunnyTS responde a dois casos por você. Um caminho que nenhuma rota corresponde é um `404`. Um caminho que existe, chamado com um método para o qual ele não tem rota, é um `405` com um cabeçalho `Allow`. Você vai ver o `405` neste exercício antes de adicionar a rota `DELETE`.
+
+## Sua tarefa
+
+O app guarda duas notas em memória.
+
+1. `GET /notes/:id` responde `404` com o código `note_not_found` quando não existe essa nota. Neste momento, ele responde `200` com nada.
+2. Adicione `DELETE /notes/:id`. Ele remove a nota e responde `204`, ou o mesmo `404` quando não há nada para remover.
+
+As verificações executam em ordem contra uma única cópia do app, então a nota apagada pela terceira verificação não existe mais na quarta.

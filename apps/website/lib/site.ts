@@ -37,12 +37,15 @@ export function pageMetadata({
   path,
   markdownPath,
   ogImage,
+  languages,
 }: {
   readonly title: string
   readonly description: string
   readonly path: string
   readonly markdownPath?: string
   readonly ogImage?: { readonly url: string; readonly alt: string }
+  /** The same page in each language, `hreflang` tag to absolute URL. */
+  readonly languages?: Readonly<Record<string, string>>
 }): Metadata {
   const socialTitle = `${title} · ${SITE_NAME}`
   const image = ogImage
@@ -54,6 +57,7 @@ export function pageMetadata({
     alternates: {
       canonical: absoluteUrl(path),
       ...(markdownPath ? { types: { "text/markdown": absoluteUrl(markdownPath) } } : {}),
+      ...(languages ? { languages } : {}),
     },
     openGraph: {
       title: socialTitle,

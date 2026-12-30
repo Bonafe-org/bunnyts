@@ -1,0 +1,86 @@
+---
+sourceHash: 2d49d29ae885
+title: CLI
+seoTitle: CLI Command Reference
+description: Scaffolding, development, AOT builds, code generation, auditing और registry management के लिए command reference।
+---
+
+जिस project में `@bunnyts/cli` install है, जैसे `bun create bunnyts` से बना project, उसमें commands `bunx bunny <command>` से चलाएँ। बाकी हर जगह `bunx @bunnyts/cli <command>` इस्तेमाल करें: वहाँ `bunx bunny`, `bunny` नाम का एक असंबंधित npm package download कर लेता है।
+
+Terminal में `bunny init` और `bunny add` एक compact picker इस्तेमाल करते हैं: हर row एक छोटा नाम है, और hint केवल highlighted row पर दिखता है। काम चलते समय status lines एक ही row पर रहती हैं।
+
+## मुख्य commands
+
+| Command                  | विवरण                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bunny init [template]`  | इस folder में, या `--dir` में, एक project scaffold करता है (`minimal`, `api`, `ai`, `production`, `next`, `next-heroui`, `desktop`, `desktop-next`)। |
+| `bunny dev [entry]`      | Hot reload और request logging के साथ development server शुरू करता है।                                                                                |
+| `bunny build [entry]`    | `route-graph.json` के साथ standalone AOT binary compile करता है।                                                                                     |
+| `bunny routes [entry]`   | Route graph print करता है। `--json` का [shape स्थिर है](/schema/routes.json)।                                                                        |
+| `bunny test`             | Tests चलाता है (`--aot`, `--fuzz`, `--types`)।                                                                                                       |
+| `bunny check [entry]`    | Lint, format, types, `bunny security` और `bunny doctor` एक साथ चलाता है (`--fix`, `--skip`, `--json`)।                                               |
+| `bunny codemod [name]`   | किसी breaking change के लिए आपका code दोबारा लिखता है (`--dry-run`, `--force`, `--json`)। नाम न देने पर उनकी सूची दिखाता है।                         |
+| `bunny typecheck`        | पूरे project में TypeScript typechecking चलाता है।                                                                                                   |
+| `bunny env --check`      | घोषित `env` schema को validate करता है और केवल variable नाम print करता है (resolved values के लिए `--unsafe-print` दें)।                             |
+| `bunny security --check` | Security baseline settings और गलत configurations का audit करता है।                                                                                   |
+| `bunny bench [entry]`    | किसी route की latency in-process मापता है, 95% intervals के साथ।                                                                                     |
+| `bunny compress <dir>`   | `staticFiles({ precompressed: true })` के लिए `.zst`, `.br` और `.gz` files लिखता है।                                                                 |
+| `bunny version`          | CLI और runtime के version की जानकारी print करता है।                                                                                                  |
+
+## Code generation और introspection
+
+| Command                         | Flags                          | विवरण                                                                 |
+| ------------------------------- | ------------------------------ | --------------------------------------------------------------------- |
+| `bunny client <outDir> [entry]` | `--baseUrl`, `--result-types`  | Route graph से typed `client.js` + `client.d.ts` बनाता है।            |
+| `bunny openapi [out]`           | `--openapi-version`, `--title` | OpenAPI 3.1 या 3.2 document `out` में लिखता है, या उसे print करता है। |
+| `bunny mcp [entry]`             | `--audit`, `--manifest`        | MCP tools के रूप में expose किए गए routes की जाँच या audit करता है।   |
+
+## Registry commands
+
+| Command                    | विवरण                                                                                     |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| `bunny add <component...>` | Source-owned components को `src/bunny/` में copy करता है।                                 |
+| `bunny list`               | Registry components की सूची दिखाता है।                                                    |
+| `bunny search <query>`     | Registry components को नाम या tag से खोजता है।                                            |
+| `bunny diff <component>`   | Registry के मुकाबले local edits, गायब files और पुरानी पड़ चुकी files दिखाता है।           |
+| `bunny update <component>` | Local component को update करता है, और वे unmodified files हटाता है जो अब ship नहीं होतीं। |
+| `bunny remove <component>` | Component को delete करता है और खाली component directories हटा देता है।                    |
+| `bunny doctor`             | Toolchain, config, types, peers, lint setup, env schema और drift की जाँच करता है।         |
+
+`bunny add`, `bunny update` और `bunny remove` disk को छूने से पहले files का `bunny.lock.json` से मिलान करते हैं। जिन unmodified files को component का नया version अब ship नहीं करता, वे अपने आप हटा दी जाती हैं (और `baseDir` के नीचे की खाली subdirectories हटा दी जाती हैं)। अगर आपकी local में edit की हुई कोई भी file overwrite होने या हटने वाली हो, तो command files या `bunny.lock.json` को बदले बिना रुक जाता है, conflict वाले paths की सूची देता है, और बताता है कि उन्हें `bunny diff` से कैसे जाँचें या `--force` के साथ कैसे आगे बढ़ें। `--dry-run` (`--dry-run --json` सहित) वही preflight चलाता है और planned writes, removals और conflicts का preview दिखाता है।
+
+अगर किसी पुराने upgrade ने `src/bunny/<component>/` के अंदर ऐसी untracked files छोड़ दी हों जो अब `bunny.lock.json` में सूचीबद्ध नहीं हैं, तो `bunny doctor` उन्हें एक non-fatal warning के रूप में दिखाता है ताकि आप उन्हें देखकर सुरक्षित रूप से delete कर सकें।
+
+अगर registry तक पहुँचा नहीं जा सकता, तो CLI उस copy का इस्तेमाल करता है जो उसके साथ आई थी। `init`, `add`, `diff` या `update` पर `--offline` registry से पूछे बिना वही copy इस्तेमाल करता है। यह कभी किसी component को पुराने version से नहीं बदलता। पीछे जाने के लिए पहले उसे remove करें।
+
+## CI के लिए एक ही check
+
+`bunny check` हर gate को एक ही समय पर चलाता है और उनमें से कोई भी fail हो तो `1` के साथ exit करता है:
+
+| Step       | इसके बराबर                    |
+| ---------- | ----------------------------- |
+| `lint`     | `bun lint --no-script`        |
+| `format`   | `bun fmt --no-script --check` |
+| `types`    | `bun check --no-script`       |
+| `security` | `bunny security`              |
+| `doctor`   | `bunny doctor --offline`      |
+
+`--fix` पहले lint और formatting की समस्याएँ ठीक करता है। `--skip lint,doctor` steps को छोड़ देता है। `--json` `{ ok, steps }` print करता है, जहाँ हर step का अपना `status`, `exitCode`, `durationMs`, `rerun` command और `output` होता है। जब project में कोई app entry न हो, तो `security` छोड़ दिया जाता है।
+
+BunnyTS rules जोड़ता है, linter नहीं: `bunny init` एक `bunfig.toml` लिखता है जो [`@bunnyts/lint`](/docs/packages/lint) को `bun lint` में load करता है।
+
+## Build flags
+
+```bash title="Terminal"
+bunny build src/app.ts --bundle --minify --strict --explain
+```
+
+| Flag        | असर                                                                          |
+| ----------- | ---------------------------------------------------------------------------- |
+| `--bundle`  | सभी dependencies को एक ही artifact में bundle करता है।                       |
+| `--minify`  | Output JS को minify करता है।                                                 |
+| `--dts`     | JS output के साथ `.d.ts` declarations बनाता है।                              |
+| `--strict`  | Undeclared errors या अमान्य route contracts होने पर build fail करता है।      |
+| `--explain` | AOT compilation plan और बने हुए route graph का सारांश print करता है।         |
+| `--no-trim` | Unused middleware/plugins की Bun 1.5 dead-code trimming बंद करता है।         |
+| `--smol`    | छोटा GC heap इस्तेमाल करता है: कम RSS, पर allocation-heavy apps के लिए धीमा। |

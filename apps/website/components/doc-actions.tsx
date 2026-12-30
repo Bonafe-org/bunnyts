@@ -4,10 +4,12 @@ import { track } from "@vercel/analytics"
 import { ArrowUpRight, Check, Copy } from "lucide-react"
 import { useState } from "react"
 import { AudienceToggle } from "./audience-context"
+import { useUi } from "./i18n/locale-context"
 
 /** Copies the page's Markdown twin, fetched on demand so the page itself does not carry it. */
 export function DocActions({ mdHref }: { readonly mdHref: string }) {
   const [copied, setCopied] = useState(false)
+  const { copyMarkdown: copyLabel, copiedMarkdown } = useUi().copy.doc
 
   const copyMarkdown = async () => {
     try {
@@ -45,12 +47,12 @@ export function DocActions({ mdHref }: { readonly mdHref: string }) {
           {copied ? (
             <>
               <Check className="h-3 w-3 text-white" />
-              <span className="text-white">Copied Markdown</span>
+              <span className="text-white">{copiedMarkdown}</span>
             </>
           ) : (
             <>
               <Copy className="h-3 w-3 text-zinc-400" />
-              <span>Copy Markdown</span>
+              <span>{copyLabel}</span>
             </>
           )}
         </button>

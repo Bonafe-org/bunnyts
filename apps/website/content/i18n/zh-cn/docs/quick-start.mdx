@@ -1,0 +1,112 @@
+---
+sourceHash: bc47802426c4
+title: 快速开始
+seoTitle: "快速开始：构建 BunnyTS API"
+description: 用一条命令搭建 BunnyTS 项目、运行开发服务器，或配置你的编码智能体。
+related: [cli, routing, registry]
+---
+
+<AgentOnly>
+## 连接你的编码智能体
+
+把 BunnyTS 官方的项目规则（`AGENTS.md`）和注册表 MCP 访问权限交给你的智能体，让它从第一次提交起就写出地道的 BunnyTS 代码。
+
+<AgentToolSetup />
+
+## 智能体检查清单与最佳实践
+
+1. **始终先安装 `agent-rules`** — `bunny add agent-rules` 会把 `AGENTS.md` 放到仓库根目录，编码智能体会在那里读取它。
+2. **使用 `bunny add <component>`** — 通过 `https://bunnyts.bonafe.org/llms.txt` 或 `https://bunnyts.bonafe.org/mcp` 上的 MCP 工具 `listComponents` 浏览组件。
+3. **绝不要在 `src/app.ts` 中调用 `.listen()`** — 导出 `export default new Bunny()`，这样 Bun 会自动提供服务，`bun test` 导入应用时也不会绑定端口。
+4. **始终使用响应辅助函数和 schema** — `ok()`、`created()`、`notFound()` 和 `createError()` 加上 Standard Schema 输入，可以让 OpenAPI、MCP、`llms.txt` 和类型安全的客户端保持同步。
+5. **完成之前先验证** — 运行 `bun check`、`bun test` 和 `bunny routes`。
+
+</AgentOnly>
+
+<HumanOnly>
+## 创建项目
+
+<CreateCommand command="bun create bunnyts my-api" />
+
+以 watch 模式启动服务器：
+
+```bash title="Terminal"
+cd my-api
+bun run dev
+```
+
+验证正在运行的服务器：
+
+```bash title="Terminal"
+curl http://localhost:3000/health
+```
+
+## 添加到现有的 Bun 项目
+
+先安装 CLI，因为 `init` 不会把它加到你已有的 `package.json` 中。`init` 会添加 `core` 和 `lint` 组件以及一个示例应用。然后添加你的校验库（例如 `valibot`）：
+
+```bash title="Terminal"
+bun add -d @bunnyts/cli
+bunx bunny init
+bun add valibot
+```
+
+替换 `src/app.ts` 中的示例：
+
+```ts title="src/app.ts"
+import { Bunny, created, notFound, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+const items = new Map<string, { id: string; name: string }>()
+
+export default new Bunny()
+  .get("/health", "ok")
+  .get("/items/:id", ({ params }) => {
+    const item = items.get(params.id)
+    return item ? ok(item) : notFound({ code: "item_not_found" })
+  })
+  .post("/items", { body: v.object({ name: v.pipe(v.string(), v.minLength(1)) }) }, ({ body }) => {
+    const id = crypto.randomUUID()
+    const item = { id, name: body.name }
+    items.set(id, item)
+    return created(item)
+  })
+```
+
+直接用 Bun 运行它（Bun 会在 `PORT ?? 3000` 上原生提供 `export default new Bunny()` 的服务）：
+
+```bash title="Terminal"
+bun --watch src/app.ts
+```
+
+## 添加编码智能体规则
+
+在使用编码智能体？把 BunnyTS 的规则安装到你的仓库里，让智能体自动遵循每一条约定：
+
+```bash title="Terminal"
+bunny add agent-rules
+```
+
+</HumanOnly>
+
+## 项目结构
+
+```text title="Directory layout"
+my-api/
+├── AGENTS.md             # Conventions for coding agents (from `bunny add agent-rules`)
+├── src/
+│   ├── app.ts            # BunnyTS instance & entrypoint
+│   ├── routes/           # Modular route builders or sub-apps
+│   └── bunny/            # Source-owned components from `bunny add`
+├── test/
+│   └── app.test.ts       # In-process tests using app.fetch()
+├── bunny.config.json     # Registry config
+├── bunny.lock.json       # Pinned versions & checksums
+├── package.json
+└── tsconfig.json
+```
+
+<Callout title="测试隔离">
+  因为 `src/app.ts` 导出 `Bunny` 实例而不调用 `.listen()`，在 `bun test` 中导入它绝不会绑定端口：
+  `app.fetch()` 完全在进程内运行。
+</Callout>

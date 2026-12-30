@@ -1,0 +1,48 @@
+---
+sourceHash: 6774b355f05d
+title: "@bunnyts/timing"
+seoTitle: 适用于 Bun 的 Server-Timing 中间件
+description: 高精度的 Server-Timing 响应头插件与中间件，基于 Bun.nanoseconds()。
+---
+
+`@bunnyts/timing` 使用 `Bun.nanoseconds()` 以亚微秒精度记录请求和操作的 span，并发出标准的 `Server-Timing` 响应头，可在 Chrome、Safari 和 Firefox 的 DevTools 中原生查看。插件和中间件都保留了 BunnyTS 的零 Promise 同步快速路径。
+
+## 安装
+
+```bash title="Terminal"
+bunny add timing
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { timing } from "@bunnyts/timing"
+
+export default new Bunny().use(timing({ crossOrigin: true })).get("/users", async ({ ctx }) => {
+  ctx.timing?.start("auth", "Verify session")
+  // ...
+  ctx.timing?.end("auth")
+
+  const users = await ctx.timing?.measure("db", () => queryUsers(), "Postgres query")
+  return ok({ users })
+})
+```
+
+请最先注册 `timing()`，这样它才能测量在它之后的中间件。它也可以用在子应用或单个路由上。
+
+## 导出与选项
+
+| 导出                 | 用途                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `timing(cfg?)`       | 中间件，挂载 `ctx.timing` 并写入 `Server-Timing`。                                   |
+| `timingPlugin(cfg?)` | 同上，以插件的形式提供。它覆盖应用中的每个路由，包括在它之前注册的路由和失败的路由。 |
+
+| 选项               | 默认值    | 说明                                                                    |
+| ------------------ | --------- | ----------------------------------------------------------------------- |
+| `total`            | `true`    | 自动追加请求总耗时（`total;dur=...`）。                                 |
+| `totalName`        | `"total"` | 总耗时的指标 token 名称。                                               |
+| `totalDescription` | `"Total"` | 附加到总耗时上的可选描述。                                              |
+| `precision`        | `2`       | 毫秒值的小数位数。                                                      |
+| `enabled`          | `true`    | 布尔值或 `(req: Request) => boolean` 谓词，用于控制是否发出计时响应头。 |
+| `crossOrigin`      | `false`   | 设置 `Timing-Allow-Origin`（`true` → `"*"`，或一个显式的源字符串）。    |

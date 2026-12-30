@@ -1,0 +1,42 @@
+---
+sourceHash: 35fb5cdf9adb
+title: "@bunnyts/msgpack"
+seoTitle: Middleware MessagePack для Bun
+description: Middleware бинарного кодирования и декодирования MessagePack с согласованием содержимого и самостоятельный кодек.
+---
+
+`@bunnyts/msgpack` прозрачно переключает ответы на компактный `application/msgpack`, когда клиенты отправляют `Accept: application/msgpack`, и декодирует входящие данные с `Content-Type: application/msgpack`, не добавляя накладных расходов на Promise для обычных JSON-запросов.
+
+## Установка
+
+```bash title="Terminal"
+bunny add msgpack
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { msgpack } from "@bunnyts/msgpack"
+
+export default new Bunny()
+  .use(msgpack())
+  .get("/metrics", () => ok({ cpu: 0.42, memMb: 128, up: true }))
+```
+
+## Прямой доступ к кодеку
+
+```ts title="src/codec.ts"
+import { CONTENT_TYPE, decode, encode } from "@bunnyts/msgpack"
+
+const bytes = encode({ hello: "world", count: 42 })
+const value = decode(bytes)
+```
+
+| Экспорт                           | Назначение                                                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `msgpack()`                       | Middleware с согласованием содержимого, сохраняющий коды состояния HTTP и заголовки.                                                                          |
+| `encode(value)` / `decode(bytes)` | Самостоятельные кодировщик и декодер. `decode` выбрасывает `MsgpackDecodeError`, если входные данные некорректны, слишком глубоко вложены или слишком велики. |
+| `CONTENT_TYPE`                    | `"application/msgpack"`.                                                                                                                                      |
+
+Значения становятся тем, во что их превратил бы JSON: `Date` — это строка ISO, используется `toJSON()`, а свойства со значением `undefined` опускаются. Потоки, файлы и ошибки не кодируются. `decode` отклоняет 64-битные целые числа, которые JavaScript не может хранить точно.

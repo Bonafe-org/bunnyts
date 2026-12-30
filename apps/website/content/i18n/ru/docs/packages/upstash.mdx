@@ -1,0 +1,74 @@
+---
+sourceHash: e157d3bee60b
+title: "@bunnyts/upstash"
+seoTitle: Upstash QStash и хранилища Redis для API на BunnyTS
+description: Проверяйте подписанные HTTP-задачи Upstash QStash и используйте Upstash Redis как хранилище для ограничения частоты запросов, кеширования и идемпотентности в BunnyTS.
+---
+
+`@bunnyts/upstash` предоставляет эндпоинты подписанных HTTP-задач [Upstash QStash](https://upstash.com/docs/qstash) и готовые адаптеры хранилищ Upstash Redis / Ratelimit для `@bunnyts/rate-limit`, `@bunnyts/cache` и `@bunnyts/idempotency`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add upstash
+```
+
+## Эндпоинты подписанных задач QStash
+
+`qstash()` проверяет `Upstash-Signature` по точным исходным байтам и по заданному вами публичному `origin` (никогда не доверяя заголовкам `Host`), поддерживает ротацию ключей без простоя через `nextSigningKey` и по умолчанию задаёт для `devMode` значение `false`, чтобы случайная переменная окружения `QSTASH_DEV` не могла обойти проверку подписи в продакшене.
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { qstash } from "@bunnyts/upstash"
+
+export default new Bunny().use(
+  qstash<{ readonly userId: string }>({
+    path: "/jobs/welcome",
+    origin: "https://api.example.com",
+    currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY!,
+    nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
+    async handle({ body, messageId }) {
+      console.log("processing", messageId, body.userId)
+    },
+  }),
+)
+```
+
+## Распределённые хранилища Redis
+
+Подключите Upstash напрямую к встроенным middleware BunnyTS, чтобы лимиты частоты запросов, закешированные ответы и ключи идемпотентности имели общее состояние между экземплярами:
+
+```ts title="src/stores.ts"
+import { cache } from "@bunnyts/cache"
+import { Bunny } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { upstashCacheStore, upstashIdempotencyStore, upstashRateLimitStore } from "@bunnyts/upstash"
+import { Ratelimit } from "@upstash/ratelimit"
+import { Redis } from "@upstash/redis"
+
+const redis = Redis.fromEnv()
+const limiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(60, "1 m"),
+})
+
+export default new Bunny()
+  .use(rateLimit({ limit: 60, window: "1m", store: upstashRateLimitStore(limiter) }))
+  .use(cache({ maxAge: 30, store: upstashCacheStore(redis) }))
+  .use(idempotency({ store: upstashIdempotencyStore(redis) }))
+  .post("/orders", () => ({ ok: true }))
+```
+
+## Параметры
+
+### `qstash(config)`
+
+| Параметр            | По умолчанию | Описание                                                                                                  |
+| ------------------- | ------------ | --------------------------------------------------------------------------------------------------------- |
+| `path`              | Обязателен   | Путь маршрута, который монтируется как `POST`.                                                            |
+| `origin`            | Обязателен   | Публичный origin, на который публикует QStash (например, `"https://api.example.com"`); сверяется с `sub`. |
+| `currentSigningKey` | Обязателен   | `QSTASH_CURRENT_SIGNING_KEY` из консоли Upstash.                                                          |
+| `nextSigningKey`    | —            | `QSTASH_NEXT_SIGNING_KEY`, автоматически проверяется во время ротации ключей.                             |
+| `devMode`           | `false`      | Явное согласие на использование ключей локального dev-сервера QStash. Никогда не включайте в продакшене.  |
+| `maxBytes`          | `1048576`    | Наибольший размер тела запроса, который читается до проверки подписи.                                     |

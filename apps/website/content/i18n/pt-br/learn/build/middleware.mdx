@@ -1,0 +1,63 @@
+---
+sourceHash: ab3ef32e0f6f
+---
+
+Os handlers não devem, cada um, analisar o mesmo cabeçalho ou repetir a mesma verificação. O BunnyTS oferece duas ferramentas para o trabalho compartilhado entre rotas.
+
+## `derive()`: valores para toda requisição
+
+`.derive()` executa uma vez por requisição e adiciona o que retorna a `ctx`, com tipos, para todas as rotas registradas depois dele:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny()
+  .derive(({ req }) => ({
+    locale: req.headers.get("accept-language") ?? "en",
+  }))
+  .get("/greeting", ({ ctx }) => ok({ locale: ctx.locale }))
+```
+
+Para algo construído uma única vez quando o app inicia, como um cliente de banco de dados, use `.decorate()`.
+
+## Middleware: código em volta do handler
+
+Um middleware recebe `{ ctx, input, req, path, params, next }`. Chamar `next()` executa o restante da cadeia e retorna a resposta, que você pode alterar antes de retorná-la:
+
+```ts title="src/middleware/timing.ts"
+import { type Middleware } from "@bunnyts/core"
+
+export const serverTiming: Middleware = async ({ next }) => {
+  const start = performance.now()
+  const res = await next()
+  if (res instanceof Response) {
+    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+  }
+  return res
+}
+```
+
+Retornar uma resposta sem chamar `next()` interrompe a requisição ali. O handler nunca executa:
+
+```ts title="src/middleware/reports-off.ts"
+import { type Middleware, forbidden } from "@bunnyts/core"
+
+export const reportsOff: Middleware = async ({ path, next }) => {
+  if (path.startsWith("/reports")) return forbidden({ code: "reports_disabled" })
+  return next()
+}
+```
+
+Anexe middleware com `.use()`. Ele se aplica às rotas registradas naquele app, na ordem em que foi adicionado.
+
+Um middleware que lê algo que `derive()` adicionou declara isso no próprio tipo: `Middleware<{ requestId: string }>`.
+
+## Sua tarefa
+
+O app tem duas rotas e dois middlewares que ainda não fazem nada.
+
+1. `derive()`: `requestId` é o cabeçalho de requisição `x-request-id`, ou um novo `crypto.randomUUID()`.
+2. `echoRequestId`: copie `ctx.requestId` para um cabeçalho `x-request-id` na resposta.
+3. `requireToken`: um caminho que começa com `/admin` responde `401` com o código `missing_token`, a menos que o cabeçalho `Authorization` seja `Bearer demo-token`. `unauthorized()` já está importado.
+
+Para autenticação de verdade, use o [`@bunnyts/auth`](/docs/auth). Um token fixo no código serve apenas para este exercício.

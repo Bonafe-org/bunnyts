@@ -1,0 +1,46 @@
+---
+sourceHash: fae879f74672
+title: "@bunnyts/csp"
+seoTitle: Middleware Content-Security-Policy для Bun
+description: Плагин строгой Content-Security-Policy с настройками по умолчанию для JSON API, nonce для каждого ответа и поддержкой постепенного внедрения в режиме report-only.
+---
+
+`@bunnyts/csp` по умолчанию применяет запретительную политику, рассчитанную на JSON API (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests`), и поддерживает nonce для каждого запроса в HTML-ответах.
+
+## Установка
+
+```bash title="Terminal"
+bunny add csp
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import { Bunny, html } from "@bunnyts/core"
+import { csp } from "@bunnyts/csp"
+
+export default new Bunny()
+  .use(
+    csp({
+      nonce: true,
+      directives: {
+        "default-src": ["'self'"],
+        "script-src": ["'self'"],
+      },
+      reportUri: "/csp-report",
+    }),
+  )
+  .get("/", ({ ctx }) => html(`<script nonce="${ctx.cspNonce}">console.log("ok")</script>`))
+```
+
+Заголовки есть в каждом ответе, включая ошибки и ответы `404`.
+
+## Параметры
+
+| Параметр     | По умолчанию                     | Описание                                                                                                         |
+| ------------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `directives` | Строгая политика запрета для API | Таблица директив, которая накладывается поверх значений по умолчанию.                                            |
+| `nonce`      | `false`                          | Генерирует криптографический nonce для каждого ответа в `ctx.cspNonce` и добавляет `'nonce-...'` в `script-src`. |
+| `reportOnly` | `false`                          | Отправляет `Content-Security-Policy-Report-Only` вместо принудительного применения политики.                     |
+| `reportUri`  | `undefined`                      | Добавляет директиву `report-uri` и заголовок `Report-To` с эндпоинтом.                                           |
+| `headers`    | `undefined`                      | Необязательные переопределения для `permissionsPolicy`, `referrerPolicy`, `COEP`, `COOP` и `CORP`.               |

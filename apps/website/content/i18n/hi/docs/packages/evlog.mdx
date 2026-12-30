@@ -1,0 +1,121 @@
+---
+sourceHash: a60cc64ec1fa
+title: "@bunnyts/evlog"
+seoTitle: BunnyTS APIs के लिए evlog Wide-Event Observability
+description: BunnyTS के लिए native evlog integration, जिसमें एक लाइन का config, typed ctx.log, AsyncLocalStorage useLogger(), structured errors, streaming deferral और drains शामिल हैं।
+---
+
+`@bunnyts/evlog` [evlog](https://www.evlog.dev) की wide-event observability को एक लाइन में BunnyTS से जोड़ देता है। हर request एक ही structured event emit करता है, जिसमें आपका route context, audit trail, error के `why`/`fix` fields, duration और status होते हैं, और जो किसी भी evlog drain (Axiom, OTLP, Sentry, Datadog, PostHog, Better Stack, HyperDX, Loki, ClickHouse, या local `.evlog/logs`) को भेजा जाता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add evlog
+```
+
+## Quick start
+
+अपना configuration एक बार `evlog.config.ts` में define करें और उसे सीधे `evlog()` को पास करें। किसी `initLogger()`, `toLoggerConfig()`, `toMiddlewareOptions()` या context generic boilerplate की ज़रूरत नहीं है:
+
+```ts title="evlog.config.ts"
+import { defineEvlog } from "evlog"
+import { createAxiomDrain } from "evlog/axiom"
+
+export default defineEvlog({
+  service: "orders-api",
+  drain: createAxiomDrain(),
+  sampling: {
+    rates: { info: 10 },
+    keep: [{ status: 400 }, { duration: 1000 }],
+  },
+})
+```
+
+```ts title="src/app.ts"
+import { bunny } from "@bunnyts/core"
+import { evlog, useLogger } from "@bunnyts/evlog"
+import config from "./evlog.config.ts"
+
+async function loadOrder(id: string) {
+  useLogger().set({ order: { id, status: "paid" } })
+  return { id, status: "paid" }
+}
+
+export default bunny()
+  .use(evlog(config))
+  .get("/orders/:id", async ({ params, ctx }) => {
+    ctx.log.set({ actor: { role: "member" } })
+    return loadOrder(params.id)
+  })
+```
+
+आप config file के बिना inline भी configure कर सकते हैं:
+
+```ts title="src/app.ts"
+import { bunny } from "@bunnyts/core"
+import { evlog } from "@bunnyts/evlog"
+import { createFsDrain } from "evlog/fs"
+
+export default bunny()
+  .use(evlog({ service: "orders-api", drain: createFsDrain() }))
+  .get("/health", "ok")
+```
+
+## Logger तक पहुँचना
+
+- **`ctx.log`** — `.use(evlog(...))` के बाद हर route handler पर अपने आप `ForkableLogger` के रूप में typed होता है, और किसी `declare module` augmentation की ज़रूरत नहीं होती।
+- **`useLogger()`** — services, repositories और middleware से `AsyncLocalStorage` के ज़रिए वही request-scoped logger लौटाता है (request के बाहर throw करता है)।
+- **`getLogger()`** — throw न करने वाला जुड़वाँ रूप, जो request के बाहर `undefined` लौटाता है।
+- **`ctx.log.fork(label, fn)`** — background काम को एक correlated child logger (`operation` और `_parentRequestId`) के तहत चलाता है, जो पूरा होने पर अपना अलग wide event emit करता है।
+
+## Structured errors
+
+`@bunnyts/core` का `createError()` (`BunnyError`) और `evlog` का `createError()` (`EvlogError`), दोनों बिना किसी रुकावट के काम करते हैं। दोनों में `status`, `code`, `message`, `why` और `fix` साझा हैं:
+
+```ts title="src/routes/tickets.ts"
+import { bunny } from "@bunnyts/core"
+import { evlog } from "@bunnyts/evlog"
+import { createError } from "evlog"
+
+export default bunny()
+  .use(evlog({ service: "tickets" }))
+  .post("/tickets", ({ ctx }) => {
+    ctx.log.set({ actor: { id: "bot_7", role: "viewer" } })
+    throw createError({
+      status: 403,
+      code: "TICKET_DENIED",
+      message: "Ticket creation denied",
+      why: "Viewers cannot open tickets",
+      fix: "Ask a workspace admin to review the role",
+      internal: { policyVersion: "2026-q4" },
+    })
+  })
+```
+
+`EvlogError` को `BunnyError` wire response में bridge किया जाता है (RFC 9457 के लिए `formatError: problemJson()` के साथ compatible), जबकि `internal` को HTTP response से हटा दिया जाता है और सिर्फ़ emit किए गए wide event में रखा जाता है। जो exceptions न `EvlogError` हैं, न `BunnyError`, वे wire पर `500 Internal Server Error` के रूप में masked रहते हैं।
+
+## Streaming responses
+
+SSE (`sse()`), NDJSON (`application/x-ndjson`) और Vercel AI SDK UI message streams wide event के emission को अपने आप तब तक टाल देते हैं जब तक stream पूरा न हो जाए, उसमें error न आ जाए, या वह cancel न हो जाए। Stream के बीच में किए गए सभी `ctx.log.set()` calls (उदाहरण के लिए किसी AI tool callback या generator के भीतर) request के wide event में शामिल होते हैं।
+
+## Security defaults
+
+- **PII और secret redaction default रूप से चालू है** (`redact: true`), और BunnyTS के `env.secrets` में declare की गई सभी keys अपने आप `redact.paths` में जुड़ जाती हैं। `redact: false` सिर्फ़ तभी पास करें जब आप बिना redact किए गए fields को log करना स्पष्ट रूप से स्वीकार करते हों।
+- **आने वाले `X-Request-Id` headers sanitize किए जाते हैं** (printable ASCII, कोई quotes, whitespace या control characters नहीं, अधिकतम 128 chars), logs में जाने से पहले; अमान्य values की जगह एक नया UUIDv7 रखा जाता है।
+- **Sensitive HTTP headers** (`authorization`, `cookie`, `set-cookie`, `x-api-key`) drain और enricher contexts से हटा दिए जाते हैं।
+- **Graceful shutdown** तब buffered `createDrainPipeline` batches को flush करता है जब `app.dispose()` या `SIGTERM`/`SIGINT` fire होता है।
+
+## विकल्प
+
+evlog के `EvlogConfig` के सभी options (`service`, `environment`, `drain`, `enrich`, `keep`, `include`, `exclude`, `routes`, `sampling`, `redact`, `plugins`, `pretty`, `silent`, `waitUntil`) supported हैं, और इनके अलावा:
+
+| Option                | Default | विवरण                                                                                                                            |
+| --------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `includeRoutePattern` | `true`  | Match हुए route pattern (जैसे `"/orders/:id"`) को असली `path` के साथ `route` के रूप में जोड़ें।                                  |
+| `bridgeEvlogErrors`   | `true`  | Throw किए गए `EvlogError` को `BunnyError` wire responses में बदलें (`internal` को हटाते हुए)। Mask करने के लिए `false` set करें। |
+| `logUnmatched`        | `true`  | Unmatched `404`, `405` और `preRoute` responses के लिए wide events emit करें (`include`/`exclude` का पालन करता है)।               |
+| `honorRequestId`      | `true`  | Sanitize किए गए आने वाले `X-Request-Id` headers को मानें; नहीं तो एक UUIDv7 generate करें।                                       |
+| `setRequestIdHeader`  | `false` | जब response पर `X-Request-Id` header न हो, तो resolve की गई request ID उस पर वापस भेजें।                                         |
+| `flushTimeoutMs`      | `5000`  | `app.dispose()` पर `flushPendingDrains()` के लिए समय-सीमा, milliseconds में।                                                     |
+
+Low-level `app({ plugins: [...] })` इस्तेमाल के लिए, `evlog` की जगह `evlogPlugin` import करें।

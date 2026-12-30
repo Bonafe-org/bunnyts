@@ -1,0 +1,46 @@
+---
+sourceHash: 4a1833a98180
+title: "@bunnyts/posthog"
+seoTitle: 适用于 BunnyTS API 的 PostHog 分析
+description: 在 BunnyTS API 中捕获与已登录用户关联的 PostHog 事件，并上报意外错误。
+---
+
+`@bunnyts/posthog` 捕获与已登录用户关联的 [PostHog](https://posthog.com) 事件，并把意外错误上报到它的错误追踪功能。
+
+## 安装
+
+```bash title="Terminal"
+bunny add posthog
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { posthog } from "@bunnyts/posthog"
+import { PostHog } from "posthog-node"
+
+const client = new PostHog(process.env.POSTHOG_API_KEY!, { host: process.env.POSTHOG_HOST })
+
+export default new Bunny()
+  .use(posthog(client, { distinctId: ({ ctx }) => ctx.auth?.current?.user.id }))
+  .post("/projects", ({ ctx }) => {
+    ctx.posthog?.capture("project created", { plan: "pro" })
+    return { ok: true }
+  })
+```
+
+请使用与前端传给 `posthog.identify()` 的相同的 ID。没有 ID 时，事件是匿名的。一旦请求中有某处读取了会话（例如 `requireSession()`），`ctx.auth.current` 就会被设置。
+
+`capture()` 会立即返回。事件在后台发送，剩余的事件在关闭时发送。
+
+功能开关请使用 [`@bunnyts/flags`](/docs/packages/flags) 搭配 PostHog 的 provider。
+
+## 选项
+
+| 选项            | 默认值 | 说明                                                              |
+| --------------- | ------ | ----------------------------------------------------------------- |
+| `distinctId`    | 无     | 用户的 ID。                                                       |
+| `captureErrors` | `true` | 上报意外错误。如果已有其他服务（例如 Sentry）负责上报，请关闭它。 |
+
+`capture(event, properties, { distinctId, groups })` 还可以为另一个用户或某个 group 记录事件。

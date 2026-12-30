@@ -1,0 +1,61 @@
+---
+sourceHash: 621622452d48
+---
+
+Маршрут может объявить схему для своих `body`, `query`, `params` и `headers`. BunnyTS применяет их до вашего обработчика, поэтому обработчик видит только те входные данные, которые прошли проверку, и с теми типами, которые дала схема.
+
+Подойдёт любой валидатор [Standard Schema](https://standardschema.dev). В этих уроках используется Valibot.
+
+```ts title="src/app.ts"
+import { Bunny, created } from "@bunnyts/core"
+import * as v from "valibot"
+
+const createItemBody = v.object({
+  name: v.pipe(v.string(), v.minLength(1)),
+})
+
+export default new Bunny().post("/items", { body: createItemBody }, ({ body }) => {
+  // body.name is a non-empty string.
+  return created({ id: crypto.randomUUID(), name: body.name })
+})
+```
+
+## Строки запроса — это текст
+
+`?limit=5` приходит как строка `"5"`. Преобразуйте её в схеме, чтобы обработчик получал число, а значение, которое не является числом, отклонялось:
+
+```ts title="src/schemas.ts"
+import * as v from "valibot"
+
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100))
+
+export const listQuery = v.object({ limit: v.optional(limit, 20) })
+```
+
+`v.optional(schema, fallback)` подставляет запасное значение, когда значение отсутствует.
+
+## Когда валидация не проходит
+
+Обработчик не запускается. Клиент получает `400` с кодом `validation_failed` и по одной записи об ошибке на каждое поле:
+
+```json title="400 response"
+{
+  "error": {
+    "status": 400,
+    "message": "Request failed validation.",
+    "code": "validation_failed",
+    "details": { "issues": [{ "path": ["email"], "message": "Invalid email" }] }
+  }
+}
+```
+
+Валидация выполняется до middleware. Порядок показан в [жизненном цикле запроса](/explorer?view=lifecycle).
+
+## Ваше задание
+
+Две схемы в редакторе слишком нестрогие.
+
+1. `createUserBody`: `email` должен быть адресом электронной почты. `role` — это `"member"` или `"admin"`, а если не указан — `"member"`. `v.picklist([...])` принимает одно из списка значений.
+2. `listQuery`: `limit` — целое число от 1 до 100, а если не указан — 20.
+
+Обработчики уже написаны. Меняются только схемы.

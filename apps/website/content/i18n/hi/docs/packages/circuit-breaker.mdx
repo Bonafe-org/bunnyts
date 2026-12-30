@@ -1,0 +1,62 @@
+---
+sourceHash: 71cc9178510c
+title: "@bunnyts/circuit-breaker"
+seoTitle: Bun के लिए Circuit Breaker Middleware
+description: Zero-allocation, 3-state circuit breaker middleware और standalone executor, जो cascading failures को रोकते हैं।
+---
+
+`@bunnyts/circuit-breaker` unhealthy upstreams को एक classic 3-state (`closed` → `open` → `half-open`) state machine से अलग करता है, जिसमें कोई background timer नहीं होता और healthy routes पर zero-Promise sync fast path होता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add circuit-breaker
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { circuitBreaker } from "@bunnyts/circuit-breaker"
+
+export default new Bunny()
+  .use(
+    circuitBreaker({
+      failureThreshold: 5,
+      windowMs: 60_000,
+      resetTimeoutMs: 30_000,
+    }),
+  )
+  .get("/upstream", async () => ok(await fetchUpstream()))
+```
+
+किसी भी service call की सुरक्षा के लिए या `.state` और `.stats()` को inspect करने के लिए `createCircuitBreaker()` को सीधे इस्तेमाल करें:
+
+```ts title="src/billing.ts"
+import { createCircuitBreaker } from "@bunnyts/circuit-breaker"
+
+export const stripeBreaker = createCircuitBreaker({
+  failureThreshold: 3,
+  resetTimeoutMs: 15_000,
+  onStateChange: (from, to) => console.warn(`stripe breaker: ${from} -> ${to}`),
+})
+
+export const charge = () => stripeBreaker.execute(() => callStripe())
+```
+
+`500` से नीचे के throw किए गए `BunnyError`, जैसे `404`, caller की ग़लती होते हैं और failures में नहीं गिने जाते।
+
+`execute()` को लौटाया गया `Response`, जैसे `fetch` से, तब failure गिना जाता है जब `isFailure` ऐसा कहता है। अगर कोई probe कभी पूरा नहीं होता, तो `resetTimeoutMs` के बाद एक और probe की अनुमति मिलती है।
+
+## विकल्प
+
+| Option              | Default                      | विवरण                                                                |
+| ------------------- | ---------------------------- | -------------------------------------------------------------------- |
+| `failureThreshold`  | `5`                          | `windowMs` के भीतर उतने failures जो breaker को `"open"` कर देते हैं। |
+| `windowMs`          | `60000`                      | Failures गिनने का rolling window, milliseconds में।                  |
+| `resetTimeoutMs`    | `30000`                      | `"open"` से `"half-open"` में जाने से पहले का cooldown।              |
+| `halfOpenMaxProbes` | `1`                          | `"half-open"` रहते हुए एक साथ कितने probe requests की अनुमति है।     |
+| `successThreshold`  | `1`                          | Breaker को close करने के लिए लगातार कितने probe सफल होने चाहिए।      |
+| `isFailure`         | `(res) => res.status >= 500` | लौटाए गए `Response` objects को failures के रूप में classify करता है। |
+| `fallback`          | `503` JSON + `Retry-After`   | Custom fallback handler जो circuit के open रहते हुए चलाया जाता है।   |
+| `onStateChange`     | `undefined`                  | Lifecycle callback `(from, to, stats) => void`।                      |

@@ -1,0 +1,84 @@
+---
+sourceHash: d05f7fee0606
+title: "@bunnyts/static"
+seoTitle: Servidor de ficheiros estáticos para Bun
+description: Plugin de servidor de ficheiros estáticos e de SPA sem cópias, assente em Bun.file(), com suporte para Range, ETag 304 e ficheiros pré-comprimidos.
+---
+
+`@bunnyts/static` serve ficheiros e single-page apps diretamente do disco através de `Bun.file()` (`sendfile` do sistema operativo, sem cópias para buffers JS). Um ficheiro prevalece sobre uma rota com o mesmo caminho. Tudo o resto segue para as rotas.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add static
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { staticFiles } from "@bunnyts/static"
+
+export default new Bunny()
+  .use(
+    staticFiles({
+      root: "./public",
+      prefix: "/assets",
+      maxAge: 31536000,
+      immutable: true,
+      precompressed: true,
+    }),
+  )
+  .get("/api/health", () => ok({ ok: true }))
+```
+
+Para single-page applications, ative `spa: true` para que os caminhos sem extensão de ficheiro que não correspondem nem a um ficheiro nem a uma rota recebam `index.html`:
+
+```ts title="src/app.ts"
+export default new Bunny().use(
+  staticFiles({
+    root: "./dist",
+    spa: true,
+  }),
+)
+```
+
+Um caminho desconhecido abaixo de `/api` também recebe `index.html`. Para obter aí um `404`, adicione uma rota para `/api/*`.
+
+`serveStatic()` é o mesmo handler, para usar no seu próprio código. Não conhece as rotas, pelo que, com `spa: true`, deve ser chamado em último lugar.
+
+## Ficheiros pré-comprimidos
+
+Com `precompressed: true`, é enviado o ficheiro `.zst`, `.br` ou `.gz` mais pequeno que o cliente aceite, em vez do original. Crie-os depois do build:
+
+```bash title="Terminal"
+bunny compress ./public
+```
+
+Um ficheiro comprimido mais antigo do que o original é ignorado, pelo que um rebuild esquecido não pode servir conteúdo antigo.
+
+## Opções
+
+| Opção            | Predefinição   | Descrição                                                                                                          |
+| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `root`           | Obrigatória    | Pasta em disco, isolada, a partir da qual os ficheiros são servidos.                                               |
+| `prefix`         | `"/"`          | Prefixo de montagem no URL (por exemplo, `"/assets"`).                                                             |
+| `index`          | `"index.html"` | Ficheiro(s) de índice de pasta, ou `false` para desativar.                                                         |
+| `spa`            | `false`        | `true` responde com `index.html` quando nenhum ficheiro ou rota corresponde; em alternativa, passe outro ficheiro. |
+| `dotfiles`       | `"deny"`       | Dotfiles sem rota: `"deny"` → `403`, `"ignore"` → `404`, `"allow"` serve-os.                                       |
+| `etag`           | `true`         | Emite ETags fracas rápidas `size-mtime` e responde `304` a `If-None-Match`.                                        |
+| `lastModified`   | `true`         | Emite `Last-Modified` e responde `304` a `If-Modified-Since`.                                                      |
+| `maxAge`         | `0`            | Define `Cache-Control: public, max-age=<n>` em segundos.                                                           |
+| `immutable`      | `false`        | Acrescenta `, immutable` a `Cache-Control`.                                                                        |
+| `cacheControl`   | `undefined`    | String `Cache-Control` explícita ou hook `(relativePath) => string \| undefined`.                                  |
+| `precompressed`  | `false`        | Serve os ficheiros complementares `.zst`, `.br` ou `.gz` com base em `Accept-Encoding`.                            |
+| `range`          | `true`         | Suporta `Range` (`206`), e `If-Range` com a data de `Last-Modified`.                                               |
+| `followSymlinks` | `false`        | Segue symlinks que apontam para fora de `root` quando é `true`. Por omissão, são recusados com `403`.              |
+| `headers`        | `undefined`    | Cabeçalhos de resposta adicionais acrescentados a todas as respostas estáticas.                                    |
+
+<Callout title="Proteção contra path traversal" tone="info">
+  Os caminhos que contêm bytes nulos, barras invertidas ou segmentos `..` que saem de `root` são
+  rejeitados com `400` / `403`, e os symlinks cujo destino real fica fora de `root` são recusados, a
+  menos que `followSymlinks: true` seja ativado explicitamente. Dotfiles como `.env` e `.git` são
+  recusados por omissão.
+</Callout>

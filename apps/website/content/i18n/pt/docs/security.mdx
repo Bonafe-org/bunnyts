@@ -1,0 +1,110 @@
+---
+sourceHash: aa265ec3b258
+title: Predefinições de segurança
+seoTitle: Predefinições e cabeçalhos de segurança da API
+description: Seis cabeçalhos de segurança predefinidos, limite de 1 MB para o corpo, proteção contra prototype pollution, rejeição de method override e verificações de auditoria.
+related: [middleware, auth, packages/csp, packages/cors, packages/rate-limit]
+---
+
+Todas as instâncias de `Bunny` vêm com `DEFAULT_SECURITY` ativado. As proteções de segurança são opt-out, nunca opt-in.
+
+## Cabeçalhos de resposta predefinidos
+
+Aplicados a todas as respostas, a menos que sejam explicitamente substituídos por rota ou desativados em `security`:
+
+| Cabeçalho                      | Valor predefinido                                                                |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| `x-content-type-options`       | `nosniff`                                                                        |
+| `x-frame-options`              | `DENY`                                                                           |
+| `referrer-policy`              | `strict-origin-when-cross-origin`                                                |
+| `cross-origin-opener-policy`   | `same-origin`                                                                    |
+| `cross-origin-resource-policy` | `same-origin`                                                                    |
+| `permissions-policy`           | `camera=(), microphone=(), geolocation=(), interest-cohort=()`                   |
+| `strict-transport-security`    | `max-age=15552000; includeSubDomains` (apenas com HTTPS + `NODE_ENV=production`) |
+
+O cabeçalho `server` é suprimido por omissão (`serverHeader: false`).
+
+## Proteções na fronteira do pedido
+
+| Proteção               | Predefinição       | Comportamento                                                                                                                         |
+| ---------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `bodyLimitBytes`       | `1_048_576` (1 MB) | Tamanho máximo do corpo do pedido. Os maiores recebem `413`. Pode ser definido por rota.                                              |
+| `rejectProtoKeys`      | `true`             | Rejeita chaves JSON com o nome `__proto__`, `constructor` ou `prototype` com `400` (`PrototypePollutionError`).                       |
+| `maxJsonDepth`         | `64`               | Profundidade máxima de aninhamento JSON aceite pelo parser do corpo (`400 json_too_deep`). Defina `0` para desativar.                 |
+| `rejectMethodOverride` | `true`             | Rejeita com `400` as tentativas de smuggling através de `X-HTTP-Method-Override`, `X-Method-Override`, `X-HTTP-Method` e `?_method=`. |
+| `requestTimeoutMs`     | `30_000` (30 s)    | Aborta os handlers bloqueados e devolve `504`. Defina `0` para desativar em streams de longa duração.                                 |
+
+## Substituir as predefinições
+
+Substitua campos individuais com `.security(...)` ou com as opções do construtor:
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny({
+  security: {
+    bodyLimitBytes: 256 * 1024, // 256 KB
+    requestTimeoutMs: 60_000,
+  },
+}).get("/health", "ok")
+```
+
+### Atrás de um edge proxy de confiança (`MINIMAL_SECURITY`)
+
+Aumentar o limite para toda a aplicação também o aumenta para o login e para outras rotas públicas. Para uploads, defina-o antes na rota. Adicione `rawBody: true` para receber o corpo em stream em vez de o manter em memória:
+
+```ts title="src/videos.ts"
+import { Bunny, created } from "@bunnyts/core"
+
+export const videos = new Bunny().post(
+  "/videos",
+  { bodyLimitBytes: 50_000_000, rawBody: true },
+  async ({ req }) => {
+    await Bun.write("./video.mp4", new Response(req.body))
+    return created({ stored: true })
+  },
+)
+```
+
+Com `rawBody`, `body` é `undefined`, não é permitido um esquema `body`, e o limite aplica-se enquanto lê.
+
+Em `GET`, `HEAD` e `OPTIONS`, declare uma rota `rawBody` na aplicação, como em `app.options(path, { rawBody: true }, handler)`, para que receba o limite. `route.options(path).rawBody()` e o `meta` de um grupo não têm um leitor do corpo que conte os bytes, por isso a aplicação recusa-se a arrancar.
+
+Um handler montado com [`.mount()`](/docs/routing#mounting-a-fetch-handler) lê o seu próprio corpo, por isso as suas rotas são rotas `rawBody` em todos os métodos e aplica-se o mesmo limite.
+
+O limite conta os bytes que chegam, não o cabeçalho `Content-Length`: um corpo mais longo do que o seu cabeçalho indica é cortado no limite com `413`, incluindo num `Request` que passe diretamente a `app.fetch()`.
+
+Se um edge proxy (Cloudflare, Envoy, nginx) já definir os cabeçalhos de resposta, impuser timeouts e bloquear method overrides, passe `MINIMAL_SECURITY` para eliminar a sobrecarga de cabeçalhos por pedido, mantendo `bodyLimitBytes` e `rejectProtoKeys` ativos:
+
+```ts title="src/app.ts"
+import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
+
+export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
+```
+
+## Auditoria de segurança estática
+
+Execute `bunny security --check` na CI para detetar proteções desativadas, sessões por cookie sem proteção CSRF, rotas de autenticação sem rate limit e ferramentas MCP que alteram dados sem autenticação:
+
+```bash title="Terminal"
+bunny security --check
+```
+
+Segredos de JWT e de sessão curtos, chaves de API e palavras-passe vazias e CORS com wildcard não precisam de uma verificação: os componentes recusam-se a arrancar.
+
+## Os erros nunca chegam ao cliente
+
+Só um `BunnyError` que lance, ou uma resposta que devolva, é enviado tal como foi escrito. Qualquer outro erro torna-se um `500` genérico com `code: "internal_error"`, porque a sua mensagem pode conter SQL, caminhos ou credenciais. O original vai para o stderr, ou para `@bunnyts/log` quando instalado.
+
+## Endereços dos clientes
+
+`X-Forwarded-For` e cabeçalhos semelhantes são ignorados até indicar que proxies tem em execução. Consulte [Atrás de um proxy](/docs/auth#behind-a-proxy).
+
+## Comunicar uma vulnerabilidade
+
+Use a [comunicação privada do GitHub](https://github.com/Bonafe-org/bunnyts/security/advisories/new) em vez de uma issue pública.
+
+<Callout title="CORS, CSP e CSRF" tone="note">
+  Para APIs viradas para o browser, adicione `@bunnyts/cors`, `@bunnyts/csp` e `@bunnyts/session`
+  (`csrfGuard()`) através de `bunny add cors csp session`.
+</Callout>

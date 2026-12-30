@@ -1,0 +1,39 @@
+---
+sourceHash: 34f2988697b9
+---
+
+状态码是你的 API 的一部分。BunnyTS 为每个常见的状态码都提供了一个辅助函数，这样处理函数就能直接表达它的意图：
+
+| 辅助函数             | 状态码 | 使用场景                   |
+| -------------------- | ------ | -------------------------- |
+| `ok(body)`           | 200    | 请求成功，并且有响应体。   |
+| `created(body)`      | 201    | 请求创建了新的东西。       |
+| `noContent()`        | 204    | 请求成功，并且没有响应体。 |
+| `notFound({ code })` | 404    | 请求的东西不存在。         |
+| `conflict({ code })` | 409    | 请求与当前状态冲突。       |
+
+请给错误辅助函数传一个 `code`：它是一个稳定的字符串，客户端可以据此分支处理，而 message 只是给人看的。
+
+```ts title="src/app.ts"
+import { Bunny, notFound, ok } from "@bunnyts/core"
+
+const items = new Map<string, { id: string; name: string }>()
+
+export default new Bunny().get("/items/:id", ({ params }) => {
+  const item = items.get(params.id)
+  return item ? ok(item) : notFound({ code: "item_not_found" })
+})
+```
+
+## 404 还是 405
+
+有两种情况 BunnyTS 会替你应答。没有任何路由匹配的路径会得到 `404`。路径存在，但调用它时用的方法没有对应的路由，会得到 `405` 并带有 `Allow` 响应头。在这个练习中，在你添加 `DELETE` 路由之前就会看到这个 `405`。
+
+## 你的任务
+
+这个应用在内存中保存了两条笔记。
+
+1. 当没有对应的笔记时，`GET /notes/:id` 返回 `404`，code 为 `note_not_found`。现在它返回的是不带任何内容的 `200`。
+2. 添加 `DELETE /notes/:id`。它删除该笔记并返回 `204`；如果没有可删除的东西，则返回同样的 `404`。
+
+这些检查按顺序针对应用的同一份副本运行，所以被第三项检查删除的笔记，到第四项检查时已经不存在了。

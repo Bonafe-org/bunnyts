@@ -1,0 +1,70 @@
+---
+sourceHash: 77cff24ee8bf
+title: Benchmarks
+seoTitle: BunnyTS बनाम Hono, Elysia, Fastify Benchmarks
+description: BunnyTS, Elysia, Hono, h3, Fastify, Express, Koa, Nest, Gin, Echo और Laravel के लिए throughput, memory और bundle size, पूरी विधि के साथ।
+---
+
+12 framework builds में BunnyTS का throughput Plain text, JSON, Params + query और Params + POST औसत में सबसे अधिक रहा (Elysia v2 RC, JSON POST में 1.4% से आगे रहा, जबकि BunnyTS minimal mode में भी body size limits, JSON depth caps और prototype-pollution guards चालू रखता है)। JavaScript/TypeScript frameworks में BunnyTS का memory उपयोग भी सबसे कम रहा — केवल Go के Echo और Gin ने इससे कम memory ली — जबकि h3 और Hono के hello-world bundles छोटे होते हैं।
+
+<Callout>
+  ये नतीजे Hyper पर मापे गए थे, यानी वह project जिससे BunnyTS fork हुआ है, fork वाले commit पर।
+  Runtime code नहीं बदला है, लेकिन ये आँकड़े BunnyTS नाम के तहत दोबारा नहीं चलाए गए हैं। इन्हें
+  दोहराने के लिए `bun run bench:tfb` चलाएँ।
+</Callout>
+
+## नतीजे
+
+<BenchmarkTable />
+
+## हर column क्या मापता है
+
+| Column         | Request                                                                                  |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| Plain text     | `GET /plaintext` जो `Hello, World!` लौटाता है, हर batch में 16 pipelined requests के साथ |
+| JSON           | `GET /json` जो नया serialize किया गया object लौटाता है, बिना pipelining के               |
+| Params + query | query string के साथ `GET /users/:id`, बिना pipelining के                                 |
+| JSON POST      | JSON body के साथ `POST /users`, बिना pipelining के                                       |
+| Memory         | Load runs के बाद server process की resident memory                                       |
+| Bundle         | किसी hello-world app का minified JavaScript bundle                                       |
+
+Homepage का **Params + POST** tab, `Params + query` और `JSON POST` columns का औसत है।
+
+## Security setting
+
+इस table में BunnyTS build minimal mode में चलता है (response security headers, method-override checks, HSTS और request timeouts बंद रहते हैं, जबकि body size limits, JSON nesting depth caps और prototype-pollution guards चालू रहते हैं)। यह उन frameworks की baseline से मेल खाता है जो अपने आप security headers नहीं जोड़ते (और यही वह preset है जो Cloudflare या Nginx जैसे edge proxy के पीछे इस्तेमाल होता है)।
+
+Local में `bun run bench:tfb` चलाने पर BunnyTS का benchmark उसकी सभी out-of-the-box सुरक्षाएँ चालू रखकर भी होता है (`bunny-default`)।
+
+## इन आँकड़ों को कैसे पढ़ें
+
+- **Load generator और server एक ही machine पर चलते हैं।** आपके hardware पर absolute आँकड़े अलग होंगे। Rows की तुलना करें, totals की नहीं।
+- **Runtimes अलग-अलग हैं।** BunnyTS, Elysia, Hono और h3, Bun AOT builds के रूप में चलते हैं। Fastify, Koa, Express और Nest, Node.js पर चलते हैं। इन समूहों के बीच के अंतर का एक हिस्सा runtime से आता है, framework से नहीं।
+- **Handlers लगभग कोई काम नहीं करते।** जैसे ही कोई route database से query करता है या schema validation चलाता है, response time पर वही काम हावी हो जाता है और frameworks के बीच का अंतर घट जाता है।
+
+## इसे खुद चलाएँ
+
+यह suite BunnyTS repository में [`tools/bench-techempower.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-techempower.ts) के रूप में है। ये settings प्रकाशित run से मेल खाती हैं:
+
+```bash title="Terminal"
+git clone https://github.com/Bonafe-org/bunnyts && cd bunny
+bun install
+TFB_SERVER_WORKERS=1 TFB_LOAD_WORKERS=2 TFB_CONNS=64 TFB_DURATION_MS=2000 bun run bench:tfb
+```
+
+नतीजे `bench-reports/techempower.json` में लिखे जाते हैं।
+
+## Package का असर
+
+हर package doc page, registry manifest (`/r/<name>.json`, `/r/index.json`), `/mcp` response और `bunny add <pkg> --info` output में [`tools/bench-packages.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-packages.ts) से मापा गया bundle delta और runtime पर असर शामिल होता है:
+
+- **Bundle delta** — `@bunnyts/core` के ऊपर जुड़ने वाले minified (`Bun.build({ minify: true, target: "bun" })`) और level-9 gzipped KB, जिसमें ज़रूरी npm peer SDKs external चिह्नित होते हैं और अलग से गिने जाते हैं (`core`, `client`, `cli` और `create-bunnyts` standalone totals बताते हैं; `agent-rules` `0 B` runtime JS ship करता है)।
+- **Hot-path latency** — bare `@bunnyts/core` के मुकाबले 50,000 in-process `app.fetch()` calls के 7 interleaved rounds में प्रति request median overhead (`+µs/req`), जहाँ preflight assertions यह पुष्टि करते हैं कि हर middleware वाकई चला।
+- **Execution scope** — जो packages केवल boot, build या dev time पर चलते हैं वे `0 µs/req` बताते हैं; route-scoped handlers `route` बताते हैं; external SDK wrappers synthetic req/s आँकड़ों की जगह `Network I/O` बताते हैं।
+
+```bash title="Terminal"
+bun run bench:packages               # full bundle + hot-path latency snapshot
+bun run bench:packages --bundle-only # deterministic bundle sizes only
+```
+
+गति से आगे के अंतरों के लिए [Comparison](/docs/comparison) देखें।

@@ -1,0 +1,72 @@
+---
+sourceHash: cf9586ba1d10
+title: "@bunnyts/workos"
+seoTitle: 为 BunnyTS API 提供 WorkOS AuthKit 与 Webhook
+description: 验证 WorkOS AuthKit 密封会话并放到 ctx.auth 上，可选自动刷新令牌，同时支持带签名的 WorkOS webhook。
+---
+
+`@bunnyts/workos` 使用 Bun 原生的 `Bun.CookieMap` 验证 [WorkOS](https://workos.com) AuthKit 密封会话 cookie 并放到 `ctx.auth` 上，同时为 WorkOS 事件（`workos-signature`）挂载带签名的 `POST` 端点。
+
+## 安装
+
+```bash title="Terminal"
+bunny add workos
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { requireSession, workosAuth, workosWebhook } from "@bunnyts/workos"
+import { WorkOS } from "@workos-inc/node"
+
+const workos = new WorkOS(process.env.WORKOS_API_KEY!, {
+  clientId: process.env.WORKOS_CLIENT_ID!,
+})
+
+export default new Bunny()
+  .use(
+    workosAuth(workos, {
+      cookiePassword: process.env.WORKOS_COOKIE_PASSWORD!,
+      autoRefresh: true,
+    }),
+  )
+  .use(
+    workosWebhook(workos, {
+      secret: process.env.WORKOS_WEBHOOK_SECRET!,
+      on: {
+        "user.created"(event) {
+          console.log(event.data.id, event.data.email)
+        },
+      },
+    }),
+  )
+  .use(requireSession())
+  .get("/me", async ({ ctx }) => {
+    const { user, organizationId, role } = await ctx.auth.require()
+    return { id: user.id, organizationId, role }
+  })
+```
+
+启用 `autoRefresh: true` 后，过期的访问令牌会自动刷新，更新后的 `HttpOnly; Secure; SameSite=Lax` cookie 会通过 `Set-Cookie` 追加到响应中，不会覆盖响应上的其他 cookie。
+
+## 选项
+
+### `workosAuth(client, config)`
+
+| 选项             | 默认值          | 说明                                                                   |
+| ---------------- | --------------- | ---------------------------------------------------------------------- |
+| `cookiePassword` | 必填            | 用于解封会话的密钥（`WORKOS_COOKIE_PASSWORD`），长度不少于 32 个字符。 |
+| `cookieName`     | `"wos-session"` | 存放密封的 AuthKit 会话的 cookie 名称。                                |
+| `autoRefresh`    | `false`         | 自动刷新过期的访问令牌并持久化新的 cookie。                            |
+| `cookie`         | 安全的默认值    | 在刷新时覆盖 `path`、`domain`、`secure`、`sameSite` 或 `maxAge`。      |
+
+### `workosWebhook(client, config)`
+
+| 选项        | 默认值               | 说明                                                              |
+| ----------- | -------------------- | ----------------------------------------------------------------- |
+| `secret`    | 必填                 | WorkOS webhook 签名密钥，轮换密钥期间可以是密钥数组。             |
+| `path`      | `"/webhooks/workos"` | 以 `POST` 挂载的路由路径。                                        |
+| `on`        | 必填                 | 以 WorkOS 事件名称（例如 `"user.created"`）为键的带类型处理函数。 |
+| `tolerance` | WorkOS 的默认值      | 时间戳容差，单位为毫秒。                                          |
+| `maxBytes`  | `1048576`            | 验证签名之前读取的负载的最大大小。                                |

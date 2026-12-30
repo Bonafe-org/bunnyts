@@ -1,0 +1,63 @@
+---
+sourceHash: ab3ef32e0f6f
+---
+
+各个处理函数不应该各自解析同一个请求头，或重复同样的检查。对于路由之间共享的工作，BunnyTS 提供了两个工具。
+
+## `derive()`：每个请求都有的值
+
+`.derive()` 每个请求运行一次，并把它返回的内容带着类型添加到 `ctx` 上，供在它之后注册的每个路由使用：
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny()
+  .derive(({ req }) => ({
+    locale: req.headers.get("accept-language") ?? "en",
+  }))
+  .get("/greeting", ({ ctx }) => ok({ locale: ctx.locale }))
+```
+
+对于在应用启动时只构建一次的东西，例如数据库客户端，请使用 `.decorate()`。
+
+## 中间件：包在处理函数外面的代码
+
+中间件会收到 `{ ctx, input, req, path, params, next }`。调用 `next()` 会运行链条的其余部分并返回响应，你可以在返回它之前对它进行修改：
+
+```ts title="src/middleware/timing.ts"
+import { type Middleware } from "@bunnyts/core"
+
+export const serverTiming: Middleware = async ({ next }) => {
+  const start = performance.now()
+  const res = await next()
+  if (res instanceof Response) {
+    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+  }
+  return res
+}
+```
+
+不调用 `next()` 而直接返回响应，会让请求就此停下。处理函数永远不会运行：
+
+```ts title="src/middleware/reports-off.ts"
+import { type Middleware, forbidden } from "@bunnyts/core"
+
+export const reportsOff: Middleware = async ({ path, next }) => {
+  if (path.startsWith("/reports")) return forbidden({ code: "reports_disabled" })
+  return next()
+}
+```
+
+用 `.use()` 挂载中间件。它作用于注册在该应用上的路由，并按添加的顺序执行。
+
+如果中间件要读取 `derive()` 添加的内容，就在它的类型中写明：`Middleware<{ requestId: string }>`。
+
+## 你的任务
+
+这个应用有两个路由和两个目前还什么都不做的中间件。
+
+1. `derive()`：`requestId` 取 `x-request-id` 请求头的值，没有的话就用一个新的 `crypto.randomUUID()`。
+2. `echoRequestId`：把 `ctx.requestId` 复制到响应的 `x-request-id` 响应头上。
+3. `requireToken`：以 `/admin` 开头的路径返回 `401`，code 为 `missing_token`，除非 `Authorization` 请求头是 `Bearer demo-token`。`unauthorized()` 已经导入好了。
+
+真正的认证请使用 [`@bunnyts/auth`](/docs/auth)。硬编码的令牌只用于这个练习。

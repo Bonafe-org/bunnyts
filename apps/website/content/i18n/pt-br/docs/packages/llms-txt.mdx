@@ -1,0 +1,53 @@
+---
+sourceHash: 55818ebd4b3e
+title: "@bunnyts/llms-txt"
+seoTitle: Gere llms.txt a partir das rotas da API
+description: Gera e pré-renderiza automaticamente, na inicialização, a documentação em Markdown de /llms.txt e /llms-full.txt a partir do grafo de rotas do seu BunnyTS.
+---
+
+`@bunnyts/llms-txt` inspeciona o `routeList` da sua aplicação uma única vez na inicialização (`plugin.build`) e pré-renderiza tanto `/llms.txt` (índice conciso no formato `llmstxt.org`) quanto `/llms-full.txt` (referência completa com tags, anotações de validação, códigos de erro e exemplos de rotas) em buffers de bytes UTF-8 em cache, com ETags `xxHash3`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add llms-txt
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { llmsTxt } from "@bunnyts/llms-txt"
+
+export default new Bunny()
+  .use(
+    llmsTxt({
+      title: "Acme API",
+      description: "Production billing and customer API.",
+      baseUrl: "https://api.acme.dev",
+      auth: "Pass `Authorization: Bearer <token>` on `/v1/*` routes.",
+      links: [{ title: "OpenAPI Spec", url: "https://api.acme.dev/openapi.json" }],
+    }),
+  )
+  .get("/v1/users", { meta: { name: "List users", tags: ["Users"] } }, () => ok([]))
+```
+
+## Exports e opções
+
+| Export                             | Finalidade                                                                              |
+| ---------------------------------- | --------------------------------------------------------------------------------------- |
+| `llmsTxt(config?)`                 | Pré-renderiza `/llms.txt` e `/llms-full.txt` na inicialização e os serve em `preRoute`. |
+| `generateLlmsTxt(routes, config?)` | Gerador puro de Markdown que retorna as strings `{ index, full }`.                      |
+
+| Opção          | Padrão                 | Descrição                                                                         |
+| -------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| `title`        | `"API Documentation"`  | Título H1 renderizado no topo dos dois documentos.                                |
+| `description`  | `undefined`            | Resumo em blockquote renderizado abaixo do H1.                                    |
+| `baseUrl`      | `undefined`            | URL base pública da API, exibida aos agentes de IA e usada nos links de recursos. |
+| `auth`         | `undefined`            | Seção de instruções de autenticação.                                              |
+| `path`         | `"/llms.txt"`          | Caminho de URL que serve o índice conciso.                                        |
+| `fullPath`     | `"/llms-full.txt"`     | Caminho de URL que serve a referência completa, ou `false` para desativar.        |
+| `links`        | `undefined`            | Links de recursos adicionais `{ title, url, description? }`.                      |
+| `sections`     | `undefined`            | Seções Markdown personalizadas `{ title, content }` acrescentadas à saída.        |
+| `filter`       | Todas as não internas  | Predicado opcional `(route) => boolean` (`meta.internal` fica sempre oculta).     |
+| `cacheControl` | `"public, max-age=60"` | Valor do cabeçalho de resposta `Cache-Control`.                                   |

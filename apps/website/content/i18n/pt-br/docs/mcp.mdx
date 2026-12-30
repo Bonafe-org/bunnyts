@@ -1,0 +1,76 @@
+---
+sourceHash: 24001859a47a
+title: MCP
+seoTitle: Exponha rotas de API como ferramentas MCP
+description: Exponha rotas selecionadas do BunnyTS como ferramentas do Model Context Protocol, com opt-in explícito e auditoria de segurança.
+related: [packages/mcp, packages/dev-mcp, packages/llms-txt]
+---
+
+As rotas **nunca** são expostas via MCP por padrão. Anote rotas individuais com `meta.mcp` para publicá-las como ferramentas MCP apoiadas exatamente no mesmo pipeline de validação, autenticação e `invoke()` do HTTP.
+
+## Declaração de ferramentas por opt-in
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+export const api = new Bunny()
+  .get(
+    "/orders/:id",
+    {
+      params: v.object({ id: v.string() }),
+      meta: {
+        name: "orders.get",
+        mcp: { description: "Fetch an order by ID" },
+      },
+    },
+    ({ params }) => ok({ id: params.id, status: "paid" }),
+  )
+  // Not annotated with meta.mcp -> HTTP only, invisible to MCP clients
+  .delete("/orders/:id", ({ params }) => ok({ deleted: params.id }))
+```
+
+## Monte o servidor MCP
+
+Adicione o `@bunnyts/mcp` com `bunny add mcp` e sirva `mcpServer(app).handle`:
+
+```ts title="src/mcp.ts"
+import { mcpServer } from "@bunnyts/mcp"
+import { api } from "./app"
+
+const mcp = mcpServer(api.build())
+
+Bun.serve({
+  port: 5174,
+  fetch: mcp.handle,
+})
+```
+
+## Audite a superfície MCP antes de publicar
+
+Execute `bunny mcp --audit` para imprimir cada ferramenta exposta, seu verbo HTTP e se ela exige autenticação. Ferramentas que podem alterar dados sem autenticação são sinalizadas:
+
+```bash title="Terminal"
+bunny mcp src/app.ts --audit
+bunny mcp src/app.ts --manifest > mcp-manifest.json
+```
+
+A auditoria reconhece `@bunnyts/auth-jwt`, `@bunnyts/api-key` e `@bunnyts/basic-auth`. Se você escreveu seu próprio middleware de autenticação, marque as rotas dele com `meta: { auth: true }`.
+
+`bunny mcp` sem flags serve as ferramentas em localhost. Passe `--host 0.0.0.0` para aceitar conexões de outras máquinas.
+
+## Autenticação
+
+As chamadas de ferramenta carregam os cabeçalhos `Authorization` e `Cookie` e o endereço IP de quem chama, então o middleware de autenticação da própria rota decide quem pode chamá-la. Páginas web são recusadas, a menos que a origem delas esteja em `mcpServer(app, { allowedOrigins })` ou em localhost.
+
+Para clientes MCP remotos que usam OAuth 2.1, passe `oauth` para `mcpServer()` para servir os metadados de descoberta `/.well-known/oauth-protected-resource` da RFC 9728, verificar tokens Bearer com o vínculo de audiência da RFC 8707 e retornar desafios `WWW-Authenticate` `401` / `403 insufficient_scope` por ferramenta. Veja [`@bunnyts/mcp`](/docs/packages/mcp#oauth-21-resource-server-rfc-9728).
+
+<Callout title="Erros de ferramenta acionáveis">
+  Quando uma rota exposta via MCP lança um `BunnyError`, os campos `code`, `why` e `fix` dele são
+  repassados no payload de erro do MCP, para que os agentes que fazem a chamada possam se corrigir
+  sem adivinhar.
+</Callout>
+
+## MCP de desenvolvimento local (`@bunnyts/dev-mcp`)
+
+Durante o desenvolvimento, o `@bunnyts/dev-mcp` expõe as tabelas de rotas ao vivo, as gravações recentes de requisições/respostas e os metadados de esquema a agentes de código conectados ao seu servidor de desenvolvimento local. Instale-o apenas em ambientes de desenvolvimento (`devDependencies`).

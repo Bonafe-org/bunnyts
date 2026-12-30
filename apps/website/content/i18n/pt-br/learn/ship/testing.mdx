@@ -1,0 +1,47 @@
+---
+sourceHash: 2cee4a3128c1
+---
+
+Esta lição roda na sua máquina, no projeto de [Crie um projeto](/learn/start/setup).
+
+Um app BunnyTS é uma função de uma `Request` para uma `Response`. `app.fetch()` é essa função, então um teste a chama diretamente: sem servidor para iniciar, sem porta para escolher, nada para encerrar.
+
+## Escreva um teste
+
+Crie um arquivo ao lado do que o scaffold gerou:
+
+```ts title="test/hello.test.ts"
+import { describe, expect, test } from "bun:test"
+import app from "../src/app"
+
+describe("hello", () => {
+  test("greets by name", async () => {
+    const res = await app.fetch(new Request("http://test/hello/ada"))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ hello: "ada" })
+  })
+
+  test("an unknown path is a 404", async () => {
+    const res = await app.fetch(new Request("http://test/nope"))
+    expect(res.status).toBe(404)
+  })
+})
+```
+
+O host na URL nunca é contatado. Só o caminho e a query são usados para encontrar a rota.
+
+## Rode
+
+```bash title="Terminal"
+bun test
+```
+
+## Faça-o falhar
+
+Um teste que você nunca viu falhar prova pouco. Troque `toBe(200)` por `toBe(201)`, rode `bun test` e leia a falha: ela informa o teste, o valor esperado e o recebido. Depois desfaça a mudança.
+
+## Para onde ir agora
+
+`@bunnyts/testing` adiciona construtores de requisição, asserções fluentes de resposta, um relógio falso e substitutos em memória para um banco de dados e um rate limiter. `testApp()`, do core, clona um app com valores de env ou plugins diferentes para um teste. O [guia de Testes](/docs/testing) cobre os dois.
+
+As verificações destas lições funcionam do mesmo jeito que o seu teste: elas chamam `app.fetch()` e comparam o que volta.

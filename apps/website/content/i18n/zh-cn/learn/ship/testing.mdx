@@ -1,0 +1,47 @@
+---
+sourceHash: 2cee4a3128c1
+---
+
+本课在你的机器上进行，使用[创建项目](/learn/start/setup)中的项目。
+
+BunnyTS 应用就是一个从 `Request` 到 `Response` 的函数。`app.fetch()` 就是这个函数，所以测试可以直接调用它：不用启动服务器，不用选端口，也没有什么需要关闭。
+
+## 编写测试
+
+在脚手架生成的测试文件旁边创建一个文件：
+
+```ts title="test/hello.test.ts"
+import { describe, expect, test } from "bun:test"
+import app from "../src/app"
+
+describe("hello", () => {
+  test("greets by name", async () => {
+    const res = await app.fetch(new Request("http://test/hello/ada"))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ hello: "ada" })
+  })
+
+  test("an unknown path is a 404", async () => {
+    const res = await app.fetch(new Request("http://test/nope"))
+    expect(res.status).toBe(404)
+  })
+})
+```
+
+URL 中的主机永远不会被访问。只有路径和 query 会被用来查找路由。
+
+## 运行测试
+
+```bash title="Terminal"
+bun test
+```
+
+## 让它失败
+
+一个你从没见过它失败的测试，证明不了多少东西。把 `toBe(200)` 改成 `toBe(201)`，运行 `bun test`，然后阅读失败信息：它会指出是哪个测试、期望的值，以及实际收到的值。然后把它改回去。
+
+## 接下来
+
+`@bunnyts/testing` 提供了请求构建器、链式的响应断言、模拟时钟，以及数据库和限流器的内存替身。core 中的 `testApp()` 可以为单个测试克隆一个应用，并使用不同的环境变量值或插件。[测试指南](/docs/testing)对两者都有讲解。
+
+这些课程中的检查与你的测试工作方式相同：它们调用 `app.fetch()`，然后比较返回的内容。

@@ -1,0 +1,49 @@
+---
+sourceHash: 8cdce6055b98
+title: "@bunnyts/sentry"
+seoTitle: Monitorização de erros com Sentry para APIs BunnyTS
+description: Reporte ao Sentry os erros inesperados de uma API BunnyTS, agrupados por rota, sem o ruído dos 404 e das validações falhadas.
+---
+
+`@bunnyts/sentry` reporta erros inesperados ao [Sentry](https://sentry.io), com o nome da rota. Um `404`, uma validação falhada e outros erros destinados a quem faz o pedido ficam de fora, para que ninguém possa esgotar a sua quota com eles.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add sentry
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import "./instrument"
+import { Bunny } from "@bunnyts/core"
+import { sentry } from "@bunnyts/sentry"
+import * as Sentry from "@sentry/bun"
+
+export default new Bunny()
+  .use(sentry(Sentry, { user: ({ ctx }) => ctx.auth?.current && { id: ctx.auth.current.user.id } }))
+  .get("/", () => ({ ok: true }))
+```
+
+```ts title="src/instrument.ts"
+import * as Sentry from "@sentry/bun"
+
+Sentry.init({ dsn: process.env.SENTRY_DSN })
+```
+
+Para fazer também o tracing dos pedidos, defina `tracesSampleRate` em `Sentry.init()` e carregue o ficheiro antes de tudo o resto, em `bunfig.toml`:
+
+```toml title="bunfig.toml"
+preload = ["./src/instrument.ts"]
+```
+
+Os erros continuam a ser impressos no stderr. Com [`@bunnyts/log`](/docs/packages/log), cada relatório tem o ID do pedido como a tag `request_id`. Os relatórios em espera são enviados no encerramento.
+
+## Opções
+
+| Opção            | Predefinição | Descrição                                                                          |
+| ---------------- | ------------ | ---------------------------------------------------------------------------------- |
+| `user`           | Nenhuma      | O utilizador a anexar. Devolva apenas o que pretende que fique guardado no Sentry. |
+| `ignore`         | Nenhuma      | Devolva `true` para ignorar um erro.                                               |
+| `flushTimeoutMs` | `2000`       | Quanto tempo o encerramento espera pelo envio dos relatórios.                      |

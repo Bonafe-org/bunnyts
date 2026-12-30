@@ -1,0 +1,74 @@
+---
+sourceHash: e157d3bee60b
+title: "@bunnyts/upstash"
+seoTitle: BunnyTS APIs के लिए Upstash QStash और Redis Stores
+description: Signed Upstash QStash HTTP jobs verify करें और BunnyTS की rate limiting, caching और idempotency को Upstash Redis पर चलाएँ।
+---
+
+`@bunnyts/upstash` signed [Upstash QStash](https://upstash.com/docs/qstash) HTTP job endpoints देता है, और `@bunnyts/rate-limit`, `@bunnyts/cache` और `@bunnyts/idempotency` के लिए drop-in Upstash Redis / Ratelimit store adapters।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add upstash
+```
+
+## Signed QStash job endpoints
+
+`qstash()` ठीक उन्हीं raw bytes और आपके configure किए हुए public `origin` पर `Upstash-Signature` verify करता है (`Host` headers पर कभी भरोसा नहीं करता), `nextSigningKey` के ज़रिए बिना downtime के key rotation को support करता है, और `devMode` का default `false` रखता है, ताकि कोई भूला-भटका `QSTASH_DEV` environment variable production के signature checks को bypass न कर सके।
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { qstash } from "@bunnyts/upstash"
+
+export default new Bunny().use(
+  qstash<{ readonly userId: string }>({
+    path: "/jobs/welcome",
+    origin: "https://api.example.com",
+    currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY!,
+    nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
+    async handle({ body, messageId }) {
+      console.log("processing", messageId, body.userId)
+    },
+  }),
+)
+```
+
+## Distributed Redis stores
+
+Upstash को सीधे BunnyTS के built-in middleware में लगाएँ, ताकि rate limits, cache किए गए responses और idempotency keys सभी instances के बीच state साझा करें:
+
+```ts title="src/stores.ts"
+import { cache } from "@bunnyts/cache"
+import { Bunny } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { upstashCacheStore, upstashIdempotencyStore, upstashRateLimitStore } from "@bunnyts/upstash"
+import { Ratelimit } from "@upstash/ratelimit"
+import { Redis } from "@upstash/redis"
+
+const redis = Redis.fromEnv()
+const limiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(60, "1 m"),
+})
+
+export default new Bunny()
+  .use(rateLimit({ limit: 60, window: "1m", store: upstashRateLimitStore(limiter) }))
+  .use(cache({ maxAge: 30, store: upstashCacheStore(redis) }))
+  .use(idempotency({ store: upstashIdempotencyStore(redis) }))
+  .post("/orders", () => ({ ok: true }))
+```
+
+## विकल्प
+
+### `qstash(config)`
+
+| विकल्प              | Default   | विवरण                                                                                                                    |
+| ------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `path`              | ज़रूरी    | Route path, जो `POST` के रूप में mount होता है।                                                                          |
+| `origin`            | ज़रूरी    | वह public origin जिस पर QStash publish करता है (जैसे `"https://api.example.com"`), `sub` के विरुद्ध verify किया जाता है। |
+| `currentSigningKey` | ज़रूरी    | Upstash Console से `QSTASH_CURRENT_SIGNING_KEY`।                                                                         |
+| `nextSigningKey`    | —         | `QSTASH_NEXT_SIGNING_KEY`, जो key rotation के दौरान अपने-आप जाँची जाती है।                                               |
+| `devMode`           | `false`   | Local QStash dev-server keys के लिए स्पष्ट रूप से opt in करें। Production में कभी चालू न करें।                           |
+| `maxBytes`          | `1048576` | Signature verification से पहले पढ़ा जाने वाला सबसे बड़ा request payload।                                                 |

@@ -1,0 +1,48 @@
+---
+sourceHash: 6774b355f05d
+title: "@bunnyts/timing"
+seoTitle: Middleware de Server-Timing para Bun
+description: Plugin e middleware de cabeçalho Server-Timing de alta precisão, assentes em Bun.nanoseconds().
+---
+
+`@bunnyts/timing` regista spans de pedidos e de operações com precisão inferior ao microssegundo usando `Bun.nanoseconds()` e emite cabeçalhos `Server-Timing` normalizados, visíveis nativamente nas DevTools do Chrome, do Safari e do Firefox. Tanto o plugin como o middleware preservam o caminho rápido síncrono e sem Promises do BunnyTS.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add timing
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { timing } from "@bunnyts/timing"
+
+export default new Bunny().use(timing({ crossOrigin: true })).get("/users", async ({ ctx }) => {
+  ctx.timing?.start("auth", "Verify session")
+  // ...
+  ctx.timing?.end("auth")
+
+  const users = await ctx.timing?.measure("db", () => queryUsers(), "Postgres query")
+  return ok({ users })
+})
+```
+
+Registe `timing()` em primeiro lugar para que meça o middleware que vem depois. Também funciona numa subaplicação ou numa única rota.
+
+## Exportações e opções
+
+| Exportação           | Finalidade                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `timing(cfg?)`       | Middleware que anexa `ctx.timing` e escreve `Server-Timing`.                                                   |
+| `timingPlugin(cfg?)` | O mesmo, como plugin. Abrange todas as rotas da aplicação, incluindo as registadas antes dele e as que falham. |
+
+| Opção              | Predefinição | Descrição                                                                                       |
+| ------------------ | ------------ | ----------------------------------------------------------------------------------------------- |
+| `total`            | `true`       | Acrescenta automaticamente a duração total do pedido (`total;dur=...`).                         |
+| `totalName`        | `"total"`    | Nome do token da métrica para a duração total.                                                  |
+| `totalDescription` | `"Total"`    | Descrição opcional associada à duração total.                                                   |
+| `precision`        | `2`          | Número de casas decimais para os valores em milissegundos.                                      |
+| `enabled`          | `true`       | Booleano ou predicado `(req: Request) => boolean` que condiciona os cabeçalhos de temporização. |
+| `crossOrigin`      | `false`      | Define `Timing-Allow-Origin` (`true` → `"*"` ou uma string de origem explícita).                |

@@ -6,10 +6,13 @@
  */
 import { Check } from "lucide-react"
 import { type FormEvent, useId, useState } from "react"
+import { useUi } from "@/components/i18n/locale-context"
+import { fill } from "@/lib/i18n/paths"
 import {
   DEFAULT_PREFERENCES,
   DEPLOY_TARGETS,
   type DeployTarget,
+  deployLabel,
   describePreferences,
   isPort,
   isProjectName,
@@ -23,19 +26,20 @@ export function SetupForm() {
   const [editing, setEditing] = useState(false)
   const [errors, setErrors] = useState<{ project?: string; port?: string }>({})
   const id = useId()
+  const text = useUi().copy.learn.setup
 
   if (prefs.answered && !editing) {
     return (
       <section id="setup" className="l-setup" data-answered aria-labelledby={`${id}-title`}>
         <h2 id={`${id}-title`} className="sr-only">
-          Your setup
+          {text.yours}
         </h2>
         <p>
           <Check aria-hidden="true" className="h-3.5 w-3.5" />
-          Lessons are set up for {describePreferences(prefs)}.
+          {fill(text.setUpFor, { setup: describePreferences(prefs, text) })}
         </p>
         <button type="button" className="pg-link" onClick={() => setEditing(true)}>
-          Change
+          {text.change}
         </button>
       </section>
     )
@@ -48,10 +52,9 @@ export function SetupForm() {
     const port = Number(form.get("port"))
     const problems: { project?: string; port?: string } = {}
     if (!isProjectName(project)) {
-      problems.project =
-        "Use lowercase letters, digits, dots, hyphens or underscores, starting with a letter or digit."
+      problems.project = text.projectError
     }
-    if (!isPort(port)) problems.port = "Use a whole number from 1024 to 65535."
+    if (!isPort(port)) problems.port = text.portError
     setErrors(problems)
     if (problems.project || problems.port) return
     savePreferences({
@@ -67,26 +70,23 @@ export function SetupForm() {
 
   return (
     <section id="setup" className="l-setup" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>Set up your lessons</h2>
-      <p className="l-note">
-        Five questions. The answers change the commands and a few sentences in the lessons. They
-        stay in this browser.
-      </p>
+      <h2 id={`${id}-title`}>{text.title}</h2>
+      <p className="l-note">{text.note}</p>
       <form onSubmit={submit} noValidate>
         <fieldset>
-          <legend>Is Bun installed on your machine?</legend>
+          <legend>{text.bunQuestion}</legend>
           <label>
             <input type="radio" name="bun" value="yes" defaultChecked={prefs.hasBun} />
-            Yes
+            {text.yes}
           </label>
           <label>
             <input type="radio" name="bun" value="no" defaultChecked={!prefs.hasBun} />
-            No, show me how to install it
+            {text.noInstall}
           </label>
         </fieldset>
 
         <fieldset>
-          <legend>Where will you type commands?</legend>
+          <legend>{text.shellQuestion}</legend>
           {SHELLS.map((shell) => (
             <label key={shell.id}>
               <input
@@ -95,13 +95,13 @@ export function SetupForm() {
                 value={shell.id}
                 defaultChecked={prefs.shell === shell.id}
               />
-              {shell.label}
+              {text.shells[shell.id]}
             </label>
           ))}
         </fieldset>
 
         <div className="l-field">
-          <label htmlFor={`${id}-project`}>What will you call the project?</label>
+          <label htmlFor={`${id}-project`}>{text.projectQuestion}</label>
           <input
             id={`${id}-project`}
             name="project"
@@ -121,7 +121,7 @@ export function SetupForm() {
         </div>
 
         <div className="l-field">
-          <label htmlFor={`${id}-port`}>Which port should it listen on?</label>
+          <label htmlFor={`${id}-port`}>{text.portQuestion}</label>
           <input
             id={`${id}-port`}
             name="port"
@@ -138,17 +138,17 @@ export function SetupForm() {
             </p>
           ) : (
             <p id={`${id}-port-hint`} className="l-hint">
-              Bun uses {DEFAULT_PREFERENCES.port} unless you say otherwise.
+              {fill(text.portHint, { port: DEFAULT_PREFERENCES.port })}
             </p>
           )}
         </div>
 
         <div className="l-field">
-          <label htmlFor={`${id}-deploy`}>Where will you deploy it?</label>
+          <label htmlFor={`${id}-deploy`}>{text.deployQuestion}</label>
           <select id={`${id}-deploy`} name="deploy" defaultValue={prefs.deploy}>
             {DEPLOY_TARGETS.map((target) => (
               <option key={target.id} value={target.id}>
-                {target.label}
+                {deployLabel(target.id, text)}
               </option>
             ))}
           </select>
@@ -156,11 +156,11 @@ export function SetupForm() {
 
         <div className="l-setup-actions">
           <button type="submit" className="l-continue">
-            Save and personalize
+            {text.save}
           </button>
           {editing ? (
             <button type="button" className="pg-link" onClick={() => setEditing(false)}>
-              Cancel
+              {text.cancel}
             </button>
           ) : null}
         </div>

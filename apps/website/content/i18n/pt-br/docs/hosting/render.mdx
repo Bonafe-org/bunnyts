@@ -1,0 +1,77 @@
+---
+sourceHash: 3e8e3feec3c8
+title: Render
+seoTitle: Faça deploy de uma API BunnyTS no Render
+description: Faça deploy do BunnyTS nativamente no Render com Bun 1.5, Blueprints em render.yaml, health checks em /readyz e o preset de env render().
+---
+
+O Render oferece suporte nativo ao Bun, com o **Bun 1.5** como runtime padrão — não é preciso Dockerfile, a menos que você queira pacotes personalizados do sistema operacional.
+
+## 1. Valide o env com `render()`
+
+```ts title="src/env.ts"
+import { createEnv, e, render, secret } from "@bunnyts/env"
+
+export const env = createEnv({
+  extends: [render()],
+  server: {
+    PORT: e.port({ default: 10000 }),
+    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
+  },
+})
+```
+
+O preset `render()` tipa `RENDER`, `RENDER_EXTERNAL_URL`, `RENDER_EXTERNAL_HOSTNAME`, `RENDER_SERVICE_ID`, `RENDER_SERVICE_NAME`, `RENDER_GIT_COMMIT` e `RENDER_INSTANCE_ID`.
+
+## 2. Escute em `0.0.0.0` e exponha `/readyz`
+
+O Render vincula os web services a `PORT` (padrão `10000` no Render) e termina o TLS no seu proxy de borda (`trustedProxies: 1`):
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { bunnyEnv } from "@bunnyts/env"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { env } from "./env"
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: "0.0.0.0",
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health({ cacheMs: 2_000 }))
+  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
+  .get("/hello", () =>
+    ok({
+      ok: true,
+      service: env.RENDER_SERVICE_NAME ?? "local",
+    }),
+  )
+```
+
+## 3. Adicione um Blueprint `render.yaml`
+
+```yaml title="render.yaml"
+services:
+  - type: web
+    name: my-bunny-api
+    runtime: node
+    buildCommand: bun install --frozen-lockfile && bunx bunny build src/app.ts --bundle --minify
+    startCommand: bun run dist/app.js
+    healthCheckPath: /readyz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+```
+
+O Render traz o Bun 1.5 pré-instalado no runtime nativo padrão, então `bun install`, `bunny build` e `bun run` executam nativamente, sem um contêiner personalizado.
+
+Se você preferir um contêiner Alpine explícito, mude para `runtime: docker` e use o [Dockerfile mínimo](/docs/hosting/docker).
+
+## 4. Deploy
+
+Envie o `render.yaml` para o GitHub/GitLab e crie um **Blueprint** no Render — ou crie um Web Service apontando para os mesmos `buildCommand`, `startCommand` e caminho de health check `/readyz`.

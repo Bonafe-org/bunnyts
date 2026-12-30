@@ -1,0 +1,52 @@
+---
+sourceHash: a5ff6a9178de
+title: "@bunnyts/auth"
+seoTitle: Contexto de sessão e guardas de rotas para APIs BunnyTS
+description: A sessão partilhada em ctx.auth e a guarda de rotas em que assenta o suporte para Better Auth e Clerk.
+---
+
+`@bunnyts/auth` coloca a sessão em `ctx.auth` e protege as rotas privadas. [`@bunnyts/better-auth`](/docs/packages/better-auth) e [`@bunnyts/clerk`](/docs/packages/clerk) assentam nele e instalam-no automaticamente. Adicione-o por conta própria apenas para ligar outro fornecedor.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add auth
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import { authContext, requireSession } from "@bunnyts/auth"
+import { Bunny } from "@bunnyts/core"
+
+const sessions = {}
+
+const auth = authContext<{ userId: string }>({
+  key: sessions,
+  lookup: async (req) => findSession(req.headers.get("cookie")), // null when signed out
+})
+
+export default new Bunny()
+  .use(auth)
+  .use(requireSession())
+  .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).userId }))
+```
+
+A sessão é procurada da primeira vez que um pedido a solicita e, no máximo, uma vez. Uma procura que lança um erro resulta num `500`, nunca num utilizador autenticado.
+
+## `ctx.auth`
+
+| Membro      | Descrição                                                                                           |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `session()` | A sessão, ou `null` quando não há sessão iniciada.                                                  |
+| `require()` | A sessão. Responde com `401` quando não há sessão iniciada.                                         |
+| `current`   | A sessão, se já tiver sido procurada. Nunca desencadeia uma procura, pelo que é adequado para logs. |
+
+`requireSession()` é um middleware que responde com `401` a menos que o autor do pedido tenha sessão iniciada. Protege as rotas adicionadas depois dele. A auditoria MCP e `bunny security --check` reconhecem-no.
+
+## Opções
+
+| Opção    | Predefinição | Descrição                                                                                                            |
+| -------- | ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `key`    | Obrigatória  | Um objeto que identifica o fornecedor, para que as sub-aplicações montadas partilhem uma única procura.              |
+| `lookup` | Obrigatória  | Encontra a sessão de um pedido. Verifique tudo o que o cliente enviou. Devolva `null` quando não há sessão iniciada. |

@@ -4,18 +4,22 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
+import { useUi } from "@/components/i18n/locale-context"
+import { splitLocale } from "@/lib/i18n/paths"
+import type { UiCopy } from "@/lib/i18n/ui/types"
 
 export interface PlatformTab {
-  readonly label: string
+  /** Which entry of the dictionary's `header.tabs` names it. */
+  readonly id: keyof UiCopy["header"]["tabs"]
   readonly href: string
 }
 
 export const PLATFORM_TABS: readonly PlatformTab[] = [
-  { label: "Docs", href: "/docs" },
-  { label: "Learn", href: "/learn" },
-  { label: "Packages", href: "/docs/packages" },
-  { label: "Explorer", href: "/explorer" },
-  { label: "Playground", href: "/playground" },
+  { id: "docs", href: "/docs" },
+  { id: "learn", href: "/learn" },
+  { id: "packages", href: "/docs/packages" },
+  { id: "explorer", href: "/explorer" },
+  { id: "playground", href: "/playground" },
 ]
 
 function activeHref(pathname: string): string | undefined {
@@ -25,7 +29,8 @@ function activeHref(pathname: string): string | undefined {
 }
 
 export function PlatformTabs() {
-  const active = activeHref(usePathname())
+  const { copy, href } = useUi()
+  const active = activeHref(splitLocale(usePathname()).path)
   const nav = useRef<HTMLElement>(null)
 
   // On a phone the strip scrolls sideways; keep the current section in view.
@@ -36,15 +41,15 @@ export function PlatformTabs() {
   }, [active])
 
   return (
-    <nav ref={nav} aria-label="Sections" className="p-tabs">
+    <nav ref={nav} aria-label={copy.header.sections} className="p-tabs">
       {PLATFORM_TABS.map((tab) => (
         <Link
           key={tab.href}
-          href={tab.href}
+          href={href(tab.href)}
           aria-current={tab.href === active ? "page" : undefined}
           className="p-tab"
         >
-          {tab.label}
+          {copy.header.tabs[tab.id]}
         </Link>
       ))}
     </nav>

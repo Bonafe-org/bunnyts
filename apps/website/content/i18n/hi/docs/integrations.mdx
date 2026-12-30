@@ -1,0 +1,61 @@
+---
+sourceHash: 1c60098c0e10
+title: Integrations
+seoTitle: BunnyTS APIs के लिए Stripe, Clerk, Sentry और अन्य
+description: BunnyTS API को Better Auth, Clerk, Stripe, Polar, Sentry, PostHog, LaunchDarkly और webhooks वाली किसी भी service से जोड़ें।
+---
+
+हर integration अपना अलग component है। केवल वही जोड़ें जो आप इस्तेमाल करते हैं:
+
+```bash title="Terminal"
+bunny add better-auth stripe sentry
+```
+
+CLI source को `src/bunny/` में copy करता है और service का SDK install करने की पेशकश करता है। SDK का client आप बनाते हैं, इसलिए उसका version और settings आपके हाथ में हैं।
+
+## Components
+
+| किसके लिए                                 | Service                                                          | Component                                   |
+| ----------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------- |
+| [Auth](/docs/integrations/auth-providers) | Better Auth                                                      | [`better-auth`](/docs/packages/better-auth) |
+|                                           | Clerk                                                            | [`clerk`](/docs/packages/clerk)             |
+|                                           | Supabase                                                         | [`supabase`](/docs/packages/supabase)       |
+|                                           | WorkOS                                                           | [`workos`](/docs/packages/workos)           |
+| [Billing](/docs/integrations/billing)     | Stripe                                                           | [`stripe`](/docs/packages/stripe)           |
+|                                           | Polar                                                            | [`polar`](/docs/packages/polar)             |
+| Errors और analytics                       | Sentry                                                           | [`sentry`](/docs/packages/sentry)           |
+|                                           | PostHog                                                          | [`posthog`](/docs/packages/posthog)         |
+| Wide-event logging                        | evlog (Axiom, OTLP, Sentry, Datadog, PostHog, Better Stack, fs)  | [`evlog`](/docs/packages/evlog)             |
+| Background jobs और Redis                  | Inngest                                                          | [`inngest`](/docs/packages/inngest)         |
+|                                           | Upstash (QStash + Redis stores)                                  | [`upstash`](/docs/packages/upstash)         |
+| Edge security और WAF                      | Arcjet                                                           | [`arcjet`](/docs/packages/arcjet)           |
+| Feature flags                             | LaunchDarkly, PostHog, Datadog और अन्य OpenFeature providers     | [`flags`](/docs/packages/flags)             |
+| [Webhooks](/docs/integrations/webhooks)   | Resend, Supabase, Svix, GitHub, Slack और अन्य                    | [`webhook`](/docs/packages/webhook)         |
+| Tracing                                   | कोई भी OpenTelemetry backend, जैसे Grafana, Honeycomb या Datadog | [`otel`](/docs/packages/otel)               |
+| Tokens                                    | Auth0, Cognito, Entra ID और JWKS address वाली अन्य services      | [`auth-jwt`](/docs/packages/auth-jwt)       |
+
+## हर काम का एक ही तरीक़ा
+
+एक ही काम के components एक ही तरह से काम करते हैं। दोनों auth providers के साथ session `ctx.auth` पर होता है, और दोनों billing providers के साथ checkout `/checkout/:product` पर होता है। जहाँ कोई open standard है, वहाँ एक ही component उस standard का पालन करने वाली हर service को cover करता है।
+
+## बिना component वाली services
+
+जिस service को आप केवल call करते हैं, जैसे email के लिए Resend या OpenAI, उसे किसी component की ज़रूरत नहीं। उसका client बनाएँ और उसे किसी route में इस्तेमाल करें:
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { Resend } from "resend"
+
+const resend = new Resend(process.env.RESEND_API_KEY!)
+
+export default new Bunny().post("/invites", async () => {
+  const { error } = await resend.emails.send({
+    from: "Acme <hi@example.com>",
+    to: "ada@example.com",
+    subject: "You're invited",
+    text: "Welcome!",
+  })
+  if (error) throw new Error(error.message)
+  return { sent: true }
+})
+```

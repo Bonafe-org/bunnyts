@@ -1,0 +1,45 @@
+---
+sourceHash: 9b790fca23b6
+title: "@bunnyts/inngest"
+seoTitle: Funções duráveis do Inngest para APIs BunnyTS
+description: Sirva jobs duráveis em segundo plano, novas tentativas e workflows de várias etapas do Inngest a partir de uma API BunnyTS no Bun.
+---
+
+`@bunnyts/inngest` serve funções duráveis do [Inngest](https://inngest.com) a partir do seu app BunnyTS em `GET`, `POST` e `PUT`, mantendo intactos os corpos brutos das requisições para a verificação de assinatura do Inngest, enquanto roda dentro da cadeia de middleware e de cabeçalhos de segurança do BunnyTS.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add inngest
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { inngest } from "@bunnyts/inngest"
+import { Inngest } from "inngest"
+
+const client = new Inngest({ id: "my-app" })
+
+const sendWelcome = client.createFunction(
+  { id: "send-welcome", triggers: [{ event: "app/user.created" }] },
+  async ({ event, step }) => {
+    await step.sleep("wait-a-bit", "5m")
+    return { sentTo: event.data.email }
+  },
+)
+
+export default new Bunny().use(inngest({ client, functions: [sendWelcome] }))
+```
+
+Em produção, configure `INNGEST_SIGNING_KEY` (ou passe `signingKey` para `new Inngest(...)`) para que o Inngest rejeite invocações não assinadas.
+
+## Opções
+
+| Opção       | Padrão           | Descrição                                                         |
+| ----------- | ---------------- | ----------------------------------------------------------------- |
+| `client`    | Obrigatório      | Sua instância de `Inngest`, criada com `new Inngest(...)`.        |
+| `functions` | Obrigatório      | Array de funções criadas com `client.createFunction(...)`.        |
+| `path`      | `"/api/inngest"` | Caminho da rota registrada para `GET`, `POST` e `PUT`.            |
+| `maxBytes`  | `4194304`        | Tamanho máximo do payload de uma etapa, em bytes (padrão: 4 MiB). |

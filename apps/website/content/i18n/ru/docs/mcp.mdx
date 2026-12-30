@@ -1,0 +1,75 @@
+---
+sourceHash: 24001859a47a
+title: MCP
+seoTitle: Маршруты API как инструменты MCP
+description: Открывайте выбранные маршруты BunnyTS как инструменты Model Context Protocol — только по явному согласию и с аудитом безопасности.
+related: [packages/mcp, packages/dev-mcp, packages/llms-txt]
+---
+
+По умолчанию маршруты **никогда** не открываются через MCP. Пометьте отдельные маршруты с помощью `meta.mcp`, чтобы опубликовать их как инструменты MCP, работающие через тот же самый конвейер валидации, аутентификации и `invoke()`, что и HTTP.
+
+## Явное объявление инструмента
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+export const api = new Bunny()
+  .get(
+    "/orders/:id",
+    {
+      params: v.object({ id: v.string() }),
+      meta: {
+        name: "orders.get",
+        mcp: { description: "Fetch an order by ID" },
+      },
+    },
+    ({ params }) => ok({ id: params.id, status: "paid" }),
+  )
+  // Not annotated with meta.mcp -> HTTP only, invisible to MCP clients
+  .delete("/orders/:id", ({ params }) => ok({ deleted: params.id }))
+```
+
+## Подключение MCP-сервера
+
+Добавьте `@bunnyts/mcp` командой `bunny add mcp` и отдавайте `mcpServer(app).handle`:
+
+```ts title="src/mcp.ts"
+import { mcpServer } from "@bunnyts/mcp"
+import { api } from "./app"
+
+const mcp = mcpServer(api.build())
+
+Bun.serve({
+  port: 5174,
+  fetch: mcp.handle,
+})
+```
+
+## Аудит поверхности MCP перед выпуском
+
+Запустите `bunny mcp --audit`, чтобы вывести каждый открытый инструмент, его HTTP-метод и то, требует ли он аутентификации. Инструменты, которые могут изменять данные без аутентификации, помечаются:
+
+```bash title="Terminal"
+bunny mcp src/app.ts --audit
+bunny mcp src/app.ts --manifest > mcp-manifest.json
+```
+
+Аудит распознаёт `@bunnyts/auth-jwt`, `@bunnyts/api-key` и `@bunnyts/basic-auth`. Если вы написали собственный middleware аутентификации, пометьте его маршруты через `meta: { auth: true }`.
+
+`bunny mcp` без флагов отдаёт инструменты на localhost. Передайте `--host 0.0.0.0`, чтобы принимать подключения с других машин.
+
+## Аутентификация
+
+Вызовы инструментов несут заголовки `Authorization` и `Cookie` вызывающей стороны и её IP-адрес, поэтому кто может вызывать инструмент, решает собственный middleware аутентификации маршрута. Веб-страницам отказывается в доступе, если их origin не указан в `mcpServer(app, { allowedOrigins })` и не является localhost.
+
+Для удалённых MCP-клиентов, использующих OAuth 2.1, передайте `oauth` в `mcpServer()`, чтобы отдавать метаданные обнаружения `/.well-known/oauth-protected-resource` по RFC 9728, проверять Bearer-токены с привязкой к аудитории по RFC 8707 и возвращать для каждого инструмента вызовы `WWW-Authenticate` с `401` / `403 insufficient_scope`. См. [`@bunnyts/mcp`](/docs/packages/mcp#oauth-21-resource-server-rfc-9728).
+
+<Callout title="Ошибки инструментов, по которым можно действовать">
+  Когда открытый через MCP маршрут выбрасывает `BunnyError`, его поля `code`, `why` и `fix`
+  передаются в теле ошибки MCP, чтобы вызывающие агенты могли исправиться сами, не гадая.
+</Callout>
+
+## MCP для локальной разработки (`@bunnyts/dev-mcp`)
+
+Во время разработки `@bunnyts/dev-mcp` открывает актуальные таблицы маршрутов, записи недавних запросов и ответов и метаданные схем агентам-программистам, подключённым к вашему локальному dev-серверу. Устанавливайте его только в средах разработки (`devDependencies`).

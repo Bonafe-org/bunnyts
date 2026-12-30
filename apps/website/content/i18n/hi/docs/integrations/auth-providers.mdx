@@ -1,0 +1,49 @@
+---
+sourceHash: 6f654a044702
+title: Auth Providers
+seoTitle: BunnyTS API के लिए Better Auth या Clerk
+description: BunnyTS API के लिए Better Auth, Clerk और सादे JWTs में से चुनें, और हर एक के साथ routes को एक ही तरीके से guard करें।
+---
+
+| इस्तेमाल करें                             | कब                                                                                 |
+| ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Better Auth](/docs/packages/better-auth) | Users और sessions आपके अपने database में रहते हैं।                                 |
+| [Clerk](/docs/packages/clerk)             | आपको hosted sign-in pages और user management चाहिए।                                |
+| [OAuth & OIDC](/docs/packages/oauth)      | बिना किसी dependency वाले OAuth 2.1 / OIDC login flows (Google, GitHub, Okta आदि)। |
+| [Supabase](/docs/packages/supabase)       | Users Supabase Auth JWTs से authenticate होते हैं।                                 |
+| [WorkOS](/docs/packages/workos)           | आप enterprise SSO और sealed cookies के लिए WorkOS AuthKit इस्तेमाल करते हैं।       |
+| [`auth-jwt`](/docs/packages/auth-jwt)     | Tokens को कोई दूसरी service sign करती है, जैसे Auth0 या Cognito।                   |
+| [`session`](/docs/packages/session)       | Sign-in आप खुद संभालते हैं और आपको केवल एक signed cookie चाहिए।                    |
+
+## Routes को guard करें
+
+Better Auth, Clerk, Supabase और WorkOS में `ctx.auth` और `requireSession()` एक जैसे हैं। Public routes को root app पर रखें और private routes को एक sub-app में:
+
+```ts title="src/app.ts"
+import { betterAuth, requireSession, withAuth } from "@bunnyts/better-auth"
+import { Bunny } from "@bunnyts/core"
+import { auth } from "./auth"
+
+const account = new Bunny()
+  .use(withAuth(auth))
+  .use(requireSession())
+  .get("/projects", async ({ ctx }) => {
+    const { user } = await ctx.auth.require()
+    return db.projects.findMany({ ownerId: user.id })
+  })
+
+export default new Bunny()
+  .use(betterAuth(auth))
+  .get("/health", () => ({ ok: true }))
+  .use(account)
+```
+
+`withAuth(auth)` sub-app में `ctx.auth` को type देता है। Clerk के साथ दोनों में वही `clerk(client, config)` जोड़ें। Session फिर भी एक ही बार खोजा जाता है।
+
+जो route दोनों स्थितियों में काम करता है, वह `await ctx.auth.session()` पढ़ता है, जो sign out होने पर `null` होता है। जो public routes कभी पूछते ही नहीं, उन पर lookup का कोई खर्च नहीं आता।
+
+Session में क्या होता है, यह provider पर निर्भर करता है: Better Auth के साथ `{ user, session }`, Clerk के साथ `{ userId, orgId, has() }`, Supabase के साथ `{ userId, email, role, claims }` और WorkOS के साथ `{ user, sessionId, organizationId, role, permissions }`।
+
+## कोई दूसरा provider
+
+[`@bunnyts/auth`](/docs/packages/auth) session खोजने वाले किसी भी function को उसी `ctx.auth` और guard में बदल देता है।

@@ -1,0 +1,65 @@
+---
+sourceHash: 3fdef5eca500
+title: Alojamento
+seoTitle: Alojamento nativo de Bun para APIs BunnyTS
+description: Faça deploy do BunnyTS em plataformas nativas de Bun — Fly.io, Railway, Render, Unkey, Vercel Functions ou Docker e VPS — sem adaptadores de runtime.
+---
+
+O BunnyTS tem como alvo o **Bun nativo** (`Bun.serve()`, `bun:sqlite`, `Bun.file()`, `Bun.password` e builds AOT). Faça deploy em qualquer lugar que execute o Bun diretamente — sem camadas de compatibilidade com Node nem adaptadores de runtime.
+
+## Plataformas nativas de Bun
+
+| Plataforma                           | Modelo de runtime                 | Bun 1.5+                                                 | `reusePort` / WebSockets / Cron | Preset de `@bunnyts/env` |
+| ------------------------------------ | --------------------------------- | -------------------------------------------------------- | ------------------------------- | ------------------------ |
+| [Fly.io](/docs/hosting/fly)          | MicroVMs de longa duração         | Sim (`oven/bun:1.5-alpine`)                              | Suporte total                   | `fly()`                  |
+| [Railway](/docs/hosting/railway)     | Contentores de longa duração      | Sim (o Railpack deteta `bun.lock` automaticamente)       | Suporte total                   | `railway()`              |
+| [Render](/docs/hosting/render)       | Serviços web de longa duração     | Sim (Bun 1.5 nativo por omissão)                         | Suporte total                   | `render()`               |
+| [Unkey](/docs/hosting/unkey)         | Contentores de longa duração      | Sim (detetado automaticamente, fixado em `.bun-version`) | Suporte total                   | —                        |
+| [Vercel](/docs/hosting/vercel)       | Vercel Functions (Beta)           | Beta (`bunVersion: "1.4.x"` em `vercel.json`)\*          | Fluid compute sem estado        | `vercel()`               |
+| [Docker e VPS](/docs/hosting/docker) | Contentores em alojamento próprio | Sim (`oven/bun:1.5-alpine`)                              | Suporte total                   | —                        |
+
+\*As Vercel Functions executam `Bun.serve()` nativo em Beta (`"bunVersion": "1.4.x"` em dezembro de 2026). Consulte o [guia da Vercel](/docs/hosting/vercel) para conhecer os requisitos de stores sem estado e os limites atuais do runtime.
+
+## Outros runtimes
+
+Neste momento, o BunnyTS está focado exclusivamente no Bun e não inclui adaptadores de runtime para Cloudflare Workers, Node.js ou Deno. Quando o núcleo nativo de Bun e os contratos dos componentes estabilizarem, planeamos introduzir uma única interface padrão de adaptadores de runtime, para que outros hosts se possam ligar de forma limpa, sem ramificações específicas de runtime no núcleo ou nos pacotes.
+
+## Checklist de produção (qualquer host)
+
+Independentemente do local onde faz deploy, verifique quatro coisas antes de publicar:
+
+1. **Faça bind a `0.0.0.0` e a `PORT`.** Os hosts de contentores atribuem `PORT` dinamicamente e encaminham o tráfego externo pela interface do contentor, não por `127.0.0.1`.
+2. **Valide o env e os segredos no arranque.** Use [`@bunnyts/env`](/docs/packages/env) com o preset do seu host (`fly()`, `railway()`, `render()`, `vercel()`) e execute `bunny env --check` na CI.
+3. **Exponha `/readyz` e `/livez`.** Adicione [`@bunnyts/health`](/docs/packages/health) para que os rolling deploys só mudem o tráfego quando as dependências estiverem acessíveis e para que o encerramento em `SIGTERM` seja limpo.
+4. **Configure explicitamente a confiança em proxies.** O `clientIp()` do BunnyTS ignora `X-Forwarded-For` por omissão, para que quem chama não possa falsificar rate limits ou filtros de IP. Defina `trustedProxies` ou `trustedHeader` de acordo com o proxy de edge do seu host.
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { createEnv, e, fly, bunnyEnv, secret } from "@bunnyts/env"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+
+const env = createEnv({
+  extends: [fly()],
+  server: {
+    PORT: e.port({ default: 3000 }),
+    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
+  },
+})
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: "0.0.0.0",
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health())
+  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
+  .get("/hello", () => ok({ ok: true, region: env.FLY_REGION ?? "local" }))
+```
+
+<Callout title="Verificação na CI">
+  Execute `bunny env --check` e `bunny security --check` antes de fazer o build do artefacto de
+  deploy.
+</Callout>

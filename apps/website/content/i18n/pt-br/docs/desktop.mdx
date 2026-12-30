@@ -1,0 +1,60 @@
+---
+sourceHash: fb88cda19423
+title: Desktop
+seoTitle: Crie um app desktop com Bun, Tauri e uma API local
+description: Empacote uma API BunnyTS em um app desktop Tauri para Windows, macOS e Linux, ou conecte o mesmo app a uma API no seu servidor.
+---
+
+O template `desktop` é uma página React em uma janela do [Tauri](https://tauri.app), com a API dentro do app. Ele funciona offline, e as pessoas que o usam não instalam o Bun.
+
+## Comece
+
+Instale o [Rust e os pacotes de sistema do Tauri](https://tauri.app/start/prerequisites/) e depois:
+
+```bash title="Terminal"
+bunx create-bunnyts my-app --template desktop
+cd my-app
+bun run dev
+```
+
+`bun run build` gera o instalador para o sistema em que você está.
+
+## Onde a API roda
+
+|                    | `bun run build`                          | `bun run build:remote`       |
+| ------------------ | ---------------------------------------- | ---------------------------- |
+| A API fica         | Dentro do app                            | No seu servidor              |
+| Funciona offline   | Sim                                      | Não                          |
+| Dados              | SQLite na pasta de dados do app          | Seus                         |
+| Quem pode chamá-la | A própria janela do app                  | Quem tiver a chave de acesso |
+| Acrescenta ao app  | Cerca de 76 MB no Windows, descompactado | Nada                         |
+
+Para `build:remote`, defina `VITE_API_URL` e coloque o mesmo endereço no `csp` de `src-tauri/remote.json`. O template pede uma chave de acesso compartilhada; substitua isso pelo seu próprio login.
+
+## Como a API local é protegida
+
+Qualquer programa no computador pode se conectar a uma porta local, e uma página web também. O template fecha as duas entradas:
+
+- **Somente este computador.** A API escuta em `127.0.0.1`, em uma porta que o sistema escolhe.
+- **Um token novo a cada inicialização.** O app gera 32 bytes aleatórios e os envia por stdin, porque outros programas conseguem ler os argumentos e as variáveis de um processo. Toda requisição precisa do token.
+- **Somente a nossa página.** Uma requisição cujo `Origin` não é o do app é recusada, e a página só pode se conectar a `127.0.0.1`.
+
+Isso não protege contra um programa em execução como o mesmo usuário que leia a memória do app.
+
+## Como ela para
+
+A API termina quando o stdin dela fecha. O app o fecha ao sair e espera até cinco segundos, para que as requisições terminem e o banco de dados feche. Se o app travar ou for encerrado à força, o sistema o fecha, então a API nunca fica para trás. O Windows não tem `SIGTERM`, e isso funciona lá também.
+
+## Com Next.js
+
+O template `desktop-next` é o mesmo app com a página exportada do Next.js, para equipes que compartilham componentes com um site Next.js:
+
+```bash title="Terminal"
+bunx create-bunnyts my-app --template desktop-next
+```
+
+Ele usa `output: "export"`, que grava arquivos e não tem servidor. Server Actions, Route Handlers que leem a requisição, middleware, rewrites e a leitura de cookies ou cabeçalhos durante a renderização não funcionam na janela. Se você não compartilha nada com um site Next.js, o `desktop` faz o build mais rápido e tem menos dependências.
+
+## O que é testado
+
+A cada mudança, o CI cria um app a partir de cada template no Windows e no Linux, abre a janela dele e verifica o token, as duas formas de parar e o instalador. No macOS com Apple silicon, o `desktop` passou nas mesmas verificações, com o bundle `.app` como pacote. O `desktop-next` ainda não as concluiu lá, e o GitHub muitas vezes não tem um Mac livre, então uma mudança pode entrar sem uma execução no macOS. Assinatura, notarização e atualizações automáticas não fazem parte do template e não são testadas.

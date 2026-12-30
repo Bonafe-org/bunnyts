@@ -1,0 +1,181 @@
+---
+sourceHash: b848487cb24a
+title: Auth और Sessions
+seoTitle: Bun में JWT Auth और Cookie Sessions
+description: JWT verify करें, SQLite या memory store के साथ cookie session संभालें, CSRF token लागू करें और auth routes पर rate limit लगाएँ।
+related:
+  [security, packages/session, packages/auth-jwt, packages/oauth, integrations/auth-providers]
+---
+
+BunnyTS में auth, session और rate limit के ऐसे modules मिलते हैं जिन्हें आप आपस में जोड़ सकते हैं। इन्हें registry से (`bunny add auth-jwt session rate-limit`) या workspace packages के रूप में लिया जा सकता है। Better Auth या Clerk के लिए [Auth Providers](/docs/integrations/auth-providers) देखें।
+
+## JWT authentication (`@bunnyts/auth-jwt`)
+
+`Authorization: Bearer <token>` headers को verify करें और `ctx.user` (या अपना custom claim type) भरें:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwt } from "@bunnyts/auth-jwt"
+
+export default new Bunny()
+  .use(
+    authJwt({
+      secret: process.env.JWT_SECRET!, // minimum 32 bytes
+    }),
+  )
+  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+```
+
+Middleware उन्हीं routes की सुरक्षा करता है जो उसके **बाद** register किए गए हैं, इसलिए login जैसे public routes पहले रखें। क्रम चाहे जो हो, हर route को सुरक्षित करने के लिए `authJwtPlugin({ secret })` इस्तेमाल करें और अलग-अलग routes को, जिनमें `/health` जैसे static text वाले routes भी शामिल हैं, `meta: { auth: false }` से खोलें।
+
+<Callout title="Secret की न्यूनतम लंबाई" tone="warn">
+  `@bunnyts/auth-jwt` और `@bunnyts/session` दोनों 32 bytes से छोटे secrets को
+  (`MIN_JWT_SECRET_BYTES` / `MIN_SESSION_SECRET_BYTES`) boot के समय अस्वीकार कर देते हैं, जब तक कि
+  local tests के लिए `allowShortSecret: true` स्पष्ट रूप से set न किया गया हो।
+</Callout>
+
+### Identity provider से मिले tokens
+
+Auth0, Clerk, Cognito, Entra ID और ऐसी ही सेवाएँ tokens को एक private key से sign करती हैं और public keys प्रकाशित करती हैं। Secret की जगह उनका JWKS पता दें:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwt } from "@bunnyts/auth-jwt"
+
+export default new Bunny()
+  .use(
+    authJwt({
+      jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json",
+      issuer: "https://acme.eu.auth0.com/",
+      audience: "https://api.example.com",
+    }),
+  )
+  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+```
+
+`issuer` और `audience` हमेशा set करें: इनके बिना वह token भी स्वीकार हो जाता है जो provider ने किसी दूसरे app के लिए जारी किया था। किसी एक तय key के लिए `publicKey` को PEM string या JWK के साथ इस्तेमाल करें। समर्थित algorithms के लिए [`@bunnyts/auth-jwt`](/docs/packages/auth-jwt) देखें।
+
+## Roles और permissions
+
+Role का कोई component नहीं है, क्योंकि role का मतलब क्या है यह आपके data पर निर्भर करता है। Guard बस कुछ पंक्तियों का middleware है:
+
+```ts title="src/middleware/roles.ts"
+import { type Middleware, createError } from "@bunnyts/core"
+
+export function requireRole(...allowed: readonly string[]): Middleware {
+  return ({ ctx, next }) => {
+    const role = (ctx.user as { role?: string } | undefined)?.role
+    if (!role || !allowed.includes(role)) {
+      throw createError({
+        status: 403,
+        code: "forbidden",
+        message: "You don't have access to this.",
+        fix: `Use an account with one of these roles: ${allowed.join(", ")}.`,
+      })
+    }
+    return next()
+  }
+}
+```
+
+इसे authentication के बाद जोड़ें, किसी एक route पर या पूरे sub-app पर:
+
+```ts title="src/app.ts"
+import { authJwt } from "@bunnyts/auth-jwt"
+import { Bunny, noContent, route } from "@bunnyts/core"
+import { requireRole } from "./middleware/roles"
+
+const removeUser = route
+  .delete("/users/:id")
+  .use(requireRole("admin"))
+  .handle(() => noContent())
+
+export default new Bunny().use(authJwt({ secret: process.env.JWT_SECRET! })).use(removeUser)
+```
+
+Token में मौजूद role तब तक मान्य रहता है जब तक token expire नहीं हो जाता। अगर role हटाने का असर तुरंत होना ज़रूरी है, तो claim पर भरोसा करने की बजाय `loadUser` से user को खोजें। किसी एक record तक पहुँच, जैसे "इस project के सदस्य", handler में तय होनी चाहिए, जहाँ वह record load किया जाता है। [workspace-api example](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/workspace-api) में दोनों किए गए हैं।
+
+## Cookie sessions और CSRF (`@bunnyts/session`)
+
+`session()` को `sqliteSessions({ path })` (जो `bun:sqlite` पर आधारित है) या `memorySessions()` के साथ इस्तेमाल करें, और cookie से authenticate होने वाले mutations के लिए साथ में `csrfGuard()` लगाएँ:
+
+```ts title="src/app.ts"
+import { Bunny, noContent, ok } from "@bunnyts/core"
+import { csrfGuard, session } from "@bunnyts/session"
+import { sqliteSessions } from "@bunnyts/session/sqlite"
+
+export default new Bunny()
+  .use(
+    session({
+      secret: process.env.SESSION_SECRET!,
+      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
+      cookieName: "sid",
+      ttlMs: 7 * 24 * 60 * 60 * 1000,
+      rolling: true,
+      sameSite: "Lax",
+    }),
+  )
+  .use(csrfGuard())
+  .post("/login", async ({ ctx }) => {
+    await ctx.session.regenerate()
+    ctx.session.set("userId", "u_1")
+    return ok({ signedIn: true })
+  })
+  .post("/logout", async ({ ctx }) => {
+    await ctx.session.destroy()
+    return noContent()
+  })
+```
+
+| Session option | Default               | विवरण                                                                      |
+| -------------- | --------------------- | -------------------------------------------------------------------------- |
+| `secret`       | अनिवार्य              | Signing key (न्यूनतम 32 bytes)।                                            |
+| `store`        | `memorySessions()`    | Session store (single-node persistence के लिए `sqliteSessions({ path })`)। |
+| `cookieName`   | `"bunny.sid"`         | Cookie का नाम, जिसे `HttpOnly` flag के साथ भेजा जाता है।                   |
+| `ttlMs`        | `604_800_000` (7 दिन) | Session के expire होने की अवधि।                                            |
+| `rolling`      | `true`                | सक्रिय requests पर expiry आगे बढ़ाता है।                                   |
+| `secure`       | `true`                | Cookie को HTTPS तक सीमित रखता है। Local HTTP के लिए `false` set करें।      |
+| `sameSite`     | `"Lax"`               | Cookie की `SameSite` policy (`"Strict"`, `"Lax"`, `"None"`)।               |
+
+## Rate limiting (`@bunnyts/rate-limit`)
+
+Public endpoints और login routes को `rateLimit()` या `authRateLimit()` से सुरक्षित करें:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
+import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
+
+export default new Bunny()
+  .use(
+    rateLimit({
+      window: "1m",
+      limit: 120,
+      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
+    }),
+  )
+  .use(authRateLimit({ window: "1m", limit: 5 }))
+  .post("/login", { meta: { authEndpoint: true } }, () => ok({ ok: true }))
+```
+
+`authRateLimit()` केवल उन routes पर लागू होता है जिन पर `meta: { authEndpoint: true }` लगा है।
+
+प्रति address की जगह प्रति user गिनती करने के लिए `key` दें। जब `rateLimit()` को auth middleware के बाद जोड़ा जाता है, तब उसे `ctx.user` दिखता है:
+
+```ts
+rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
+```
+
+`authRateLimit()` सभी middleware से पहले चलता है, इसलिए उसके `key` को `.derive()` से आए values दिखते हैं, पर `ctx.user` नहीं।
+
+## Proxy के पीछे
+
+Rate limits और IP filters socket के address का इस्तेमाल करते हैं, क्योंकि `X-Forwarded-For` कोई भी client भेज सकता है। Load balancer या CDN के पीछे वह address proxy का होता है, इसलिए सभी visitors एक ही limit साझा करेंगे। Component को बताएँ कि किस पर भरोसा करना है:
+
+| आपका setup                                  | Option                              |
+| ------------------------------------------- | ----------------------------------- |
+| एक reverse proxy (nginx, कोई load balancer) | `trustedProxies: 1`                 |
+| Load balancer के आगे एक CDN                 | `trustedProxies: 2`                 |
+| Cloudflare, जब origin बाकी सबके लिए बंद हो  | `trustedHeader: "cf-connecting-ip"` |
+
+`@bunnyts/core` का `clientIp(req, options)` आपके अपने code में यही lookup करता है। अगर आप `app.fetch` को अपने `Bun.serve` से call करते हैं, तो server भी साथ में pass करें ताकि वह socket देख सके: `fetch: (req, server) => app.fetch(req, server)`।

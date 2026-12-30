@@ -1,0 +1,33 @@
+---
+sourceHash: d4c16299b259
+title: "create-bunnyts"
+seoTitle: create-bunnyts 项目脚手架
+description: 通过 bun create bunnyts <dir> 调用的项目脚手架，用于快速创建新的 BunnyTS API。
+---
+
+`create-bunnyts` 是 `bun create bunnyts` 背后的启动垫片，它委托给 `@bunnyts/cli` 的 `init` 模板，并自动把选中的、源码归你所有的组件安装到 `src/bunny/` 中。
+
+## 用法
+
+<CreateCommand command="bun create bunnyts my-api" />
+
+`bun create bunny my-api` 通过 `create-bunny` 包完成同样的事情。
+
+直接传入模板名称可以跳过交互式提问：
+
+```bash title="Terminal"
+bun create bunnyts my-api --template api
+```
+
+## 模板
+
+| 模板           | 内容                                                                          |
+| -------------- | ----------------------------------------------------------------------------- |
+| `minimal`      | 只有 `@bunnyts/core`：`/health` 和 `/hello/:name`。                           |
+| `api`          | 增加结构化日志。                                                              |
+| `ai`           | 增加 OpenAPI 3.1、位于 `/docs` 的文档页面和 MCP 工具。                        |
+| `production`   | 日志、CORS、限流、健康检查和文档页面。                                        |
+| `next`         | 一个带会话的 API，以及一个从它获得类型的 [Next.js](/docs/nextjs) 应用。       |
+| `next-heroui`  | 同样的 Next.js 应用，页面由 HeroUI 组件构建。                                 |
+| `desktop`      | 一个 [Tauri 应用](/docs/desktop)，其 API 内置于应用中，或运行在你的服务器上。 |
+| `desktop-next` | 同样的 Tauri 应用，页面由 Next.js 导出。                                      |

@@ -1,0 +1,41 @@
+---
+sourceHash: 35975d457da8
+title: "@bunnyts/openapi-valibot"
+seoTitle: Valibot से OpenAPI Converter
+description: "@bunnyts/openapi के लिए हल्का Valibot SchemaConverter plugin।"
+---
+
+`@bunnyts/openapi-valibot` Valibot schemas को OpenAPI के लिए JSON Schema में बदलता है। नतीजा input का वर्णन करता है, यानी वह जो client भेजता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add openapi-valibot
+```
+
+## उपयोग
+
+```ts title="src/openapi.ts"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
+import { api } from "./app"
+
+export const oa = openapiHandlers(api.build(), {
+  title: "Orders API",
+  version: "1.0.0",
+  converters: [valibotConverter],
+})
+```
+
+| Export             | Type              | विवरण                                                                                   |
+| ------------------ | ----------------- | --------------------------------------------------------------------------------------- |
+| `valibotConverter` | `SchemaConverter` | Valibot के `kind: "schema"` nodes पहचानता है और उन्हें JSON Schema में project करता है। |
+
+## क्या-क्या convert होता है
+
+- **Schemas:** objects (strict, loose और rest वाले समेत), arrays, tuples, records, unions, variants, intersections, literals, picklists, enums, और optional या nullable wrappers।
+- **सीमाएँ:** `minLength`, `maxLength`, `length`, `nonEmpty`, `minValue`, `maxValue`, `gtValue`, `ltValue`, `integer`, `multipleOf`, और बिना flags का `regex`।
+- **Formats:** `email`, `url`, `uuid`, `ipv4`, `ipv6`, `isoDate` और `isoTimestamp`।
+- **Metadata:** `title`, `description`, `examples` और static default values।
+
+`v.pipe(v.unknown(), v.toNumber(), ...)` को number के रूप में document किया जाता है। `v.transform` के बाद चलने वाले checks छोड़ दिए जाते हैं, क्योंकि वे transform हुई value पर लागू होते हैं। `v.check` rules, `lazy` और `date` का यहाँ कोई JSON Schema समकक्ष नहीं है, इसलिए उनका वर्णन नहीं किया जाता।

@@ -1,0 +1,41 @@
+---
+sourceHash: 55b6849c17b6
+title: "@bunnyts/basic-auth"
+seoTitle: Bun के लिए HTTP Basic Auth Middleware
+description: Constant-time HTTP Basic Authentication middleware, जिस पर username के timing side-channels का असर नहीं होता।
+---
+
+`@bunnyts/basic-auth` HTTP Basic Authentication के ज़रिए internal endpoints, metrics scrapes और staging previews की सुरक्षा करता है। Static passwords को boot पर SHA-256 से पहले ही hash कर लिया जाता है और हर request पर `timingSafeEqual` से उनकी तुलना होती है — अनजान usernames के लिए भी — जिससे timing के आधार पर users का पता लगाना (user enumeration) रुक जाता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add basic-auth
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { basicAuth } from "@bunnyts/basic-auth"
+
+export default new Bunny()
+  .use(
+    basicAuth({
+      username: "admin",
+      password: process.env.ADMIN_PASSWORD!,
+      realm: "Internal Dashboard",
+    }),
+  )
+  .get("/metrics", ({ ctx }) => ok({ user: ctx.basicUser }))
+```
+
+## विकल्प
+
+| विकल्प     | Default        | विवरण                                                                                      |
+| ---------- | -------------- | ------------------------------------------------------------------------------------------ |
+| `username` | `undefined`    | एक अकेला static username (`password` के साथ जोड़ी में)।                                    |
+| `password` | `undefined`    | एक अकेला static password (`username` के साथ जोड़ी में)।                                    |
+| `users`    | `undefined`    | `{ [username]: password }` का static map।                                                  |
+| `verify`   | `undefined`    | Custom sync या async `(username, password, req) => boolean` verifier।                      |
+| `realm`    | `"Restricted"` | `WWW-Authenticate: Basic realm="...", charset="UTF-8"` में भेजा जाने वाला challenge realm। |

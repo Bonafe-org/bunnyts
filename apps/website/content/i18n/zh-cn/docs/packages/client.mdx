@@ -1,0 +1,148 @@
+---
+sourceHash: a992af42b9d9
+title: "@bunnyts/client"
+seoTitle: 类型安全的 RPC 客户端包
+description: 类型安全的 RPC 客户端运行时、由 typeof router 推导的客户端、fetchTransport、codegen、SSE 订阅以及 TanStack Query 适配器。
+---
+
+`@bunnyts/client` 为生成的类型安全的客户端（`bunny client <outDir>`）提供支撑，同时还提供一个轻量的运行时客户端，用于从浏览器、Bun 或 Node 调用 BunnyTS API。
+
+## 安装
+
+```bash title="Terminal"
+bunny add client
+```
+
+## 用法
+
+```ts title="src/api-client.ts"
+import { createClient, fetchTransport, subscribe } from "@bunnyts/client"
+
+const client = createClient(
+  fetchTransport({
+    baseUrl: "https://api.example.com",
+    headers: { "x-api-version": "2026-01" },
+  }),
+)
+
+const user = await client.call({
+  method: "GET",
+  path: "/users/:id",
+  params: { id: "u_1" },
+})
+```
+
+## 推导式客户端
+
+`createTypedClient` 根据 router 对象为每次调用提供类型，不需要任何生成的文件。路径参数来自路由的路径，`query`、`body` 和 `headers` 来自它的 schema，结果来自处理函数的返回值。
+
+```ts title="src/server/router.ts"
+import { created, notFound, ok, route } from "@bunnyts/core"
+import * as v from "valibot"
+
+export const router = {
+  users: {
+    get: route.get("/users/:id").handle(({ params }) => {
+      if (params.id === "missing") return notFound({ code: "user_not_found" })
+      return ok({ id: params.id, createdAt: new Date() })
+    }),
+    create: route
+      .post("/users")
+      .body(v.object({ name: v.string() }))
+      .handle(({ body }) => created({ id: "u_1", name: body.name })),
+  },
+}
+```
+
+在服务端用 `new Bunny().router(router)` 注册它。客户端需要 router 的类型，以及每个路由的方法和路径：
+
+```ts title="src/web/api.ts"
+import { createTypedClient, fetchTransport, toRouteTable } from "@bunnyts/client"
+import { router } from "../server/router.ts"
+
+const api = createTypedClient<typeof router>(
+  fetchTransport({ baseUrl: "https://api.example.com" }),
+  toRouteTable(router),
+)
+
+const user = await api.users.get({ params: { id: "u_1" } })
+//    ^? { id: string; createdAt: string }
+const made = await api.users.create({ body: { name: "Ada" } })
+//    ^? { id: string; name: string }
+```
+
+- **结果**是处理函数的 2xx `ok()` / `created()` 响应的响应体，类型与实际到达的 JSON 一致：`Date` 会是 `string`。其他任何状态码都会以 `{ status, code, message }` reject。返回裸 `Response` 或流的处理函数得到的是 `unknown`。
+- **输入**在路由声明了它们时为必填，否则为可选。额外的请求头始终允许。
+- **键只是命名空间。** URL 是每个路由自己的路径，所以无论键叫什么，`users.get` 调用的都是 `/users/:id`。
+
+### 把失败当作值
+
+当服务器以 400 或以上的状态码作答时，调用会 reject。同一方法上的 `.safe()` 则会 resolve 为 `{ ok: true, data }` 或 `{ ok: false, error }`，因此失败是带类型的：
+
+```ts title="src/web/profile.ts"
+import { createTypedClient, fetchTransport, toRouteTable } from "@bunnyts/client"
+import { router } from "../server/router.ts"
+
+const api = createTypedClient<typeof router>(
+  fetchTransport({ baseUrl: "https://api.example.com" }),
+  toRouteTable(router),
+)
+
+const result = await api.users.get.safe({ params: { id: "u_1" } })
+if (result.ok) {
+  result.data.createdAt // string
+} else if (result.error.is(404)) {
+  result.error.body.code // string, from the handler's notFound({ code })
+} else {
+  result.error.status // any other status: validation, auth, a crash
+}
+```
+
+- `error` 是一个 `ClientError`：带有 `status`、`code`、`message` 和解码后的 `body` 的 `Error`。
+- `error.is(status)` 只接受处理函数通过返回带类型的响应（例如 `notFound(body)`）所声明的状态码，并把 `body` 收窄为它发送的内容。在此之前 `body` 是 `unknown`，因为任何路由都可能以它未声明的状态码失败。
+- 得不到应答的请求仍然会 reject：网络出错，或调用被中止。
+- `is()` 信任状态码。如果 API 前面的代理以某个已声明的状态码和不同的响应体作答，它的类型仍会被当作处理函数的响应体。
+
+### 不让服务端代码进入浏览器 bundle
+
+上面的示例把 `router` 作为值导入，这在测试和服务端之间的调用中没有问题，但会把处理函数带进浏览器 bundle。对于浏览器，请在构建时把路由表写出一次，并且只导入类型：
+
+```ts title="scripts/routes.ts"
+import { toRouteTable } from "@bunnyts/client"
+import { router } from "../src/server/router.ts"
+
+await Bun.write("src/web/routes.json", JSON.stringify(toRouteTable(router)))
+```
+
+```ts title="src/web/api.ts" nocheck
+import { createTypedClient, fetchTransport } from "@bunnyts/client"
+import type { router } from "../server/router.ts"
+import routes from "./routes.json"
+
+export const api = createTypedClient<typeof router>(fetchTransport({ baseUrl: "/api" }), routes)
+```
+
+路由表中每个路由只包含 `{ method, path }`，标记为 `meta({ internal: true })` 的路由不会写入其中。
+
+### 两种客户端，同一种形态
+
+`bunny client` 以相同的方式为方法命名：来自 router 对象的路由保留它的键，因此 `api.notes.get` 在推导式客户端和生成的客户端中是同一个调用。路由的 `meta.name` 会在生成的客户端中覆盖这一命名，两者都没有的路由则按它的方法和路径命名（`getNotesById`）。
+
+本仓库中有一个测试通过 HTTP 让两种客户端与一个服务器交互，并与普通的 `fetch` 对照，要求三者得到相同的数据和相同的错误。
+
+### 何时改用 codegen
+
+推导式客户端覆盖用 `route.*().handle()` 构建并归入 router 对象的路由。在 app 上链式注册的路由（`new Bunny().get(...)`）不带有客户端可以读取的类型；这些路由请使用 `bunny client`。在设置了 `isolatedDeclarations` 的项目中，导出的 router 需要显式类型，这会使推导失效：把 router 放在该选项不覆盖的文件中，或者使用 codegen。
+
+## 导出
+
+| 导出                                  | 入口                             | 用途                                                                                       |
+| ------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| `createClient` / `routerToClient`     | `@bunnyts/client`                | 类型安全的 RPC 调用器，支持 `:param` 插值（`applyPathParams`）。                           |
+| `createTypedClient` / `toRouteTable`  | `@bunnyts/client`                | 由 `typeof router` 推导的客户端，以及它在运行时需要的方法/路径表。                         |
+| `ClientError`                         | `@bunnyts/client`                | 调用失败时 `.safe()` 返回的内容：`status`、`code`、`body`，以及用于收窄它的 `is(status)`。 |
+| `mapRouteTree` / `toTransportRequest` | `@bunnyts/client`                | 用于构建以自己的方式执行请求的客户端的基础模块，`@bunnyts/client-effect` 就是这样做的。    |
+| `fetchTransport`                      | `@bunnyts/client`                | 基于 fetch 的 transport，支持 base URL、请求头和自定义 `fetch`。                           |
+| `generateClient`                      | `@bunnyts/client/codegen`        | `bunny client` 背后的代码生成器。结果的类型来自每个路由的 `responses`。                    |
+| `subscribe`                           | `@bunnyts/client`                | 带 `AbortSignal` 的类型安全 SSE 客户端订阅辅助函数。                                       |
+| `queryOptions` / `mutationOptions`    | `@bunnyts/client/tanstack-query` | 类型安全的 TanStack Query 绑定。                                                           |

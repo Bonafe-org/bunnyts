@@ -1,0 +1,86 @@
+---
+sourceHash: b6ee2bad07d4
+title: Next.js
+seoTitle: 在 Next.js 中以端到端类型使用 Bun API
+description: 在 BunnyTS API 前面放一个 Next.js App Router 前端，在服务端和浏览器中都能进行带类型的调用，并使用第一方会话和共享的 schema。
+---
+
+API 和 Next.js 应用是同一个仓库中的两个可部署单元。Web 应用导入 API 的**类型**，以及双方共享的 schema，但绝不导入它的服务端代码。
+
+## 开始
+
+新建项目：
+
+```bash title="Terminal"
+bunx create-bunnyts my-app --template next
+cd my-app
+bun run dev
+```
+
+打开 `http://localhost:3000`。`bun run dev` 会在 3001 端口启动 API，在 3000 端口启动 Next.js。
+
+`next` 模板的页面使用纯 HTML 和几行 CSS。如果想要同一个应用，但页面用 [HeroUI](https://heroui.com) v3 组件和 Tailwind CSS v4 构建，请使用 `--template next-heroui`。两者只有 `web/app` 下的文件、Web 应用的依赖及其 PostCSS 配置不同。HeroUI 的主题默认是浅色，除非某个元素带有 `dark` class，所以要得到深色页面，请在 `web/app/layout.tsx` 中把它加到 `<html>` 上。
+
+要给已有的 BunnyTS 应用添加同样的结构：
+
+```bash title="Terminal"
+bunny add --template next
+bun install
+```
+
+它绝不会替换你的文件。你已有的文件（例如 `src/app.ts`）会被列出来，方便你手动合并：Web 应用需要你的 API 使用 `session()`、`csrfGuard()` 和导出的 `router`，并运行在 3001 端口。
+
+## 调用 API 的两种方式
+
+| 调用方           | 请求发往                    | 身份                            |
+| ---------------- | --------------------------- | ------------------------------- |
+| Server Component | 直接发往 `API_URL`          | 访问者，通过转发其 Cookie       |
+| 浏览器           | Web 应用自身源上的 `/api/*` | 访问者，使用浏览器持有的 Cookie |
+
+两者都使用[推断出的客户端](/docs/packages/client)，所以在两处的调用写法相同：
+
+```tsx title="web/app/notes/page.tsx"
+import { api } from "../../lib/api/server.ts"
+
+export default async function NotesPage() {
+  const notes = await api.notes.list()
+  return (
+    <ul>
+      {notes.map((note) => (
+        <li key={note.id}>{note.title}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+`next.config.ts` 中的 rewrite 会把 `/api/*` 转发给 API。Cookie 保持为第一方 Cookie，也不需要配置 CORS。
+
+Next.js 在**构建**时就固定了 rewrite，所以除了 `next start`，也要为 `next build` 设置 `API_URL`。
+
+## 会话
+
+会话归 API 所有。Web 应用通过 `api.auth.me()` 询问当前登录的是谁，绝不自己解码 Cookie。收到 `401` 时把访问者送到登录页；其他错误交给 `error.tsx`。
+
+浏览器发出的写操作会带上 `csrfGuard()` 设置在 Cookie 中的 CSRF 令牌。`web/lib/api/browser.ts` 会为每次调用做这件事。
+
+## 共享的 schema
+
+`src/contracts.ts` 存放双方都要用到的内容：API 用它校验请求，表单在发送之前用它检查输入。两条规则保证它可以安全地在浏览器中导入：
+
+- 它不从项目的其他部分导入任何东西，只导入 schema 库。
+- 项目的其他模块导入它，绝不反过来。
+
+如果有多个前端，请把它移到独立的 workspace 包 `packages/contracts` 中。规则不变。
+
+## 路由表
+
+浏览器客户端需要每个路由的方法和路径，而为此导入 router 会把服务端代码拉进 bundle。`bun run routes` 会把它们写入 `web/lib/api/routes.json`。当该文件过期时，模板中的一个测试会失败。
+
+## 分开的仓库
+
+没有共享的 workspace 就没有类型可以导入。这时请改为从 API 生成客户端，并发布或提交它：参见[类型安全的客户端](/docs/client)。两种客户端的方法命名方式相同。
+
+## 静态导出
+
+使用 `output: "export"` 时，Next.js 只输出文件，没有服务器。Rewrite、Server Actions、中间件，以及渲染期间读取 Cookie 或请求头都不再可用，所以这种结构不适用。请在浏览器中通过完整 URL 调用 API，并配合 [`cors`](/docs/packages/cors)。[`desktop-next` 模板](/docs/desktop#with-nextjs)就是这样工作的。

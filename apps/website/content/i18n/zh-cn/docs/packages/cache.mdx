@@ -1,0 +1,75 @@
+---
+sourceHash: 82b0c4c66fd5
+title: "@bunnyts/cache"
+seoTitle: 适用于 Bun 的响应缓存中间件
+description: stale-while-revalidate 响应缓存，带自动弱 ETag、304 响应、single-flight 防缓存击穿和 SQLite 持久化。
+---
+
+`@bunnyts/cache` 缓存 `GET`/`HEAD` 响应，以方法和 URL 作为键，处理 `If-None-Match` → `304 Not Modified`，并把并发的刷新合并为一次进行中的调用。
+
+## 安装
+
+```bash title="Terminal"
+bunny add cache
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { cache } from "@bunnyts/cache"
+import { sqliteCache } from "@bunnyts/cache/sqlite"
+
+const store = sqliteCache({
+  path: "./.bunny/cache.sqlite",
+  maxEntries: 50_000,
+})
+
+export default new Bunny()
+  .use(
+    cache({
+      maxAge: 60,
+      staleWhileRevalidate: 300,
+      store,
+    }),
+  )
+  .get("/catalog", () => ok({ generatedAt: Date.now() }))
+```
+
+## 已登录用户
+
+带有 `Authorization`、`Cookie` 或 `x-api-key` 请求头的请求，或者 `ctx` 上有用户或会话的请求，会跳过缓存，这样一个用户就不会收到另一个用户的响应。要为已登录的调用方缓存，请从 `key` 返回响应所依赖的内容：
+
+```ts
+cache({ maxAge: 60, key: ({ ctx }) => ctx.session?.get<string>("tenantId") ?? null })
+```
+
+这些响应会以 `Cache-Control: private` 发送，防止 CDN 共享它们。返回 `null` 则跳过缓存。
+
+带有 `Range` 请求头的请求会跳过缓存。错误、部分（`206`）响应、事件流，以及设置了 cookie、带有 `Vary` 或被标记为 `private`、`no-store` 或 `no-cache` 的响应会直接透传，绝不存储。
+
+## 多台服务器
+
+内存存储和 SQLite 存储都只属于单台机器。要在多台服务器之间共用一份缓存，请把它放在 Redis 中：
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { cache } from "@bunnyts/cache"
+import { redisCache } from "@bunnyts/cache/redis"
+
+export default new Bunny().use(cache({ maxAge: 60, store: redisCache() }))
+```
+
+它使用 Bun 内置的客户端并读取 `REDIS_URL`。传入 `client` 可使用其他连接，传入 `prefix` 可更改键的前缀。如果 Redis 不可用，需要它的请求会以 `500` 失败。
+
+条目会在 `maxAge` 加上 `staleWhileRevalidate` 之后自行过期。
+
+## 选项
+
+| 选项                   | 默认值            | 说明                                                                                                                                                                                                                                   |
+| ---------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxAge`               | 必填              | 新鲜期，单位为秒（`Cache-Control: public, max-age=...`）。                                                                                                                                                                             |
+| `staleWhileRevalidate` | `0`               | 后台刷新期间允许返回过期内容的宽限期，单位为秒。                                                                                                                                                                                       |
+| `store`                | `memoryCache()`   | LRU：10,000 个条目，64 MiB；可通过 `memoryCache({ maxEntries, maxBytes })` 覆盖。也可以是自定义的 `CacheStore`、来自 `@bunnyts/cache/sqlite` 的 `sqliteCache({ path, maxEntries })`，或来自 `@bunnyts/cache/redis` 的 `redisCache()`。 |
+| `key`                  | 仅匿名请求        | `({ req, ctx }) => string \| null`。附加到方法和 URL 之上；返回 `null` 则跳过缓存。                                                                                                                                                    |
+| `methods`              | `["GET", "HEAD"]` | 可被缓存的 HTTP 方法。                                                                                                                                                                                                                 |

@@ -1,0 +1,62 @@
+---
+sourceHash: 71cc9178510c
+title: "@bunnyts/circuit-breaker"
+seoTitle: Middleware de circuit breaker para Bun
+description: Middleware de circuit breaker de 3 estados sem alocações e executor autónomo para evitar falhas em cascata.
+---
+
+`@bunnyts/circuit-breaker` isola serviços a montante com problemas através de uma máquina de estados clássica de 3 estados (`closed` → `open` → `half-open`), sem temporizadores em segundo plano e com um caminho rápido síncrono sem Promises nas rotas saudáveis.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add circuit-breaker
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { circuitBreaker } from "@bunnyts/circuit-breaker"
+
+export default new Bunny()
+  .use(
+    circuitBreaker({
+      failureThreshold: 5,
+      windowMs: 60_000,
+      resetTimeoutMs: 30_000,
+    }),
+  )
+  .get("/upstream", async () => ok(await fetchUpstream()))
+```
+
+Use `createCircuitBreaker()` diretamente para proteger chamadas a quaisquer serviços ou para inspecionar `.state` e `.stats()`:
+
+```ts title="src/billing.ts"
+import { createCircuitBreaker } from "@bunnyts/circuit-breaker"
+
+export const stripeBreaker = createCircuitBreaker({
+  failureThreshold: 3,
+  resetTimeoutMs: 15_000,
+  onStateChange: (from, to) => console.warn(`stripe breaker: ${from} -> ${to}`),
+})
+
+export const charge = () => stripeBreaker.execute(() => callStripe())
+```
+
+Os `BunnyError` lançados abaixo de `500`, como um `404`, são um erro de quem faz o pedido e não contam como falhas.
+
+Uma `Response` devolvida a `execute()`, por exemplo por `fetch`, conta como falha quando `isFailure` assim o indica. Se uma sonda nunca terminar, é permitida outra após `resetTimeoutMs`.
+
+## Opções
+
+| Opção               | Predefinição                 | Descrição                                                                    |
+| ------------------- | ---------------------------- | ---------------------------------------------------------------------------- |
+| `failureThreshold`  | `5`                          | Falhas dentro de `windowMs` que fazem o breaker passar a `"open"`.           |
+| `windowMs`          | `60000`                      | Janela deslizante de contagem de falhas, em milissegundos.                   |
+| `resetTimeoutMs`    | `30000`                      | Tempo de espera antes da transição de `"open"` para `"half-open"`.           |
+| `halfOpenMaxProbes` | `1`                          | Pedidos de sonda concorrentes permitidos enquanto está `"half-open"`.        |
+| `successThreshold`  | `1`                          | Sucessos consecutivos de sondas necessários para fechar o breaker.           |
+| `isFailure`         | `(res) => res.status >= 500` | Classifica como falhas os objetos `Response` devolvidos.                     |
+| `fallback`          | JSON `503` + `Retry-After`   | Handler de fallback personalizado, invocado enquanto o circuito está aberto. |
+| `onStateChange`     | `undefined`                  | Callback de ciclo de vida `(from, to, stats) => void`.                       |

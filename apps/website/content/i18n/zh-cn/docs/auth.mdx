@@ -1,0 +1,181 @@
+---
+sourceHash: b848487cb24a
+title: 认证与会话
+seoTitle: Bun 中的 JWT 认证与 Cookie 会话
+description: 验证 JWT，使用 SQLite 或内存存储管理 Cookie 会话，强制校验 CSRF 令牌，并对认证路由限流。
+related:
+  [security, packages/session, packages/auth-jwt, packages/oauth, integrations/auth-providers]
+---
+
+BunnyTS 提供可组合的认证、会话和限流模块，可以通过注册表（`bunny add auth-jwt session rate-limit`）或 workspace 包获取。如需使用 Better Auth 或 Clerk，请参阅[认证提供商](/docs/integrations/auth-providers)。
+
+## JWT 认证（`@bunnyts/auth-jwt`）
+
+验证 `Authorization: Bearer <token>` 请求头，并填充 `ctx.user`（或你自定义的 claim 类型）：
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwt } from "@bunnyts/auth-jwt"
+
+export default new Bunny()
+  .use(
+    authJwt({
+      secret: process.env.JWT_SECRET!, // minimum 32 bytes
+    }),
+  )
+  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+```
+
+中间件保护的是在它**之后**注册的路由，所以要把登录等公开路由放在前面。如果想不论顺序保护所有路由，请使用 `authJwtPlugin({ secret })`，再用 `meta: { auth: false }` 逐个放开路由，包括 `/health` 这类静态文本路由。
+
+<Callout title="密钥最小长度" tone="warn">
+  `@bunnyts/auth-jwt` 和 `@bunnyts/session` 都会在启动时拒绝短于 32 字节的密钥
+  （`MIN_JWT_SECRET_BYTES` / `MIN_SESSION_SECRET_BYTES`），除非为本地测试显式设置了
+  `allowShortSecret: true`。
+</Callout>
+
+### 来自身份提供商的令牌
+
+Auth0、Clerk、Cognito、Entra ID 等服务使用私钥为令牌签名，并公开对应的公钥。传入它们的 JWKS 地址来代替密钥：
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { authJwt } from "@bunnyts/auth-jwt"
+
+export default new Bunny()
+  .use(
+    authJwt({
+      jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json",
+      issuer: "https://acme.eu.auth0.com/",
+      audience: "https://api.example.com",
+    }),
+  )
+  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+```
+
+务必设置 `issuer` 和 `audience`：缺少它们时，提供商为其他应用签发的令牌也会被接受。如果只有一个固定的密钥，请使用 `publicKey`，值为 PEM 字符串或 JWK。支持的算法见 [`@bunnyts/auth-jwt`](/docs/packages/auth-jwt)。
+
+## 角色与权限
+
+BunnyTS 没有角色组件，因为角色的含义取决于你的数据。一个守卫只需要几行中间件：
+
+```ts title="src/middleware/roles.ts"
+import { type Middleware, createError } from "@bunnyts/core"
+
+export function requireRole(...allowed: readonly string[]): Middleware {
+  return ({ ctx, next }) => {
+    const role = (ctx.user as { role?: string } | undefined)?.role
+    if (!role || !allowed.includes(role)) {
+      throw createError({
+        status: 403,
+        code: "forbidden",
+        message: "You don't have access to this.",
+        fix: `Use an account with one of these roles: ${allowed.join(", ")}.`,
+      })
+    }
+    return next()
+  }
+}
+```
+
+把它加在认证之后，可以加到单个路由上，也可以加到整个子应用上：
+
+```ts title="src/app.ts"
+import { authJwt } from "@bunnyts/auth-jwt"
+import { Bunny, noContent, route } from "@bunnyts/core"
+import { requireRole } from "./middleware/roles"
+
+const removeUser = route
+  .delete("/users/:id")
+  .use(requireRole("admin"))
+  .handle(() => noContent())
+
+export default new Bunny().use(authJwt({ secret: process.env.JWT_SECRET! })).use(removeUser)
+```
+
+令牌中的角色在令牌过期之前一直有效。如果移除角色必须立即生效，请用 `loadUser` 查询用户，而不要信任 claim。对单条记录的访问控制（例如“该项目的成员”）应该放在处理函数里，也就是加载这条记录的地方。[workspace-api 示例](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/workspace-api)两种做法都用到了。
+
+## Cookie 会话与 CSRF（`@bunnyts/session`）
+
+将 `session()` 与 `sqliteSessions({ path })`（基于 `bun:sqlite`）或 `memorySessions()` 搭配使用，并配合 `csrfGuard()` 保护通过 Cookie 认证的变更操作：
+
+```ts title="src/app.ts"
+import { Bunny, noContent, ok } from "@bunnyts/core"
+import { csrfGuard, session } from "@bunnyts/session"
+import { sqliteSessions } from "@bunnyts/session/sqlite"
+
+export default new Bunny()
+  .use(
+    session({
+      secret: process.env.SESSION_SECRET!,
+      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
+      cookieName: "sid",
+      ttlMs: 7 * 24 * 60 * 60 * 1000,
+      rolling: true,
+      sameSite: "Lax",
+    }),
+  )
+  .use(csrfGuard())
+  .post("/login", async ({ ctx }) => {
+    await ctx.session.regenerate()
+    ctx.session.set("userId", "u_1")
+    return ok({ signedIn: true })
+  })
+  .post("/logout", async ({ ctx }) => {
+    await ctx.session.destroy()
+    return noContent()
+  })
+```
+
+| 会话选项     | 默认值                | 说明                                                         |
+| ------------ | --------------------- | ------------------------------------------------------------ |
+| `secret`     | 必填                  | 签名密钥（最少 32 字节）。                                   |
+| `store`      | `memorySessions()`    | 会话存储（单节点持久化可用 `sqliteSessions({ path })`）。    |
+| `cookieName` | `"bunny.sid"`         | Cookie 名称，发送时带 `HttpOnly` 标志。                      |
+| `ttlMs`      | `604_800_000`（7 天） | 会话过期时长。                                               |
+| `rolling`    | `true`                | 有活跃请求时延长过期时间。                                   |
+| `secure`     | `true`                | 限制 Cookie 仅通过 HTTPS 发送。本地 HTTP 请设为 `false`。    |
+| `sameSite`   | `"Lax"`               | Cookie 的 `SameSite` 策略（`"Strict"`、`"Lax"`、`"None"`）。 |
+
+## 限流（`@bunnyts/rate-limit`）
+
+使用 `rateLimit()` 或 `authRateLimit()` 保护公开端点和登录路由：
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
+import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
+
+export default new Bunny()
+  .use(
+    rateLimit({
+      window: "1m",
+      limit: 120,
+      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
+    }),
+  )
+  .use(authRateLimit({ window: "1m", limit: 5 }))
+  .post("/login", { meta: { authEndpoint: true } }, () => ok({ ok: true }))
+```
+
+`authRateLimit()` 只覆盖标记了 `meta: { authEndpoint: true }` 的路由。
+
+如果要按用户而不是按地址计数，请传入 `key`。`rateLimit()` 加在认证中间件之后时可以读到 `ctx.user`：
+
+```ts
+rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
+```
+
+`authRateLimit()` 在所有中间件之前运行，所以它的 `key` 能读到 `.derive()` 提供的值，但读不到 `ctx.user`。
+
+## 位于代理之后
+
+限流和 IP 过滤使用的是 socket 的地址，因为任何客户端都可以发送 `X-Forwarded-For`。在负载均衡器或 CDN 之后，这个地址是代理的地址，于是所有访问者会共用同一个限额。请告诉组件应该信任什么：
+
+| 你的部署方式                           | 选项                                |
+| -------------------------------------- | ----------------------------------- |
+| 一层反向代理（nginx、负载均衡器）      | `trustedProxies: 1`                 |
+| 负载均衡器前面还有一层 CDN             | `trustedProxies: 2`                 |
+| Cloudflare，且源站不对其他任何来源开放 | `trustedHeader: "cf-connecting-ip"` |
+
+`@bunnyts/core` 中的 `clientIp(req, options)` 可以在你自己的代码里做同样的查找。如果你在自己的 `Bun.serve` 中调用 `app.fetch`，请把 server 一并传入，这样它才能看到 socket：`fetch: (req, server) => app.fetch(req, server)`。

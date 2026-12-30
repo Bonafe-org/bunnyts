@@ -1,0 +1,45 @@
+---
+sourceHash: d50bf4a10814
+title: "@bunnyts/compress"
+seoTitle: Bun के लिए Zstd, Brotli और gzip Middleware
+description: Content-negotiated Zstd, Brotli और gzip response compression middleware, जो Bun का native zlib इस्तेमाल करता है।
+---
+
+`@bunnyts/compress` `Accept-Encoding` (`zstd` → `br` → `gzip`) को negotiate करता है, पहले से compressed या binary payloads को छोड़ देता है, और हमेशा `Vary: Accept-Encoding` भेजता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add compress
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { compress } from "@bunnyts/compress"
+
+export default new Bunny()
+  .use(
+    compress({
+      threshold: 1024,
+      zstd: true,
+      brotli: true,
+    }),
+  )
+  .get("/data", () => ok({ items: Array.from({ length: 200 }, (_, i) => i) }))
+```
+
+## विकल्प
+
+| Option      | Default                            | विवरण                                                               |
+| ----------- | ---------------------------------- | ------------------------------------------------------------------- |
+| `threshold` | `1024`                             | Compress करने से पहले response का न्यूनतम size, bytes में।          |
+| `zstd`      | `true`                             | जब client बताए कि वह `zstd` support करता है, तो उसे प्राथमिकता दें। |
+| `brotli`    | `true`                             | जब `zstd` उपलब्ध न हो, तो `br` पर fall back करें।                   |
+| `types`     | `text/*`, JSON, JS, XML, SVG, WASM | अतिरिक्त MIME prefixes जिन्हें compressible माना जाए।               |
+| `level`     | `{ zstd: 3, brotli: 5, gzip: 6 }`  | हर codec के compression levels।                                     |
+
+जो response अभी बन ही रहा है, जैसे `stream()`, उसे chunk दर chunk compress किया जाता है, और हर chunk तुरंत भेज दिया जाता है। `threshold` उस पर लागू नहीं होता, क्योंकि उसका size पता नहीं होता।
+
+जिन encodings को client `q=0` से मना करता है, वे इस्तेमाल नहीं होतीं। Event streams, partial (`206`) responses, और वे responses जो `no-transform` mark किए गए हैं या पहले से encoded हैं, जैसे हैं वैसे ही भेजे जाते हैं। Strong `ETag` weak हो जाता है, क्योंकि bytes अलग होते हैं।

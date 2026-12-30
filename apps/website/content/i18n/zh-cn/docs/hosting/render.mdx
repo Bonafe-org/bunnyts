@@ -1,0 +1,77 @@
+---
+sourceHash: 3e8e3feec3c8
+title: Render
+seoTitle: 将 BunnyTS API 部署到 Render
+description: 在 Render 上原生部署 BunnyTS，使用 Bun 1.5、render.yaml Blueprint、/readyz 健康检查和 render() 环境变量预设。
+---
+
+Render 原生支持 Bun，默认运行时为 **Bun 1.5**，除非你需要自定义的操作系统软件包，否则不需要 Dockerfile。
+
+## 1. 使用 `render()` 校验环境变量
+
+```ts title="src/env.ts"
+import { createEnv, e, render, secret } from "@bunnyts/env"
+
+export const env = createEnv({
+  extends: [render()],
+  server: {
+    PORT: e.port({ default: 10000 }),
+    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
+  },
+})
+```
+
+`render()` 预设为 `RENDER`、`RENDER_EXTERNAL_URL`、`RENDER_EXTERNAL_HOSTNAME`、`RENDER_SERVICE_ID`、`RENDER_SERVICE_NAME`、`RENDER_GIT_COMMIT` 和 `RENDER_INSTANCE_ID` 提供类型。
+
+## 2. 绑定 `0.0.0.0` 并暴露 `/readyz`
+
+Render 把 Web 服务绑定到 `PORT`（在 Render 上默认为 `10000`），并在其边缘代理处终止 TLS（`trustedProxies: 1`）：
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { bunnyEnv } from "@bunnyts/env"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { env } from "./env"
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: "0.0.0.0",
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health({ cacheMs: 2_000 }))
+  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
+  .get("/hello", () =>
+    ok({
+      ok: true,
+      service: env.RENDER_SERVICE_NAME ?? "local",
+    }),
+  )
+```
+
+## 3. 添加 `render.yaml` Blueprint
+
+```yaml title="render.yaml"
+services:
+  - type: web
+    name: my-bunny-api
+    runtime: node
+    buildCommand: bun install --frozen-lockfile && bunx bunny build src/app.ts --bundle --minify
+    startCommand: bun run dist/app.js
+    healthCheckPath: /readyz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+```
+
+Render 的默认原生运行时中预装了 Bun 1.5，所以 `bun install`、`bunny build` 和 `bun run` 都能原生执行，不需要自定义容器。
+
+如果你更想使用显式的 Alpine 容器，请改为 `runtime: docker`，并使用[精简的 Dockerfile](/docs/hosting/docker)。
+
+## 4. 部署
+
+把 `render.yaml` 推送到 GitHub/GitLab，然后在 Render 中创建一个 **Blueprint**；或者创建一个 Web Service，使用相同的 `buildCommand`、`startCommand` 和 `/readyz` 健康检查路径。

@@ -1,0 +1,62 @@
+---
+sourceHash: 71cc9178510c
+title: "@bunnyts/circuit-breaker"
+seoTitle: 适用于 Bun 的熔断器中间件
+description: 零分配的三状态熔断器中间件与独立执行器，用于防止级联故障。
+---
+
+`@bunnyts/circuit-breaker` 使用经典的三状态（`closed` → `open` → `half-open`）状态机隔离不健康的上游服务，不使用任何后台定时器，并且在健康的路由上走零 Promise 的同步快速路径。
+
+## 安装
+
+```bash title="Terminal"
+bunny add circuit-breaker
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { circuitBreaker } from "@bunnyts/circuit-breaker"
+
+export default new Bunny()
+  .use(
+    circuitBreaker({
+      failureThreshold: 5,
+      windowMs: 60_000,
+      resetTimeoutMs: 30_000,
+    }),
+  )
+  .get("/upstream", async () => ok(await fetchUpstream()))
+```
+
+直接使用 `createCircuitBreaker()` 可以保护任意的服务调用，或查看 `.state` 和 `.stats()`：
+
+```ts title="src/billing.ts"
+import { createCircuitBreaker } from "@bunnyts/circuit-breaker"
+
+export const stripeBreaker = createCircuitBreaker({
+  failureThreshold: 3,
+  resetTimeoutMs: 15_000,
+  onStateChange: (from, to) => console.warn(`stripe breaker: ${from} -> ${to}`),
+})
+
+export const charge = () => stripeBreaker.execute(() => callStripe())
+```
+
+抛出的状态码低于 `500` 的 `BunnyError`（例如 `404`）属于调用方的错误，不计为失败。
+
+返回给 `execute()` 的 `Response`（例如来自 `fetch` 的响应），在 `isFailure` 判定为失败时计为失败。如果某次探测一直没有结束，经过 `resetTimeoutMs` 后会允许再发起一次探测。
+
+## 选项
+
+| 选项                | 默认值                       | 说明                                               |
+| ------------------- | ---------------------------- | -------------------------------------------------- |
+| `failureThreshold`  | `5`                          | 在 `windowMs` 内使熔断器跳到 `"open"` 的失败次数。 |
+| `windowMs`          | `60000`                      | 统计失败的滚动窗口，单位为毫秒。                   |
+| `resetTimeoutMs`    | `30000`                      | 从 `"open"` 转为 `"half-open"` 之前的冷却时间。    |
+| `halfOpenMaxProbes` | `1`                          | 处于 `"half-open"` 时允许的并发探测请求数。        |
+| `successThreshold`  | `1`                          | 关闭熔断器所需的连续探测成功次数。                 |
+| `isFailure`         | `(res) => res.status >= 500` | 判定返回的 `Response` 对象是否为失败。             |
+| `fallback`          | `503` JSON + `Retry-After`   | 熔断器打开期间调用的自定义降级处理函数。           |
+| `onStateChange`     | `undefined`                  | 生命周期回调 `(from, to, stats) => void`。         |

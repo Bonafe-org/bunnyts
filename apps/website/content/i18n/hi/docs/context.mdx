@@ -1,0 +1,124 @@
+---
+sourceHash: 8a52517a57b2
+title: Context और Responses
+seoTitle: Request Context और Response Helpers
+description: Handler के arguments, return coercion, response helpers, cookies, streaming, SSE और zero-copy files।
+related: [routing, validation, errors]
+---
+
+## Handler context
+
+हर handler को एक ही typed object मिलता है:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cookies, ctx }) => {
+  const session = cookies().get("sid")
+  return ok({
+    method: req.method,
+    pathname: url.pathname,
+    id: params.id,
+    session,
+    query,
+    body,
+    headers,
+    requestId: ctx.requestId,
+  })
+})
+```
+
+| Property          | Type              | विवरण                                                                                                                               |
+| ----------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `req`             | `Request`         | Native Web/Bun `Request` instance।                                                                                                  |
+| `url`             | `URL`             | Parse किया हुआ request URL (lazy, केवल access करने पर ही बनता है)।                                                                  |
+| `params`          | `Inferred`        | Typed `:param` map (या validate किए गए `params` schema का output)।                                                                  |
+| `query`           | `Inferred`        | Parse किया हुआ query object (या validate किए गए `query` schema का output)।                                                          |
+| `body`            | `Inferred`        | Parse की हुई JSON/text body (या validate किए गए `body` schema का output)।                                                           |
+| `headers`         | `Inferred`        | Request headers (या validate किए गए `headers` schema का output)।                                                                    |
+| `cookies`         | `() => CookieMap` | Bun के native `CookieMap` का lazy accessor; mutations (`set`, `delete`) अपने आप `Set-Cookie` में flush हो जाते हैं।                 |
+| `responseHeaders` | `Headers`         | Lazy outgoing response headers, जो लौटाए गए `Response` पर flush होते हैं (`server` हटा दिया जाता है, कई `Set-Cookie` बने रहते हैं)। |
+| `ctx`             | `AppContext`      | Decorate और derive किए गए context values (db, logger, user आदि)।                                                                    |
+
+## Return value का coercion
+
+Handlers `res.send()` call करने की बजाय values लौटाते हैं। BunnyTS लौटाए गए values को अपने आप coerce कर देता है:
+
+| लौटाया गया value                        | HTTP response                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------ |
+| `Response`                              | सीधे आगे भेज दिया जाता है (security headers लगाकर, जब तक कि वह prebaked न हो)। |
+| Plain object / array / number / boolean | `200 OK` JSON (`application/json; charset=utf-8`)।                             |
+| `string`                                | `200 OK` plain text (`text/plain; charset=utf-8`)।                             |
+| `null` / `undefined`                    | `204 No Content`।                                                              |
+| `Bun.file(...)`                         | Bun के zero-copy `sendfile` से सीधे stream किया जाता है।                       |
+
+## Response helpers
+
+Status codes और headers set करने के लिए `@bunnyts/core` से explicit helpers import करें; इससे TypeScript का return inference भी सटीक बना रहता है:
+
+```ts title="src/routes/users.ts"
+import {
+  accepted,
+  badRequest,
+  conflict,
+  created,
+  forbidden,
+  html,
+  noContent,
+  notFound,
+  ok,
+  redirect,
+  text,
+  tooManyRequests,
+  unauthorized,
+  unprocessable,
+} from "@bunnyts/core"
+```
+
+| Helper                   | Status | Default Content-Type              |
+| ------------------------ | ------ | --------------------------------- |
+| `ok(data, init?)`        | `200`  | `application/json; charset=utf-8` |
+| `created(data, init?)`   | `201`  | `application/json; charset=utf-8` |
+| `accepted(data, init?)`  | `202`  | `application/json; charset=utf-8` |
+| `noContent(init?)`       | `204`  | —                                 |
+| `redirect(url, status?)` | `302`  | `Location` header                 |
+| `text(body, init?)`      | `200`  | `text/plain; charset=utf-8`       |
+| `html(body, init?)`      | `200`  | `text/html; charset=utf-8`        |
+| `badRequest(body?)`      | `400`  | `application/json; charset=utf-8` |
+| `unauthorized(body?)`    | `401`  | `application/json; charset=utf-8` |
+| `forbidden(body?)`       | `403`  | `application/json; charset=utf-8` |
+| `notFound(body?)`        | `404`  | `application/json; charset=utf-8` |
+| `conflict(body?)`        | `409`  | `application/json; charset=utf-8` |
+| `unprocessable(body?)`   | `422`  | `application/json; charset=utf-8` |
+| `tooManyRequests(body?)` | `429`  | `application/json; charset=utf-8` |
+
+## Streaming, SSE और static files
+
+```ts title="src/routes/media.ts"
+import { Bunny, file, sse, stream } from "@bunnyts/core"
+
+export const media = new Bunny()
+  .get("/events", () =>
+    sse(
+      (async function* () {
+        for (let i = 0; i < 3; i++) {
+          yield { event: "tick", data: JSON.stringify({ step: i }) }
+        }
+      })(),
+    ),
+  )
+  .get("/export", () =>
+    stream(
+      (async function* () {
+        yield "id,name\n"
+        yield "1,alice\n"
+      })(),
+      { headers: { "content-type": "text/csv; charset=utf-8" } },
+    ),
+  )
+  .get("/logo.png", () => file("./public/logo.png"))
+```
+
+जब `sse()` के पास भेजने को कुछ नहीं होता, तब वह हर 5 सेकंड में एक comment भेजता है, ताकि Bun और proxies connection को idle मानकर बंद न कर दें। `sse(events, { keepAliveMs })` इसे बदलता है, और `0` इसे बंद कर देता है। Event में एक `id` भी हो सकती है, जिसे browsers दोबारा connect होने पर `Last-Event-ID` के रूप में वापस भेजते हैं, और `retry` भी, यानी पहले कितने milliseconds रुकना है। [`@bunnyts/subscribe`](/docs/packages/subscribe) के साथ वह ID आपके handler को pass की जाती है।
+
+`file(path)` काम `Bun.file(path)` को सौंप देता है, इसलिए range requests, MIME detection, kernel `sendfile` और file न मिलने पर `404` responses को Bun natively संभालता है।

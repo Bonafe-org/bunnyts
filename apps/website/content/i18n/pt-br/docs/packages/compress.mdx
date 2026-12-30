@@ -1,0 +1,45 @@
+---
+sourceHash: d50bf4a10814
+title: "@bunnyts/compress"
+seoTitle: Middleware de Zstd, Brotli e gzip para Bun
+description: Middleware de compressão de respostas em Zstd, Brotli e gzip com negociação de conteúdo, usando o zlib nativo do Bun.
+---
+
+`@bunnyts/compress` negocia o `Accept-Encoding` (`zstd` → `br` → `gzip`), ignora payloads binários ou já comprimidos e sempre emite `Vary: Accept-Encoding`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add compress
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { compress } from "@bunnyts/compress"
+
+export default new Bunny()
+  .use(
+    compress({
+      threshold: 1024,
+      zstd: true,
+      brotli: true,
+    }),
+  )
+  .get("/data", () => ok({ items: Array.from({ length: 200 }, (_, i) => i) }))
+```
+
+## Opções
+
+| Opção       | Padrão                             | Descrição                                                           |
+| ----------- | ---------------------------------- | ------------------------------------------------------------------- |
+| `threshold` | `1024`                             | Tamanho mínimo da resposta, em bytes, para que ela seja comprimida. |
+| `zstd`      | `true`                             | Prefere `zstd` quando anunciado pelo cliente.                       |
+| `brotli`    | `true`                             | Recorre a `br` quando `zstd` não está disponível.                   |
+| `types`     | `text/*`, JSON, JS, XML, SVG, WASM | Prefixos MIME adicionais a tratar como compressíveis.               |
+| `level`     | `{ zstd: 3, brotli: 5, gzip: 6 }`  | Níveis de compressão por codec.                                     |
+
+Uma resposta que ainda está sendo produzida, como `stream()`, é comprimida pedaço por pedaço, e cada pedaço é enviado imediatamente. `threshold` não se aplica a ela, porque seu tamanho não é conhecido.
+
+Codificações que o cliente recusa com `q=0` não são usadas. Streams de eventos, respostas parciais (`206`) e respostas marcadas como `no-transform` ou já codificadas são enviadas como estão. Um `ETag` forte se torna fraco, já que os bytes são diferentes.

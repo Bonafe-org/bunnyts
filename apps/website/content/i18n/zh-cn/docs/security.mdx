@@ -1,0 +1,110 @@
+---
+sourceHash: aa265ec3b258
+title: 安全默认值
+seoTitle: API 安全默认值与响应头
+description: 六个默认安全响应头、1 MB 请求体上限、原型污染防护、拒绝方法覆盖，以及审计检查。
+related: [middleware, auth, packages/csp, packages/cors, packages/rate-limit]
+---
+
+每个 `Bunny` 实例都默认启用 `DEFAULT_SECURITY`。安全防护是默认开启、需要时选择关闭的，而绝不是需要你主动开启的。
+
+## 默认响应头
+
+应用于每个响应，除非在单个路由上显式覆盖，或在 `security` 中禁用：
+
+| 响应头                         | 默认值                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| `x-content-type-options`       | `nosniff`                                                                   |
+| `x-frame-options`              | `DENY`                                                                      |
+| `referrer-policy`              | `strict-origin-when-cross-origin`                                           |
+| `cross-origin-opener-policy`   | `same-origin`                                                               |
+| `cross-origin-resource-policy` | `same-origin`                                                               |
+| `permissions-policy`           | `camera=(), microphone=(), geolocation=(), interest-cohort=()`              |
+| `strict-transport-security`    | `max-age=15552000; includeSubDomains`（仅限 HTTPS + `NODE_ENV=production`） |
+
+`server` 响应头默认不发送（`serverHeader: false`）。
+
+## 请求边界防护
+
+| 防护项                 | 默认值              | 行为                                                                                                         |
+| ---------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `bodyLimitBytes`       | `1_048_576`（1 MB） | 请求体的最大大小。超过的请求会得到 `413`。可以按路由设置。                                                   |
+| `rejectProtoKeys`      | `true`              | 以 `400`（`PrototypePollutionError`）拒绝名为 `__proto__`、`constructor` 或 `prototype` 的 JSON 键。         |
+| `maxJsonDepth`         | `64`                | 请求体解析器接受的最大 JSON 嵌套深度（`400 json_too_deep`）。设为 `0` 可禁用。                               |
+| `rejectMethodOverride` | `true`              | 以 `400` 拒绝 `X-HTTP-Method-Override`、`X-Method-Override`、`X-HTTP-Method` 和 `?_method=` 的方法走私尝试。 |
+| `requestTimeoutMs`     | `30_000`（30 秒）   | 中止卡住的处理函数并返回 `504`。对于长期存活的流，设为 `0` 可禁用。                                          |
+
+## 覆盖默认值
+
+使用 `.security(...)` 或构造函数选项覆盖单个字段：
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny({
+  security: {
+    bodyLimitBytes: 256 * 1024, // 256 KB
+    requestTimeoutMs: 60_000,
+  },
+}).get("/health", "ok")
+```
+
+### 位于受信任的边缘代理之后（`MINIMAL_SECURITY`）
+
+为整个应用调高上限，也就调高了登录和其他公开路由的上限。对于上传，请改为在路由上设置。加上 `rawBody: true` 可以流式读取请求体，而不是把它保存在内存中：
+
+```ts title="src/videos.ts"
+import { Bunny, created } from "@bunnyts/core"
+
+export const videos = new Bunny().post(
+  "/videos",
+  { bodyLimitBytes: 50_000_000, rawBody: true },
+  async ({ req }) => {
+    await Bun.write("./video.mp4", new Response(req.body))
+    return created({ stored: true })
+  },
+)
+```
+
+使用 `rawBody` 时，`body` 是 `undefined`，不允许使用 `body` schema，上限在你读取的过程中生效。
+
+对于 `GET`、`HEAD` 和 `OPTIONS`，请在 app 上声明 `rawBody` 路由，如 `app.options(path, { rawBody: true }, handler)`，这样它才会受到上限约束。`route.options(path).rawBody()` 和分组的 `meta` 没有用来统计字节数的请求体读取器，所以应用会拒绝启动。
+
+通过 [`.mount()`](/docs/routing#mounting-a-fetch-handler) 挂载的处理函数自行读取请求体，所以它的路由在所有方法上都是 `rawBody` 路由，同样的上限也适用。
+
+上限统计的是实际到达的字节数，而不是 `Content-Length` 请求头：比请求头声明的长度更长的请求体会在达到上限时被截断并返回 `413`，你自己传给 `app.fetch()` 的 `Request` 也不例外。
+
+如果边缘代理（Cloudflare、Envoy、nginx）已经设置了响应头、强制执行超时并阻止方法覆盖，可以传入 `MINIMAL_SECURITY` 来去掉每个请求的响应头开销，同时保持 `bodyLimitBytes` 和 `rejectProtoKeys` 生效：
+
+```ts title="src/app.ts"
+import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
+
+export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
+```
+
+## 静态安全审计
+
+在 CI 中运行 `bunny security --check`，可以发现被禁用的防护项、没有 CSRF 防护的 Cookie 会话、没有限流的认证路由，以及未经认证就修改数据的 MCP 工具：
+
+```bash title="Terminal"
+bunny security --check
+```
+
+过短的 JWT 和会话密钥、空的 API 密钥和密码，以及通配符 CORS 不需要检查：相关组件会拒绝启动。
+
+## 错误绝不会到达客户端
+
+只有你抛出的 `BunnyError` 或你返回的响应会按原样发送。其他任何错误都会变成通用的 `500`，带有 `code: "internal_error"`，因为它的消息里可能包含 SQL、路径或凭据。原始错误会输出到 stderr；安装了 `@bunnyts/log` 时则交给它。
+
+## 客户端地址
+
+在你说明自己运行了哪些代理之前，`X-Forwarded-For` 及类似的请求头会被忽略。参见[位于代理之后](/docs/auth#behind-a-proxy)。
+
+## 报告漏洞
+
+请使用 [GitHub 的私密报告功能](https://github.com/Bonafe-org/bunnyts/security/advisories/new)，而不要提交公开的 issue。
+
+<Callout title="CORS、CSP 与 CSRF" tone="note">
+  对于面向浏览器的 API，请通过 `bunny add cors csp session` 添加 `@bunnyts/cors`、`@bunnyts/csp` 和
+  `@bunnyts/session`（`csrfGuard()`）。
+</Callout>

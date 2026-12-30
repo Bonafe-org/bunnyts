@@ -1,0 +1,45 @@
+---
+sourceHash: 7b3d6025b242
+title: "@bunnyts/cors"
+seoTitle: Middleware de CORS para Bun
+description: Plugin de CORS estrito e seguro sem configuração, com listas de permissão pré-compiladas em O(1) e curto-circuito de preflight.
+---
+
+`@bunnyts/cors` impõe listas de permissão de origens explícitas por padrão, recusa `origin: "*"` a menos que você opte por `allowAnyOrigin: true` e sempre rejeita `credentials: true` combinado com origens curinga.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add cors
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { cors } from "@bunnyts/cors"
+
+export default new Bunny()
+  .use(
+    cors({
+      origin: ["https://app.example.com", "https://admin.example.com"],
+      credentials: true,
+      maxAge: 600,
+    }),
+  )
+  .get("/health", () => ok({ ok: true }))
+```
+
+## Opções
+
+| Opção            | Padrão                                         | Descrição                                                                                 |
+| ---------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `origin`         | Obrigatório                                    | `string[]` explícito (compilado para um `Set`), predicado `(origin) => boolean` ou `"*"`. |
+| `methods`        | `GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS` | Verbos HTTP permitidos.                                                                   |
+| `headers`        | `content-type, authorization, x-request-id`    | Cabeçalhos de requisição permitidos.                                                      |
+| `credentials`    | `false`                                        | Define `Access-Control-Allow-Credentials: true` (não permitido com `"*"`).                |
+| `exposeHeaders`  | `undefined`                                    | Cabeçalhos de resposta expostos aos scripts do navegador.                                 |
+| `maxAge`         | `600`                                          | Duração do cache de preflight, em segundos.                                               |
+| `allowAnyOrigin` | `false`                                        | Confirmação explícita obrigatória para habilitar `origin: "*"`.                           |
+
+Erros e respostas `404` também levam os cabeçalhos, para que o código no navegador possa lê-los.

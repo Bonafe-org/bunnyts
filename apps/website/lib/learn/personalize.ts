@@ -2,6 +2,11 @@
  * What a reader told the Learning Center about their setup, and how that changes the
  * commands and text a lesson shows. Pure: the page, the Markdown twin and search all use it.
  */
+import { fill } from "../i18n/paths"
+import { en } from "../i18n/ui/en"
+import type { UiCopy } from "../i18n/ui/types"
+
+type SetupCopy = UiCopy["learn"]["setup"]
 
 export type Shell = "bash" | "powershell"
 export type DeployTarget = "undecided" | "docker" | "fly" | "railway" | "render" | "vercel"
@@ -133,15 +138,21 @@ export function personalizeText(text: string, prefs: Preferences): string {
     .replace(/(^|`)curl /g, prefs.shell === "powershell" ? "$1curl.exe " : "$1curl ")
 }
 
-/** One line that says what the lessons are set up for. */
-export function describePreferences(prefs: Preferences): string {
-  const shell = SHELLS.find((candidate) => candidate.id === prefs.shell)?.label ?? ""
+/** A deploy target's name: a product name as it is, the two descriptive ones in `copy`'s language. */
+export function deployLabel(id: DeployTarget, copy: SetupCopy = en.learn.setup): string {
+  if (id === "undecided") return copy.undecided
+  if (id === "docker") return copy.dockerOrVps
+  return DEPLOY_TARGETS.find((target) => target.id === id)?.label ?? id
+}
+
+/** One line that says what the lessons are set up for, in `copy`'s language. */
+export function describePreferences(prefs: Preferences, copy: SetupCopy = en.learn.setup): string {
   const deploy = DEPLOY_TARGETS.find((target) => target.id === prefs.deploy)
   return [
-    shell,
-    `project ${prefs.project}`,
-    `port ${prefs.port}`,
-    ...(deploy?.href ? [`deploying to ${deploy.label}`] : []),
+    copy.shells[prefs.shell],
+    fill(copy.project, { project: prefs.project }),
+    fill(copy.port, { port: prefs.port }),
+    ...(deploy?.href ? [fill(copy.deployingTo, { host: deployLabel(deploy.id, copy) })] : []),
   ].join(" · ")
 }
 

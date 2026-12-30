@@ -1,0 +1,58 @@
+---
+sourceHash: 1f75a47d5762
+---
+
+Esta lição roda na sua máquina. Você precisa do [Bun](https://bun.sh) 1.5 ou mais recente; nada além disso.
+
+<LearnSetupNote />
+
+<LearnWhen is="bun-missing" note="Se o Bun ainda não está instalado, instale-o primeiro:">
+
+<LearnCommand id="install-bun" />
+
+Depois, abra um novo terminal, para que ele encontre o comando `bun`, e confira com `bun --version`.
+
+</LearnWhen>
+
+## Gere a estrutura do projeto
+
+<LearnCommand id="create" />
+
+O comando cria uma pasta <LearnProject /> a partir do template `minimal`, instala as dependências dela e coloca o `@bunnyts/core` em `src/bunny/` como código-fonte que é seu. Sem `--template`, ele pergunta qual template você quer; estas lições pressupõem `minimal`.
+
+Dois arquivos importam por enquanto:
+
+| Arquivo            | O que é                                                                |
+| ------------------ | ---------------------------------------------------------------------- |
+| `src/app.ts`       | O app. Ele exporta uma instância de `Bunny` e nunca chama `.listen()`. |
+| `test/app.test.ts` | Um teste que chama o app in-process, sem servidor e sem porta.         |
+
+## Execute
+
+<LearnCommand id="dev" />
+
+`bun run dev` serve `src/app.ts` e o recarrega quando você salva. O Bun serve um app `Bunny` exportado como default em `PORT`, ou na 3000.
+
+Em um segundo terminal, chame-o:
+
+<LearnCommand id="call-health" />
+
+## Execute o teste
+
+```bash title="Terminal"
+bun test
+```
+
+O teste importa o mesmo `src/app.ts`. Como o arquivo apenas exporta o app, importá-lo não faz bind em nenhuma porta, então os testes e o servidor de desenvolvimento nunca colidem.
+
+## O que você tem
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny()
+  .get("/health", () => ok({ ok: true }))
+  .get("/hello/:name", ({ params }) => ok({ hello: params.name }))
+```
+
+A próxima lição constrói essa segunda rota do zero, no seu navegador.

@@ -1,0 +1,104 @@
+---
+sourceHash: 2683346251bd
+title: Typed Client
+seoTitle: Typed TypeScript API Client generate करें
+description: अपने BunnyTS route graph से बिना अतिरिक्त runtime बोझ वाले typed TypeScript clients generate करें, या fetchTransport को सीधे इस्तेमाल करें।
+related: [openapi, nextjs, packages/client]
+---
+
+BunnyTS आपके routes को एक छोटे typed client (`client.js` + `client.d.ts`) में बदल देता है, जो browsers, Node, Bun और edge workers में चलता है।
+
+## Typed client generate करें
+
+Client component install करें, फिर अपने app entrypoint से generate करें:
+
+```bash title="Terminal"
+bunny add client
+bunny client ./src/generated src/app.ts --baseUrl https://api.example.com
+```
+
+पहला argument एक directory है। `api` को जैसा है वैसा इस्तेमाल करें, या base URL और headers set करने के लिए `build` इस्तेमाल करें:
+
+```ts title="src/api.ts"
+import { build } from "./generated/client.js"
+
+export const api = build({
+  baseUrl: "https://api.example.com",
+  headers: () => ({ authorization: `Bearer ${getToken()}` }),
+})
+
+const user = await api.users.get<User>({ params: { id: "u_1" } })
+```
+
+`headers` एक function भी हो सकता है, जो हर request के लिए चलता है।
+
+### Inputs और outputs
+
+Inputs के types हर route के `params`, `query` और `body` schemas से आते हैं। Results के types route के `responses` से आते हैं:
+
+```ts
+new Bunny().get("/users/:id", { responses: { 200: User } }, ({ params }) => ok(find(params.id)))
+```
+
+`responses` के बिना result तब तक `unknown` रहता है जब तक आप उसका type न बताएँ, जैसे ऊपर `get<User>` में, क्योंकि handler का return type चलते हुए app से पढ़ा नहीं जा सकता।
+
+### Method के नाम
+
+Client पर route कहाँ रहेगा, यह चुनने के लिए उसे एक नाम दें। Dots से groups बनते हैं:
+
+```ts
+new Bunny().get("/users/:id", { meta: { name: "users.get" } }, ({ params }) =>
+  ok({ id: params.id }),
+)
+```
+
+Router object से आए route का नाम उसकी keys से बनता है, इसलिए `.router({ users: { get } })` से `api.users.get` मिलता है। दोनों में से कुछ भी न हो तो method और path इस्तेमाल होते हैं: `GET /users/:id` बन जाता है `api.getUsersById`। दो routes का नाम एक ही निकले तो यह error है।
+
+## Result-typed errors (`--result-types`)
+
+Default रूप से विफल request throw करता है। इसकी जगह `{ ok: true, data }` या `{ ok: false, error }` पाने के लिए `--result-types` दें:
+
+```bash title="Terminal"
+bunny client ./src/generated src/app.ts --result-types
+```
+
+```ts title="src/users.ts"
+const result = await api.users.create<User>({ body: { email: "ada@example.com" } })
+
+if (!result.ok) {
+  console.error(result.error.status, result.error.code, result.error.fix)
+} else {
+  console.log(result.data.id)
+}
+```
+
+## Low-level `createClient` और `fetchTransport`
+
+जब आपको custom retries, headers या inject किया हुआ `fetch` implementation चाहिए (उदाहरण के लिए tests में `app.fetch`), तब `createClient` को `fetchTransport` के साथ इस्तेमाल करें:
+
+```ts title="src/client.ts"
+import { createClient, fetchTransport } from "@bunnyts/client"
+
+const client = createClient(
+  fetchTransport({
+    baseUrl: "http://localhost:3000",
+    headers: { "x-api-version": "2026-01" },
+  }),
+)
+
+const res = await client.call({
+  method: "GET",
+  path: "/users/:id",
+  params: { id: "42" },
+})
+```
+
+## क्या भेजा जाता है
+
+- **Query:** list अपनी key दोहराती है, इसलिए `{ tag: ["a", "b"] }` बन जाता है `?tag=a&tag=b`। Dates ISO format में भेजी जाती हैं।
+- **Body:** objects और strings JSON के रूप में भेजे जाते हैं। `FormData`, `URLSearchParams`, `Blob`, bytes और streams जैसे हैं वैसे भेजे जाते हैं। किसी string को जैसा है वैसा भेजने के लिए उसका `content-type` header set करें।
+
+## SSE subscriptions और TanStack Query
+
+- **Server-Sent Events**: `import { subscribe } from "@bunnyts/client"` events को `fetch` से पढ़ता है, इसलिए यह headers भेज सकता है। Server error के साथ जवाब दे तो यह throw करता है, और जब आप loop से बाहर निकलते हैं तो connection बंद कर देता है।
+- **TanStack Query**: `import { queryOptions, mutationOptions } from "@bunnyts/client/tanstack-query"` generate किए गए method से query keys और options बनाता है: `useQuery(queryOptions(api.users.get, { params: { id } }))`।

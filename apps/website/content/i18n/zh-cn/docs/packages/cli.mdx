@@ -1,0 +1,33 @@
+---
+sourceHash: 5be7d9c1a328
+title: "@bunnyts/cli"
+seoTitle: "@bunnyts/cli 包"
+description: 用于搭建项目脚手架、运行热重载开发服务器、AOT 构建、代码生成、审计，以及管理源码归你所有的注册表组件的 CLI。
+---
+
+`@bunnyts/cli` 提供 `bunny` 可执行文件，用于本地开发、生产环境 AOT 构建、OpenAPI/客户端/MCP 投影以及注册表操作。
+
+## 安装
+
+```bash title="Terminal"
+bun add -d @bunnyts/cli
+# or run without installing:
+bunx @bunnyts/cli --help
+```
+
+## 主要命令
+
+```bash title="Terminal"
+bunny init api
+bunny dev src/app.ts
+bunny build src/app.ts --bundle --minify --strict
+bunny routes src/app.ts
+bunny security --check
+bunny env --check
+bunny client ./src/client src/app.ts --result-types
+bunny openapi ./openapi.json
+bunny mcp src/app.ts --audit
+bunny add auth-jwt rate-limit log
+```
+
+每个命令和标志的说明请参阅完整的 [CLI 参考](/docs/cli)。

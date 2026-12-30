@@ -1,0 +1,104 @@
+---
+sourceHash: 2683346251bd
+title: Cliente tipado
+seoTitle: Gere um cliente de API tipado em TypeScript
+description: Gere clientes TypeScript tipados, sem peso extra em runtime, a partir do grafo de rotas do BunnyTS, ou use fetchTransport diretamente.
+related: [openapi, nextjs, packages/client]
+---
+
+O BunnyTS transforma suas rotas em um cliente tipado e pequeno (`client.js` + `client.d.ts`) que roda em navegadores, Node, Bun e edge workers.
+
+## Gere um cliente tipado
+
+Instale o componente client e depois gere o cliente a partir do ponto de entrada do seu app:
+
+```bash title="Terminal"
+bunny add client
+bunny client ./src/generated src/app.ts --baseUrl https://api.example.com
+```
+
+O primeiro argumento é um diretório. Use `api` como está, ou `build` para definir a URL base e os cabeçalhos:
+
+```ts title="src/api.ts"
+import { build } from "./generated/client.js"
+
+export const api = build({
+  baseUrl: "https://api.example.com",
+  headers: () => ({ authorization: `Bearer ${getToken()}` }),
+})
+
+const user = await api.users.get<User>({ params: { id: "u_1" } })
+```
+
+`headers` pode ser uma função, que roda a cada requisição.
+
+### Entradas e saídas
+
+As entradas são tipadas a partir dos esquemas `params`, `query` e `body` de cada rota. Os resultados são tipados a partir de `responses` da rota:
+
+```ts
+new Bunny().get("/users/:id", { responses: { 200: User } }, ({ params }) => ok(find(params.id)))
+```
+
+Sem `responses`, um resultado é `unknown` até você informar o tipo dele, como em `get<User>` acima, porque o tipo de retorno de um handler não pode ser lido do app em execução.
+
+### Nomes dos métodos
+
+Dê um nome a uma rota para escolher onde ela fica no cliente. Pontos criam grupos:
+
+```ts
+new Bunny().get("/users/:id", { meta: { name: "users.get" } }, ({ params }) =>
+  ok({ id: params.id }),
+)
+```
+
+Uma rota vinda de um objeto router recebe o nome das suas chaves, então `.router({ users: { get } })` resulta em `api.users.get`. Sem nenhum dos dois, usam-se o método e o caminho: `GET /users/:id` vira `api.getUsersById`. Duas rotas que acabam com o mesmo nome são um erro.
+
+## Erros tipados como resultado (`--result-types`)
+
+Por padrão, uma requisição que falha lança uma exceção. Passe `--result-types` para receber `{ ok: true, data }` ou `{ ok: false, error }` no lugar:
+
+```bash title="Terminal"
+bunny client ./src/generated src/app.ts --result-types
+```
+
+```ts title="src/users.ts"
+const result = await api.users.create<User>({ body: { email: "ada@example.com" } })
+
+if (!result.ok) {
+  console.error(result.error.status, result.error.code, result.error.fix)
+} else {
+  console.log(result.data.id)
+}
+```
+
+## `createClient` e `fetchTransport` de baixo nível
+
+Use `createClient` com `fetchTransport` quando quiser novas tentativas personalizadas, cabeçalhos ou uma implementação de `fetch` injetada (por exemplo, `app.fetch` nos testes):
+
+```ts title="src/client.ts"
+import { createClient, fetchTransport } from "@bunnyts/client"
+
+const client = createClient(
+  fetchTransport({
+    baseUrl: "http://localhost:3000",
+    headers: { "x-api-version": "2026-01" },
+  }),
+)
+
+const res = await client.call({
+  method: "GET",
+  path: "/users/:id",
+  params: { id: "42" },
+})
+```
+
+## O que é enviado
+
+- **Query:** uma lista repete a própria chave, então `{ tag: ["a", "b"] }` vira `?tag=a&tag=b`. Datas são enviadas no formato ISO.
+- **Corpo:** objetos e strings são enviados como JSON. `FormData`, `URLSearchParams`, `Blob`, bytes e streams são enviados como estão. Para enviar uma string como está, defina o cabeçalho `content-type` dela.
+
+## Assinaturas SSE e TanStack Query
+
+- **Server-Sent Events**: `import { subscribe } from "@bunnyts/client"` lê eventos com `fetch`, então consegue enviar cabeçalhos. Lança uma exceção quando o servidor responde com um erro e desconecta quando você sai do loop.
+- **TanStack Query**: `import { queryOptions, mutationOptions } from "@bunnyts/client/tanstack-query"` monta chaves de query e opções a partir de um método gerado: `useQuery(queryOptions(api.users.get, { params: { id } }))`.

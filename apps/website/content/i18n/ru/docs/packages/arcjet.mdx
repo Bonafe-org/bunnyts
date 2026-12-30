@@ -1,0 +1,46 @@
+---
+sourceHash: b9db348ca573
+title: "@bunnyts/arcjet"
+seoTitle: Обнаружение ботов Arcjet и Shield WAF для API на BunnyTS
+description: Защитите маршруты BunnyTS с помощью Arcjet — обнаружение ботов, shield WAF, проверка email и ограничение частоты запросов, безопасно связанные с clientIp().
+---
+
+`@bunnyts/arcjet` выполняет правила [Arcjet](https://arcjet.com) (`shield`, `detectBot`, `tokenBucket`, `fixedWindow`, `validateEmail` и другие) как middleware BunnyTS. Он определяет адрес клиента через `clientIp()` из BunnyTS и передаёт его через `ipSrc`, удаляя недоверенные заголовки пересылки всякий раз, когда проверенного IP нет, — поэтому клиенты не могут подделать `X-Forwarded-For`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add arcjet
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import arcjetBun, { detectBot, shield, tokenBucket } from "@arcjet/bun"
+import { arcjet } from "@bunnyts/arcjet"
+import { Bunny } from "@bunnyts/core"
+
+const aj = arcjetBun({
+  key: process.env.ARCJET_KEY!,
+  rules: [
+    shield({ mode: "LIVE" }),
+    detectBot({ mode: "LIVE", allow: ["CATEGORY:SEARCH_ENGINE"] }),
+    tokenBucket({ mode: "LIVE", refillRate: 5, interval: 10, capacity: 10 }),
+  ],
+})
+
+export default new Bunny()
+  .use(arcjet(aj, { props: () => ({ requested: 1 }) }))
+  .get("/api/data", () => ({ ok: true }))
+```
+
+Отказы из-за ограничения частоты запросов возвращают `429` с `Retry-After`; отказы из-за ботов, shield и email возвращают `403`. Запросы проверяются по копии без тела, поэтому последующие обработчики JSON и форм читают тело как обычно.
+
+## Параметры
+
+| Параметр     | По умолчанию  | Описание                                                                                          |
+| ------------ | ------------- | ------------------------------------------------------------------------------------------------- |
+| `clientIp`   | Адрес сокета  | Параметры доверия прокси, которые передаются в `clientIp()` из BunnyTS.                           |
+| `props`      | —             | Свойства отдельного запроса, которые передаются в `aj.protect()`, например `{ requested: 1 }`.    |
+| `failClosed` | `false`       | Возвращать `503` вместо того, чтобы пропускать трафик, когда API решений Arcjet отвечает ошибкой. |
+| `onDenied`   | `429` / `403` | Собственный обработчик, возвращающий `Response`, когда `decision.isDenied()` равно `true`.        |

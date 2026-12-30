@@ -1,0 +1,77 @@
+---
+sourceHash: 3e8e3feec3c8
+title: Render
+seoTitle: BunnyTS API को Render पर Deploy करें
+description: BunnyTS को Render पर natively deploy करें, Bun 1.5, render.yaml Blueprints, /readyz health checks और render() env preset के साथ।
+---
+
+Render में Bun का native support है और **Bun 1.5** default runtime है — जब तक आपको custom OS packages न चाहिए हों, Dockerfile की ज़रूरत नहीं।
+
+## 1. `render()` से env validate करें
+
+```ts title="src/env.ts"
+import { createEnv, e, render, secret } from "@bunnyts/env"
+
+export const env = createEnv({
+  extends: [render()],
+  server: {
+    PORT: e.port({ default: 10000 }),
+    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
+  },
+})
+```
+
+`render()` preset इन variables को type देता है: `RENDER`, `RENDER_EXTERNAL_URL`, `RENDER_EXTERNAL_HOSTNAME`, `RENDER_SERVICE_ID`, `RENDER_SERVICE_NAME`, `RENDER_GIT_COMMIT` और `RENDER_INSTANCE_ID`।
+
+## 2. `0.0.0.0` पर bind करें और `/readyz` expose करें
+
+Render web services को `PORT` पर bind करता है (Render पर default `10000`) और TLS को अपने edge proxy पर terminate करता है (`trustedProxies: 1`):
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { bunnyEnv } from "@bunnyts/env"
+import { health } from "@bunnyts/health"
+import { log } from "@bunnyts/log"
+import { rateLimit } from "@bunnyts/rate-limit"
+import { env } from "./env"
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: "0.0.0.0",
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health({ cacheMs: 2_000 }))
+  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
+  .get("/hello", () =>
+    ok({
+      ok: true,
+      service: env.RENDER_SERVICE_NAME ?? "local",
+    }),
+  )
+```
+
+## 3. `render.yaml` Blueprint जोड़ें
+
+```yaml title="render.yaml"
+services:
+  - type: web
+    name: my-bunny-api
+    runtime: node
+    buildCommand: bun install --frozen-lockfile && bunx bunny build src/app.ts --bundle --minify
+    startCommand: bun run dist/app.js
+    healthCheckPath: /readyz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+```
+
+Render के default native runtime में Bun 1.5 पहले से install आता है, इसलिए `bun install`, `bunny build` और `bun run` बिना custom container के natively चलते हैं।
+
+अगर आप explicit Alpine container पसंद करते हैं, तो `runtime: docker` पर switch करें और [minimal Dockerfile](/docs/hosting/docker) इस्तेमाल करें।
+
+## 4. Deploy करें
+
+`render.yaml` को GitHub/GitLab पर push करें और Render में एक **Blueprint** बनाएँ — या एक Web Service बनाएँ जो उन्हीं `buildCommand`, `startCommand` और `/readyz` health check path की ओर इशारा करे।

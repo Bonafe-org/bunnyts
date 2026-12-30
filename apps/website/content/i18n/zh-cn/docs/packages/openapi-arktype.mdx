@@ -1,0 +1,32 @@
+---
+sourceHash: 49c3d4075607
+title: "@bunnyts/openapi-arktype"
+seoTitle: ArkType 到 OpenAPI 的转换器
+description: 用于 @bunnyts/openapi 的零依赖 ArkType v2 SchemaConverter 插件。
+---
+
+`@bunnyts/openapi-arktype` 通过结构特征识别 ArkType v2 schema，并委托给它们原生的 `.toJsonSchema()` 方法，不需要把 ArkType 作为运行时依赖。
+
+## 安装
+
+```bash title="Terminal"
+bunny add openapi-arktype
+```
+
+## 用法
+
+```ts title="src/openapi.ts"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { arktypeConverter } from "@bunnyts/openapi-arktype"
+import { api } from "./app"
+
+export const oa = openapiHandlers(api.build(), {
+  title: "Inventory API",
+  version: "1.0.0",
+  converters: [arktypeConverter],
+})
+```
+
+| 导出               | 类型              | 说明                                                            |
+| ------------------ | ----------------- | --------------------------------------------------------------- |
+| `arktypeConverter` | `SchemaConverter` | 通过 `toJsonSchema` 识别 ArkType v2 schema 并输出 JSON Schema。 |

@@ -1,0 +1,59 @@
+---
+sourceHash: 90ce3e90ab44
+title: "@bunnyts/clerk"
+seoTitle: Autenticação Clerk para APIs BunnyTS
+description: Verifique sessões do Clerk numa API BunnyTS, leia o utilizador e a organização em ctx.auth e proteja rotas privadas.
+---
+
+`@bunnyts/clerk` verifica sessões do [Clerk](https://clerk.com) e coloca-as em `ctx.auth`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add clerk
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import { createClerkClient } from "@clerk/backend"
+import { clerk, requireSession } from "@bunnyts/clerk"
+import { Bunny } from "@bunnyts/core"
+
+const client = createClerkClient({
+  secretKey: process.env.CLERK_SECRET_KEY!,
+  publishableKey: process.env.CLERK_PUBLISHABLE_KEY!,
+})
+
+export default new Bunny()
+  .use(clerk(client, { authorizedParties: ["https://example.com"] }))
+  .use(requireSession())
+  .get("/me", async ({ ctx }) => {
+    const { userId, orgId } = await ctx.auth.require()
+    return { userId, orgId }
+  })
+```
+
+A partir do frontend, envie o token obtido com `getToken()` do Clerk como `Authorization: Bearer <token>`. No mesmo domínio, o cookie do Clerk também funciona.
+
+## Funções
+
+A sessão tem o `has()` do Clerk:
+
+```ts
+app.delete("/projects/:id", async ({ ctx, params }) => {
+  const session = await ctx.auth.require()
+  if (!session.has({ role: "org:admin" })) return forbidden()
+  await deleteProject(params.id, session.orgId)
+  return noContent()
+})
+```
+
+Só são aceites tokens de sessão, não tokens OAuth nem tokens de máquina. Uma sessão que ainda tem um passo obrigatório por concluir, como a configuração da autenticação de dois fatores, conta como sem sessão iniciada. Uma página aberta diretamente no browser com um cookie expirado recebe um `401` em vez do redirecionamento do Clerk, pelo que as páginas devem ser carregadas a partir do frontend.
+
+## Opções
+
+| Opção               | Predefinição           | Descrição                                                                                                                  |
+| ------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `authorizedParties` | Obrigatória            | Origens dos frontends que podem chamar esta API. Sem ela, os tokens destinados a outros sites no seu domínio funcionariam. |
+| `jwtKey`            | Obtida da API do Clerk | A chave pública do Clerk em formato PEM, para verificar tokens sem um pedido de rede.                                      |

@@ -1,0 +1,67 @@
+---
+sourceHash: 27bdc64f0b83
+title: "@bunnyts/idempotency"
+seoTitle: 适用于 Bun 的 Idempotency-Key 中间件
+description: 遵循 RFC 的 Idempotency-Key 中间件，支持处理中加锁、响应重放和 SQLite 持久化。
+---
+
+`@bunnyts/idempotency` 保护会修改数据的端点（`POST`、`PUT`、`PATCH`、`DELETE`）不受客户端重试的影响。某个 `Idempotency-Key` 的第一个响应会被存储下来，并在重放时带上 `Idempotent-Replayed: true`。
+
+## 安装
+
+```bash title="Terminal"
+bunny add idempotency
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny, created } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
+import { sqliteIdempotency } from "@bunnyts/idempotency/sqlite"
+
+export default new Bunny()
+  .use(
+    idempotency({
+      store: sqliteIdempotency({ path: "./.bunny/idempotency.sqlite" }),
+      ttlMs: 24 * 60 * 60 * 1000,
+    }),
+  )
+  .post("/charges", () => created({ chargeId: crypto.randomUUID() }))
+```
+
+一个键属于使用它的调用方和 URL：
+
+- 另一个用户使用相同的键，或在另一个 URL 上使用相同的键，都会运行处理函数。
+- 相同的键搭配不同的请求体会返回 `422`。
+- 第一个请求仍在运行时的重试会返回 `409`。
+
+Cookie 不会被存储或重放。
+
+服务器错误、抛出的错误以及 `408`、`409`、`425` 和 `429` 也不会被存储，因此重试会再次运行处理函数。如果你的处理函数可能中途失败，例如在扣款之后，请把同一个键继续传给支付提供商。
+
+## 多台服务器
+
+内存存储和 SQLite 存储都属于单台机器。重试可能到达另一台服务器，因此有多台服务器时，键应当存放在 Redis 中：
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { idempotency } from "@bunnyts/idempotency"
+import { redisIdempotency } from "@bunnyts/idempotency/redis"
+
+export default new Bunny().use(idempotency({ store: redisIdempotency() }))
+```
+
+它使用 Bun 内置的客户端并读取 `REDIS_URL`。传入 `client` 可以使用另一个连接，传入 `prefix` 可以更改键的开头。如果 Redis 不可用，需要它的请求会以 `500` 失败。
+
+如果你编写自己的存储，请为它提供 `renew(key, ttlMs)`。没有它的话，比 `lockMs` 更慢的处理函数可能运行两次。
+
+## 选项
+
+| 选项      | 默认值                               | 说明                                                                                                         |
+| --------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `store`   | `memoryStore()`                      | `IdempotencyStore` 的实现（单台服务器用 `sqliteIdempotency({ path })`，多台服务器用 `redisIdempotency()`）。 |
+| `ttlMs`   | `86_400_000`（24 小时）              | 重放保留窗口，单位为毫秒。                                                                                   |
+| `lockMs`  | `300_000`（5 分钟）                  | 崩溃之后键保持锁定的时长。处理函数运行期间锁会被续期，因此较慢的处理函数不会运行两次。                       |
+| `scope`   | 用户、会话、API 密钥或凭据请求头     | 标识调用方的 `({ req, ctx }) => string`。它在重试前后必须保持不变。                                          |
+| `methods` | `["POST", "PUT", "PATCH", "DELETE"]` | 检查 `Idempotency-Key` 的 HTTP 方法。                                                                        |

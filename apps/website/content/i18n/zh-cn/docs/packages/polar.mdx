@@ -1,0 +1,64 @@
+---
+sourceHash: 5e17db4a065a
+title: "@bunnyts/polar"
+seoTitle: 适用于 Bun 的 Polar 结账与 Webhook
+description: 为 BunnyTS API 添加 Polar 结账、客户门户，以及经过验证、带类型的 webhook。
+---
+
+`@bunnyts/polar` 添加 [Polar](https://polar.sh) 结账、客户门户和 webhook，每个事件对应一个带类型的处理函数。Polar 是登记商户（merchant of record），因此由它处理销售税和增值税。
+
+## 安装
+
+```bash title="Terminal"
+bunny add polar
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { polar } from "@bunnyts/polar"
+import { createPolar, webhooks } from "@polar-sh/sdk/2026-10"
+
+const client = createPolar({ accessToken: process.env.POLAR_ACCESS_TOKEN! })
+
+export default new Bunny()
+  // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
+  .use(
+    polar(client, {
+      products: { pro: "<product id>" },
+      successUrl: "https://example.com/welcome",
+      customer: async ({ ctx }) => {
+        const session = await ctx.auth.session()
+        return session && { id: session.user.id, email: session.user.email }
+      },
+      webhook: {
+        secret: process.env.POLAR_WEBHOOK_SECRET!,
+        validateEvent: webhooks.validateEvent,
+        on: {
+          "customer.state_changed": async (event) => {
+            const { external_id: userId, active_subscriptions } = event.data
+            await setPlan(userId, active_subscriptions.length > 0)
+          },
+        },
+      },
+    }),
+  )
+```
+
+链接到 `/checkout/pro` 来销售该套餐，链接到 `/portal` 来管理它。在 Polar 中，添加一个指向 `/webhooks/polar` 的 webhook 端点。
+
+导入路径中的日期是 Polar 的 API 版本。Polar 会移除旧版本，所以请不时查看它的更新日志。要迁移到较新的版本，只需修改导入：这个组件适用于其中任何一个版本。
+
+请在 webhook 中授予访问权限，而不是在成功页面中，因为任何人都能打开成功页面。关于重试和重复事件，请参阅[计费](/docs/integrations/billing)。
+
+## 选项
+
+| 选项         | 默认值         | 说明                                                                                                    |
+| ------------ | -------------- | ------------------------------------------------------------------------------------------------------- |
+| `products`   | 无             | 产品 ID，以 URL 中使用的名称为键。                                                                      |
+| `customer`   | 无             | 已登录的用户，形式为 `{ id, email?, name? }`。请从会话中获取。                                          |
+| `successUrl` | Polar 的默认值 | 付款后跳转的地址。`{CHECKOUT_ID}` 会被替换。                                                            |
+| `returnUrl`  | 无             | 返回按钮指向的地址。                                                                                    |
+| `webhook`    | 无             | `secret`（轮换期间可以是数组）、与客户端版本相同的 `validateEvent`，以及为每个事件提供处理函数的 `on`。 |
+| `paths`      | 见上文         | `checkout`、`portal` 和 `webhook` 的路径。                                                              |

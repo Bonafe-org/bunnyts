@@ -1,0 +1,110 @@
+---
+sourceHash: aa265ec3b258
+title: Безопасность по умолчанию
+seoTitle: Настройки безопасности API по умолчанию и заголовки
+description: Шесть заголовков безопасности по умолчанию, лимит тела в 1 МБ, защита от prototype pollution, отклонение переопределения метода и проверки аудита.
+related: [middleware, auth, packages/csp, packages/cors, packages/rate-limit]
+---
+
+Каждый экземпляр `Bunny` поставляется с включённым `DEFAULT_SECURITY`. Средства защиты можно только отключить явно — включать их никогда не требуется.
+
+## Заголовки ответа по умолчанию
+
+Применяются к каждому ответу, если только они явно не переопределены для маршрута или не отключены в `security`:
+
+| Заголовок                      | Значение по умолчанию                                                        |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| `x-content-type-options`       | `nosniff`                                                                    |
+| `x-frame-options`              | `DENY`                                                                       |
+| `referrer-policy`              | `strict-origin-when-cross-origin`                                            |
+| `cross-origin-opener-policy`   | `same-origin`                                                                |
+| `cross-origin-resource-policy` | `same-origin`                                                                |
+| `permissions-policy`           | `camera=(), microphone=(), geolocation=(), interest-cohort=()`               |
+| `strict-transport-security`    | `max-age=15552000; includeSubDomains` (только HTTPS + `NODE_ENV=production`) |
+
+Заголовок `server` по умолчанию не отправляется (`serverHeader: false`).
+
+## Защита на границе запроса
+
+| Защита                 | По умолчанию       | Поведение                                                                                                                          |
+| ---------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `bodyLimitBytes`       | `1_048_576` (1 МБ) | Наибольший размер тела запроса. На тела большего размера возвращается `413`. Можно задать для отдельного маршрута.                 |
+| `rejectProtoKeys`      | `true`             | Отклоняет ключи JSON с именами `__proto__`, `constructor` или `prototype` с кодом `400` (`PrototypePollutionError`).               |
+| `maxJsonDepth`         | `64`               | Максимальная глубина вложенности JSON, которую принимает парсер тела (`400 json_too_deep`). Задайте `0`, чтобы отключить.          |
+| `rejectMethodOverride` | `true`             | Отклоняет попытки подмены метода через `X-HTTP-Method-Override`, `X-Method-Override`, `X-HTTP-Method` и `?_method=` с кодом `400`. |
+| `requestTimeoutMs`     | `30_000` (30 с)    | Прерывает зависшие обработчики и возвращает `504`. Задайте `0`, чтобы отключить для долгоживущих потоков.                          |
+
+## Переопределение значений по умолчанию
+
+Переопределяйте отдельные поля через `.security(...)` или параметры конструктора:
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny({
+  security: {
+    bodyLimitBytes: 256 * 1024, // 256 KB
+    requestTimeoutMs: 60_000,
+  },
+}).get("/health", "ok")
+```
+
+### За доверенным edge-прокси (`MINIMAL_SECURITY`)
+
+Увеличение лимита для всего приложения увеличивает его и для входа, и для других публичных маршрутов. Для загрузки файлов задайте его на маршруте. Добавьте `rawBody: true`, чтобы читать тело потоком, а не держать его в памяти:
+
+```ts title="src/videos.ts"
+import { Bunny, created } from "@bunnyts/core"
+
+export const videos = new Bunny().post(
+  "/videos",
+  { bodyLimitBytes: 50_000_000, rawBody: true },
+  async ({ req }) => {
+    await Bun.write("./video.mp4", new Response(req.body))
+    return created({ stored: true })
+  },
+)
+```
+
+С `rawBody` значение `body` равно `undefined`, схема `body` не допускается, а лимит применяется по мере чтения.
+
+Для `GET`, `HEAD` и `OPTIONS` объявляйте маршрут с `rawBody` на приложении, как в `app.options(path, { rawBody: true }, handler)`, чтобы на него действовал лимит. У `route.options(path).rawBody()` и у `meta` группы нет читателя тела, который считал бы байты, поэтому приложение отказывается запускаться.
+
+Обработчик, подключённый через [`.mount()`](/docs/routing#mounting-a-fetch-handler), сам читает своё тело, поэтому его маршруты являются маршрутами `rawBody` для любого метода и на них действует тот же лимит.
+
+Лимит считает реально пришедшие байты, а не заголовок `Content-Length`: тело длиннее, чем заявлено в заголовке, обрезается на лимите с `413`, в том числе для `Request`, который вы сами передаёте в `app.fetch()`.
+
+Если edge-прокси (Cloudflare, Envoy, nginx) уже устанавливает заголовки ответа, обеспечивает таймауты и блокирует переопределение метода, передайте `MINIMAL_SECURITY`, чтобы убрать накладные расходы на заголовки при каждом запросе, сохранив `bodyLimitBytes` и `rejectProtoKeys` активными:
+
+```ts title="src/app.ts"
+import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
+
+export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
+```
+
+## Статический аудит безопасности
+
+Запускайте `bunny security --check` в CI, чтобы обнаруживать отключённые средства защиты, cookie-сессии без защиты от CSRF, маршруты аутентификации без ограничения частоты запросов и MCP-инструменты, которые изменяют данные без аутентификации:
+
+```bash title="Terminal"
+bunny security --check
+```
+
+Короткие секреты JWT и сессий, пустые API-ключи и пароли, а также CORS с wildcard в проверке не нуждаются: компоненты отказываются запускаться.
+
+## Ошибки никогда не доходят до клиента
+
+Только `BunnyError`, который вы выбрасываете, или ответ, который вы возвращаете, отправляется как написано. Любая другая ошибка превращается в обобщённый `500` с `code: "internal_error"`, потому что её сообщение может содержать SQL, пути или учётные данные. Исходная ошибка попадает в stderr или в `@bunnyts/log`, если он установлен.
+
+## Адреса клиентов
+
+`X-Forwarded-For` и подобные заголовки игнорируются, пока вы не укажете, какие прокси у вас работают. См. [За прокси](/docs/auth#behind-a-proxy).
+
+## Сообщить об уязвимости
+
+Пожалуйста, используйте [приватные сообщения об уязвимостях на GitHub](https://github.com/Bonafe-org/bunnyts/security/advisories/new), а не публичный issue.
+
+<Callout title="CORS, CSP и CSRF" tone="note">
+  Для API, с которыми работает браузер, добавьте `@bunnyts/cors`, `@bunnyts/csp` и
+  `@bunnyts/session` (`csrfGuard()`) через `bunny add cors csp session`.
+</Callout>

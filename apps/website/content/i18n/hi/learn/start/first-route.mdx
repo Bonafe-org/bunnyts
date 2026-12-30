@@ -1,0 +1,34 @@
+---
+sourceHash: e1bafd4cb7ae
+---
+
+BunnyTS app एक `Bunny` instance होता है जिस पर routes chain किए जाते हैं। हर verb method एक path और एक handler लेता है:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny().get("/health", () => ok({ ok: true }))
+```
+
+`ok()` अपने argument को JSON के रूप में `200` के साथ लौटाता है।
+
+## Path parameters
+
+`:` से शुरू होने वाला segment एक parameter होता है। उसकी value `params` में आती है, और path string से पहले ही typed होती है:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny().get("/users/:id", ({ params }) => {
+  // params.id is a string. params.name would be a type error.
+  return ok({ id: params.id })
+})
+```
+
+## आपका काम
+
+Editor में मौजूद app में एक route है। दूसरा जोड़ें:
+
+- `GET /hello/:name` का जवाब `{ "hello": <name> }` है।
+
+दाईं ओर दी गई requests को अपने app पर भेजने के लिए **जाँचें** दबाएँ। Code आपके browser में, असली `@bunnyts/core` पर चलता है।

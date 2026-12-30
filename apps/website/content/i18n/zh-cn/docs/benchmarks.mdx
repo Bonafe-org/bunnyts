@@ -1,0 +1,70 @@
+---
+sourceHash: 77cff24ee8bf
+title: 基准测试
+seoTitle: BunnyTS 与 Hono、Elysia、Fastify 的基准测试对比
+description: BunnyTS、Elysia、Hono、h3、Fastify、Express、Koa、Nest、Gin、Echo 和 Laravel 的吞吐量、内存占用和打包体积，并附完整的测试方法。
+---
+
+在 12 个框架构建中，BunnyTS 在 Plain text、JSON、Params + query 以及 Params + POST 平均值上的吞吐量最高（Elysia v2 RC 在 JSON POST 上以 1.4% 的优势略微领先，而 BunnyTS 即使在 minimal 模式下也保留了请求体大小限制、JSON 深度上限和原型污染防护）。在 JavaScript/TypeScript 框架中，BunnyTS 的内存占用也最低，只有 Go 的 Echo 和 Gin 用得更少；而 h3 和 Hono 的 hello-world 打包体积更小。
+
+<Callout>
+  这些结果是在 Hyper（BunnyTS 所 fork 的项目）上、在 fork 时的那个提交上测得的。
+  运行时代码没有改动，但这些数字尚未以 BunnyTS 的名义重新跑过。 运行 `bun run bench:tfb`
+  可以复现这些结果。
+</Callout>
+
+## 结果
+
+<BenchmarkTable />
+
+## 每一列测量的内容
+
+| 列             | 请求                                                                     |
+| -------------- | ------------------------------------------------------------------------ |
+| Plain text     | `GET /plaintext` 返回 `Hello, World!`，每批 16 个管线化（pipelined）请求 |
+| JSON           | `GET /json` 返回一个新序列化的对象，不使用管线化                         |
+| Params + query | 带查询字符串的 `GET /users/:id`，不使用管线化                            |
+| JSON POST      | 带 JSON 请求体的 `POST /users`，不使用管线化                             |
+| Memory         | 压测跑完之后服务器进程的常驻内存                                         |
+| Bundle         | 一个 hello-world 应用压缩后的 JavaScript 打包产物                        |
+
+首页上的 **Params + POST** 标签页是 `Params + query` 和 `JSON POST` 两列的平均值。
+
+## 安全设置
+
+表中的 BunnyTS 构建运行在 minimal 模式下（关闭响应安全头、方法覆盖检查、HSTS 和请求超时，同时保留请求体大小限制、JSON 嵌套深度上限和原型污染防护）。这与那些默认不添加安全头的框架的基线一致（也是部署在 Cloudflare 或 Nginx 这类边缘代理之后时使用的预设）。
+
+在本地运行 `bun run bench:tfb` 时，也会对启用了全部开箱即用防护的 BunnyTS（`bunny-default`）进行基准测试。
+
+## 如何解读这些数字
+
+- **压测工具与服务器共用同一台机器。** 绝对数值在你的硬件上会有所不同。请比较各行之间的差异，而不是总量。
+- **运行时不同。** BunnyTS、Elysia、Hono 和 h3 以 Bun AOT 构建的形式运行。Fastify、Koa、Express 和 Nest 运行在 Node.js 上。这两组之间的差距有一部分来自运行时，而不是框架。
+- **处理函数几乎不做任何工作。** 一旦路由要查询数据库或执行 schema 校验，这部分工作就会主导响应时间，框架之间的差距也随之缩小。
+
+## 自己运行
+
+这套测试位于 BunnyTS 仓库中的 [`tools/bench-techempower.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-techempower.ts)。以下设置与已发布的那次运行一致：
+
+```bash title="Terminal"
+git clone https://github.com/Bonafe-org/bunnyts && cd bunny
+bun install
+TFB_SERVER_WORKERS=1 TFB_LOAD_WORKERS=2 TFB_CONNS=64 TFB_DURATION_MS=2000 bun run bench:tfb
+```
+
+结果会写入 `bench-reports/techempower.json`。
+
+## 包的影响
+
+每个包的文档页、注册表清单（`/r/<name>.json`、`/r/index.json`）、`/mcp` 响应以及 `bunny add <pkg> --info` 的输出，都包含由 [`tools/bench-packages.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-packages.ts) 测得的打包体积增量和运行时影响：
+
+- **打包体积增量** — 在 `@bunnyts/core` 之上增加的体积，以压缩后（`Bun.build({ minify: true, target: "bun" })`）和 9 级 gzip 后的 KB 计，必需的 npm peer SDK 标记为 external 并单独统计（`core`、`client`、`cli` 和 `create-bunnyts` 报告的是独立总量；`agent-rules` 的运行时 JS 为 `0 B`）。
+- **热路径延迟** — 每个请求的开销中位数（`+µs/req`），在 7 轮交错进行的测试中，每轮对裸 `@bunnyts/core` 执行 50,000 次进程内 `app.fetch()` 调用，并通过预检断言验证每个中间件确实运行过。
+- **执行范围** — 只在启动、构建或开发时运行的包报告 `0 µs/req`；作用于路由范围的处理函数报告 `route`；外部 SDK 的封装报告 `Network I/O`，而不是合成的 req/s 数字。
+
+```bash title="Terminal"
+bun run bench:packages               # full bundle + hot-path latency snapshot
+bun run bench:packages --bundle-only # deterministic bundle sizes only
+```
+
+速度之外的差异请参阅[对比](/docs/comparison)。

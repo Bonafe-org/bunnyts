@@ -1,0 +1,59 @@
+---
+sourceHash: 5f2bbcd1c61c
+title: "@bunnyts/openapi"
+seoTitle: Пакет генератора OpenAPI 3.1 и 3.2
+description: Сериализатор документов OpenAPI 3.1 / 3.2 со встроенной поддержкой Standard JSON Schema v1, подключаемыми конвертерами и обработчиками Scalar API Reference.
+---
+
+`@bunnyts/openapi` проецирует таблицу маршрутов BunnyTS, схемы `params` / `query` / `headers` / `body`, контракты `.throws()`, краткие и полные описания из `meta` и метаданные `.deprecated()` в JSON-документ OpenAPI 3.1 (`3.1.0` / `3.1.1`) или OpenAPI `3.2.0`, а также в готовый к монтированию HTML [Scalar](https://github.com/scalar/scalar) API Reference (Swagger UI доступен через `ui: "swagger"`).
+
+Схемы, реализующие **Standard JSON Schema v1** (`~standard.jsonSchema`, нативно поддерживается в Zod v4+, `@bunnyts/effect` v4 и ArkType v2.1+), преобразуются автоматически, без дополнительной настройки.
+
+Valibot не реализует Standard JSON Schema, поэтому схемам Valibot нужен [`valibotConverter`](/docs/packages/openapi-valibot). Без него они появляются в спецификации как простой `{ "type": "object" }`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add openapi openapi-valibot
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { valibotConverter } from "@bunnyts/openapi-valibot"
+import * as v from "valibot"
+
+const api = new Bunny().post(
+  "/users",
+  { body: v.object({ email: v.pipe(v.string(), v.email()) }), meta: { summary: "Create user" } },
+  ({ body }) => ok({ email: body.email }),
+)
+
+const oa = openapiHandlers(api.build(), {
+  title: "Acme API",
+  version: "1.0.0",
+  openapiVersion: "3.2.0", // or "3.1.0" (default) / "3.1.1"
+  specUrl: "/openapi.json",
+  converters: [valibotConverter],
+})
+
+api.get("/openapi.json", ({ req }) => oa.spec(req))
+api.get("/docs", ({ req }) => oa.docs(req))
+
+export default api
+```
+
+Объявите, что отправляет маршрут, с помощью [`responses`](/docs/openapi#describe-responses). Без этого в спецификации будет нетипизированный ответ `200`.
+
+## Экспорты
+
+| Экспорт                                | Назначение                                                                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `openapiHandlers(app, config)`         | Возвращает обработчики маршрутов `{ spec, docs, doc }` для JSON-спецификации и Scalar API Reference (или Swagger UI через `ui: "swagger"`). |
+| `generate(app, config)`                | Чистая функция, возвращающая объект `OpenAPIDoc` (`3.1.0`, `3.1.1` или `3.2.0`).                                                            |
+| `scalarHtml(opts)`                     | Рендерит самостоятельный HTML Scalar API Reference, указывающий на `specUrl` (интерфейс по умолчанию).                                      |
+| `swaggerHtml(opts)`                    | Рендерит самостоятельный HTML Swagger UI 5, указывающий на `specUrl` (запасной вариант, включается явно).                                   |
+| `standardJsonSchemaConverter`          | Встроенный конвертер Standard JSON Schema v1 (применяется автоматически для Zod v4, Effect v4, ArkType v2.1+).                              |
+| `firstConverter` / `fallbackConverter` | Объединяет явные реализации `SchemaConverter` (`zod` v3, `valibot`, `arktype`, `effect`).                                                   |

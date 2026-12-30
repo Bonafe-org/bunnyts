@@ -1,0 +1,52 @@
+---
+sourceHash: 34d1c7c71e4e
+title: "@bunnyts/ip-filter"
+seoTitle: Allowlist e denylist de IPs para Bun
+description: Plugin e middleware de allowlist e denylist de CIDRs IPv4 e IPv6 pré-compilados, com suporte a proxies confiáveis.
+---
+
+`@bunnyts/ip-filter` compila, na inicialização, endereços IP e blocos CIDR em máscaras de 32 bits sem sinal (IPv4) e em máscaras `BigInt` de 128 bits (IPv6, normalizando automaticamente o formato `::ffff:a.b.c.d` de IPv4 mapeado), para correspondência bit a bit em nanossegundos, sem nenhuma regex no caminho crítico.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add ip-filter
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { ipFilterPlugin } from "@bunnyts/ip-filter"
+
+export default new Bunny()
+  .use(
+    ipFilterPlugin({
+      allow: ["127.0.0.1", "10.0.0.0/8", "::1", "2001:db8::/32"],
+      deny: ["10.0.0.99"],
+      trustedProxies: 1,
+    }),
+  )
+  .get("/internal", () => ok({ ok: true }))
+```
+
+`ipFilterPlugin()` verifica toda requisição antes do roteamento, inclusive rotas registradas antes dele e caminhos que não existem. Para restringir apenas um sub-app ou uma única rota, use o middleware `ipFilter()`. Use `compileIpMatcher(rules)` para reutilizar em qualquer lugar o matcher de CIDR compilado.
+
+Uma regra que não é um endereço ou intervalo válido, como `10.0.0.0/`, lança um erro na inicialização.
+
+## Opções
+
+| Opção            | Padrão          | Descrição                                                                                                   |
+| ---------------- | --------------- | ----------------------------------------------------------------------------------------------------------- |
+| `allow`          | `undefined`     | Allowlist de IPs/CIDRs. Quando definida, qualquer IP que não corresponda a uma regra de permissão é negado. |
+| `deny`           | `undefined`     | Denylist de IPs/CIDRs. Sempre avaliada antes de `allow`.                                                    |
+| `trustedProxies` | `0`             | Número de proxies reversos confiáveis que acrescentam valores a `X-Forwarded-For` (`0` ignora o `XFF`).     |
+| `trustedHeader`  | `undefined`     | Cabeçalho de endereço único que a sua borda sempre sobrescreve, como `cf-connecting-ip`.                    |
+| `getIp`          | Busca integrada | Busca personalizada `(req: Request) => string \| null`, usada no lugar das opções acima.                    |
+| `onDenied`       | JSON `403`      | Construtor de resposta personalizado `(req, ip) => Response` para quando uma requisição é bloqueada.        |
+
+<Callout title="Proteção contra spoofing" tone="warn">
+  Por padrão, o endereço do socket é verificado e nenhum cabeçalho de proxy é lido, porque os
+  clientes podem enviar qualquer valor. Defina `trustedProxies` com o número exato de proxies
+  reversos na frente do seu servidor.
+</Callout>

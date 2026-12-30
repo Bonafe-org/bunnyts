@@ -1,0 +1,59 @@
+---
+sourceHash: 90ce3e90ab44
+title: "@bunnyts/clerk"
+seoTitle: Аутентификация Clerk для API на BunnyTS
+description: Проверяйте сессии Clerk в API на BunnyTS, читайте пользователя и организацию из ctx.auth и защищайте закрытые маршруты.
+---
+
+`@bunnyts/clerk` проверяет сессии [Clerk](https://clerk.com) и помещает их в `ctx.auth`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add clerk
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import { createClerkClient } from "@clerk/backend"
+import { clerk, requireSession } from "@bunnyts/clerk"
+import { Bunny } from "@bunnyts/core"
+
+const client = createClerkClient({
+  secretKey: process.env.CLERK_SECRET_KEY!,
+  publishableKey: process.env.CLERK_PUBLISHABLE_KEY!,
+})
+
+export default new Bunny()
+  .use(clerk(client, { authorizedParties: ["https://example.com"] }))
+  .use(requireSession())
+  .get("/me", async ({ ctx }) => {
+    const { userId, orgId } = await ctx.auth.require()
+    return { userId, orgId }
+  })
+```
+
+Из фронтенда отправляйте токен, полученный из `getToken()` Clerk, в виде `Authorization: Bearer <token>`. На том же домене подойдёт и cookie Clerk.
+
+## Роли
+
+У сессии есть метод `has()` из Clerk:
+
+```ts
+app.delete("/projects/:id", async ({ ctx, params }) => {
+  const session = await ctx.auth.require()
+  if (!session.has({ role: "org:admin" })) return forbidden()
+  await deleteProject(params.id, session.orgId)
+  return noContent()
+})
+```
+
+Принимаются только токены сессии, но не OAuth-токены и не машинные токены. Сессия, в которой остался обязательный шаг, например настройка двухфакторной аутентификации, считается невошедшей. Страница, открытая напрямую в браузере с истёкшей cookie, получает `401`, а не редирект Clerk, поэтому загружайте страницы из своего фронтенда.
+
+## Параметры
+
+| Параметр            | По умолчанию             | Описание                                                                                                          |
+| ------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `authorizedParties` | Обязателен               | Origin фронтендов, которым разрешено вызывать этот API. Без него подошли бы токены других сайтов на вашем домене. |
+| `jwtKey`            | Загружается из API Clerk | Публичный ключ Clerk в формате PEM, чтобы проверять токены без сетевого запроса.                                  |

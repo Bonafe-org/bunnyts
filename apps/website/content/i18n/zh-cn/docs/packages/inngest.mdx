@@ -1,0 +1,45 @@
+---
+sourceHash: 9b790fca23b6
+title: "@bunnyts/inngest"
+seoTitle: 为 BunnyTS API 提供 Inngest 持久化函数
+description: 在 Bun 上的 BunnyTS API 中提供持久化的 Inngest 后台任务、重试和多步骤工作流。
+---
+
+`@bunnyts/inngest` 在你的 BunnyTS 应用中通过 `GET`、`POST` 和 `PUT` 提供持久化的 [Inngest](https://inngest.com) 函数，保持原始请求体完整以供 Inngest 验证签名，同时运行在 BunnyTS 的中间件和安全响应头链路之内。
+
+## 安装
+
+```bash title="Terminal"
+bunny add inngest
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { inngest } from "@bunnyts/inngest"
+import { Inngest } from "inngest"
+
+const client = new Inngest({ id: "my-app" })
+
+const sendWelcome = client.createFunction(
+  { id: "send-welcome", triggers: [{ event: "app/user.created" }] },
+  async ({ event, step }) => {
+    await step.sleep("wait-a-bit", "5m")
+    return { sentTo: event.data.email }
+  },
+)
+
+export default new Bunny().use(inngest({ client, functions: [sendWelcome] }))
+```
+
+在生产环境中，请配置 `INNGEST_SIGNING_KEY`（或向 `new Inngest(...)` 传入 `signingKey`），让 Inngest 拒绝未签名的调用。
+
+## 选项
+
+| 选项        | 默认值           | 说明                                             |
+| ----------- | ---------------- | ------------------------------------------------ |
+| `client`    | 必填             | 由 `new Inngest(...)` 创建的 `Inngest` 实例。    |
+| `functions` | 必填             | 用 `client.createFunction(...)` 创建的函数数组。 |
+| `path`      | `"/api/inngest"` | 为 `GET`、`POST` 和 `PUT` 注册的路由路径。       |
+| `maxBytes`  | `4194304`        | 步骤负载的最大大小，单位为字节（默认 4 MiB）。   |

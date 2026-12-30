@@ -1,0 +1,71 @@
+---
+sourceHash: 45b63fac4576
+title: "@bunnyts/log"
+seoTitle: 适用于 Bun 的结构化请求日志
+description: 宽事件结构化请求日志记录器，支持自动密钥脱敏、可插拔的 drain 和数据库查询计时。
+---
+
+`@bunnyts/log` 为每个请求在 `ctx.log` 上发出一条结构化的 JSON 宽事件，自动携带 `x-request-id`，对密钥脱敏，并为数据库客户端记录查询耗时。
+
+## 安装
+
+```bash title="Terminal"
+bunny add log
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { type LogBuilder, log, stdoutDrain } from "@bunnyts/log"
+import { wrapBunSql } from "@bunnyts/log/bun-sql"
+import { SQL } from "bun"
+
+declare module "@bunnyts/core" {
+  interface AppContext {
+    log: LogBuilder
+  }
+}
+
+const sql = new SQL(process.env.DATABASE_URL!)
+
+export default new Bunny()
+  .use(
+    log({
+      service: "billing-api",
+      drains: [stdoutDrain()],
+    }),
+  )
+  .derive(({ ctx }) => ({
+    db: wrapBunSql(sql, () => ctx.log),
+  }))
+  .get("/invoices", async ({ ctx }) => {
+    ctx.log.set({ tenant: "acme" })
+    const rows = await ctx.db`SELECT id, total FROM invoices LIMIT 20`
+    return ok(rows)
+  })
+```
+
+未处理的错误会连同其消息和堆栈一起记录到日志，因为客户端只会收到通用的 `500`。
+
+## 额外的事件
+
+`ctx.log.set()` 向请求的事件添加字段。`ctx.log.info()`、`.warn()` 和 `.error()` 会立即写出一条单独的事件，带有到目前为止已设置的字段；请求自身的事件之后仍会照常发出。
+
+抛出的状态码低于 `500` 的 `BunnyError` 记录为警告，其他一切都记录为错误。
+
+## 脱敏
+
+内置的脱敏覆盖了 snake_case、camelCase 和 kebab-case 形式的常见密钥名称；匹配时忽略大小写，并把 `_` 和 `-` 视为可选（`access_token` 也会掩盖 `accessToken` 和 `access-token`）。向 `log()` 传入 `redact` 会在内置默认值的基础上添加名称或点分路径，`env.secrets` 中列出的名称会在启动时自动添加。独立的 `redact(value, paths)` 辅助函数只掩盖你传给它的路径。
+
+## 导出
+
+| 导出                                                       | 用途                                                                                                            |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `log(config)`                                              | 挂上 `ctx.log` 并为每个请求发出一条宽事件的插件。                                                               |
+| `wrapBunSql(sql, () => ctx.log)`                           | 为每次 `Bun.sql` 查询记录一条 `db.query` 事件，在 `begin()` 内部也是如此。从 `@bunnyts/log/bun-sql` 导入。      |
+| `prismaLogExtension(() => ctx.log)`                        | 通过 `$extends()` 为 Prisma 提供同样的功能。从 `@bunnyts/log/prisma` 导入。                                     |
+| `wrapAiModel(model, () => ctx.log)`                        | 为每次 AI SDK 调用记录一条带 token 计数的 `ai` 事件。从 `@bunnyts/log/ai` 导入。                                |
+| `wrapQueries(obj, () => ctx.log)`                          | 为对象（例如仓储）上的每次方法调用提供同样的功能。                                                              |
+| `stdoutDrain` / `fileDrain` / `axiomDrain` / `memoryDrain` | 内置的日志 drain（`memoryDrain` 非常适合单元测试）。关闭应用会关闭它们，并把剩余的内容发送出去。                |
+| `redact` / `DEFAULT_REDACT`                                | 密钥脱敏辅助函数。内置名称和自定义名称都忽略大小写以及 `_`/`-` 的写法差异；`env.secrets` 的路径会在启动时添加。 |

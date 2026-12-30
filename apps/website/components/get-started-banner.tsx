@@ -3,6 +3,8 @@
 import { ArrowUpRight, X } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
+import { splitLocale } from "@/lib/i18n/paths"
+import { DEFAULT_LOCALE } from "@/lib/locales"
 import { SPONSOR_WORDMARKS } from "@/lib/sponsor-wordmarks"
 import { FEATURED_SPONSORS } from "@/lib/sponsors"
 import { CREATE_CMD, trackCommandCopied } from "./create-command"
@@ -12,13 +14,15 @@ const DISMISS_KEY = "bunny:get-started-banner:dismissed"
 const HIDDEN_ON = ["/explorer", "/playground", "/learn"]
 
 export function GetStartedBanner() {
-  const pathname = usePathname()
+  const { locale, path: pathname } = splitLocale(usePathname())
   const [dismissed, setDismissed] = useState(true)
   const [visible, setVisible] = useState(false)
   const [copied, setCopied] = useState(false)
 
+  // The card is written in English, so translated pages go without it.
   const isHome =
     pathname === "/" ||
+    locale !== DEFAULT_LOCALE ||
     HIDDEN_ON.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
   const featuredSponsor = FEATURED_SPONSORS[0]
   const featuredWordmark = featuredSponsor ? SPONSOR_WORDMARKS[featuredSponsor.slug] : undefined

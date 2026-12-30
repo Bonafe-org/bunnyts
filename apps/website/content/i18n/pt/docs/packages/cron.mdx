@@ -1,0 +1,66 @@
+---
+sourceHash: 61595ec3f546
+title: "@bunnyts/cron"
+seoTitle: Agendador de tarefas cron para Bun
+description: Agendador de tarefas cron e plugin sem dependências, com correspondência por bitmask pré-compilada, prevenção de sobreposição e suporte para fusos horários.
+---
+
+`@bunnyts/cron` interpreta expressões cron normais de 5 e de 6 campos, intervalos com nomes (`MON-FRI`, `JAN-DEC`) e aliases abreviados (`@daily`, `@hourly`, `@every 30s`), e pré-compila-os em agendamentos de bitmask para calcular a execução seguinte em microssegundos.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add cron
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { cron } from "@bunnyts/cron"
+
+export default new Bunny()
+  .use(
+    cron([
+      {
+        name: "prune-sessions",
+        schedule: "*/15 * * * *",
+        timezone: "UTC",
+        run: async () => {
+          await pruneExpiredSessions()
+        },
+      },
+      {
+        name: "heartbeat",
+        schedule: "@every 30s",
+        run: () => console.log("tick"),
+      },
+    ]),
+  )
+  .get("/jobs", ({ ctx }) => ok({ jobs: ctx.cron?.status() }))
+```
+
+## Exportações e opções
+
+| Exportação           | Finalidade                                                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `cron(jobs)`         | Inicia as tarefas configuradas no arranque, para-as quando a aplicação fecha e expõe `ctx.cron` (`get`, `trigger`, `stopAll`, `status`). |
+| `createCron(config)` | Cria um `CronJob` autónomo e controlável (`start`, `stop`, `trigger`, `stats`).                                                          |
+| `parseCron(expr)`    | Compila uma expressão cron num `CronSchedule` com `.nextRun(from, tz)`.                                                                  |
+
+| Opção            | Predefinição       | Descrição                                                                                                          |
+| ---------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `name`           | Obrigatória        | Identificador único da tarefa.                                                                                     |
+| `schedule`       | Obrigatória        | Expressão cron de 5/6 campos, predefinição (`@daily`, `@hourly`) ou `@every <dur>`.                                |
+| `run`            | Obrigatória        | Handler da tarefa, síncrono ou assíncrono.                                                                         |
+| `timezone`       | Fuso horário local | Fuso horário IANA, como `"UTC"` ou `"America/New_York"`.                                                           |
+| `preventOverlap` | `true`             | Salta um tick enquanto a execução anterior ainda está a decorrer. `false` permite que as execuções se sobreponham. |
+| `runOnInit`      | `false`            | Executa uma vez, imediatamente, ao ser iniciada.                                                                   |
+| `maxRuns`        | Ilimitado          | Para a tarefa automaticamente após N execuções.                                                                    |
+| `unref`          | `true`             | Chama `.unref()` nos temporizadores internos para que os testes e as CLI terminem de forma limpa.                  |
+| `autoStart`      | `true`             | Inicia a tarefa automaticamente quando é montada através de `cron`.                                                |
+| `onError`        | Imprime o erro     | Callback `(error, name) => void` quando `run()` lança um erro ou rejeita.                                          |
+
+## Hora de verão
+
+Com um `timezone`, uma tarefa marcada para uma hora que é saltada na primavera é executada logo a seguir à hora saltada, e uma marcada para uma hora que se repete no outono é executada uma só vez. As tarefas que são executadas de poucos em poucos minutos ou de hora a hora mantêm o seu ritmo.

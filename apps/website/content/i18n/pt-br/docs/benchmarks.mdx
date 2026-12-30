@@ -1,0 +1,70 @@
+---
+sourceHash: 77cff24ee8bf
+title: Benchmarks
+seoTitle: Benchmarks do BunnyTS vs Hono, Elysia e Fastify
+description: Throughput, memória e tamanho do bundle de BunnyTS, Elysia, Hono, h3, Fastify, Express, Koa, Nest, Gin, Echo e Laravel, com o método completo.
+---
+
+O BunnyTS teve o maior throughput entre os 12 builds de frameworks em Plain text, JSON, Params + query e na média Params + POST (o Elysia v2 RC ficou 1,4% à frente em JSON POST, enquanto o BunnyTS mantém os limites de tamanho do corpo, os limites de profundidade de JSON e as proteções contra prototype pollution ativos mesmo no modo minimal). O BunnyTS também teve o menor uso de memória entre os frameworks JavaScript/TypeScript — apenas Echo e Gin, de Go, usaram menos —, enquanto h3 e Hono geram bundles de hello-world menores.
+
+<Callout>
+  Estes resultados foram medidos no Hyper, o projeto do qual o BunnyTS é um fork, no commit do fork.
+  O código do runtime não mudou, mas os números não foram executados de novo com o nome BunnyTS.
+  Execute `bun run bench:tfb` para reproduzi-los.
+</Callout>
+
+## Resultados
+
+<BenchmarkTable />
+
+## O que cada coluna mede
+
+| Coluna         | Requisição                                                                           |
+| -------------- | ------------------------------------------------------------------------------------ |
+| Plain text     | `GET /plaintext` retornando `Hello, World!`, com 16 requisições em pipeline por lote |
+| JSON           | `GET /json` retornando um objeto recém-serializado, sem pipelining                   |
+| Params + query | `GET /users/:id` com uma query string, sem pipelining                                |
+| JSON POST      | `POST /users` com um corpo JSON, sem pipelining                                      |
+| Memory         | Memória residente do processo do servidor depois das execuções de carga              |
+| Bundle         | Bundle JavaScript minificado de um app hello-world                                   |
+
+A aba **Params + POST** da página inicial é a média das colunas `Params + query` e `JSON POST`.
+
+## Configuração de segurança
+
+O build do BunnyTS nesta tabela roda no modo minimal (que desativa os cabeçalhos de segurança da resposta, as verificações de method override, o HSTS e os timeouts de requisição, mantendo ativos os limites de tamanho do corpo, os limites de profundidade de aninhamento de JSON e as proteções contra prototype pollution). Isso corresponde à linha de base dos frameworks que não adicionam cabeçalhos de segurança por padrão (e é o preset usado atrás de um proxy de borda como Cloudflare ou Nginx).
+
+Executar `bun run bench:tfb` localmente também mede o BunnyTS com todas as proteções que vêm por padrão ativadas (`bunny-default`).
+
+## Como ler estes números
+
+- **O gerador de carga divide a máquina com o servidor.** Os números absolutos serão diferentes no seu hardware. Compare linhas, não totais.
+- **Os runtimes são diferentes.** BunnyTS, Elysia, Hono e h3 rodam como builds AOT do Bun. Fastify, Koa, Express e Nest rodam em Node.js. Parte da diferença entre esses grupos vem do runtime, não do framework.
+- **Os handlers quase não fazem trabalho.** Quando uma rota consulta um banco de dados ou executa validação de esquema, esse trabalho domina o tempo de resposta e a diferença entre os frameworks diminui.
+
+## Execute você mesmo
+
+A suíte está no repositório do BunnyTS como [`tools/bench-techempower.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-techempower.ts). Estas configurações correspondem à execução publicada:
+
+```bash title="Terminal"
+git clone https://github.com/Bonafe-org/bunnyts && cd bunny
+bun install
+TFB_SERVER_WORKERS=1 TFB_LOAD_WORKERS=2 TFB_CONNS=64 TFB_DURATION_MS=2000 bun run bench:tfb
+```
+
+Os resultados são gravados em `bench-reports/techempower.json`.
+
+## Impacto dos pacotes
+
+Cada página de documentação de pacote, manifesto do registry (`/r/<name>.json`, `/r/index.json`), resposta de `/mcp` e saída de `bunny add <pkg> --info` inclui o delta de bundle e o impacto em runtime medidos por [`tools/bench-packages.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-packages.ts):
+
+- **Delta de bundle** — KB minificados (`Bun.build({ minify: true, target: "bun" })`) e compactados com gzip nível 9 adicionados sobre o `@bunnyts/core`, com os SDKs npm peer obrigatórios marcados como externos e contados à parte (`core`, `client`, `cli` e `create-bunnyts` informam totais independentes; `agent-rules` entrega `0 B` de JS de runtime).
+- **Latência no hot path** — overhead mediano por requisição (`+µs/req`) em 7 rodadas intercaladas de 50.000 chamadas `app.fetch()` in-process, comparado ao `@bunnyts/core` puro, com asserções de preflight que verificam que cada middleware realmente executou.
+- **Escopo de execução** — pacotes que só executam no boot, no build ou em desenvolvimento informam `0 µs/req`; handlers com escopo de rota informam `route`; wrappers de SDKs externos informam `Network I/O` em vez de números sintéticos de req/s.
+
+```bash title="Terminal"
+bun run bench:packages               # full bundle + hot-path latency snapshot
+bun run bench:packages --bundle-only # deterministic bundle sizes only
+```
+
+Veja [Comparação](/docs/comparison) para as diferenças além da velocidade.

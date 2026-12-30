@@ -1,0 +1,86 @@
+---
+sourceHash: 2d49d29ae885
+title: CLI
+seoTitle: Referência de comandos da CLI
+description: Referência de comandos para scaffolding, desenvolvimento, builds AOT, geração de código, auditoria e gestão do registry.
+---
+
+Num projeto que tenha `@bunnyts/cli` instalado, como um criado por `bun create bunnyts`, execute os comandos com `bunx bunny <command>`. Em qualquer outro lugar, use `bunx @bunnyts/cli <command>`: aí, `bunx bunny` descarrega um pacote npm sem qualquer relação, chamado `bunny`.
+
+Num terminal, `bunny init` e `bunny add` usam um seletor compacto: cada linha é um nome curto e só a linha realçada mostra uma dica. As linhas de estado mantêm-se numa única linha enquanto o trabalho está em curso.
+
+## Comandos principais
+
+| Comando                  | Descrição                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bunny init [template]`  | Cria a estrutura de um projeto (`minimal`, `api`, `ai`, `production`, `next`, `next-heroui`, `desktop`, `desktop-next`) nesta pasta ou em `--dir`. |
+| `bunny dev [entry]`      | Inicia o servidor de desenvolvimento com hot reload e registo de pedidos em log.                                                                   |
+| `bunny build [entry]`    | Compila um binário AOT autónomo com `route-graph.json`.                                                                                            |
+| `bunny routes [entry]`   | Imprime o grafo de rotas. `--json` tem uma [estrutura estável](/schema/routes.json).                                                               |
+| `bunny test`             | Executa os testes (`--aot`, `--fuzz`, `--types`).                                                                                                  |
+| `bunny check [entry]`    | Executa lint, formatação, tipos, `bunny security` e `bunny doctor` em conjunto (`--fix`, `--skip`, `--json`).                                      |
+| `bunny codemod [name]`   | Reescreve o código para uma alteração incompatível (`--dry-run`, `--force`, `--json`). Sem nome, lista-os.                                         |
+| `bunny typecheck`        | Executa a verificação de tipos do TypeScript em todo o projeto.                                                                                    |
+| `bunny env --check`      | Valida o esquema `env` declarado e imprime apenas os nomes das variáveis (passe `--unsafe-print` para ver os valores resolvidos).                  |
+| `bunny security --check` | Audita as definições da base de segurança e as configurações incorretas.                                                                           |
+| `bunny bench [entry]`    | Mede a latência de uma rota no mesmo processo, com intervalos de 95%.                                                                              |
+| `bunny compress <dir>`   | Escreve ficheiros `.zst`, `.br` e `.gz` para `staticFiles({ precompressed: true })`.                                                               |
+| `bunny version`          | Imprime informação sobre a versão da CLI e do runtime.                                                                                             |
+
+## Geração de código e introspeção
+
+| Comando                         | Flags                          | Descrição                                                               |
+| ------------------------------- | ------------------------------ | ----------------------------------------------------------------------- |
+| `bunny client <outDir> [entry]` | `--baseUrl`, `--result-types`  | Emite um `client.js` + `client.d.ts` tipado a partir do grafo de rotas. |
+| `bunny openapi [out]`           | `--openapi-version`, `--title` | Escreve um documento OpenAPI 3.1 ou 3.2 em `out`, ou imprime-o.         |
+| `bunny mcp [entry]`             | `--audit`, `--manifest`        | Inspeciona ou audita as rotas expostas como ferramentas MCP.            |
+
+## Comandos do registry
+
+| Comando                    | Descrição                                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `bunny add <component...>` | Copia componentes, cujo código-fonte passa a ser seu, para `src/bunny/`.                                         |
+| `bunny list`               | Lista os componentes do registry.                                                                                |
+| `bunny search <query>`     | Pesquisa componentes do registry por nome ou etiqueta.                                                           |
+| `bunny diff <component>`   | Mostra as edições locais, os ficheiros em falta e os ficheiros obsoletos em relação ao registry.                 |
+| `bunny update <component>` | Atualiza um componente local, removendo os ficheiros não modificados que já não são distribuídos.                |
+| `bunny remove <component>` | Elimina um componente e remove as pastas de componentes vazias.                                                  |
+| `bunny doctor`             | Verifica a toolchain, a configuração, os tipos, os peers, a configuração de lint, o esquema de env e os desvios. |
+
+`bunny add`, `bunny update` e `bunny remove` reconciliam os ficheiros com `bunny.lock.json` antes de tocarem no disco. Os ficheiros não modificados que uma versão mais recente do componente já não distribui são removidos automaticamente (e as subpastas vazias em `baseDir` são eliminadas). Se algum ficheiro editado localmente fosse substituído ou removido, o comando para sem modificar ficheiros nem `bunny.lock.json`, lista os caminhos em conflito e indica como os inspecionar com `bunny diff` ou como prosseguir com `--force`. `--dry-run` (incluindo `--dry-run --json`) executa a mesma verificação prévia e pré-visualiza as escritas, as remoções e os conflitos previstos.
+
+Se uma atualização anterior tiver deixado, dentro de `src/bunny/<component>/`, ficheiros não rastreados que já não constam de `bunny.lock.json`, `bunny doctor` apresenta-os como um aviso não fatal, para que os possa rever e eliminar em segurança.
+
+Se não for possível contactar o registry, a CLI usa a cópia com que foi distribuída. `--offline` em `init`, `add`, `diff` ou `update` usa essa cópia sem consultar o registry. Nunca substitui um componente por uma versão mais antiga. Para voltar atrás, remova-o primeiro.
+
+## Uma única verificação para CI
+
+`bunny check` executa todas as verificações ao mesmo tempo e termina com `1` se alguma delas falhar:
+
+| Passo      | Equivale a                    |
+| ---------- | ----------------------------- |
+| `lint`     | `bun lint --no-script`        |
+| `format`   | `bun fmt --no-script --check` |
+| `types`    | `bun check --no-script`       |
+| `security` | `bunny security`              |
+| `doctor`   | `bunny doctor --offline`      |
+
+`--fix` corrige primeiro os problemas de lint e de formatação. `--skip lint,doctor` deixa passos de fora. `--json` imprime `{ ok, steps }`, em que cada passo tem o seu `status`, `exitCode`, `durationMs`, comando `rerun` e `output`. `security` é ignorado quando o projeto não tem um ponto de entrada da aplicação.
+
+O BunnyTS adiciona regras, não um linter: `bunny init` escreve um `bunfig.toml` que carrega [`@bunnyts/lint`](/docs/packages/lint) no `bun lint`.
+
+## Flags de build
+
+```bash title="Terminal"
+bunny build src/app.ts --bundle --minify --strict --explain
+```
+
+| Flag        | Efeito                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `--bundle`  | Agrupa todas as dependências num único artefacto.                                         |
+| `--minify`  | Minifica o JS gerado.                                                                     |
+| `--dts`     | Emite declarações `.d.ts` juntamente com o JS gerado.                                     |
+| `--strict`  | Faz falhar o build em caso de erros não declarados ou contratos de rota inválidos.        |
+| `--explain` | Imprime o plano de compilação AOT e o resumo do grafo de rotas emitido.                   |
+| `--no-trim` | Desativa a remoção de código morto do Bun 1.5 para middleware/plugins não usados.         |
+| `--smol`    | Usa um heap de GC mais pequeno: menos RSS, mais lento em aplicações com muitas alocações. |

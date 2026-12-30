@@ -4,6 +4,7 @@
 import { Search } from "lucide-react"
 import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
+import { useUi } from "@/components/i18n/locale-context"
 
 const CommandPalette = dynamic(() => import("./command-palette"), { ssr: false })
 
@@ -16,6 +17,7 @@ function isTyping(target: EventTarget | null): boolean {
 
 export function SearchTrigger() {
   const [open, setOpen] = useState(false)
+  const { search, searchLabel } = useUi().copy.header
   // The palette's code is fetched the first time it is needed, then stays mounted.
   const [loaded, setLoaded] = useState(false)
 
@@ -37,7 +39,7 @@ export function SearchTrigger() {
       <button
         type="button"
         className="p-search-trigger"
-        aria-label="Search documentation"
+        aria-label={searchLabel}
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={() => {
@@ -46,7 +48,7 @@ export function SearchTrigger() {
         }}
       >
         <Search aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-        <span className="p-search-trigger-label">Search</span>
+        <span className="p-search-trigger-label">{search}</span>
         <kbd aria-hidden="true">Ctrl K</kbd>
       </button>
       {loaded ? <CommandPalette open={open} onOpenChange={setOpen} /> : null}

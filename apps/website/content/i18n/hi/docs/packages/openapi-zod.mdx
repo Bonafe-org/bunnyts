@@ -1,0 +1,32 @@
+---
+sourceHash: 69930bb0ccc5
+title: "@bunnyts/openapi-zod"
+seoTitle: Zod से OpenAPI Converter
+description: "@bunnyts/openapi के लिए zero-dependency Zod v3 और v4 SchemaConverter plugin।"
+---
+
+`@bunnyts/openapi-zod` Zod v3 (`_def.typeName`) और Zod v4 (`_def.type`) schemas को सीधे structurally inspect करता है, और इसके लिए `zod-to-json-schema` की ज़रूरत नहीं होती।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add openapi-zod
+```
+
+## उपयोग
+
+```ts title="src/openapi.ts"
+import { openapiHandlers } from "@bunnyts/openapi"
+import { zodConverter } from "@bunnyts/openapi-zod"
+import { api } from "./app"
+
+export const oa = openapiHandlers(api.build(), {
+  title: "Users API",
+  version: "1.0.0",
+  converters: [zodConverter],
+})
+```
+
+| Export         | Type              | विवरण                                                                                                                  |
+| -------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `zodConverter` | `SchemaConverter` | Zod v3/v4 के objects, arrays, primitives, enums, unions, optionals, nullables और defaults को JSON Schema में बदलता है। |

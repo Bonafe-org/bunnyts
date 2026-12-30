@@ -1,0 +1,148 @@
+---
+sourceHash: a992af42b9d9
+title: "@bunnyts/client"
+seoTitle: Pacote de cliente RPC tipado
+description: Runtime de cliente RPC tipado, um cliente inferido a partir de typeof router, fetchTransport, codegen, assinaturas SSE e adaptadores para TanStack Query.
+---
+
+`@bunnyts/client` é a base dos clientes tipados gerados (`bunny client <outDir>`) e também expõe um cliente de runtime leve para chamar APIs BunnyTS a partir de navegadores, Bun ou Node.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add client
+```
+
+## Uso
+
+```ts title="src/api-client.ts"
+import { createClient, fetchTransport, subscribe } from "@bunnyts/client"
+
+const client = createClient(
+  fetchTransport({
+    baseUrl: "https://api.example.com",
+    headers: { "x-api-version": "2026-01" },
+  }),
+)
+
+const user = await client.call({
+  method: "GET",
+  path: "/users/:id",
+  params: { id: "u_1" },
+})
+```
+
+## Cliente inferido
+
+`createTypedClient` tipa cada chamada a partir de um objeto router, sem arquivos gerados. Os parâmetros de caminho vêm do caminho da rota; `query`, `body` e `headers`, dos esquemas dela; e o resultado, do que o handler retorna.
+
+```ts title="src/server/router.ts"
+import { created, notFound, ok, route } from "@bunnyts/core"
+import * as v from "valibot"
+
+export const router = {
+  users: {
+    get: route.get("/users/:id").handle(({ params }) => {
+      if (params.id === "missing") return notFound({ code: "user_not_found" })
+      return ok({ id: params.id, createdAt: new Date() })
+    }),
+    create: route
+      .post("/users")
+      .body(v.object({ name: v.string() }))
+      .handle(({ body }) => created({ id: "u_1", name: body.name })),
+  },
+}
+```
+
+Registre-o no servidor com `new Bunny().router(router)`. O cliente precisa do tipo do router e do método e do caminho de cada rota:
+
+```ts title="src/web/api.ts"
+import { createTypedClient, fetchTransport, toRouteTable } from "@bunnyts/client"
+import { router } from "../server/router.ts"
+
+const api = createTypedClient<typeof router>(
+  fetchTransport({ baseUrl: "https://api.example.com" }),
+  toRouteTable(router),
+)
+
+const user = await api.users.get({ params: { id: "u_1" } })
+//    ^? { id: string; createdAt: string }
+const made = await api.users.create({ body: { name: "Ada" } })
+//    ^? { id: string; name: string }
+```
+
+- **Os resultados** são o corpo das respostas 2xx `ok()` / `created()` do handler, tipado como o JSON que chega: um `Date` é uma `string`. Qualquer outro status rejeita com `{ status, code, message }`. Um handler que retorna uma `Response` pura ou um stream resulta em `unknown`.
+- **As entradas** são obrigatórias quando a rota as declara e opcionais caso contrário. Cabeçalhos de requisição extras são sempre permitidos.
+- **As chaves são apenas namespaces.** A URL é o caminho da própria rota, então `users.get` chama `/users/:id` seja qual for o nome da chave.
+
+### Falhas como valores
+
+Uma chamada rejeita quando o servidor responde com um status 400 ou superior. Já `.safe()`, no mesmo método, resolve para `{ ok: true, data }` ou `{ ok: false, error }`, então a falha é tipada:
+
+```ts title="src/web/profile.ts"
+import { createTypedClient, fetchTransport, toRouteTable } from "@bunnyts/client"
+import { router } from "../server/router.ts"
+
+const api = createTypedClient<typeof router>(
+  fetchTransport({ baseUrl: "https://api.example.com" }),
+  toRouteTable(router),
+)
+
+const result = await api.users.get.safe({ params: { id: "u_1" } })
+if (result.ok) {
+  result.data.createdAt // string
+} else if (result.error.is(404)) {
+  result.error.body.code // string, from the handler's notFound({ code })
+} else {
+  result.error.status // any other status: validation, auth, a crash
+}
+```
+
+- `error` é um `ClientError`: um `Error` com `status`, `code`, `message` e o `body` decodificado.
+- `error.is(status)` aceita apenas os status que o handler declara ao retornar uma resposta tipada como `notFound(body)` e estreita `body` para o que ela envia. Até então, `body` é `unknown`, já que qualquer rota pode falhar com um status que ela não declara.
+- Uma requisição que não recebe resposta ainda rejeita: a rede falhou ou a chamada foi abortada.
+- `is()` confia no status. Um proxy na frente da API que responde com um status declarado e um corpo diferente é tipado como o corpo do handler.
+
+### Mantendo o servidor fora de um bundle de navegador
+
+O exemplo acima importa `router` como valor, o que é adequado em testes e em chamadas de servidor para servidor, mas leva os handlers para dentro de um bundle de navegador. Para um navegador, grave a tabela uma vez no momento do build e importe apenas o tipo:
+
+```ts title="scripts/routes.ts"
+import { toRouteTable } from "@bunnyts/client"
+import { router } from "../src/server/router.ts"
+
+await Bun.write("src/web/routes.json", JSON.stringify(toRouteTable(router)))
+```
+
+```ts title="src/web/api.ts" nocheck
+import { createTypedClient, fetchTransport } from "@bunnyts/client"
+import type { router } from "../server/router.ts"
+import routes from "./routes.json"
+
+export const api = createTypedClient<typeof router>(fetchTransport({ baseUrl: "/api" }), routes)
+```
+
+A tabela contém apenas `{ method, path }` por rota, e as rotas marcadas com `meta({ internal: true })` ficam de fora dela.
+
+### Dois clientes, um só formato
+
+`bunny client` nomeia os métodos da mesma forma: uma rota de um objeto router mantém as chaves dela, então `api.notes.get` é a mesma chamada no cliente inferido e no gerado. O `meta.name` de uma rota substitui isso no cliente gerado, e uma rota que não tem nenhum dos dois recebe um nome a partir do método e do caminho (`getNotesById`).
+
+Um teste neste repositório executa os dois clientes contra um servidor via HTTP, ao lado de um `fetch` puro, e exige os mesmos dados e os mesmos erros dos três.
+
+### Quando usar codegen em vez disso
+
+O cliente inferido cobre rotas criadas com `route.*().handle()` e agrupadas em um objeto router. Rotas encadeadas na aplicação (`new Bunny().get(...)`) não carregam tipos que o cliente consiga ler; use `bunny client` para elas. Em um projeto que define `isolatedDeclarations`, um router exportado precisa de um tipo explícito, o que anula a inferência: mantenha o router em um arquivo que essa opção não cobre ou use codegen.
+
+## Exports
+
+| Export                                | Ponto de entrada                 | Finalidade                                                                                                           |
+| ------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `createClient` / `routerToClient`     | `@bunnyts/client`                | Chamador RPC tipado com interpolação de `:param` (`applyPathParams`).                                                |
+| `createTypedClient` / `toRouteTable`  | `@bunnyts/client`                | Cliente inferido a partir de `typeof router` e a tabela de método/caminho de que ele precisa em runtime.             |
+| `ClientError`                         | `@bunnyts/client`                | O que `.safe()` retorna para uma chamada que falhou: `status`, `code`, `body` e `is(status)` para estreitá-lo.       |
+| `mapRouteTree` / `toTransportRequest` | `@bunnyts/client`                | Blocos de construção para um cliente com a própria forma de executar requisições, como faz `@bunnyts/client-effect`. |
+| `fetchTransport`                      | `@bunnyts/client`                | Transporte baseado em fetch com suporte a URL base, cabeçalhos e `fetch` personalizado.                              |
+| `generateClient`                      | `@bunnyts/client/codegen`        | Gerador de código por trás de `bunny client`. Os resultados são tipados a partir de `responses` de cada rota.        |
+| `subscribe`                           | `@bunnyts/client`                | Helper tipado de assinatura de cliente SSE com `AbortSignal`.                                                        |
+| `queryOptions` / `mutationOptions`    | `@bunnyts/client/tanstack-query` | Bindings type-safe para TanStack Query.                                                                              |

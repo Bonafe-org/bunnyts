@@ -8,8 +8,12 @@ import { Command } from "@heroui-pro/react/command"
 import { CornerDownLeft, Search, SquareTerminal } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { type ReactNode, useEffect, useMemo, useState } from "react"
-import { COMMANDS, isCommandInput, parseCommand } from "@/lib/commands"
+import { useUi } from "@/components/i18n/locale-context"
+import { commandSpecs, isCommandInput, parseCommand } from "@/lib/commands"
 import type { SearchRecord } from "@/lib/content/search-records"
+import { fill, localizedPath } from "@/lib/i18n/paths"
+import type { UiCopy } from "@/lib/i18n/ui/types"
+import { DEFAULT_LOCALE, type LocaleCode } from "@/lib/locales"
 import { createSearchIndex, type SearchHit, type SearchIndex } from "@/lib/search"
 
 interface Loaded {
@@ -22,27 +26,28 @@ type LoadState =
   | { readonly status: "ready"; readonly data: Loaded }
   | { readonly status: "failed" }
 
-const QUICK_LINKS = [
-  { href: "/docs", label: "Introduction", hint: "Docs" },
-  { href: "/docs/quick-start", label: "Quick Start", hint: "Docs" },
-  { href: "/docs/routing", label: "Routing", hint: "Core" },
-  { href: "/docs/packages", label: "All packages", hint: "Packages" },
-  { href: "/explorer", label: "Architecture Explorer", hint: "Explorer" },
-  { href: "/learn", label: "Learning Center", hint: "Learn" },
-  { href: "/playground", label: "Playground", hint: "Run code" },
-] as const
+function quickLinks(copy: UiCopy) {
+  const { quick } = copy.palette
+  const { tabs } = copy.header
+  return [
+    { href: "/docs", label: quick.introduction, hint: tabs.docs },
+    { href: "/docs/quick-start", label: quick.quickStart, hint: tabs.docs },
+    { href: "/docs/routing", label: quick.routing, hint: copy.nav.groups.Core ?? "Core" },
+    { href: "/docs/packages", label: quick.allPackages, hint: tabs.packages },
+    { href: "/explorer", label: quick.explorer, hint: tabs.explorer },
+    { href: "/learn", label: quick.learn, hint: tabs.learn },
+    { href: "/playground", label: quick.playground, hint: quick.runCode },
+  ]
+}
 
-const KIND_LABEL = {
-  doc: "Guide",
-  package: "Package",
-  stage: "Explorer",
-  lesson: "Lesson",
-} as const
+const cache = new Map<LocaleCode, Promise<Loaded>>()
 
-let cache: Promise<Loaded> | undefined
-
-function loadIndex(): Promise<Loaded> {
-  cache ??= fetch("/search-index.json")
+/** Each language has its own index, at `/search-index.json` under its prefix. */
+function loadIndex(locale: LocaleCode): Promise<Loaded> {
+  const cached = cache.get(locale)
+  if (cached) return cached
+  const url = locale === DEFAULT_LOCALE ? "/search-index.json" : `/${locale}/search-index.json`
+  const loading = fetch(url)
     .then((res) => {
       if (!res.ok) throw new Error(`search index answered ${res.status}`)
       return res.json() as Promise<readonly SearchRecord[]>
@@ -55,10 +60,11 @@ function loadIndex(): Promise<Loaded> {
     }))
     .catch((error: unknown) => {
       // Let the next open try again instead of caching the failure.
-      cache = undefined
+      cache.delete(locale)
       throw error
     })
-  return cache
+  cache.set(locale, loading)
+  return loading
 }
 
 function Row({
@@ -100,26 +106,28 @@ export default function CommandPalette({
   readonly onOpenChange: (open: boolean) => void
 }) {
   const router = useRouter()
+  const { locale, copy, tracks } = useUi()
+  const text = copy.palette
   const [input, setInput] = useState("")
   const [state, setState] = useState<LoadState>({ status: "loading" })
 
   useEffect(() => {
     if (!open) return
     let cancelled = false
-    loadIndex().then(
+    loadIndex(locale).then(
       (data) => !cancelled && setState({ status: "ready", data }),
       () => !cancelled && setState({ status: "failed" }),
     )
     return () => {
       cancelled = true
     }
-  }, [open])
+  }, [open, locale])
 
   const data = state.status === "ready" ? state.data : undefined
   const commandMode = isCommandInput(input)
   const action = useMemo(
-    () => parseCommand(input, { packages: data?.packages ?? [] }),
-    [input, data],
+    () => parseCommand(input, { packages: data?.packages ?? [], copy: copy.commands, tracks }),
+    [input, data, copy, tracks],
   )
   const hits = useMemo(
     () => (action.type === "search" && data ? data.index.search(action.query, action) : []),
@@ -129,7 +137,7 @@ export default function CommandPalette({
   const go = (href: string) => {
     onOpenChange(false)
     setInput("")
-    router.push(href)
+    router.push(localizedPath(locale, href))
   }
 
   const idle = input.trim() === ""
@@ -140,7 +148,7 @@ export default function CommandPalette({
       <Command.Backdrop isOpen={open} onOpenChange={onOpenChange} variant="blur">
         <Command.Container size="lg">
           <Command.Dialog
-            aria-label="Search BunnyTS"
+            aria-label={text.label}
             inputValue={input}
             onInputChange={setInput}
             // Results are already ranked by the index; the dialog must not filter them again.
@@ -155,26 +163,28 @@ export default function CommandPalette({
                     <Search aria-hidden="true" className="h-4 w-4" />
                   )}
                 </Command.InputGroup.Prefix>
-                <Command.InputGroup.Input placeholder="Search the docs, or type bunny for commands" />
+                <Command.InputGroup.Input placeholder={text.placeholder} />
                 <Command.InputGroup.ClearButton />
               </Command.InputGroup>
             </Command.Header>
 
             <Command.List
-              aria-label="Results"
+              aria-label={text.results}
               renderEmptyState={() => (
                 <p className="p-cmd-empty">
                   {state.status === "failed"
-                    ? "Search could not be loaded. Check your connection and try again."
+                    ? text.failed
                     : state.status === "loading"
-                      ? "Loading the index…"
-                      : `Nothing matches “${action.type === "search" ? action.query : input.trim()}”.`}
+                      ? text.loading
+                      : fill(text.nothing, {
+                          query: action.type === "search" ? action.query : input.trim(),
+                        })}
                 </p>
               )}
             >
               {idle ? (
-                <Command.Group heading="Go to">
-                  {QUICK_LINKS.map((link) => (
+                <Command.Group heading={text.goTo}>
+                  {quickLinks(copy).map((link) => (
                     <Command.Item
                       key={link.href}
                       id={link.href}
@@ -188,22 +198,22 @@ export default function CommandPalette({
               ) : null}
 
               {action.type === "navigate" ? (
-                <Command.Group heading="Run">
+                <Command.Group heading={text.run}>
                   <Command.Item
                     id={`run:${action.href}`}
                     textValue={action.label}
                     onAction={() => go(action.href)}
                   >
-                    <Row title={action.label} detail={action.href} tag="Enter" />
+                    <Row title={action.label} detail={action.href} tag={text.enter} />
                   </Command.Item>
                 </Command.Group>
               ) : null}
 
               {idle || action.type === "help" ? (
-                <Command.Group heading="Commands">
+                <Command.Group heading={text.commands}>
                   {(action.type === "help" && action.matching.length > 0
                     ? action.matching
-                    : COMMANDS
+                    : commandSpecs(copy.commands)
                   ).map((spec) => (
                     <Command.Item
                       key={spec.name}
@@ -218,7 +228,7 @@ export default function CommandPalette({
               ) : null}
 
               {searching && hits.length > 0 ? (
-                <Command.Group heading={commandMode ? "Matches" : "Results"}>
+                <Command.Group heading={commandMode ? text.matches : text.results}>
                   {hits.map((hit) => (
                     <Command.Item
                       key={hit.record.id}
@@ -229,7 +239,7 @@ export default function CommandPalette({
                       <Row
                         title={hitTitle(hit)}
                         detail={hit.snippet}
-                        tag={`${KIND_LABEL[hit.record.kind]} · ${hit.record.category}`}
+                        tag={`${text.kinds[hit.record.kind]} · ${hit.record.category}`}
                       />
                     </Command.Item>
                   ))}
@@ -239,10 +249,10 @@ export default function CommandPalette({
 
             <Command.Footer>
               <span className="p-cmd-hint">
-                <CornerDownLeft aria-hidden="true" className="h-3 w-3" /> open
+                <CornerDownLeft aria-hidden="true" className="h-3 w-3" /> {text.open}
               </span>
-              <span className="p-cmd-hint">↑↓ move</span>
-              <span className="p-cmd-hint">esc close</span>
+              <span className="p-cmd-hint">↑↓ {text.move}</span>
+              <span className="p-cmd-hint">esc {text.close}</span>
               <span className="p-cmd-hint ml-auto">
                 <code>bunny docs routes</code>
               </span>

@@ -1,7 +1,10 @@
 /** Lessons as clean Markdown, for agents and for copying: the prose, then the whole exercise. */
 import { docMarkdownHref, mdxToCleanMarkdown } from "../docs-raw"
+import { localizedPath } from "../i18n/paths"
+import { localizedTracks } from "../i18n/ui"
+import { DEFAULT_LOCALE, type LocaleCode } from "../locales"
 import { SITE_URL } from "../site"
-import { FLAT_LESSONS, findLesson, type LessonEntry, TRACKS } from "./curriculum"
+import { flattenTracks, type LessonEntry } from "./curriculum"
 import { EXERCISES } from "./exercises"
 import { readLessonText } from "./index"
 import type { Expectation } from "./types"
@@ -13,9 +16,9 @@ export function lessonMarkdownHref(lesson: LessonEntry): string {
 }
 
 /** A guide's Markdown address; anything else (the Explorer) keeps its page address. */
-function markdownLink(href: string): string {
+function markdownLink(href: string, locale: LocaleCode): string {
   const docs = /^\/docs(?:\/([^?#]+))?$/.exec(href)
-  return `${SITE_URL}${docs ? docMarkdownHref(docs[1] ?? "") : href}`
+  return `${SITE_URL}${localizedPath(locale, docs ? docMarkdownHref(docs[1] ?? "") : href)}`
 }
 
 function expectation(expect: Expectation): string {
@@ -40,7 +43,7 @@ function files(project: { readonly files: Readonly<Record<string, string>> }): s
     .join("\n\n")
 }
 
-function exerciseMarkdown(lesson: LessonEntry): string {
+function exerciseMarkdown(lesson: LessonEntry, locale: LocaleCode): string {
   const exercise = EXERCISES[lesson.id]
   if (!exercise) return ""
   const checks = exercise.checks.map((check) => {
@@ -53,7 +56,7 @@ function exerciseMarkdown(lesson: LessonEntry): string {
   return [
     "## Exercise",
     "",
-    `The page at ${SITE_URL}${lesson.href} runs this in the browser. The checks are sent in order to a freshly built app.`,
+    `The page at ${SITE_URL}${localizedPath(locale, lesson.href)} runs this in the browser. The checks are sent in order to a freshly built app.`,
     "",
     "### Starting code",
     "",
@@ -69,16 +72,24 @@ function exerciseMarkdown(lesson: LessonEntry): string {
   ].join("\n")
 }
 
+/**
+ * A lesson as Markdown. In another `locale` the lesson's own words are translated; the
+ * frame around them (section headings, the exercise's checks) stays in English, the language
+ * the code and its checks are written in.
+ */
 export async function readLessonMarkdown(
   trackId: string,
   lessonId: string,
+  locale: LocaleCode = DEFAULT_LOCALE,
 ): Promise<string | null> {
-  const lesson = findLesson(trackId, lessonId)
+  const lessons = flattenTracks(localizedTracks(locale))
+  const lesson = lessons.find((entry) => entry.track.id === trackId && entry.id === lessonId)
   if (!lesson) return null
   const prose = mdxToCleanMarkdown(
-    await readLessonText(lesson),
+    await readLessonText(lesson, locale),
     lesson.title,
     lesson.summary,
+    locale,
   ).trimEnd()
   const [head = "", ...rest] = prose.split("\n\n")
   const where =
@@ -90,13 +101,13 @@ export async function readLessonMarkdown(
     head,
     // `mdxToCleanMarkdown` wrote the summary as a blockquote right after the title.
     rest[0] ?? "",
-    `Lesson ${lesson.number} of ${FLAT_LESSONS.length} in "${lesson.track.title}". ${where}`,
+    `Lesson ${lesson.number} of ${lessons.length} in "${lesson.track.title}". ${where}`,
     ["## After this lesson you can", "", ...lesson.objectives.map((item) => `- ${item}`)].join(
       "\n",
     ),
     ...rest.slice(1),
   ]
-  const exercise = exerciseMarkdown(lesson)
+  const exercise = exerciseMarkdown(lesson, locale)
   if (exercise) parts.push(exercise)
   if (lesson.checkpoints) {
     parts.push(
@@ -107,25 +118,26 @@ export async function readLessonMarkdown(
     [
       "## Read more",
       "",
-      ...lesson.docs.map((link) => `- [${link.label}](${markdownLink(link.href)})`),
+      ...lesson.docs.map((link) => `- [${link.label}](${markdownLink(link.href, locale)})`),
     ].join("\n"),
   )
   return `${parts.join("\n\n")}\n`
 }
 
 /** The curriculum as one Markdown page, with a link to each lesson's Markdown. */
-export function buildLearnIndexMarkdown(): string {
+export function buildLearnIndexMarkdown(locale: LocaleCode = DEFAULT_LOCALE): string {
+  const tracks = localizedTracks(locale)
+  const lessons = flattenTracks(tracks)
   const lines = [
     "# Learn BunnyTS",
     "",
-    `> ${FLAT_LESSONS.length} lessons, from an empty folder to a tested, documented API.`,
+    `> ${lessons.length} lessons, from an empty folder to a tested, documented API.`,
   ]
-  for (const track of TRACKS) {
+  for (const track of tracks) {
     lines.push("", `## ${track.title}`, "", track.summary, "")
-    for (const lesson of FLAT_LESSONS.filter((entry) => entry.track.id === track.id)) {
-      lines.push(
-        `${lesson.number}. [${lesson.title}](${SITE_URL}${lessonMarkdownHref(lesson)}): ${lesson.summary}`,
-      )
+    for (const lesson of lessons.filter((entry) => entry.track.id === track.id)) {
+      const href = localizedPath(locale, lessonMarkdownHref(lesson))
+      lines.push(`${lesson.number}. [${lesson.title}](${SITE_URL}${href}): ${lesson.summary}`)
     }
   }
   return `${lines.join("\n")}\n`

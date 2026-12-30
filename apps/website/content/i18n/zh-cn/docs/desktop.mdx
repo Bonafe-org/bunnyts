@@ -1,0 +1,60 @@
+---
+sourceHash: fb88cda19423
+title: 桌面应用
+seoTitle: 用 Bun、Tauri 和本地 API 构建桌面应用
+description: 将 BunnyTS API 打包进面向 Windows、macOS 和 Linux 的 Tauri 桌面应用，或者让同一个应用连接到你服务器上的 API。
+---
+
+`desktop` 模板是一个运行在 [Tauri](https://tauri.app) 窗口中的 React 页面，它的 API 就在应用内部。它可以离线工作，使用它的人也不需要安装 Bun。
+
+## 开始
+
+安装 [Rust 和 Tauri 所需的系统包](https://tauri.app/start/prerequisites/)，然后：
+
+```bash title="Terminal"
+bunx create-bunnyts my-app --template desktop
+cd my-app
+bun run dev
+```
+
+`bun run build` 会为你当前所在的系统生成安装程序。
+
+## API 运行在哪里
+
+|                  | `bun run build`             | `bun run build:remote` |
+| ---------------- | --------------------------- | ---------------------- |
+| API 位于         | 应用内部                    | 你的服务器上           |
+| 可离线工作       | 是                          | 否                     |
+| 数据             | 应用数据文件夹中的 SQLite   | 由你自己管理           |
+| 谁可以调用它     | 应用自己的窗口              | 任何持有访问密钥的人   |
+| 给应用增加的体积 | 在 Windows 上解包后约 76 MB | 无                     |
+
+对于 `build:remote`，请设置 `VITE_API_URL`，并把同一个地址写进 `src-tauri/remote.json` 的 `csp` 中。模板要求提供一个共享的访问密钥；请把它换成你自己的登录方式。
+
+## 本地 API 如何受到保护
+
+计算机上的任何程序都可以连接到本地端口，网页也可以。模板把这两条路都堵上了：
+
+- **仅限本机。** API 监听 `127.0.0.1`，端口由系统选择。
+- **每次启动都使用新令牌。** 应用生成 32 个随机字节并通过 stdin 发送，因为其他程序可以读取进程的参数和变量。每个请求都需要这个令牌。
+- **仅限我们的页面。** `Origin` 不是该应用的请求会被拒绝，而且页面只能连接到 `127.0.0.1`。
+
+这无法防御以同一用户身份运行、并读取应用内存的程序。
+
+## 它如何停止
+
+API 在其 stdin 关闭时结束。应用在退出时关闭 stdin，并最多等待五秒，让请求处理完成、数据库关闭。如果应用崩溃或被杀死，系统会关闭 stdin，因此 API 绝不会残留下来。Windows 没有 `SIGTERM`，这种方式在那里同样有效。
+
+## 搭配 Next.js
+
+`desktop-next` 模板是同一个应用，只是页面由 Next.js 导出，适合与 Next.js 站点共享组件的团队：
+
+```bash title="Terminal"
+bunx create-bunnyts my-app --template desktop-next
+```
+
+它使用 `output: "export"`，只写出文件，没有服务器。Server Actions、读取请求的 Route Handlers、中间件、rewrites，以及在渲染期间读取 cookie 或请求头，在窗口中都无法工作。如果你与 Next.js 站点没有任何共享内容，`desktop` 构建更快，依赖也更少。
+
+## 测试了什么
+
+对于每一次变更，CI 都会在 Windows 和 Linux 上用每个模板创建一个应用，打开它的窗口，并检查令牌、两种停止方式和安装程序。在搭载 Apple 芯片的 macOS 上，`desktop` 通过了同样的检查，其安装包形式为 `.app` bundle。`desktop-next` 尚未在那里完成这些检查，而且 GitHub 经常没有空闲的 Mac，所以一次变更可能在没有经过 macOS 运行的情况下合入。签名、公证和自动更新不属于模板的一部分，也没有经过测试。

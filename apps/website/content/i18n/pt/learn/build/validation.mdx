@@ -1,0 +1,61 @@
+---
+sourceHash: 621622452d48
+---
+
+Uma rota pode declarar um esquema para `body`, `query`, `params` e `headers`. O BunnyTS executa-os antes do handler, pelo que o handler só vê dados de entrada que passaram a validação, com os tipos que o esquema produziu.
+
+Qualquer validador [Standard Schema](https://standardschema.dev) funciona. Estas lições usam Valibot.
+
+```ts title="src/app.ts"
+import { Bunny, created } from "@bunnyts/core"
+import * as v from "valibot"
+
+const createItemBody = v.object({
+  name: v.pipe(v.string(), v.minLength(1)),
+})
+
+export default new Bunny().post("/items", { body: createItemBody }, ({ body }) => {
+  // body.name is a non-empty string.
+  return created({ id: crypto.randomUUID(), name: body.name })
+})
+```
+
+## As query strings são texto
+
+`?limit=5` chega como a string `"5"`. Converta-a no esquema, para que o handler receba um número e um valor que não seja um número seja recusado:
+
+```ts title="src/schemas.ts"
+import * as v from "valibot"
+
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100))
+
+export const listQuery = v.object({ limit: v.optional(limit, 20) })
+```
+
+`v.optional(schema, fallback)` fornece o valor de recurso quando o valor está em falta.
+
+## Quando a validação falha
+
+O handler não é executado. O cliente recebe um `400` com o código `validation_failed` e um problema por campo:
+
+```json title="400 response"
+{
+  "error": {
+    "status": 400,
+    "message": "Request failed validation.",
+    "code": "validation_failed",
+    "details": { "issues": [{ "path": ["email"], "message": "Invalid email" }] }
+  }
+}
+```
+
+A validação é executada antes do middleware. O [ciclo de vida do pedido](/explorer?view=lifecycle) mostra a ordem.
+
+## A sua tarefa
+
+Os dois esquemas no editor são demasiado permissivos.
+
+1. `createUserBody`: `email` tem de ser um endereço de email. `role` é `"member"` ou `"admin"`, e `"member"` quando omitido. `v.picklist([...])` aceita um valor de uma lista de valores.
+2. `listQuery`: `limit` é um número inteiro de 1 a 100, e 20 quando omitido.
+
+Os handlers já estão escritos. Só os esquemas mudam.

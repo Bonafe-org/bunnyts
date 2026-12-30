@@ -52,7 +52,7 @@ snapshot of the registry and falls back to it.
 
 `apps/website` imports `@vercel/analytics`. It sends nothing unless the site is
 deployed on Vercel with Analytics enabled; on another host, remove the
-`<Analytics />` element from `app/layout.tsx` and the `track()` calls.
+`<Analytics />` element from `components/root-document.tsx` and the `track()` calls.
 
 ## Using a different registry
 

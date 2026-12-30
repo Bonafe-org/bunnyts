@@ -1,0 +1,121 @@
+---
+sourceHash: a60cc64ec1fa
+title: "@bunnyts/evlog"
+seoTitle: 为 BunnyTS API 提供 evlog 宽事件可观测性
+description: BunnyTS 的原生 evlog 集成，支持一行配置、带类型的 ctx.log、基于 AsyncLocalStorage 的 useLogger()、结构化错误、流式响应延迟发出以及 drain。
+---
+
+`@bunnyts/evlog` 用一行代码把 [evlog](https://www.evlog.dev) 宽事件可观测性接入 BunnyTS。每个请求发出一条结构化事件，包含你的路由上下文、审计轨迹、错误的 `why`/`fix` 字段、耗时和状态，并路由到任意 evlog drain（Axiom、OTLP、Sentry、Datadog、PostHog、Better Stack、HyperDX、Loki、ClickHouse，或本地的 `.evlog/logs`）。
+
+## 安装
+
+```bash title="Terminal"
+bunny add evlog
+```
+
+## 快速开始
+
+在 `evlog.config.ts` 中定义一次配置，然后直接传给 `evlog()`。不需要 `initLogger()`、`toLoggerConfig()`、`toMiddlewareOptions()`，也不需要上下文泛型的样板代码：
+
+```ts title="evlog.config.ts"
+import { defineEvlog } from "evlog"
+import { createAxiomDrain } from "evlog/axiom"
+
+export default defineEvlog({
+  service: "orders-api",
+  drain: createAxiomDrain(),
+  sampling: {
+    rates: { info: 10 },
+    keep: [{ status: 400 }, { duration: 1000 }],
+  },
+})
+```
+
+```ts title="src/app.ts"
+import { bunny } from "@bunnyts/core"
+import { evlog, useLogger } from "@bunnyts/evlog"
+import config from "./evlog.config.ts"
+
+async function loadOrder(id: string) {
+  useLogger().set({ order: { id, status: "paid" } })
+  return { id, status: "paid" }
+}
+
+export default bunny()
+  .use(evlog(config))
+  .get("/orders/:id", async ({ params, ctx }) => {
+    ctx.log.set({ actor: { role: "member" } })
+    return loadOrder(params.id)
+  })
+```
+
+你也可以不用配置文件，直接内联配置：
+
+```ts title="src/app.ts"
+import { bunny } from "@bunnyts/core"
+import { evlog } from "@bunnyts/evlog"
+import { createFsDrain } from "evlog/fs"
+
+export default bunny()
+  .use(evlog({ service: "orders-api", drain: createFsDrain() }))
+  .get("/health", "ok")
+```
+
+## 访问日志记录器
+
+- **`ctx.log`** — 在 `.use(evlog(...))` 之后的每个路由处理函数上自动具有 `ForkableLogger` 类型，无需 `declare module` 扩展。
+- **`useLogger()`** — 通过 `AsyncLocalStorage` 在服务、仓储和中间件中返回同一个请求作用域的日志记录器（在请求之外调用会抛出错误）。
+- **`getLogger()`** — 不抛出错误的对应版本，在请求之外返回 `undefined`。
+- **`ctx.log.fork(label, fn)`** — 在一个相关联的子日志记录器（`operation` 和 `_parentRequestId`）下运行后台工作，完成时发出它自己的宽事件。
+
+## 结构化错误
+
+`@bunnyts/core` 的 `createError()`（`BunnyError`）和 `evlog` 的 `createError()`（`EvlogError`）都可以无缝使用。两者共有 `status`、`code`、`message`、`why` 和 `fix`：
+
+```ts title="src/routes/tickets.ts"
+import { bunny } from "@bunnyts/core"
+import { evlog } from "@bunnyts/evlog"
+import { createError } from "evlog"
+
+export default bunny()
+  .use(evlog({ service: "tickets" }))
+  .post("/tickets", ({ ctx }) => {
+    ctx.log.set({ actor: { id: "bot_7", role: "viewer" } })
+    throw createError({
+      status: 403,
+      code: "TICKET_DENIED",
+      message: "Ticket creation denied",
+      why: "Viewers cannot open tickets",
+      fix: "Ask a workspace admin to review the role",
+      internal: { policyVersion: "2026-q4" },
+    })
+  })
+```
+
+`EvlogError` 会被桥接为 `BunnyError` 的线上响应（兼容用于 RFC 9457 的 `formatError: problemJson()`），而 `internal` 会从 HTTP 响应中剥离，只保留在发出的宽事件中。既不是 `EvlogError` 也不是 `BunnyError` 的异常，在线上仍然被掩盖为 `500 Internal Server Error`。
+
+## 流式响应
+
+SSE（`sse()`）、NDJSON（`application/x-ndjson`）和 Vercel AI SDK 的 UI 消息流会自动把宽事件的发出推迟到流结束、出错或被取消之后。流传输过程中的任何 `ctx.log.set()` 调用（例如在 AI 工具回调或生成器内部）都会包含在该请求的宽事件中。
+
+## 安全默认值
+
+- **PII 和密钥脱敏默认开启**（`redact: true`），并且在 BunnyTS 的 `env.secrets` 中声明的所有键都会自动加入 `redact.paths`。只有在你明确接受记录未脱敏字段的情况下，才传入 `redact: false`。
+- **传入的 `X-Request-Id` 请求头会被净化**（可打印的 ASCII 字符，不含引号、空白或控制字符，最多 128 个字符）后才进入日志；无效的值会被替换为新的 UUIDv7。
+- **敏感的 HTTP 请求头**（`authorization`、`cookie`、`set-cookie`、`x-api-key`）会从 drain 和 enricher 的上下文中剥离。
+- **优雅关闭**会在 `app.dispose()` 或 `SIGTERM`/`SIGINT` 触发时刷出 `createDrainPipeline` 缓冲的批次。
+
+## 选项
+
+支持 evlog 的 `EvlogConfig` 中的所有选项（`service`、`environment`、`drain`、`enrich`、`keep`、`include`、`exclude`、`routes`、`sampling`、`redact`、`plugins`、`pretty`、`silent`、`waitUntil`），另外还有：
+
+| 选项                  | 默认值  | 说明                                                                                         |
+| --------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `includeRoutePattern` | `true`  | 在具体的 `path` 之外，把匹配到的路由模式（例如 `"/orders/:id"`）作为 `route` 附上。          |
+| `bridgeEvlogErrors`   | `true`  | 把抛出的 `EvlogError` 转换为 `BunnyError` 线上响应（剥离 `internal`）。设为 `false` 则掩盖。 |
+| `logUnmatched`        | `true`  | 为未匹配的 `404`、`405` 和 `preRoute` 响应发出宽事件（遵循 `include`/`exclude`）。           |
+| `honorRequestId`      | `true`  | 采用经过净化的传入 `X-Request-Id` 请求头；否则生成一个 UUIDv7。                              |
+| `setRequestIdHeader`  | `false` | 当响应中没有 `X-Request-Id` 响应头时，把解析出的请求 ID 回传在该响应头上。                   |
+| `flushTimeoutMs`      | `5000`  | `app.dispose()` 时 `flushPendingDrains()` 的截止时间，单位为毫秒。                           |
+
+对于底层的 `app({ plugins: [...] })` 用法，请导入 `evlogPlugin` 而不是 `evlog`。

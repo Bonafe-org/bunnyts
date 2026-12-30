@@ -1,0 +1,141 @@
+---
+sourceHash: ffd16476fde2
+title: Сборка и деплой
+seoTitle: Сборка и деплой API на BunnyTS с Docker
+description: Компилируйте однофайловые AOT-бинарники с Bun 1.5, масштабируйтесь на все ядра CPU через reusePort и развёртывайте в минимальных контейнерах.
+related: [hosting, security, packages/health]
+---
+
+## AOT-сборка для продакшена
+
+`bunny build` анализирует граф маршрутов, создаёт `route-graph.json` и компилирует приложение AOT-бандлером Bun:
+
+```bash title="Terminal"
+bunny build src/app.ts --bundle --minify --strict
+```
+
+Перед выпуском изучите созданный граф маршрутов и отчёт об оптимизации:
+
+```bash title="Terminal"
+bunny build src/app.ts --explain
+```
+
+| Артефакт                     | Назначение                                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------------------- |
+| `dist/app.js` (или бинарник) | Собранная точка входа для продакшена, из которой удалён неиспользуемый код фреймворка.        |
+| `dist/route-graph.json`      | Машиночитаемый манифест маршрутов, который используют OpenAPI, генерация клиента и аудит MCP. |
+
+## Масштабирование на несколько ядер (`reusePort`)
+
+В продакшен-контейнерах Linux запускайте по одному воркеру Bun на ядро CPU, чтобы они делили один порт через `SO_REUSEPORT`:
+
+```ts title="src/cluster.ts"
+import { availableParallelism } from "node:os"
+
+const workers = Math.max(1, availableParallelism())
+
+for (let i = 0; i < workers; i++) {
+  Bun.spawn(["bun", "run", "dist/app.js"], {
+    env: { ...process.env, BUNNY_REUSE_PORT: "1" },
+    stdout: "inherit",
+    stderr: "inherit",
+  })
+}
+```
+
+Включите `reusePort` прямо в `new Bunny({ ... })`:
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny({
+  port: Number(process.env.PORT ?? 3000),
+  hostname: "0.0.0.0",
+  reusePort: process.env.BUNNY_REUSE_PORT === "1",
+}).get("/health", "ok")
+```
+
+## Плавное завершение работы
+
+Скомпилированные бинарники (`bunny build`) и программные вызовы `.listen()` по умолчанию устанавливают обработчики `SIGTERM` и `SIGINT` (`drain: true`):
+
+1. Приём новых соединений прекращается через `server.stop(false)`.
+2. До 9 секунд ожидается завершение открытых запросов, затем они закрываются. Иначе поток событий никогда бы не завершился.
+3. Освобождается каждый добавленный через decorate ресурс, реализующий `[Symbol.asyncDispose]()` или `[Symbol.dispose]()`, затем плагины: cron-задачи останавливаются, а приёмники логов отправляют накопленное.
+
+Docker убивает контейнер через 10 секунд, Kubernetes — через 30. Для более долгих запросов увеличьте и этот лимит, и `.listen({ drainTimeoutMs: 25_000 })`. Второй сигнал завершает процесс немедленно.
+
+В Windows процесс, остановленный другим процессом (`taskkill`, диспетчер служб, `process.kill()`), завершается немедленно, и ни один из этих шагов не выполняется, потому что Windows не доставляет ему `SIGTERM`. Вызывайте `app.close()` сами из того кода, который сообщает вашему сервису о завершении работы.
+
+## Когда запуск не удался
+
+`.listen()` запускает `defineEnv()`, `.decorate()` и хуки `build()` плагинов **до открытия порта** (`startup: "strict"`, значение по умолчанию). Если переменная окружения некорректна или плагин не смог запуститься, порт не открывается и процесс сразу завершается с ошибкой, вместо того чтобы проходить TCP-проверки работоспособности и при этом отвечать ошибкой на каждый запрос.
+
+Чтобы сразу начать слушать порт, ожидая зависимость, которая, возможно, ещё поднимается (например, базу данных в `docker compose`), включите `startup: "retry"`:
+
+```ts title="src/app.ts"
+import { Bunny, defineEnv, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+
+export default new Bunny({ startup: "retry" })
+  .use(defineEnv({ schema: envSchema }))
+  .get("/health", () => ok({ up: true }))
+```
+
+| Режим                       | Поведение                                                                                                                                                                                                                  | Лучше всего подходит для                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `"strict"` _(по умолчанию)_ | Запускает окружение и плагины **до** открытия порта; при сбое синхронно выбрасывает исключение (или пишет в лог и завершается с кодом `1` для асинхронных плагинов).                                                       | Продакшен-развёртывания, отсутствующие или некорректные переменные окружения, выкатки через CI/CD. |
+| `"retry"`                   | Сразу открывает порт, повторяет запуск в фоне (экспоненциальная задержка 1–30 с) и до готовности отвечает `503 Service Unavailable` с `Retry-After`. Всё, что было открыто, освобождается перед каждой повторной попыткой. | Зависимости вроде базы данных, которые могут ещё запускаться.                                      |
+
+Для приложений, которые Bun обслуживает напрямую через `export default` (без вызова `.listen()`), вызовите `await app.ready()` перед экспортом, чтобы получить отклонение с исходной ошибкой до того, как Bun займёт порт:
+
+```ts title="src/server.ts"
+import { Bunny, defineEnv, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+
+const app = new Bunny().use(defineEnv({ schema: envSchema })).get("/health", () => ok({ up: true }))
+
+await app.ready()
+export default app
+```
+
+## Минимальный Dockerfile
+
+```dockerfile title="Dockerfile"
+FROM oven/bun:1.5-alpine AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bunx bunny build src/app.ts --bundle --minify
+
+FROM oven/bun:1.5-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+COPY --from=build /app/dist ./dist
+EXPOSE 3000
+USER bun
+CMD ["bun", "run", "dist/app.js"]
+```
+
+<Callout title="Чек-лист для продакшена">
+  Запускайте `bunny env --check` и `bunny security --check` в CI-пайплайне перед сборкой образа
+  контейнера.
+</Callout>
+
+## Руководства по платформам
+
+Пошаговые руководства по деплою на Bun с проверками работоспособности, доверием к прокси и пресетами `@bunnyts/env`:
+
+- [Обзор хостинга](/docs/hosting)
+- [Fly.io](/docs/hosting/fly)
+- [Railway](/docs/hosting/railway)
+- [Render](/docs/hosting/render)
+- [Unkey](/docs/hosting/unkey)
+- [Vercel](/docs/hosting/vercel)
+- [Docker и VPS](/docs/hosting/docker)

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react"
 import type { TocHeading } from "@/lib/docs"
 import { useAudience } from "./audience-context"
+import { useUi } from "./i18n/locale-context"
 
 function useVisibleHeadings(all: readonly TocHeading[]): readonly TocHeading[] {
   const { audience } = useAudience()
@@ -71,14 +72,15 @@ function TocList({
 export function DocsToc({ headings: all }: { readonly headings: readonly TocHeading[] }) {
   const headings = useVisibleHeadings(all)
   const activeId = useActiveHeading(headings)
+  const { onThisPage } = useUi().copy.doc
   if (headings.length === 0) return null
 
   return (
     <aside
-      aria-label="On this page"
+      aria-label={onThisPage}
       className="sticky top-24 hidden max-h-[calc(100vh-7rem)] w-52 shrink-0 overflow-y-auto xl:block"
     >
-      <div className="p-nav-heading !px-0">On this page</div>
+      <div className="p-nav-heading !px-0">{onThisPage}</div>
       <TocList headings={headings} activeId={activeId} />
     </aside>
   )
@@ -88,6 +90,7 @@ export function DocsTocDisclosure({ headings: all }: { readonly headings: readon
   const headings = useVisibleHeadings(all)
   const activeId = useActiveHeading(headings)
   const [open, setOpen] = useState(false)
+  const { onThisPage } = useUi().copy.doc
   if (headings.length < 2) return null
   const active = headings.find((h) => h.id === activeId)
 
@@ -98,10 +101,10 @@ export function DocsTocDisclosure({ headings: all }: { readonly headings: readon
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>
-        <span className="p-toc-disclosure-label">On this page</span>
+        <span className="p-toc-disclosure-label">{onThisPage}</span>
         <span className="truncate">{active?.text ?? headings[0]?.text}</span>
       </summary>
-      <nav aria-label="On this page">
+      <nav aria-label={onThisPage}>
         <TocList headings={headings} activeId={activeId} onNavigate={() => setOpen(false)} />
       </nav>
     </details>

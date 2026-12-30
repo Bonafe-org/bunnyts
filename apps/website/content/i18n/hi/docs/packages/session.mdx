@@ -1,0 +1,85 @@
+---
+sourceHash: c37bdb8cc000
+title: "@bunnyts/session"
+seoTitle: Bun के लिए Cookie Sessions और CSRF
+description: Signed HttpOnly cookie sessions, SQLite persistence और double-submit CSRF protection के साथ।
+---
+
+`@bunnyts/session` HMAC-signed cookies (`HttpOnly`, `SameSite`, HTTPS को ध्यान में रखने वाला `Secure`) के ज़रिए server-backed sessions को manage करता है, और state बदलने वाले verbs पर session से बँधे CSRF verification के लिए इसमें `csrfGuard()` शामिल है। `csrfGuard()` token को active session ID से derive करता है (session secret के साथ HMAC-SHA256), login और `ctx.session.regenerate()` पर उसे rotate करता है, और `ctx.session.destroy()` पर उसे clear कर देता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add session
+```
+
+## उपयोग
+
+`bunny add` एक random `SESSION_SECRET` भी `.env.local` में लिखता है। Production में कोई दूसरा set करें।
+
+```ts title="src/app.ts"
+import { Bunny, noContent, ok } from "@bunnyts/core"
+import { csrfGuard, session } from "@bunnyts/session"
+import { sqliteSessions } from "@bunnyts/session/sqlite"
+
+export default new Bunny()
+  .use(
+    session({
+      secret: process.env.SESSION_SECRET!, // >= 32 bytes
+      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
+      cookieName: "sid",
+      ttlMs: 7 * 24 * 60 * 60 * 1000,
+      rolling: true,
+    }),
+  )
+  .use(csrfGuard())
+  .post("/login", async ({ ctx }) => {
+    await ctx.session.regenerate()
+    ctx.session.set("userId", "u_1")
+    return ok({ signedIn: true })
+  })
+  .post("/logout", async ({ ctx }) => {
+    await ctx.session.destroy()
+    return noContent()
+  })
+```
+
+## एक से ज़्यादा server
+
+In-memory और SQLite stores एक ही machine के होते हैं। Load balancer के पीछे, sessions को Redis में रखें:
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { session } from "@bunnyts/session"
+import { redisSessions } from "@bunnyts/session/redis"
+
+export default new Bunny().use(
+  session({ secret: process.env.SESSION_SECRET!, store: redisSessions() }),
+)
+```
+
+यह Bun का built-in client इस्तेमाल करता है और `REDIS_URL` पढ़ता है। किसी दूसरे connection के लिए `client` पास करें, और keys जिससे शुरू होती हैं उसे बदलने के लिए `prefix`। अगर Redis down है, तो जिन requests को उसकी ज़रूरत है वे `500` के साथ fail होते हैं।
+
+## क्या save होता है
+
+सिर्फ़ वही save होता है जो आप `ctx.session.set()` को पास करते हैं, उस पल जो store में है उसके ऊपर, इसलिए अलग-अलग keys बदलने वाले दो requests दोनों को बनाए रखते हैं। Session से मिले किसी object को बदलना काफ़ी नहीं है; उसे दोबारा set करें:
+
+```ts
+const cart = ctx.session.get<string[]>("cart") ?? []
+ctx.session.set("cart", [...cart, "sku_1"])
+```
+
+जब handler throw करता है तो कुछ भी save नहीं होता, सिवाय इसके कि `destroy()` तब भी user को sign out कर देता है।
+
+Custom store में `touch(id, ttlMs)` जोड़ा जा सकता है, जो session का data लिखे बिना उसकी अवधि बढ़ाता है। इसके बिना, हर request data को दोबारा पढ़ता है और वापस लिखता है।
+
+## Exports
+
+| Export                                               | Entrypoint                | उद्देश्य                                                                                              |
+| ---------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `session(config)`                                    | `@bunnyts/session`        | `ctx.session` (`get`, `set`, `destroy`, `regenerate`) जोड़ता है।                                      |
+| `csrfGuard()`                                        | `@bunnyts/session`        | जिन mutating requests में मेल खाता `x-csrf-token` header नहीं है, उन्हें `403` के साथ reject करता है। |
+| `memorySessions()`                                   | `@bunnyts/session`        | Tests और ephemeral apps के लिए in-memory store।                                                       |
+| `sqliteSessions({ path? })`                          | `@bunnyts/session/sqlite` | Persistent, WAL-mode `bun:sqlite` session store।                                                      |
+| `redisSessions({ client?, prefix? })`                | `@bunnyts/session/redis`  | कई servers के लिए साझा store।                                                                         |
+| `validateSessionSecret` / `MIN_SESSION_SECRET_BYTES` | `@bunnyts/session`        | Secret की कम से कम 32 bytes की लंबाई लागू करता है, जब तक `allowShortSecret: true` न हो।               |

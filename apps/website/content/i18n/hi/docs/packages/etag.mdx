@@ -1,0 +1,42 @@
+---
+sourceHash: d2448562cd77
+title: "@bunnyts/etag"
+seoTitle: Bun के लिए ETag और 304 Middleware
+description: बेहद तेज़ xxHash3 ETag generation और RFC 9110 conditional 304 Not Modified middleware।
+---
+
+`@bunnyts/etag` response bodies को Bun के native SIMD `xxHash3` से hash करता है और RFC 9110 का `If-None-Match` validation संभालता है, ताकि server-side cache store की ज़रूरत के बिना `304 Not Modified` लौटाया जा सके। Handler के दिए हुए मौजूदा `ETag` headers का सम्मान किया जाता है और उन्हें दोबारा hash नहीं किया जाता।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add etag
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { etag } from "@bunnyts/etag"
+
+export default new Bunny()
+  .use(etag())
+  .get("/config", () => ok({ version: 1, region: "eu-north-1" }))
+```
+
+## Exports और विकल्प
+
+| Export                                | उद्देश्य                                                                                |
+| ------------------------------------- | --------------------------------------------------------------------------------------- |
+| `etag(config?)` / `etagMiddleware`    | Middleware जो `GET`/`HEAD` पर `ETag` की गणना करता है और match होने पर `304` लौटाता है।  |
+| `matchesIfNoneMatch(header, etagVal)` | RFC 9110 weak comparison helper, जो `*` और comma से अलग किए गए tags को support करता है। |
+
+| विकल्प            | Default                  | विवरण                                                                               |
+| ----------------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| `weak`            | `true`                   | Weak ETags (`W/"..."`) भेजता है। Strong ETags (`"..."`) के लिए `false` दें।         |
+| `minBytes`        | `0`                      | Hash करने से पहले body का न्यूनतम आकार, bytes में।                                  |
+| `retainedHeaders` | RFC 9110 की default सूची | `304` पर बनाए रखे जाने वाले response headers (`cache-control`, `etag`, `vary` आदि)। |
+
+`304` हर `Set-Cookie` को बनाए रखता है, इसलिए renew हुआ session खोता नहीं।
+
+केवल पूरे `200` और `203` responses को tag मिलता है। Event streams और `Cache-Control: no-store` को छुआ नहीं जाता। Hash करने के लिए body को memory में पढ़ा जाता है, इसलिए इसे बड़े downloads पर इस्तेमाल न करें।

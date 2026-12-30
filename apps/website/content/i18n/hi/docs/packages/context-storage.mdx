@@ -1,0 +1,51 @@
+---
+sourceHash: a30aef6f69d5
+title: "@bunnyts/context-storage"
+seoTitle: Bun के लिए AsyncLocalStorage Request Context
+description: AsyncLocalStorage से request context का propagation और sortable UUIDv7 X-Request-Id middleware।
+---
+
+`@bunnyts/context-storage` हर request को Node/Bun के `AsyncLocalStorage` में wrap करता है ताकि गहराई में मौजूद service functions, repositories और log helpers बिना prop-drilling के मौजूदा `ctx`, `req` और `requestId` पढ़ सकें। यह `Bun.randomUUIDv7()` के ज़रिए sortable UUIDv7 request IDs भी generate करता है और `X-Request-Id` को propagate करता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add context-storage
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import { contextStorage, getContext, getRequestId } from "@bunnyts/context-storage"
+
+async function audit(action: string) {
+  return {
+    action,
+    requestId: getRequestId(),
+    hasContext: Boolean(getContext()),
+  }
+}
+
+export default new Bunny().use(contextStorage()).get("/audit", async () => ok(await audit("read")))
+```
+
+## Exports और options
+
+| Export                             | उद्देश्य                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| `contextStorage(config?)`          | Middleware जो `AsyncLocalStorage` scope बनाता है और `ctx.requestId` जोड़ता है। |
+| `getContext<C>()`                  | Active `AppContext` लौटाता है (active request के बाहर throw करता है)।          |
+| `tryGetContext<C>()`               | Safe variant जो request के बाहर `undefined` लौटाता है।                         |
+| `getRequest()` / `tryGetRequest()` | Active `Request` लौटाता है।                                                    |
+| `getRequestId()`                   | Active request ID string लौटाता है, या `undefined`।                            |
+
+| Option              | Default                    | विवरण                                                                                                         |
+| ------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `headerName`        | `"x-request-id"`           | Request ID के लिए आने और जाने वाले header का नाम।                                                             |
+| `honorIncoming`     | `true`                     | आने वाले header की valid values को दोबारा इस्तेमाल करता है (header injection से बचाव के लिए sanitize की हुई)। |
+| `setResponseHeader` | `true`                     | Request ID को HTTP response पर वापस भेजता है।                                                                 |
+| `generateId`        | `() => Bun.randomUUIDv7()` | Custom request ID generator।                                                                                  |
+| `maxIdLength`       | `128`                      | आने वाले request ID headers की अधिकतम स्वीकार्य लंबाई।                                                        |
+
+जो request throw किए गए error के साथ fail होता है, उसके response पर `X-Request-Id` नहीं होता। ID फिर भी loggers को उपलब्ध रहती है।

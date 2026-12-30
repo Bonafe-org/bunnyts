@@ -1,0 +1,87 @@
+---
+sourceHash: f68d8a13b4fb
+title: "@bunnyts/effect-otel"
+seoTitle: Пакет Effect OpenTelemetry
+description: Экспортируйте спаны Effect через свой трассировщик OpenTelemetry — вложенными в спан запроса, который открывает @bunnyts/otel.
+---
+
+[`@bunnyts/otel`](/docs/packages/otel) открывает один спан на запрос. [Effect](https://effect.website) хранит собственные спаны — `Effect.withSpan`, `Effect.fn` — в трассировщике, который по умолчанию ничего не экспортирует. `@bunnyts/effect-otel` соединяет их: внутри запроса спаны Effect создаёт ваш трассировщик OpenTelemetry — как дочерние для спана запроса.
+
+## Установка
+
+```bash title="Terminal"
+bunny add effect-otel
+bun add effect @opentelemetry/api
+```
+
+Он добавляет [`effect`](/docs/packages/effect) и [`otel`](/docs/packages/otel), если в проекте их нет. SDK и экспортёр OpenTelemetry вы настраиваете сами; этому пакету нужен только трассировщик.
+
+## Использование
+
+Зарегистрируйте `effectOtel()` после `otel()`, с тем же трассировщиком:
+
+```ts title="src/app.ts"
+import { ok } from "@bunnyts/core"
+import { bunnyEffect } from "@bunnyts/effect"
+import { effectOtel } from "@bunnyts/effect-otel"
+import { otel } from "@bunnyts/otel"
+import { trace } from "@opentelemetry/api"
+import { Effect } from "effect"
+
+const tracer = trace.getTracer("billing-api")
+
+const loadInvoice = (id: string) =>
+  Effect.succeed({ id, total: 4200 }).pipe(
+    Effect.tap(() => Effect.annotateCurrentSpan("invoice.id", id)),
+    Effect.withSpan("db.loadInvoice"),
+  )
+
+export default bunnyEffect()
+  .use(otel({ tracer }))
+  .use(effectOtel({ tracer }))
+  .get("/invoices/:id", function* ({ params }) {
+    return ok(yield* loadInvoice(params.id))
+  })
+```
+
+Запрос к `/invoices/inv_1` экспортирует два спана в одной трассировке: `GET /invoices/:id` и `db.loadInvoice` как его дочерний спан с атрибутом `invoice.id`.
+
+- **Ошибки:** спан, Effect которого завершился ошибкой, заканчивается со статусом ошибки и записанным исключением. Прерванный спан — не ошибка; он получает `effect.interrupted: true`.
+- **Атрибуты:** строки, числа, булевы значения и массивы значений одного из этих типов отправляются как есть. Всё остальное отправляется в виде текста JSON, поскольку иначе OpenTelemetry это отбросил бы.
+- **Сэмплирование:** решает ваш сэмплер OpenTelemetry. Спан, который он отбросил, в Effect тоже виден как несэмплированный.
+
+## Вне запроса
+
+У фоновой задачи нет спана запроса, к которому можно прикрепиться. Передайте трассировщик в Effect напрямую — через `otelTracerLayer(tracer)` или `Effect.withTracer(otelTracer(tracer))`:
+
+```ts title="src/jobs/reconcile.ts"
+import { otelTracerLayer } from "@bunnyts/effect-otel"
+import { trace } from "@opentelemetry/api"
+import { Effect } from "effect"
+
+const reconcile = Effect.log("reconciling").pipe(Effect.withSpan("jobs.reconcile"))
+
+await Effect.runPromise(
+  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer("billing-jobs")))),
+)
+```
+
+## Доверие
+
+Родителем спанов Effect в запросе становится то, что выбрал `otel()`, поэтому действует то же правило: заголовок `traceparent` вызывающей стороны игнорируется, если вы не задали `otel({ acceptTraceparent: true })`. Сам `effectOtel()` этот заголовок никогда не читает.
+
+## Ограничения
+
+- `effectOtel()` без `otel()` перед ним или с `otel()`, у которого нет трассировщика, всё равно экспортирует спаны Effect, но каждый спан верхнего уровня начинает собственную трассировку.
+- С этим пакетом вам не нужен `bunnyEffect({ trace: true })`. Эта опция оборачивает запрос в спан Effect за пределами цепочки middleware, поэтому он не экспортируется и лишь повторял бы спан, который уже открывает `otel()`.
+- Ссылки, добавленные к спану после его запуска (`span.addLinks`), не экспортируются: OpenTelemetry фиксирует ссылки спана в момент его создания. Ссылки, переданные в `Effect.withSpan(name, { links })`, экспортируются.
+- Метрики и логи Effect не передаются — только спаны.
+
+## Экспорты
+
+| Экспорт                   | Назначение                                                              |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `effectOtel({ tracer })`  | Middleware: спаны Effect в запросе уходят в `tracer`, под спан запроса. |
+| `otelTracer(tracer)`      | `Tracer` для Effect на основе трассировщика OpenTelemetry.              |
+| `otelTracerLayer(tracer)` | То же самое в виде `Layer`.                                             |
+| `OtelTracer`, `OtelSpan`  | Часть API OpenTelemetry, которую использует мост.                       |

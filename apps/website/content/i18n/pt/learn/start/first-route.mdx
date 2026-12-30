@@ -1,0 +1,34 @@
+---
+sourceHash: e1bafd4cb7ae
+---
+
+Uma aplicação BunnyTS é uma instância de `Bunny` com rotas encadeadas. Cada método de verbo recebe um caminho e um handler:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny().get("/health", () => ok({ ok: true }))
+```
+
+`ok()` responde `200` com o seu argumento em JSON.
+
+## Parâmetros de caminho
+
+Um segmento que começa por `:` é um parâmetro. O seu valor chega em `params`, já tipado a partir da string do caminho:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny().get("/users/:id", ({ params }) => {
+  // params.id is a string. params.name would be a type error.
+  return ok({ id: params.id })
+})
+```
+
+## A sua tarefa
+
+A aplicação no editor tem uma rota. Adicione uma segunda:
+
+- `GET /hello/:name` responde `{ "hello": <name> }`.
+
+Prima **Verificar** para enviar os pedidos à direita para a sua aplicação. O código é executado no browser, no `@bunnyts/core` real.

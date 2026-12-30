@@ -1,0 +1,68 @@
+---
+sourceHash: 1455e83cc8af
+title: "@bunnyts/subscribe"
+seoTitle: BunnyTS APIs के लिए SSE Subscriptions
+description: Async generator पर आधारित एकीकृत subscription routes, जो Server-Sent Events (SSE), MCP और tRPC में project होते हैं।
+---
+
+`@bunnyts/subscribe` एक standard `async function*` generator से streaming routes define करता है, client के aborts को `AbortSignal` के ज़रिए संभालता है, और बिना अतिरिक्त setup के HTTP SSE में project करता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add subscribe
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import { Bunny } from "@bunnyts/core"
+import { subscribe } from "@bunnyts/subscribe"
+
+const ticker = subscribe(
+  "/events/ticks",
+  async function* ({ signal }) {
+    let i = 0
+    while (!signal.aborted && i < 10) {
+      yield { event: "tick", id: String(i), data: { step: i++ } }
+      await Bun.sleep(1000)
+    }
+  },
+  { name: "events.ticks", description: "Stream periodic heartbeat events" },
+)
+
+export default new Bunny().use(ticker)
+```
+
+Client के disconnect होने पर `signal` abort हो जाता है। आप जिस चीज़ का इंतज़ार करते हैं, जैसे `fetch` या कोई queue, उसे यह दें, ताकि generator रुक जाए। Events लगभग उतनी ही तेज़ी से बनते हैं जितनी तेज़ी से client उन्हें पढ़ता है, और पहले से ज़्यादा-से-ज़्यादा क़रीब 1 KB तैयार रहता है।
+
+## दोबारा connect होना
+
+Browsers अपने-आप दोबारा connect होते हैं और उन्हें मिले आख़िरी event की `id` भेजते हैं। यह handler को `lastEventId` के रूप में दी जाती है, ताकि stream वहीं से आगे बढ़ सके:
+
+```ts
+const orders = subscribe("/events/orders", async function* ({ signal, lastEventId }) {
+  for await (const order of ordersAfter(lastEventId, signal)) {
+    yield { id: order.id, data: order, retry: 2000 }
+  }
+})
+```
+
+`retry` browser को बताता है कि पहले कितने milliseconds इंतज़ार करना है। जब भेजने को कुछ नहीं होता, तब हर 5 seconds में एक comment भेजा जाता है ताकि connection idle मानकर बंद न कर दिया जाए; इसे `keepAliveMs` से बदलें।
+
+## `collect()` से subscriptions को test करना
+
+```ts title="test/subscribe.test.ts"
+import { expect, test } from "bun:test"
+import { collect } from "@bunnyts/subscribe"
+
+test("collects bounded events", async () => {
+  const events = await collect(async function* () {
+    yield { data: 1 }
+    yield { data: 2 }
+    yield { data: 3 }
+  }, 2)
+
+  expect(events).toHaveLength(2)
+})
+```
