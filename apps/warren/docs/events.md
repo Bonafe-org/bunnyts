@@ -58,6 +58,7 @@ All are schema version 1.
 | `warren.admission.finished`                                | `{ admissionId, provider, model, outcome, inputTokens, outputTokens, cooldownMs }` |
 | `warren.usage.recorded`                                    | The usage record                                                                   |
 | `warren.usage.revised`                                     | The usage record after provider numbers replaced an estimate                       |
+| `warren.federation.upstream_set`                           | `{ upstreamProjectId, previous }`                                                  |
 | `warren.budget.set`                                        | `{ budget, previous }`                                                             |
 | `warren.reservation.granted`                               | `{ reservation, softLimitsCrossed }`                                               |
 | `warren.reservation.denied`                                | `{ reservationId, denials }`                                                       |
@@ -95,7 +96,8 @@ handler receives.
   `retryDeadEvents(sql, consumer)` queues those events again once the cause is fixed.
 - **Undecodable messages** are terminated at once.
 - **Replay.** `replay(sql, { projectId, afterSeq })` queues stored events for publication
-  again, for example after a stream was lost. PostgreSQL keeps the full history.
+  again, for example after a stream was lost. PostgreSQL keeps events for the
+  retention period, 30 days by default (ADR 0019); replay reaches back that far.
 
 ## Measurements
 
