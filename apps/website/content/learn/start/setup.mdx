@@ -1,0 +1,49 @@
+This lesson runs on your machine. You need [Bun](https://bun.sh) 1.5 or newer; nothing else.
+
+## Scaffold the project
+
+<CreateCommand command="bun create bunnyts my-api --template minimal" />
+
+The command makes a `my-api` folder from the `minimal` template, installs its dependencies, and puts `@bunnyts/core` in `src/bunny/` as source you own. Without `--template` it asks which template you want; these lessons assume `minimal`.
+
+Two files matter for now:
+
+| File               | What it is                                                          |
+| ------------------ | ------------------------------------------------------------------- |
+| `src/app.ts`       | The app. It exports a `Bunny` instance and never calls `.listen()`. |
+| `test/app.test.ts` | A test that calls the app in-process, with no server and no port.   |
+
+## Run it
+
+```bash title="Terminal"
+cd my-api
+bun run dev
+```
+
+`bun run dev` serves `src/app.ts` and reloads it when you save. Bun serves a default-exported `Bunny` app on `PORT`, or 3000.
+
+In a second terminal, call it:
+
+```bash title="Terminal"
+curl http://localhost:3000/health
+```
+
+## Run the test
+
+```bash title="Terminal"
+bun test
+```
+
+The test imports the same `src/app.ts`. Because the file only exports the app, importing it binds no port, so tests and the dev server never collide.
+
+## What you have
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny()
+  .get("/health", () => ok({ ok: true }))
+  .get("/hello/:name", ({ params }) => ok({ hello: params.name }))
+```
+
+The next lesson builds that second route from scratch, in your browser.

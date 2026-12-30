@@ -1,0 +1,57 @@
+A route can declare a schema for its `body`, `query`, `params` and `headers`. BunnyTS runs them before your handler, so the handler only ever sees input that passed, with the types the schema produced.
+
+Any [Standard Schema](https://standardschema.dev) validator works. These lessons use Valibot.
+
+```ts title="src/app.ts"
+import { Bunny, created } from "@bunnyts/core"
+import * as v from "valibot"
+
+const createItemBody = v.object({
+  name: v.pipe(v.string(), v.minLength(1)),
+})
+
+export default new Bunny().post("/items", { body: createItemBody }, ({ body }) => {
+  // body.name is a non-empty string.
+  return created({ id: crypto.randomUUID(), name: body.name })
+})
+```
+
+## Query strings are text
+
+`?limit=5` arrives as the string `"5"`. Convert it in the schema, so the handler gets a number and a value that is not a number is refused:
+
+```ts title="src/schemas.ts"
+import * as v from "valibot"
+
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100))
+
+export const listQuery = v.object({ limit: v.optional(limit, 20) })
+```
+
+`v.optional(schema, fallback)` supplies the fallback when the value is missing.
+
+## When validation fails
+
+The handler does not run. The client gets a `400` with code `validation_failed` and one issue per field:
+
+```json title="400 response"
+{
+  "error": {
+    "status": 400,
+    "message": "Request failed validation.",
+    "code": "validation_failed",
+    "details": { "issues": [{ "path": ["email"], "message": "Invalid email" }] }
+  }
+}
+```
+
+Validation runs before middleware. The [request lifecycle](/explorer?view=lifecycle) shows the order.
+
+## Your task
+
+The two schemas in the editor are too loose.
+
+1. `createUserBody`: `email` must be an email address. `role` is `"member"` or `"admin"`, and `"member"` when left out. `v.picklist([...])` accepts one of a list of values.
+2. `listQuery`: `limit` is a whole number from 1 to 100, and 20 when left out.
+
+The handlers are already written. Only the schemas change.

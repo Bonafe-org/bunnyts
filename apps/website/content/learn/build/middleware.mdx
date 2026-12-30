@@ -1,0 +1,59 @@
+Handlers should not each parse the same header or repeat the same check. BunnyTS gives you two tools for work shared between routes.
+
+## `derive()`: values for every request
+
+`.derive()` runs once per request and adds what it returns to `ctx`, typed, for every route registered after it:
+
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+
+export default new Bunny()
+  .derive(({ req }) => ({
+    locale: req.headers.get("accept-language") ?? "en",
+  }))
+  .get("/greeting", ({ ctx }) => ok({ locale: ctx.locale }))
+```
+
+For something built once when the app starts, such as a database client, use `.decorate()`.
+
+## Middleware: code around the handler
+
+A middleware receives `{ ctx, input, req, path, params, next }`. Calling `next()` runs the rest of the chain and returns the response, which you can change before returning it:
+
+```ts title="src/middleware/timing.ts"
+import { type Middleware } from "@bunnyts/core"
+
+export const serverTiming: Middleware = async ({ next }) => {
+  const start = performance.now()
+  const res = await next()
+  if (res instanceof Response) {
+    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+  }
+  return res
+}
+```
+
+Returning a response without calling `next()` stops the request there. The handler never runs:
+
+```ts title="src/middleware/reports-off.ts"
+import { type Middleware, forbidden } from "@bunnyts/core"
+
+export const reportsOff: Middleware = async ({ path, next }) => {
+  if (path.startsWith("/reports")) return forbidden({ code: "reports_disabled" })
+  return next()
+}
+```
+
+Attach middleware with `.use()`. It applies to the routes registered on that app, in the order it was added.
+
+A middleware that reads something `derive()` added names it in its type: `Middleware<{ requestId: string }>`.
+
+## Your task
+
+The app has two routes and two middleware that do nothing yet.
+
+1. `derive()`: `requestId` is the `x-request-id` request header, or a new `crypto.randomUUID()`.
+2. `echoRequestId`: copy `ctx.requestId` to an `x-request-id` header on the response.
+3. `requireToken`: a path that starts with `/admin` answers `401` with code `missing_token`, unless the `Authorization` header is `Bearer demo-token`. `unauthorized()` is already imported.
+
+For real authentication, use [`@bunnyts/auth`](/docs/auth). A hard-coded token is only for this exercise.

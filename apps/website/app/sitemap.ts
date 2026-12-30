@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next"
 import { FLAT_DOCS } from "@/lib/docs"
 import { landingAlternates } from "@/lib/landing-meta"
+import { FLAT_LESSONS } from "@/lib/learn/curriculum"
 import { LOCALES, landingPath } from "@/lib/locales"
 import { absoluteUrl } from "@/lib/site"
 
@@ -18,6 +19,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/docs/packages",
     "/explorer",
     "/playground",
+    "/learn",
+    ...FLAT_LESSONS.map((lesson) => lesson.href),
     ...FLAT_DOCS.map((doc) => doc.href),
   ].map((path) => ({
     url: absoluteUrl(path),
