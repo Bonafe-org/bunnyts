@@ -5,6 +5,7 @@ import type { ReactElement } from "react"
 import rehypeSlug from "rehype-slug"
 import remarkGfm from "remark-gfm"
 import { mdxComponents } from "@/components/mdx-components"
+import { CATEGORY_ORDER, categoryOf } from "../../../packages/cli/src/ui/categories"
 import { packageId, packageTitle } from "./package-titles"
 
 export interface DocNavItem {
@@ -18,10 +19,8 @@ export interface DocNavItem {
 
 export interface DocNavGroup {
   readonly title: string
-  readonly collapsible?: boolean
-  readonly defaultCollapsed?: boolean
-  readonly overviewHref?: string
-  readonly overviewLabel?: string
+  /** Guides and package reference are two sidebars; the current page decides which one shows. */
+  readonly section: "guides" | "packages"
   readonly items: readonly DocNavItem[]
 }
 
@@ -96,13 +95,22 @@ function packageItem(name: string): DocNavItem {
   }
 }
 
-/** Core first, then alphabetical by display name. */
-const PACKAGE_ITEMS: readonly DocNavItem[] = [
-  packageItem("core"),
-  ...PACKAGES.map(packageItem).sort((a, b) => a.title.localeCompare(b.title, "en")),
-]
+/**
+ * Packages grouped by the CLI's categories (`bunny list` shows the same groups), core first
+ * and the rest alphabetical by display name.
+ */
+const PACKAGE_NAV: readonly DocNavGroup[] = CATEGORY_ORDER.map((category) => ({
+  title: category,
+  section: "packages" as const,
+  items: ["core", ...PACKAGES]
+    .filter((name) => categoryOf(name) === category)
+    .map(packageItem)
+    .sort((a, b) =>
+      a.icon === "core" ? -1 : b.icon === "core" ? 1 : a.title.localeCompare(b.title, "en"),
+    ),
+})).filter((group) => group.items.length > 0)
 
-export const DOCS_NAV: readonly DocNavGroup[] = [
+const GUIDE_NAV: readonly Omit<DocNavGroup, "section">[] = [
   {
     title: "Getting Started",
     items: [
@@ -174,14 +182,11 @@ export const DOCS_NAV: readonly DocNavGroup[] = [
       { slug: "integrations/webhooks", title: "Webhooks", href: "/docs/integrations/webhooks" },
     ],
   },
-  {
-    title: "Packages",
-    collapsible: true,
-    defaultCollapsed: false,
-    overviewHref: "/docs/packages",
-    overviewLabel: "All packages",
-    items: PACKAGE_ITEMS,
-  },
+]
+
+export const DOCS_NAV: readonly DocNavGroup[] = [
+  ...GUIDE_NAV.map((group) => ({ ...group, section: "guides" as const })),
+  ...PACKAGE_NAV,
 ]
 
 export const FLAT_DOCS: readonly DocNavItem[] = DOCS_NAV.flatMap((g) => g.items)
@@ -191,6 +196,8 @@ export interface DocFrontmatter {
   /** Search result title. Falls back to `title`, which is the visible H1. */
   readonly seoTitle: string
   readonly description: string
+  /** Slugs of pages worth reading next, written as `related: [routing, middleware]`. */
+  readonly related?: readonly string[]
 }
 
 export interface TocHeading {
@@ -205,10 +212,12 @@ export interface CompiledDoc {
   readonly slug: string
   readonly href: string
   readonly group: string
+  readonly section: DocNavGroup["section"]
   readonly packageId?: string
   readonly frontmatter: DocFrontmatter
   readonly content: ReactElement
   readonly toc: readonly TocHeading[]
+  readonly related: readonly DocNavItem[]
   readonly prev: DocNavItem | null
   readonly next: DocNavItem | null
 }
@@ -282,8 +291,8 @@ interface MdastNode {
 }
 
 /**
- * Copies fenced code meta `title="src/app.ts"` onto `data-title` so
- * `MdxPre` renders the filename in `CodePanel`.
+ * Copies fenced code meta onto the `<code>` element for `MdxPre`: `title="src/app.ts"` as
+ * `data-title` (the panel's filename) and `{2,5-7}` as `data-lines` (lines to mark).
  */
 function remarkCodeTitle() {
   const walk = (node: MdastNode): void => {
@@ -293,6 +302,12 @@ function remarkCodeTitle() {
         node.data ??= {}
         node.data.hProperties ??= {}
         node.data.hProperties["data-title"] = match[1]
+      }
+      const lines = /\{[\d,\s-]+\}/.exec(node.meta)
+      if (lines) {
+        node.data ??= {}
+        node.data.hProperties ??= {}
+        node.data.hProperties["data-lines"] = lines[0]
       }
     }
     if (node.children) {
@@ -312,19 +327,27 @@ export function normalizeSlug(parts?: readonly string[]): string {
 export function findNavEntry(slug: string): {
   readonly item: DocNavItem
   readonly group: string
+  readonly section: DocNavGroup["section"]
   readonly prev: DocNavItem | null
   readonly next: DocNavItem | null
 } | null {
   const idx = FLAT_DOCS.findIndex((d) => d.slug === slug)
   if (idx === -1) return null
   const item = FLAT_DOCS[idx]!
-  const group = DOCS_NAV.find((g) => g.items.some((i) => i.slug === slug))?.title ?? "Docs"
+  const group = DOCS_NAV.find((g) => g.items.some((i) => i.slug === slug))
   return {
     item,
-    group,
+    group: group?.title ?? "Docs",
+    section: group?.section ?? "guides",
     prev: idx > 0 ? (FLAT_DOCS[idx - 1] ?? null) : null,
     next: idx < FLAT_DOCS.length - 1 ? (FLAT_DOCS[idx + 1] ?? null) : null,
   }
+}
+
+/** Resolves `related` slugs to nav items; unknown slugs are dropped here and fail `seo.test.ts`. */
+export function relatedDocs(slugs: unknown): readonly DocNavItem[] {
+  if (!Array.isArray(slugs)) return []
+  return slugs.flatMap((slug) => FLAT_DOCS.find((doc) => doc.slug === slug) ?? [])
 }
 
 export async function compileDoc(slugParts?: readonly string[]): Promise<CompiledDoc | null> {
@@ -358,6 +381,7 @@ export async function compileDoc(slugParts?: readonly string[]): Promise<Compile
     slug,
     href: nav.item.href,
     group: nav.group,
+    section: nav.section,
     packageId: nav.item.packageId,
     frontmatter: {
       title: nav.item.packageId ? nav.item.title : (frontmatter.title ?? nav.item.title),
@@ -366,6 +390,7 @@ export async function compileDoc(slugParts?: readonly string[]): Promise<Compile
     },
     content,
     toc,
+    related: relatedDocs(frontmatter.related),
     prev: nav.prev,
     next: nav.next,
   }
