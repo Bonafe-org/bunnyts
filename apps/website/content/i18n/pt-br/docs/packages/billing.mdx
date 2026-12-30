@@ -1,0 +1,57 @@
+---
+sourceHash: f99bbf544818
+title: '@bunnyts/billing'
+seoTitle: Rotas de checkout e portal do cliente para Bun
+description: As rotas compartilhadas de checkout e portal do cliente sobre as quais o suporte a Stripe e Polar é construído.
+---
+
+`@bunnyts/billing` contém as rotas de checkout e de portal do cliente que [`@bunnyts/stripe`](/docs/packages/stripe) e [`@bunnyts/polar`](/docs/packages/polar) compartilham. Eles o instalam para você. Adicione-o por conta própria apenas para conectar outro provedor.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add billing
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {billing} from '@bunnyts/billing';
+import {Bunny} from '@bunnyts/core';
+
+export default new Bunny().use(
+  billing(
+    {
+      checkout: async (priceId: string, customer) => createCheckout(priceId, customer?.id),
+      portal: async (customer) => findPortalUrl(customer.id) // null without an account
+    },
+    {
+      products: {pro: 'price_1'},
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, email: session.user.email};
+      }
+    }
+  )
+);
+```
+
+## Rotas
+
+| Rota                     | Adicionada quando        | Descrição                                                                           |
+| ------------------------ | ------------------------ | ----------------------------------------------------------------------------------- |
+| `GET /checkout/:product` | `products` está definido | Redireciona para o checkout. Um produto que você não listou resulta em `404`.       |
+| `GET /portal`            | `customer` está definido | Redireciona para o portal do usuário. `401` sem login, `404` sem conta de cobrança. |
+
+## Opções
+
+| Opção      | Padrão                 | Descrição                                                                  |
+| ---------- | ---------------------- | -------------------------------------------------------------------------- |
+| `products` | Nenhum                 | O que pode ser comprado, pelo nome usado na URL.                           |
+| `customer` | Nenhum                 | O usuário logado, como `{ id, email? }`. Retorne `null` para um visitante. |
+| `paths`    | `/checkout`, `/portal` | Altera onde as rotas ficam.                                                |
+
+<Callout title="Obtenha o cliente a partir da sessão" tone="warn">
+  `customer` decide de quem é a cobrança que o portal abre. Nunca o leia da URL, do corpo ou de um
+  cabeçalho, que qualquer pessoa pode alterar.
+</Callout>

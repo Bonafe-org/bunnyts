@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/openapi-arktype"
+title: '@bunnyts/openapi-arktype'
 seoTitle: ArkType to OpenAPI Converter
 description: Zero-dependency ArkType v2 SchemaConverter plugin for @bunnyts/openapi.
 ---
@@ -15,15 +15,15 @@ bunny add openapi-arktype
 ## Usage
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { arktypeConverter } from "@bunnyts/openapi-arktype"
-import { api } from "./app"
+import {openapiHandlers} from '@bunnyts/openapi';
+import {arktypeConverter} from '@bunnyts/openapi-arktype';
+import {api} from './app';
 
 export const oa = openapiHandlers(api.build(), {
-  title: "Inventory API",
-  version: "1.0.0",
-  converters: [arktypeConverter],
-})
+  title: 'Inventory API',
+  version: '1.0.0',
+  converters: [arktypeConverter]
+});
 ```
 
 | Export             | Type              | Description                                                          |

@@ -1,0 +1,67 @@
+---
+sourceHash: a4f03f639e37
+title: '@bunnyts/idempotency'
+seoTitle: Middleware de Idempotency-Key para Bun
+description: Middleware de Idempotency-Key alinhado com a RFC, com bloqueio de pedidos em curso, repetição de respostas e persistência em SQLite.
+---
+
+`@bunnyts/idempotency` protege os endpoints que alteram dados (`POST`, `PUT`, `PATCH`, `DELETE`) contra novas tentativas do cliente. A primeira resposta para uma `Idempotency-Key` é guardada e repetida com `Idempotent-Replayed: true`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add idempotency
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny, created} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {sqliteIdempotency} from '@bunnyts/idempotency/sqlite';
+
+export default new Bunny()
+  .use(
+    idempotency({
+      store: sqliteIdempotency({path: './.bunny/idempotency.sqlite'}),
+      ttlMs: 24 * 60 * 60 * 1000
+    })
+  )
+  .post('/charges', () => created({chargeId: crypto.randomUUID()}));
+```
+
+Uma chave pertence a quem a usou e ao URL em que foi usada:
+
+- A mesma chave vinda de outro utilizador, ou noutro URL, executa o handler.
+- A mesma chave com um corpo diferente devolve `422`.
+- Uma nova tentativa enquanto o primeiro pedido ainda está a ser executado devolve `409`.
+
+Os cookies não são guardados nem repetidos.
+
+Os erros do servidor, os erros lançados e os estados `408`, `409`, `425` e `429` também não são guardados, pelo que uma nova tentativa volta a executar o handler. Se o handler puder falhar a meio, por exemplo depois de cobrar um cartão, passe a mesma chave ao fornecedor de pagamentos.
+
+## Mais do que um servidor
+
+Os armazenamentos em memória e em SQLite pertencem a uma só máquina. Uma nova tentativa pode chegar a outro servidor, pelo que, havendo vários, as chaves devem ficar no Redis:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {redisIdempotency} from '@bunnyts/idempotency/redis';
+
+export default new Bunny().use(idempotency({store: redisIdempotency()}));
+```
+
+Usa o cliente incluído no Bun e lê `REDIS_URL`. Passe `client` para usar outra ligação e `prefix` para alterar o início das chaves. Se o Redis estiver em baixo, os pedidos que precisam dele falham com um `500`.
+
+Se escrever o seu próprio armazenamento, dê-lhe `renew(key, ttlMs)`. Sem isso, um handler mais lento do que `lockMs` pode ser executado duas vezes.
+
+## Opções
+
+| Opção     | Predefinição                                                  | Descrição                                                                                                                                                                               |
+| --------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `store`   | `memoryStore()`                                               | Implementação de `IdempotencyStore` (`sqliteIdempotency({ path })` para um servidor, `redisIdempotency()` para vários).                                                                 |
+| `ttlMs`   | `86_400_000` (24 h)                                           | Período de retenção para repetição, em milissegundos.                                                                                                                                   |
+| `lockMs`  | `300_000` (5 min)                                             | Durante quanto tempo uma chave fica bloqueada depois de uma falha abrupta. Enquanto o handler é executado, o bloqueio é renovado, pelo que um handler lento não é executado duas vezes. |
+| `scope`   | Utilizador, sessão, chave de API ou cabeçalhos de credenciais | `({ req, ctx }) => string` que identifica quem chama. Tem de se manter igual numa nova tentativa.                                                                                       |
+| `methods` | `["POST", "PUT", "PATCH", "DELETE"]`                          | Métodos HTTP em que `Idempotency-Key` é procurada.                                                                                                                                      |

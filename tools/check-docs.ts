@@ -20,6 +20,7 @@ const SOURCES = [
   "packages/*/README.md",
   "packages/cli/registry-sources/**/*.md",
   "apps/website/content/docs/**/*.mdx",
+  "apps/website/content/learn/**/*.mdx",
 ]
 
 /** TypeScript codes for "that name doesn't exist on this API". */

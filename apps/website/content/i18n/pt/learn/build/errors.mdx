@@ -1,0 +1,57 @@
+---
+sourceHash: 4a1626c73580
+---
+
+Há duas formas de um pedido acabar mal, e o BunnyTS trata-as de maneira diferente.
+
+Uma falha **esperada** faz parte da sua API: a encomenda não existe, o email já está em uso. O cliente deve ficar a saber o que aconteceu e o que fazer.
+
+Uma falha **inesperada** é um bug ou uma indisponibilidade: a base de dados está em baixo, um valor é `undefined`. O cliente não deve ficar a saber nada sobre o funcionamento interno.
+
+## `createError()`
+
+Lance um `BunnyError` para as falhas do tipo esperado. `createError()` constrói um a partir de um estado, de um `code` estável, de uma mensagem e de textos `why` e `fix` opcionais:
+
+```ts title="src/routes/billing.ts"
+import {Bunny, createError, ok} from '@bunnyts/core';
+
+const customers = new Map<string, {id: string}>();
+
+export const billing = new Bunny().post('/customers/:id/charges', ({params}) => {
+  if (!customers.has(params.id)) {
+    throw createError({
+      status: 404,
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
+  }
+  return ok({charged: true});
+});
+```
+
+Todos os campos que definir são enviados ao cliente, dentro de um objeto `error`:
+
+```json title="404 response"
+{
+  "error": {
+    "status": 404,
+    "code": "customer_not_found",
+    "message": "Customer record does not exist",
+    "fix": "Create a customer via POST /customers before charging."
+  }
+}
+```
+
+## Tudo o resto fica privado
+
+Qualquer outro valor lançado torna-se um `500` com um corpo genérico. A sua mensagem é registada no servidor e nunca é enviada, pelo que um stack trace ou uma connection string não podem escapar através de uma resposta de erro.
+
+Neste exercício, o log vai para a secção **Consola**, por baixo das verificações.
+
+## A sua tarefa
+
+`GET /orders/:id` lança um `Error` simples quando a encomenda não existe, por isso o cliente recebe um `500` e não tem forma de perceber o que correu mal.
+
+- Lance antes um `createError()`: estado `404`, código `order_not_found`, uma mensagem e um `fix`.
+- Não mexa em `loadOrder`. A falha dele para o id `boom` é do tipo inesperado, e a última verificação confirma que continua a responder `500` sem o nome do host interno.

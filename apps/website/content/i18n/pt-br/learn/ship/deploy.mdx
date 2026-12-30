@@ -1,0 +1,59 @@
+---
+sourceHash: b8ba4253d328
+---
+
+Esta lição roda na sua máquina, no projeto de [Crie um projeto](/learn/start/setup).
+
+<LearnSetupNote />
+
+## Verifique o projeto
+
+```bash title="Terminal"
+bunx bunny check
+```
+
+`bunny check` roda lint, formatação, tipos, `bunny security` e `bunny doctor` juntos, e sai com `1` se algum deles falhar. É o único comando que você precisa rodar na CI.
+
+## Build
+
+```bash title="Terminal"
+bunx bunny build src/app.ts --bundle --minify
+```
+
+`bunny build` inspeciona o grafo de rotas e compila o app com o bundler do Bun:
+
+| Artefato                | Finalidade                                                                 |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `dist/app.js`           | O ponto de entrada de produção, sem o código do framework que não é usado. |
+| `dist/route-graph.json` | Uma lista das rotas legível por máquina, usada pelas ferramentas.          |
+
+## Rode o build
+
+Pare o `bun run dev` primeiro, para que a porta <LearnPort /> fique livre. Depois:
+
+<LearnCommand id="run-build" />
+
+<LearnCommand id="call-health" />
+
+É isso que um contêiner roda. O [guia de Build e deploy](/docs/deploy) tem um Dockerfile de dois estágios que faz exatamente esses passos, e cobre encerramento gracioso, escala em múltiplos núcleos e o que acontece quando a inicialização falha.
+
+<LearnDeployNext />
+
+## Antes do tráfego real
+
+Mais dois comandos devem estar na CI antes de você fazer o build de uma imagem:
+
+```bash title="Terminal"
+bunx bunny env --check
+bunx bunny security --check
+```
+
+O primeiro valida as variáveis de ambiente que o seu app declara. O segundo audita as configurações de segurança. O [guia de Segurança](/docs/security) explica cada padrão e o que custa enfraquecê-lo.
+
+## Você terminou
+
+Você criou rotas, validou entradas, compartilhou contexto, tratou erros, testou sem servidor, descreveu a API e a compilou. A partir daqui:
+
+- [Pacotes](/docs/packages) lista todos os componentes que você pode adicionar com `bunny add`.
+- O [Architecture Explorer](/explorer) mostra como eles dependem uns dos outros.
+- O [Playground](/playground) está lá sempre que você quiser experimentar algo.

@@ -1,0 +1,76 @@
+---
+sourceHash: fcbac587c59f
+title: MCP
+seoTitle: API Routes को MCP Tools के रूप में Expose करें
+description: चुने हुए BunnyTS routes को स्पष्ट opt-in और security auditing के साथ Model Context Protocol tools के रूप में expose करें।
+related: [packages/mcp, packages/dev-mcp, packages/llms-txt]
+---
+
+Routes default रूप से MCP पर **कभी** expose नहीं होते। अलग-अलग routes पर `meta.mcp` लगाकर उन्हें MCP tools के रूप में publish करें, जिनके पीछे हूबहू वही validation, auth और `invoke()` pipeline होती है जो HTTP के पीछे है।
+
+## Opt-in tool declaration
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export const api = new Bunny()
+  .get(
+    '/orders/:id',
+    {
+      params: v.object({id: v.string()}),
+      meta: {
+        name: 'orders.get',
+        mcp: {description: 'Fetch an order by ID'}
+      }
+    },
+    ({params}) => ok({id: params.id, status: 'paid'})
+  )
+  // Not annotated with meta.mcp -> HTTP only, invisible to MCP clients
+  .delete('/orders/:id', ({params}) => ok({deleted: params.id}));
+```
+
+## MCP server mount करें
+
+`bunny add mcp` से `@bunnyts/mcp` जोड़ें और `mcpServer(app).handle` serve करें:
+
+```ts title="src/mcp.ts"
+import {mcpServer} from '@bunnyts/mcp';
+import {api} from './app';
+
+const mcp = mcpServer(api.build());
+
+Bun.serve({
+  port: 5174,
+  fetch: mcp.handle
+});
+```
+
+## Ship करने से पहले MCP surface का audit करें
+
+`bunny mcp --audit` चलाएँ, जो हर exposed tool, उसका HTTP verb, और यह कि उसे auth चाहिए या नहीं, print करता है। जो tools बिना auth के data बदल सकते हैं उन्हें flag किया जाता है:
+
+```bash title="Terminal"
+bunny mcp src/app.ts --audit
+bunny mcp src/app.ts --manifest > mcp-manifest.json
+```
+
+Audit `@bunnyts/auth-jwt`, `@bunnyts/api-key` और `@bunnyts/basic-auth` को पहचानता है। अगर आपने अपना खुद का auth middleware लिखा है, तो उसके routes को `meta: { auth: true }` से चिह्नित करें।
+
+बिना flags के `bunny mcp` tools को localhost पर serve करता है। दूसरी machines से connections स्वीकार करने के लिए `--host 0.0.0.0` दें।
+
+## Authentication
+
+Tool calls में caller के `Authorization` और `Cookie` headers और IP address साथ जाते हैं, इसलिए route का अपना auth middleware तय करता है कि उसे कौन call कर सकता है। Web pages अस्वीकार कर दिए जाते हैं, जब तक उनका origin `mcpServer(app, { allowedOrigins })` में न हो या localhost पर न हो।
+
+OAuth 2.1 इस्तेमाल करने वाले remote MCP clients के लिए, `mcpServer()` को `oauth` दें ताकि RFC 9728 `/.well-known/oauth-protected-resource` discovery metadata serve हो, Bearer tokens RFC 8707 audience binding के साथ verify हों, और हर tool के अनुसार `401` / `403 insufficient_scope` `WWW-Authenticate` challenges लौटाए जाएँ। [`@bunnyts/mcp`](/docs/packages/mcp#oauth-21-resource-server-rfc-9728) देखें।
+
+<Callout title="काम के tool errors">
+  जब MCP पर expose किया गया कोई route `BunnyError` throw करता है, तो उसके `code`, `why` और `fix`
+  fields MCP error payload में आगे भेजे जाते हैं, ताकि call करने वाले agents बिना अंदाज़ा लगाए खुद
+  को सुधार सकें।
+</Callout>
+
+## Local development MCP (`@bunnyts/dev-mcp`)
+
+Development के दौरान, `@bunnyts/dev-mcp` आपके local dev server से जुड़े coding agents के लिए live route tables, हाल की request/response recordings और schema metadata expose करता है। इसे केवल development environments (`devDependencies`) में install करें।

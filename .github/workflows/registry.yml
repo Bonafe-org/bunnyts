@@ -40,6 +40,18 @@ jobs:
         with:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --frozen-lockfile
+        env:
+          # The website uses HeroUI Pro, whose postinstall downloads the licensed package with
+          # this token. Only that package's install script is trusted to run (root
+          # `trustedDependencies`), and the token is not passed to any later step.
+          HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
+      - name: HeroUI Pro is installed
+        # Without the token the postinstall exits quietly and `next build` fails far from the cause.
+        run: |
+          test -d apps/website/node_modules/@heroui-pro/react/dist/css || {
+            echo "::error::@heroui-pro/react was not downloaded. Set the HEROUI_AUTH_TOKEN secret for this repository (it is not available to pull requests from forks)."
+            exit 1
+          }
       - name: registry sanity check
         run: bun run registry:check
       - name: website registry tests

@@ -1,0 +1,335 @@
+---
+sourceHash: 2ea810814caf
+title: '@bunnyts/effect'
+seoTitle: 在 Bun 上用 Effect v4 构建 HTTP API
+description: 面向 BunnyTS 的可选 Effect v4 插件 — 直接使用 function* 处理函数、自底向上的服务与错误推断、零泛型的 effectProvide 中间件、Effect Schema 到 OpenAPI 3.2 的投影、流式响应以及 fiber 中断。
+---
+
+`@bunnyts/effect` 以可选插件的形式，把地道的 [Effect v4](https://effect.website) 开发体验带到 BunnyTS。没有安装 `@bunnyts/effect` 的应用不承担任何运行时开销；选择启用的应用则可以获得：直接用 `function*` 编写的路由与中间件处理函数、自底向上的服务（`R`）和错误（`E`）推断、零泛型的 `effectProvide` 中间件、自动带类型的 `.catchTags()`、带自动 OpenAPI 3.1/3.2 投影的 Effect `Schema` 校验、流式响应/SSE，以及由请求中止驱动的 fiber 中断。
+
+## 安装
+
+```bash title="Terminal"
+bunny add effect
+bun add effect
+```
+
+## 快速开始
+
+直接把路由处理函数写成 `function*` 生成器（也可以混用 `Effect` 值、普通的 BunnyTS 处理函数或静态字符串简写）。服务（`RMissing`）和带类型的错误（`E`）自底向上流动，与 Effect 本身一样：
+
+```ts title="src/app.ts"
+import {created, ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {Context, Effect, Layer, Schema} from 'effect';
+
+class UserNotFound extends Schema.TaggedError<UserNotFound>()('UserNotFound', {
+  id: Schema.String
+}) {}
+
+class UserRepo extends Context.Service<UserRepo>()('UserRepo', {
+  make: Effect.succeed({
+    findById: Effect.fn('UserRepo.findById')(function* (id: string) {
+      if (id !== '1') return yield* new UserNotFound({id});
+      return {id: '1', name: 'Ada'};
+    }),
+    create: (name: string) => Effect.succeed({id: '2', name})
+  })
+}) {
+  static readonly layer = Layer.effect(this, this.make);
+}
+
+const CreateUser = Schema.Struct({
+  name: Schema.NonEmptyString
+});
+
+export default bunnyEffect()
+  // Static and plain routes stay on BunnyTS's zero-overhead fast paths
+  .get('/health', 'OK')
+  .get('/users/:id', function* ({params}) {
+    const repo = yield* UserRepo;
+    return ok(yield* repo.findById(params.id));
+  })
+  .post('/users', {body: CreateUser}, function* ({body}) {
+    const repo = yield* UserRepo;
+    return created(yield* repo.create(body.name));
+  })
+  // Autocompletes `UserNotFound` and infers `e` automatically
+  .catchTags({
+    UserNotFound: (e) => ({
+      status: 404,
+      code: 'user_not_found',
+      message: `User ${e.id} was not found.`,
+      why: 'No user record matches the requested identifier.',
+      fix: 'Verify the user id and try again.'
+    })
+  })
+  // Satisfies `UserRepo` — `.build()`, `.listen()`, and `serveEffect()` fail at
+  // compile time if any service yielded by any route or sub-app is missing!
+  .provide(UserRepo.layer);
+```
+
+要在现有的 BunnyTS 应用中逐步采用，可以把 `effectPlugin()` 接入 `new Bunny().use(effectPlugin({ layer }))`，或者用 `effectHandler(function* (...) { ... })` / `effectRoute` 包裹单个路由。
+
+## Layer 与自底向上的依赖注入
+
+可以在注册路由之前，也可以在应用链的末尾，链式调用 `.provide(layer)`（通过 `Layer.provideMerge` 同时支持相互独立和有依赖关系的 layer）或 `.provideService(tag, impl)`：
+
+```ts title="src/app.ts"
+import {bunnyEffect} from '@bunnyts/effect';
+
+export const api = bunnyEffect()
+  .get('/users/:id', function* ({params}) {
+    const repo = yield* UserRepo;
+    return yield* repo.findById(params.id);
+  })
+  .provide(Config.layer)
+  .provide(Database.layer) // can depend on Config
+  .provide(UserRepo.layer); // can depend on Database
+```
+
+带作用域的资源（`Layer.effect` 内的 `Effect.acquireRelease`）会在 `app.close()` 运行时，或 `serveEffect` / `serverLayer` 关闭时自动释放。向 `bunnyEffect({ scoped: true })` 传入 `scoped: true`，即可在路由处理函数内使用每请求的 `Effect.acquireRelease`，并在响应完成或客户端中止时自动清理。
+
+## 零泛型的上下文中间件（`effectProvide`）
+
+使用 `effectProvide(Tag, fn)` 派生每请求的 `Context.Service`，无需手写任何泛型标注 — 所需的服务（`RReq`）和带类型的错误（`E`）都会自动推断：
+
+```ts title="src/middleware.ts"
+import {effectProvide} from '@bunnyts/effect';
+import {AuthService, CurrentUser} from './services.ts';
+
+export const requireAuth = effectProvide(CurrentUser, function* ({req}) {
+  const auth = yield* AuthService;
+  return yield* auth.verify(req.headers.get('authorization'));
+});
+```
+
+像 `evlog()` 这样的上下文扩展和在普通应用上一样通过 `.use()` 接入，并把它的字段添加到 `ctx` 中。
+
+在 `EffectBunny` 构建器上挂载 `.use(requireAuth)`，它的作用范围就是在它之后注册的所有路由（不会把 `CurrentUser` 泄漏到模块化子应用之外）；也可以在单个路由上传入 `{ use: [requireAuth] }`。如果需要在同一个 fiber 中包裹 `next()` 的完整前置/后置中间件（例如链路追踪、计时、事务），请使用 `effectMiddleware(function* ({ req, next }) { ... })`。
+
+## 请求作用域的服务
+
+在任何 Effect 处理函数、中间件或由路由调用的深层领域服务中，都可以 `yield*` 当前请求，无需层层传参：
+
+- `BunnyRequest` — 当前的 Web `Request`
+- `BunnyContext` — BunnyTS 经过 decorate / derive 的 `AppContext`
+- `BunnyHandlerContext` — 完整的 `HandlerCtx`（`req`、`url`、`params`、`query`、`body`、`headers`、`cookies`、`ctx`）
+
+如果你只读取处理函数的参数，可以在 `bunnyEffect(...)` / `effectPlugin(...)` 上设置 `provideRequestContext: false` 来关闭这项功能，以获得最高的微基准吞吐量。
+
+## 带类型的错误映射
+
+Effect 的 `E` 通道中的失败可以干净地映射为 HTTP 响应：
+
+1. 返回 `Effect.fail(notFound(...))`（任意 `Response`）会直接发送该 `Response`。
+2. `TaggedHttpError(tag, defaults)` 和 `HttpError` 是可 yield 的 Effect 错误，携带 HTTP `status`、`code`、`why` 和 `fix`。
+3. `.catchTag(tag, mapper)` 和 `.catchTags({ ... })` 会自动补全路由、中间件和挂载的子应用 yield 出的每一个带标签的错误，自动推断 `e`，并把它们映射为状态码、`BunnyErrorInit`、`BunnyError` 或 `Response`。
+4. Effect 内置的错误会自动映射（仍可通过 `.catchTag()` 覆盖）：`Schema.SchemaError` → `400`，`Cause.NoSuchElementError`（`Effect.fromOption`）→ `404`，`Cause.TimeoutError`（`Effect.timeout`）→ `504`，`Cause.IllegalArgumentError` → `400`。
+5. 未映射的错误和 defect（`Effect.die`）会被记录到日志，客户端收到通用的 `500`。用 `.catchDefect(...)` 映射 defect 可以改变这一行为。
+6. 把标签映射为 `500` 或以上的状态码时，会把标签作为消息发送。要发送你自己的消息，请使用映射函数。
+
+### 在契约中声明错误
+
+处理函数的错误通道只存在于类型系统中，因此路由要在 `fails` 中列出它可能失败的错误。每个 `TaggedHttpError` 类都声明了自己的默认状态码和错误码，`fails` 会把它们添加到路由的 `throws` 和 `errors` 中：OpenAPI 会为每个状态码生成一个响应，客户端清单和 `bunny client` 会列出这些状态码和错误码。
+
+```ts title="src/routes/users.ts"
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, bunnyEffect, effectRoute} from '@bunnyts/effect';
+import {Effect} from 'effect';
+
+class UserNotFound extends TaggedHttpError('UserNotFound', {
+  status: 404,
+  code: 'user_not_found'
+})<{readonly id: string}> {}
+
+class Forbidden extends TaggedHttpError('Forbidden', {status: 403}) {}
+
+export const users = bunnyEffect().get(
+  '/users/:id',
+  {fails: [UserNotFound, Forbidden]},
+  function* ({params}) {
+    if (params.id === 'missing') return yield* new UserNotFound({id: params.id});
+    return ok({id: params.id});
+  }
+);
+
+// The per-route builder takes the same classes.
+export const report = effectRoute
+  .get('/reports/:id')
+  .fails(UserNotFound)
+  .handle(() => Effect.succeed(ok({ready: true})));
+```
+
+- 文档中记录的响应体就是路由实际发送的内容：`{ error: { status, code, message, why?, fix?, links?, details? } }`。状态码相同的错误会合并为该状态码下的一个 `anyOf`。
+- 你用 `throws` / `errors` 手动声明的状态码或错误码会保留你自己的 schema。
+- 在 `effectRoute` 上，`.fails()` 和处理函数的结果也会记录在路由的类型中，因此 [`createTypedClient`](/docs/packages/client#inferred-client) 和 [`createEffectClient`](/docs/packages/client-effect#with-an-effect-server) 能为结果和每个已声明的失败提供类型。用 `bunnyEffect()` 的 HTTP 方法注册的路由不在路由器对象中，这些客户端看不到它们。
+- `fails` 是声明，而不是检查：它不会与处理函数的错误通道进行比对，记录的是每个类的默认值。覆盖了 `status` 或 `code` 的实例、对已声明的类给出不同响应的 `.catchTags()` 映射函数，以及只通过 `.catchTags()` 映射的错误，都不会反映在其中。
+
+## Effect Schema 与零配置的 OpenAPI 3.2
+
+可以把原始的 Effect `Schema` 值直接传给 `params`、`query`、`body`、`headers`、`env`、`throws` 或 `errors`。`effectSchema()` 会惰性地附加 Standard JSON Schema v1（`~standard.jsonSchema`），因此 `@bunnyts/openapi` 无需任何额外的转换器就能生成 OpenAPI 3.1 / 3.2（包括把递归的 `Schema.suspend` `$defs` 提升到 `components.schemas` 中）：
+
+```ts title="src/openapi.ts"
+import {openapiHandlers} from '@bunnyts/openapi';
+
+const docs = openapiHandlers(api.build(), {
+  title: 'My Effect API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0'
+});
+api.get('/openapi.json', ({req}) => docs.spec(req)).get('/docs', ({req}) => docs.docs(req));
+```
+
+## 完整示例：任务 API（模块化子应用、认证、实时 SSE、OpenAPI 3.2 与测试）
+
+[`apps/examples/effect`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/effect) 中有一个完整的、可运行的示例：
+
+```ts title="src/routes/tasks.ts"
+import {created, ok} from '@bunnyts/core';
+import {effectSse, bunnyEffect} from '@bunnyts/effect';
+import {Effect, Stream} from 'effect';
+import {ForbiddenAction} from '../errors.ts';
+import {requireAuth} from '../middleware.ts';
+import {CreateTaskBody, ListTasksQuery, TaskParams} from '../schemas.ts';
+import {CurrentUser, TaskRepo} from '../services.ts';
+
+// Zero manual service or error annotations — inferred bottom-up!
+export const tasks = bunnyEffect()
+  .get('/events', function* () {
+    const repo = yield* TaskRepo;
+    return yield* effectSse(repo.events.pipe(Stream.map((ev) => ({event: ev.type, data: ev}))));
+  })
+  .get('/', {query: ListTasksQuery}, function* ({query}) {
+    const repo = yield* TaskRepo;
+    const [items, stats] = yield* Effect.all([repo.list(query), repo.stats()], {
+      concurrency: 'unbounded'
+    });
+    return ok({items, stats});
+  })
+  .get('/:id', {params: TaskParams}, function* ({params}) {
+    const repo = yield* TaskRepo;
+    return ok(yield* repo.findById(params.id));
+  })
+  // Scopes auth + provides `CurrentUser` for all routes registered below
+  .use(requireAuth)
+  .post('/', {body: CreateTaskBody}, function* ({body}) {
+    const repo = yield* TaskRepo;
+    const user = yield* CurrentUser;
+    return created(yield* repo.create({...body, ownerId: user.id}));
+  })
+  .delete('/:id', {params: TaskParams}, function* ({params}) {
+    const repo = yield* TaskRepo;
+    const user = yield* CurrentUser;
+    if (user.role !== 'admin') {
+      return yield* new ForbiddenAction({role: user.role, action: 'tasks.delete'});
+    }
+    return ok(yield* repo.remove(params.id));
+  });
+```
+
+```ts title="src/app.ts"
+import {ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {tasks} from './routes/tasks.ts';
+import {AppLive, TaskRepo} from './services.ts';
+
+export const api = bunnyEffect({trace: true})
+  .get('/health', 'OK')
+  .get('/stats', function* () {
+    const repo = yield* TaskRepo;
+    return ok(yield* repo.stats());
+  })
+  .use('/tasks', tasks)
+  .catchTags({
+    TaskNotFound: (e) => ({
+      status: 404,
+      code: 'task_not_found',
+      message: `Task '${e.id}' not found.`
+    }),
+    DuplicateTask: (e) => ({
+      status: 409,
+      code: 'duplicate_task',
+      message: `'${e.title}' already exists.`
+    })
+  })
+  .provide(AppLive);
+
+const docs = openapiHandlers(api.build(), {
+  title: 'BunnyTS + Effect Task API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0'
+});
+api.get('/openapi.json', ({req}) => docs.spec(req)).get('/docs', ({req}) => docs.docs(req));
+
+export default api;
+```
+
+## 流式响应、服务器生命周期与测试
+
+- `effectStream(stream)` 与 `effectSse(stream)` — 把 Effect 的 `Stream` 转换为流式 HTTP / SSE 响应，客户端断开连接时自动中断 fiber。
+- `serveEffect(app, listenOpts?)` 与 `serverLayer(app, listenOpts?)` — 把 BunnyTS 作为带作用域的 Effect 资源或可组合的 `Layer<BunnyServer>` 运行（在编译期强制 `RMissing = never`）。
+- `app.withLayer(MockLayer)` — 创建一个由 mock layer 支撑的、隔离且不可变的测试克隆，不会修改生产应用（对根应用和独立的子应用都有效）。
+
+## 路由策略
+
+`routePolicy()` 是一个中间件，用于声明路由在处理函数失败或卡住时的行为：由 Effect `Schedule` 驱动的重试、每次尝试的时间限制，以及整个请求的时间限制。
+
+```ts title="src/routes/quotes.ts"
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, effectRoute, routePolicy} from '@bunnyts/effect';
+import {Effect, Schedule} from 'effect';
+
+class PricingDown extends TaggedHttpError('PricingDown', {status: 503}) {}
+
+const fetchQuote = (id: string): Effect.Effect<{id: string; price: number}, PricingDown> =>
+  id === 'down' ? Effect.fail(new PricingDown({})) : Effect.succeed({id, price: 42});
+
+export const getQuote = effectRoute
+  .get('/quotes/:id')
+  .fails(PricingDown)
+  .use(
+    routePolicy({
+      retry: {schedule: Schedule.exponential('50 millis'), times: 2},
+      attemptTimeout: '2 seconds',
+      timeout: '5 seconds'
+    })
+  )
+  .handle(function* ({params}) {
+    return ok(yield* fetchQuote(params.id));
+  });
+```
+
+凡是能放中间件的地方都可以放它：`effectRoute` 上的 `.use()`、HTTP 方法上的 `{ use: [...] }`，或应用上的 `.use()`（覆盖每一个路由）。在它之后注册的内容会在每次尝试时重新运行。
+
+默认值都是谨慎的选择：
+
+- **重试次数有上限。** 无论 schedule 怎么设定，处理函数最多再运行 `times` 次（默认 `3`）。单独使用 `Schedule.forever` 会让请求在持续失败期间一直保持打开。
+- **只重试 `GET`、`HEAD` 和 `OPTIONS`。** 把 `POST` 处理函数运行两次会重复它的副作用，因此其他方法需要通过 `retry.methods` 主动启用。只为幂等的处理函数列出方法。
+- **声明了低于 500 的状态码的失败不会重试**，例如带有 `status: 404` 的 `TaggedHttpError`：再问一次也不会改变答案。其他所有失败都会重试，包括超时的尝试。`retry.while` 会替换这条规则。
+- **返回的 `Response` 视为成功**，无论其状态码是什么。要在 `503` 时重试，请以错误的形式失败，而不是返回响应。
+
+时间限制到期时会中断处理函数的 fiber，并以 `504` 和错误码 `request_timeout` 响应，除非你的错误映射另有规定。选项在调用 `routePolicy()` 时检查，因此负数的 `times` 或为零的超时会在启动时失败，而不是在请求时失败。
+
+## 链路追踪
+
+用 `Effect.withSpan` 和 `Effect.fn` 创建的 span 会留在 Effect 内部，除非有 tracer 将它们导出。[`@bunnyts/effect-otel`](/docs/packages/effect-otel) 通过你的 OpenTelemetry tracer 发送它们，使其成为 [`@bunnyts/otel`](/docs/packages/otel) 开启的请求 span 的子 span。
+
+## 导出
+
+| 导出                                                    | 用途                                                                                          |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `bunnyEffect(opts?)`                                    | 主要的 Effect v4 + BunnyTS 工厂函数，支持自底向上的 `R` / `E` 推断和直接的 `function*` 路由。 |
+| `effectPlugin(opts?)`                                   | 面向现有 `new Bunny()` 应用的可选 `BunnyPlugin` + `.use()` 扩展。                             |
+| `EffectBunny`                                           | 跟踪 `Ctx`、`RProvided`、`RMissing` 和 `E` 的链式构建器。                                     |
+| `effectProvide(Tag, fn)`                                | 零泛型的每请求服务提供中间件（`function*` 或 `Effect`）。                                     |
+| `effectMiddleware(fn)`                                  | 在单个 fiber 中包裹 `next()` 的前置/后置 Effect 中间件（`function*` 或 `Effect`）。           |
+| `routePolicy(policy)`                                   | 中间件：按 `Schedule` 重试、每次尝试的时间限制，以及整个请求的时间限制。                      |
+| `effectRoute` / `effectHandler(fn, opts?)`              | 面向普通 BunnyTS 应用的单路由 Effect 构建器和处理函数包装器。                                 |
+| `BunnyRequest` / `BunnyContext` / `BunnyHandlerContext` | 可 yield 的请求作用域 Effect `Context.Service` 标签。                                         |
+| `HttpError` / `TaggedHttpError`                         | 可 yield 的 Effect 错误，内置 HTTP 状态码、`code`、`why` 和 `fix`。                           |
+| `projectErrors`                                         | 路由的 `fails` 所添加的 `throws` / `errors` schema，用于手动构建契约。                        |
+| `effectSchema` / `effectSchemaConverter`                | 面向 Effect Schema 的 Standard Schema + Standard JSON Schema v1 适配器。                      |
+| `effectStream` / `effectSse`                            | 把 Effect 的 `Stream` 转换为 HTTP 流和 Server-Sent Events，并在断开连接时清理。               |
+| `serveEffect` / `serverLayer` / `BunnyServer`           | 带作用域的 Effect 服务器生命周期和可组合的 `Layer<BunnyServer>`。                             |

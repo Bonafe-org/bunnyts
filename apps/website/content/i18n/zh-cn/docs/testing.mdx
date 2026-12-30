@@ -1,0 +1,96 @@
+---
+sourceHash: 0c22945c4530
+title: 测试
+seoTitle: 在进程内测试 BunnyTS API
+description: 使用 app.fetch()、@bunnyts/testing 辅助函数、模拟时钟和作用域内的测试克隆，在进程内测试 BunnyTS 应用。
+related: [errors, packages/testing, client]
+---
+
+BunnyTS 路由通过 `bun test` 完全在进程内运行：不绑定 socket，不需要 supertest，也不需要编排后台服务器。
+
+## 直接使用 `app.fetch()` 测试
+
+```ts title="test/app.test.ts"
+import {describe, expect, test} from 'bun:test';
+import {Bunny, ok} from '@bunnyts/core';
+
+const api = new Bunny().get('/users/:id', ({params}) => ok({id: params.id}));
+
+describe('users', () => {
+  test('GET /users/:id returns 200', async () => {
+    const res = await api.fetch(new Request('http://test/users/42'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({id: '42'});
+  });
+});
+```
+
+## `@bunnyts/testing` 辅助函数
+
+把 `@bunnyts/testing` 安装为开发依赖（或通过 `bunny add testing` 添加）：
+
+```ts title="test/orders.test.ts"
+import {describe, expect, test} from 'bun:test';
+import {assertResponse, call, testClock, useTestClock} from '@bunnyts/testing';
+import api from '../src/app';
+
+describe('orders', () => {
+  test('creates an order for an authenticated user', async () => {
+    const res = await call(api, 'POST', '/orders', {
+      json: {sku: 'pro-seat', qty: 2},
+      auth: 'Bearer test-token'
+    });
+
+    await assertResponse(res).hasStatus(201).hasJson({sku: 'pro-seat', qty: 2});
+  });
+
+  test('expires tokens deterministically', () => {
+    const clock = useTestClock(testClock(Date.parse('2026-01-01T00:00:00Z')));
+    clock.advance(60_000);
+    expect(clock.now()).toBe(Date.parse('2026-01-01T00:01:00Z'));
+  });
+});
+```
+
+| 辅助函数                                              | 用途                                                                                               |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `call(app, method, path, init?)`                      | 向 `app.fetch()` 发送带类型的请求（`json`、`query`、`auth`、`cookie`）。                           |
+| `fakeRequest(method, path, init?)`                    | 构建一个 `Request`，支持 JSON/表单序列化、Cookie 和认证请求头。                                    |
+| `assertResponse(res)`                                 | 链式匹配器：`.hasStatus()`、`.hasHeader()`、`.hasCookie()`、`.hasJson()`。                         |
+| `asUser(id \| user)`                                  | 一个已登录的用户，用于 `invoke(api, { ..., ctx: asUser("ann") })`。它会替换 `.derive()` 设置的值。 |
+| `useTestClock(testClock(start?))` / `advanceTime(ms)` | 确定性的时钟，用于 TTL、限流和会话测试。                                                           |
+| `memoryDb()` / `memoryKv()` / `memoryRateLimiter()`   | 内存中的测试替身，没有任何外部 I/O。                                                               |
+| `captureEvents(app)`                                  | 记录每个响应（包括错误）的方法、路由和状态码。                                                     |
+| `mockPlugin(name, hooks)`                             | 在 `testApp(api, ...)` 中替换一个生产环境的插件。                                                  |
+| `snapshotManifest(app)`                               | 为路由、OpenAPI 和 MCP 清单生成快照，以发现非预期的契约漂移。                                      |
+
+## 使用 `testApp()` 创建作用域内的克隆
+
+为你的应用创建一个隔离的克隆，可以覆盖环境变量、decorator 或替换插件，而不会修改生产环境的单例：
+
+```ts title="test/billing.test.ts"
+import {test, expect} from 'bun:test';
+import {testApp} from '@bunnyts/core';
+import {memoryDb} from '@bunnyts/testing';
+import api from '../src/app';
+
+test('uses in-memory db override', async () => {
+  await using clone = testApp(api, {
+    env: {NODE_ENV: 'test'},
+    decorate: [() => ({db: memoryDb()})],
+    plugins: {skip: ['otel']}
+  });
+
+  const res = await clone.fetch(new Request('http://test/health'));
+  expect(res.status).toBe(200);
+});
+```
+
+## CLI 测试模式
+
+```bash title="Terminal"
+bun test                 # Standard fast unit & integration tests
+bunny test --types       # Type-level route & client assertions
+bunny test --fuzz        # Property-based fuzzing against route schemas
+bunny test --aot         # Verify compiled AOT binary passes the test suite
+```

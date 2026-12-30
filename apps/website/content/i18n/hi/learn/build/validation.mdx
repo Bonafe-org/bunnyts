@@ -1,0 +1,61 @@
+---
+sourceHash: b63a8f85a906
+---
+
+कोई route अपने `body`, `query`, `params` और `headers` के लिए schema declare कर सकता है। BunnyTS उन्हें आपके handler से पहले चलाता है, इसलिए handler को केवल वही input दिखता है जो पास हुआ, और उन्हीं types के साथ जो schema ने बनाए।
+
+कोई भी [Standard Schema](https://standardschema.dev) validator काम करता है। इन lessons में Valibot इस्तेमाल होता है।
+
+```ts title="src/app.ts"
+import {Bunny, created} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const createItemBody = v.object({
+  name: v.pipe(v.string(), v.minLength(1))
+});
+
+export default new Bunny().post('/items', {body: createItemBody}, ({body}) => {
+  // body.name is a non-empty string.
+  return created({id: crypto.randomUUID(), name: body.name});
+});
+```
+
+## Query strings text होती हैं
+
+`?limit=5` string `"5"` के रूप में आता है। उसे schema में ही convert करें, ताकि handler को number मिले और जो value number नहीं है वह अस्वीकार हो जाए:
+
+```ts title="src/schemas.ts"
+import * as v from 'valibot';
+
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100));
+
+export const listQuery = v.object({limit: v.optional(limit, 20)});
+```
+
+`v.optional(schema, fallback)` value न होने पर fallback देता है।
+
+## जब validation fail होता है
+
+Handler नहीं चलता। Client को code `validation_failed` के साथ `400` मिलता है, और हर field के लिए एक issue:
+
+```json title="400 response"
+{
+  "error": {
+    "status": 400,
+    "message": "Request failed validation.",
+    "code": "validation_failed",
+    "details": {"issues": [{"path": ["email"], "message": "Invalid email"}]}
+  }
+}
+```
+
+Validation middleware से पहले चलता है। [Request lifecycle](/explorer?view=lifecycle) यह क्रम दिखाता है।
+
+## आपका काम
+
+Editor में मौजूद दोनों schemas बहुत ढीले हैं।
+
+1. `createUserBody`: `email` एक email address होना चाहिए। `role` या तो `"member"` है या `"admin"`, और छोड़ दिए जाने पर `"member"`। `v.picklist([...])` values की सूची में से कोई एक स्वीकार करता है।
+2. `listQuery`: `limit` 1 से 100 तक का पूर्णांक है, और छोड़ दिए जाने पर 20।
+
+Handlers पहले से लिखे हुए हैं। केवल schemas बदलते हैं।
