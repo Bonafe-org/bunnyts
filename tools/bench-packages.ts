@@ -513,6 +513,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
             log({
               drains: [
                 {
+                  name: "count",
                   write() {
                     count++
                   },
@@ -591,7 +592,7 @@ async function buildHotPathCases(): Promise<readonly HotPathCase[]> {
       build: async () => {
         const { memorySessions, session } = await import("../packages/session/src/index.ts")
         const app = new Bunny()
-          .use(session({ secret: SECRET, store: memorySessions(), cookie: { secure: false } }))
+          .use(session({ secret: SECRET, store: memorySessions(), secure: false }))
           .get("/login", ({ ctx }) => {
             ctx.session?.set("userId", "u1")
             return ok({ ok: true })

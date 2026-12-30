@@ -14,6 +14,7 @@ type ResourceHandlerFn<P, B> = (args: {
   readonly url: URL
   readonly cookies: () => CookieMap
   readonly responseHeaders: Headers
+  readonly defer: (task: () => void | Promise<unknown>) => void
   readonly ctx: AppContext & Record<string, any>
 }) => Promise<HandlerReturn> | HandlerReturn
 
@@ -66,6 +67,9 @@ export function resource<T, U = Partial<T>>(
             cookies: c.cookies,
             get responseHeaders() {
               return c.responseHeaders
+            },
+            get defer() {
+              return c.defer
             },
             ctx: c.ctx,
           }),
