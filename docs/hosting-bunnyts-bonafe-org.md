@@ -30,13 +30,14 @@ snapshot of the registry and falls back to it.
 1. **Host the app.** Any host that runs Next.js works. `apps/website/vercel.json`
    is a working Vercel configuration: set the project root to `apps/website`, and
    the build command there (`bun run vercel-build`) regenerates the registry
-   snapshot from `packages/` before `next build`. Bun 1.5 or later must be
-   available at build time.
+   snapshot from `packages/` before `next build`. Bun must be available at build
+   time. Vercel's build image chooses its own version (1.3.14 on 2026-12-30, which
+   builds the site); the repository itself is developed and tested on Bun 1.5.
    On Vercel the project needs these settings:
 
    | Setting                               | Value                                                        |
    | ------------------------------------- | ------------------------------------------------------------ |
-   | Git repository                        | `Bonafe-org/bunnyts`, production branch `main`               |
+   | Git repository                        | not connected; deploys are manual, from `main`               |
    | Root Directory                        | `apps/website`                                               |
    | Framework, install and build commands | left to `apps/website/vercel.json`                           |
    | Environment variable                  | `HEROUI_AUTH_TOKEN`, for Production and Preview, as a secret |
@@ -46,6 +47,14 @@ snapshot of the registry and falls back to it.
    under `trustedDependencies` so Bun runs that one script. Without the token the script
    exits quietly and `next build` fails later, on a missing `@heroui-pro/react` import.
    GitHub Actions needs the same value as a repository secret of the same name.
+
+   To publish, wait for CI to pass on `main`, then deploy from the repository root (not
+   from `apps/website`, because the Root Directory setting is applied on top of it):
+
+   ```bash
+   bunx vercel deploy                # preview
+   bunx vercel deploy --prod         # production
+   ```
 
 2. **Point DNS at it.** Both zones use Vercel's nameservers, so adding the four
    names as domains on the project is enough. Vercel issues the certificates.

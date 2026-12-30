@@ -30,7 +30,7 @@
   "scripts": {
     "typecheck": "bun check",
     "test": "bun test",
-    "test:fuzz": "bun test src/**/*.fuzz.test.ts",
+    "test:fuzz": "bun test src/__tests__/fuzz.test.ts",
     "bench": "bun run src/__bench__/index.ts"
   },
   "devDependencies": {

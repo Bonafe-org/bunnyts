@@ -1,12 +1,19 @@
 ---
-sourceHash: 5aa9d0ebe4f8
+sourceHash: 740f9477e739
 title: Cliente tipado
 seoTitle: Gere um cliente de API tipado em TypeScript
-description: Gere clientes TypeScript tipados, sem peso extra em runtime, a partir do grafo de rotas do BunnyTS, ou use fetchTransport diretamente.
+description: Dois clientes TypeScript tipados para uma API BunnyTS, um inferido a partir do router e um gerado, e onde cada um foi testado.
 related: [openapi, nextjs, packages/client]
 ---
 
-O BunnyTS transforma suas rotas em um cliente tipado e pequeno (`client.js` + `client.d.ts`) que roda em navegadores, Node, Bun e edge workers.
+Uma API BunnyTS tem dois clientes tipados. Os dois enviam as mesmas requisições e retornam os mesmos dados, e um teste no repositório garante isso.
+
+| Cliente                                                                                 | Os tipos vêm de                                  | Use quando                                                                                                                                              |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Inferido](/docs/packages/client#inferred-client): `createTypedClient<typeof router>()` | Do router do servidor, por meio de `import type` | O cliente enxerga o código-fonte do servidor: um só repositório, como nos templates [Next.js](/docs/nextjs) e [desktop](/docs/desktop). Comece por aqui |
+| Gerado: `bunny client`                                                                  | De arquivos gravados a partir do app em execução | O cliente é um projeto separado, ou as rotas são encadeadas no app com `new Bunny().get(...)`                                                           |
+
+Nenhum dos dois precisa do Bun onde roda. O cliente usa `fetch`, `Headers`, `FormData`, `AbortSignal` e, para server-sent events, um corpo de resposta que possa ser lido como stream. Ele é testado no Bun, no Chrome e no Edge, na webview do Tauri e no Node.js 22 e 24, onde o teste o instala com npm em um projeto que não tem nem o Bun nem o código do servidor.
 
 ## Gere um cliente tipado
 
@@ -30,7 +37,9 @@ export const api = build({
 const user = await api.users.get<User>({params: {id: 'u_1'}});
 ```
 
-`headers` pode ser uma função, que roda a cada requisição.
+`headers` pode ser uma função, que roda a cada requisição. Ela pode ser assíncrona, para um token que precisa ser lido ou renovado antes.
+
+Para interromper uma requisição, passe um `signal`: `api.users.get({ params, signal: controller.signal })`.
 
 ### Entradas e saídas
 
@@ -95,6 +104,14 @@ const res = await client.call({
 
 - **Query:** uma lista repete a própria chave, então `{ tag: ["a", "b"] }` vira `?tag=a&tag=b`. Datas são enviadas no formato ISO.
 - **Corpo:** objetos e strings são enviados como JSON. `FormData`, `URLSearchParams`, `Blob`, bytes e streams são enviados como estão. Para enviar uma string como está, defina o cabeçalho `content-type` dela.
+
+## O que volta
+
+Uma resposta JSON é interpretada, uma resposta `text/*` é uma string, e qualquer outra coisa, como o download de um arquivo, é um `ArrayBuffer`. Uma resposta vazia é `undefined`. Passe `decode` para `fetchTransport()` para ler as respostas de outra forma.
+
+## Tokens bearer que se renovam
+
+`authTransport(transport, { getToken, refresh, onSignOut })` envolve um transporte. Ele adiciona o token de acesso a cada requisição e, depois de um `401`, chama `refresh` uma única vez para as requisições recusadas juntas e as envia de novo. Ele não armazena nada, então funciona onde quer que seus tokens fiquem. O [guia do Expo](/docs/expo#renewing-an-expired-token) tem um exemplo completo.
 
 ## Assinaturas SSE e TanStack Query
 

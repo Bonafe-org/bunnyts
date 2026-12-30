@@ -102,7 +102,7 @@ Install any component directly into your repo with `bunny add <name>`:
 
 Read the full guides, benchmarks, and CLI reference at **[bunnyts.bonafe.org/docs](https://bunnyts.bonafe.org/docs)**.
 
-Explore runnable apps in [`apps/examples/`](./apps/examples) — [`workspace-api`](./apps/examples/workspace-api) (full production API), [`todo`](./apps/examples/todo), [`effect`](./apps/examples/effect), and [`ai`](./apps/examples/ai).
+Explore runnable apps in [`apps/examples/`](./apps/examples) — [`workspace-api`](./apps/examples/workspace-api) (full production API), [`todo`](./apps/examples/todo), [`effect`](./apps/examples/effect), [`ai`](./apps/examples/ai), [`agent`](./apps/examples/agent) (a LangChain agent), and [`expo`](./apps/examples/expo) (a mobile app, not yet run on a device).
 
 ## Relationship to Hyper
 
