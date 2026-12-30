@@ -13,7 +13,7 @@
     "apps/examples/next/web"
   ],
   "scripts": {
-    "typecheck": "bun run --filter='*' typecheck",
+    "typecheck": "bun run --filter='*' typecheck && bun check --no-script -p tools",
     "lint": "bun lint --no-script",
     "lint:fix": "bun lint --no-script --fix",
     "fmt": "bun fmt --no-script",
