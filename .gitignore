@@ -52,3 +52,6 @@ apps/website/.project-check/
 
 # Link to the Vercel project, written by `vercel link`.
 .vercel/
+
+# tools/build-client.ts output
+dist-npm/

@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`@bunnyts/core`:** `.mount(prefix, handler)` serves a Fetch handler — a function or an object with `fetch`, such as a Hono app or GraphQL Yoga — under a prefix, behind the app's middleware, `.derive()`, body limit, timeout, error handling and security headers. The handler gets `X-Forwarded-For` rewritten to the address `clientIp()` found, unless you set `trustForwardedHeaders`. `.all(path, handler)` registers one handler on every method.
 - **Bunny Warren compute worker:** three capabilities next to `content.hash`, on the TypeScript backend: `filesystem.scan` lists the files below a root in stable pages (through git in a work tree, so `.gitignore` is honoured), `code.search` finds literal or regular-expression matches line by line, and `repository.diff` reports what differs between a commit and the work tree. Every result stays inside `maxResults` and `maxOutputBytes` and says when it was cut. No native backend implements them yet. [Reference](apps/warren/docs/compute.md).
 - **`bunny init`:** `--offline` installs the template's components from the copy bundled with the CLI and does not ask the registry, as `bunny add --offline` does.
+- **`@bunnyts/client` on Node.js:** `bun run build:client` builds the client into JavaScript and declarations, and `bun run test:node` installs that build with npm into an empty project and runs it on Node.js against a real server: typed calls, headers read per request, errors, cancelling, a file upload, server-sent events, and TanStack Query options. CI runs it on Node.js 22 and 24. `fetchTransport` no longer throws where `ReadableStream` doesn't exist.
 - **`bunny init` (BREAKING):** refuses a second argument, as in `bunny init my-app --template api`, which used to ignore the name and write into the current folder. Use `--dir my-app`.
 - **`next-heroui` template:** `bunny init next-heroui` (or `bunx create-bunnyts my-app --template next-heroui`) creates the `next` app with its pages built from HeroUI v3 components and Tailwind CSS v4.
 - **`create-bunny`:** `bun create bunny` does the same as `bun create bunnyts`.
@@ -48,6 +49,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`@bunnyts/client` (BREAKING):** the root entry no longer exports `generateClient` and `CodegenOptions` (import them from `@bunnyts/client/codegen`) or core's `InferRouterCtx`, `InferRouterInputs`, and `InferRouterOutputs` (import them from `@bunnyts/core`). The root entry now imports nothing from core, so it builds into a package that any runtime can install (ADR 0007).
 - **`bunny update` (BREAKING for scripts):** exits with `2` when every component named isn't installed, and with `1` when one couldn't be fetched. Both used to exit with `0`.
 - **`bunny add`:** asks to install only the peer packages `package.json` doesn't list yet.
 - **`@bunnyts/core` (BREAKING):** a route's `meta.headers` win over the same header set through `ctx.responseHeaders` in the handler, on every path. Without a plugin hook the handler's value used to win; with one, the route's did.
@@ -96,6 +98,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`@bunnyts/core`:** `decorate()` and `derive()` on a mounted sub-app keep Symbol keys, as they do on the root app.
 - **`@bunnyts/core`:** an async `body` schema that fails answers `400 validation_failed`, and an error thrown by the handler after it keeps its status. Both were unhandled rejections.
 - **`bunny init`:** uses the registry in `BUNNY_REGISTRY_URL`, as the other commands do. It always asked the default one.
+- **Tests:** a `dev-mcp` test failed about once in a few hundred runs, when the request's random id happened to contain the three letters it used as a secret.
+- **CI:** the fuzz job ran no tests, because its script looked for a file name that doesn't exist and the error was discarded. It runs the corpus now and fails when a case does.
 - **Templates:** `bun run typecheck` in a new app now runs the type checker. It ran the app's `check` script, and so all of `bunny check`.
 - **Examples:** a fresh `bun install` no longer rewrites the install times in `apps/examples/*/bunny.lock.json`.
 - **`@bunnyts/cache`, `@bunnyts/rate-limit`, `@bunnyts/idempotency`, `@bunnyts/session`:** the SQLite stores' `close()` (and `[Symbol.dispose]` / `[Symbol.asyncDispose]`) now finalizes their prepared statements first. Before, the database file stayed open until the next garbage collection, which on Windows meant it could not be deleted or replaced after closing.

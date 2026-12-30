@@ -1,11 +1,18 @@
 ---
 title: Typed Client
 seoTitle: Generate a Typed TypeScript API Client
-description: Generate zero-runtime-bloat typed TypeScript clients from your BunnyTS route graph, or use fetchTransport directly.
+description: Two typed TypeScript clients for a BunnyTS API, one inferred from the router and one generated, and where each has been tested.
 related: [openapi, nextjs, packages/client]
 ---
 
-BunnyTS turns your routes into a small typed client (`client.js` + `client.d.ts`) that runs in browsers, Node, Bun, and edge workers.
+A BunnyTS API has two typed clients. Both send the same requests and return the same data, and a test in the repository holds them to that.
+
+| Client                                                                                  | Types come from                            | Use it when                                                                                                                                  |
+| --------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Inferred](/docs/packages/client#inferred-client): `createTypedClient<typeof router>()` | The server's router, through `import type` | The client can see the server's source: one repository, as in the [Next.js](/docs/nextjs) and [desktop](/docs/desktop) templates. Start here |
+| Generated: `bunny client`                                                               | Files written from the running app         | The client is a separate project, or the routes are chained on the app with `new Bunny().get(...)`                                           |
+
+Neither needs Bun where it runs. The client uses `fetch`, `Headers`, `FormData`, `AbortSignal` and, for server-sent events, a response body that can be read as a stream. It is tested in Bun, in Chrome and Edge, in the Tauri webview, and in Node.js 22 and 24, where the test installs it with npm into a project that has neither Bun nor the server's code.
 
 ## Generate a typed client
 
@@ -29,7 +36,9 @@ export const api = build({
 const user = await api.users.get<User>({params: {id: 'u_1'}});
 ```
 
-`headers` can be a function, which runs for every request.
+`headers` can be a function, which runs for every request. It may be async, for a token that has to be read or renewed first.
+
+To stop a request, pass a `signal`: `api.users.get({ params, signal: controller.signal })`.
 
 ### Inputs and outputs
 

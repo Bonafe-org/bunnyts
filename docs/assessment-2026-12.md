@@ -5,6 +5,23 @@ infrastructure on 2026-12-27, with the plan that follows from it. Everything
 under "Current state" was read or run that day. Proposed work is marked as
 proposed; nothing here is done unless section H lists it.
 
+## What changed after this was written
+
+Checked on 2026-12-28. The sections below are kept as they were on the 27th.
+
+- The test suite passes on Windows, and CI runs it on `windows-latest`. CI also
+  runs the scaffold and Next.js gates on Linux and Windows, and the desktop
+  gate on Linux, Windows, and macOS.
+- Upstream is no longer at the fork point. `docs/upstream.md` has the commits
+  reviewed since, and none has been ported yet.
+- The CI job named "request-boundary fuzz" ran no tests: its script looked for
+  a file name that doesn't exist, and the root script discarded the error. The
+  corpus did run, as part of `bun test`. Both scripts are fixed.
+- `@bunnyts/client` had never run on Node.js, although its docs said it did. It
+  now builds into an installable package, and a gate runs it on Node.js
+  ([ADR 0007](adr/0007-client-distribution.md)).
+- Still absent: Expo and React Native, and any integration with an LLM library.
+
 ## A. Current state
 
 ### Repository
