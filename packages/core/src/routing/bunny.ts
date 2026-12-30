@@ -171,6 +171,7 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
   #built: BunnyApp | undefined
   #server: Server<unknown> | undefined
   #listenGen = 0
+  #closing: Promise<void> | undefined
 
   constructor(opts: BunnyOptions = {}) {
     this.#options = opts
@@ -566,6 +567,11 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
   declare stop?: (drain?: boolean) => Promise<void>
 
   listen(portOrOpts?: number | ListenOptions): this & { stop(drain?: boolean): Promise<void> } {
+    if (this.#server !== undefined) {
+      throw new Error(
+        "bunny: listen() was called on an app that is already listening; call close() first.",
+      )
+    }
     const built = this.build()
     if (process.env.BUNNY_SKIP_LISTEN) {
       return this as this & { stop(drain?: boolean): Promise<void> }
@@ -588,13 +594,25 @@ export class Bunny<Ctx extends AppContext = AppContext> implements BunnyBuilderL
     return this as this & { stop(drain?: boolean): Promise<void> }
   }
 
-  async close(drain = true, drainLimitMs?: number): Promise<void> {
+  /**
+   * Stops the server, then disposes the app. The app is built again by the next
+   * `listen()` or `fetch()`, so what `close()` disposed is not served afterwards.
+   */
+  close(drain = true, drainLimitMs?: number): Promise<void> {
+    if (this.#closing !== undefined) return this.#closing
     this.#listenGen++
-    const s = this.#server
+    const server = this.#server
+    const built = this.#built
     delete this.stop
     this.#server = undefined
-    await stopServer(this, s, drain, drainLimitMs)
-    await this.#built?.dispose()
+    this.#built = undefined
+    const closing = stopServer(this, server, drain, drainLimitMs)
+      .then(() => built?.dispose())
+      .finally(() => {
+        if (this.#closing === closing) this.#closing = undefined
+      })
+    this.#closing = closing
+    return closing
   }
 
   [Symbol.asyncDispose](): Promise<void> {

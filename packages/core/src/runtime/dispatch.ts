@@ -191,8 +191,9 @@ export async function dispatchFullAsync(
 ): Promise<Response> {
   const { hooks } = rt
   let ctx: AppContext | undefined
+  // Outside the `try`: when a `derive()` fails, `onError` still gets what earlier ones added.
+  const rec: Record<string, unknown> = { ...booted.staticCtx }
   try {
-    const rec: Record<string, unknown> = { ...booted.staticCtx }
     for (const derive of hooks.derive) {
       const added = await derive({ ctx: toAppContext(rec), env: booted.env, req })
       if (added && typeof added === "object") Object.assign(rec, added)
@@ -206,7 +207,7 @@ export async function dispatchFullAsync(
     return finalize(res, https, rt, cr.headers, cr.hasMiddleware || hooks.after.length > 0)
   } catch (e) {
     if (hooks.onError.length > 0) {
-      ctx ??= applyCtxOverride({ ...booted.staticCtx }, req)
+      ctx ??= applyCtxOverride(rec, req)
       for (const hook of hooks.onError) {
         try {
           await hook({ req, ctx, error: e, route: cr.route })

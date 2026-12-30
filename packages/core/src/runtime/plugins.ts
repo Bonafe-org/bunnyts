@@ -145,13 +145,28 @@ export function compileHooks(plugins: readonly BunnyPlugin[]): CompiledHooks {
   }
 }
 
+/**
+ * A plugin with no boot step. What it holds was made before the app existed, so a
+ * failed boot does not close it and `dispose()` closes it even when the app never booted.
+ */
+export function isBootlessPlugin(plugin: BunnyPlugin): boolean {
+  return !plugin.loadEnv && !plugin.context && !plugin.build
+}
+
+/** Which of the plugins a call to `disposePlugins` closes. */
+export type DisposeScope = "all" | "booted" | "bootless"
+
 export async function disposePlugins(
   plugins: readonly BunnyPlugin[],
   count: number = plugins.length,
+  scope: DisposeScope = "all",
 ): Promise<void> {
   for (let i = count - 1; i >= 0; i--) {
+    const plugin = plugins[i]
+    if (plugin === undefined) continue
+    if (scope !== "all" && isBootlessPlugin(plugin) !== (scope === "bootless")) continue
     try {
-      await plugins[i]?.dispose?.()
+      await plugin.dispose?.()
     } catch (err) {
       console.error("bunny: plugin dispose failed:", err)
     }
@@ -210,9 +225,13 @@ export function bootPlugins(
     }
   }
 
+  let rolledBack = false
   const rollback = (err: unknown): Promise<never> | never => {
+    if (rolledBack) throw err
+    rolledBack = true
     if (built === 0 && disposers.length === 0) throw err
-    return disposePlugins(plugins, built)
+    // Only what this attempt booted: the next attempt needs the plugins with no boot step.
+    return disposePlugins(plugins, built, "booted")
       .then(() => runDisposers(disposers))
       .then(() => {
         throw err

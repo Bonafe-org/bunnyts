@@ -65,6 +65,8 @@ Docker kills a container after 10 seconds and Kubernetes after 30. For longer re
 
 On Windows a process that is stopped by another process (`taskkill`, a service manager, `process.kill()`) is terminated at once and none of these steps run, because Windows does not deliver `SIGTERM` to it. Call `app.close()` yourself from whatever tells your service to shut down.
 
+`close()` stops the server and disposes the app, and calls made while it runs wait for the same shutdown. An app is listening once: a second `.listen()` before `close()` throws. After `close()`, `.listen()` starts again from nothing: `.decorate()` and plugin boot run again, so nothing that was disposed is served.
+
 ## When startup fails
 
 `.listen()` boots `defineEnv()`, `.decorate()`, and plugin `build()` hooks **before opening the port** (`startup: "strict"`, the default). If an environment variable is invalid or a plugin fails to start, the port never opens and the process fails immediately instead of passing TCP health checks while failing every request.
@@ -82,10 +84,10 @@ export default new Bunny({ startup: "retry" })
   .get("/health", () => ok({ up: true }))
 ```
 
-| Mode                   | Behavior                                                                                                                                                                                                                  | Best for                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `"strict"` _(default)_ | Boots env and plugins **before** opening the port; throws synchronously (or logs and exits with code `1` for async plugins) on failure.                                                                                   | Production deployments, missing or invalid environment variables, CI/CD rollouts. |
-| `"retry"`              | Opens the port immediately, retries startup in the background (1s–30s exponential backoff), and answers `503 Service Unavailable` with `Retry-After` until ready. Whatever had been opened is disposed before each retry. | Dependencies like a database that may still be starting up.                       |
+| Mode                   | Behavior                                                                                                                                                                                                                                                                                                                                                     | Best for                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `"strict"` _(default)_ | Boots env and plugins **before** opening the port; throws synchronously (or logs and exits with code `1` for async plugins) on failure. A port that cannot be bound after an async boot also exits with code `1`.                                                                                                                                            | Production deployments, missing or invalid environment variables, CI/CD rollouts. |
+| `"retry"`              | Opens the port immediately, retries startup in the background (1s–30s exponential backoff), and answers `503 Service Unavailable` with `Retry-After` until ready. Whatever the failed attempt had opened is disposed before each retry; a plugin with no boot step of its own (only `dispose()` or request hooks) is kept, and disposed when the app closes. | Dependencies like a database that may still be starting up.                       |
 
 For apps served directly with Bun's `export default` (without calling `.listen()`), call `await app.ready()` before exporting to reject with the original error before Bun binds the port:
 

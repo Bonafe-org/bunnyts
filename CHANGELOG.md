@@ -57,6 +57,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`@bunnyts/core` `dispose()`:** a plugin with no boot step of its own (only `dispose()` or request hooks) is disposed when the app is disposed before it booted or after a boot that failed. It was skipped whenever another plugin needed a boot. A failed boot no longer disposes such a plugin, so with `startup: "retry"` the next attempt still has it; it disposed, for good, a pool the plugin had been given. Calls to `dispose()` made while one runs wait for it.
+- **`@bunnyts/core` (BREAKING):** `ready()` after `dispose()` rejects, and a request to a disposed app that never booted answers `503`. Both started a new boot, opening resources nothing would close.
+- **`@bunnyts/core` `.listen()` (BREAKING):** a second `.listen()` on an app that is listening throws. It started a second server, and the first kept answering after `close()`. `.listen()` after `close()` builds and boots the app again; it served the disposed one. With an async boot, a port that cannot be bound is logged and exits with code `1`, as a failed boot does; it was an unhandled rejection.
+- **`@bunnyts/core`:** when a `.derive()` fails, `request.onError` gets the context the earlier ones added, such as a trace id. It got none of it.
 - **`bunny test`:** tests that call `.listen()` no longer find it switched off. Loading your app left `BUNNY_SKIP_LISTEN` set, and the `bun test` process inherited it. The same applied to any command that loads the app.
 - **`@bunnyts/core`:** `decorate()` and `derive()` on a mounted sub-app keep Symbol keys, as they do on the root app.
 - **`@bunnyts/core`:** an async `body` schema that fails answers `400 validation_failed`, and an error thrown by the handler after it keeps its status. Both were unhandled rejections.
