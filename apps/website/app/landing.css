@@ -766,6 +766,32 @@ html[data-motion="full"] .landing :is([data-split], [data-fade], [data-scrub]):n
   background: currentColor;
 }
 
+/* ---------- Code ---------- */
+
+/*
+ * Code on the landing page uses GitHub's default dark colors (the github-dark-default theme),
+ * not a brand palette. The highlighting font draws each token kind from one palette slot:
+ * 0 comment, 1 string, 2 constant, 3 and 4 keyword, 5 function, 6 property, 7 text.
+ */
+@font-palette-values --github-dark {
+  font-family: GeistMonoHighlight;
+  base-palette: 1;
+  override-colors:
+    0 #9198a1,
+    1 #a5d6ff,
+    2 #79c0ff,
+    3 #ff7b72,
+    4 #ff7b72,
+    5 #d2a8ff,
+    6 #79c0ff,
+    7 #f0f6fc;
+}
+
+.landing-chapter .code-highlight {
+  color: #f0f6fc;
+  font-palette: --github-dark;
+}
+
 /* ---------- Site chrome ---------- */
 
 .site-nav.navbar {
