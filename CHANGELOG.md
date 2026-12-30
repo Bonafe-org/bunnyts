@@ -75,6 +75,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`@bunnyts/openapi`:** a wildcard route such as `/files/*` is described as `/files/{wildcard}` with a path parameter, and a `204` or `304` response declares no content. Both made the document invalid or wrong for tools that read it.
 - **`@bunnyts/core`:** a route's `meta.headers` are sent on its error responses too (a thrown `BunnyError`, a failed validation, invalid JSON, a body over the limit), and when `security.headers` is `false`. A route declared with `cache-control: no-store` answered its errors without it.
 - **`@bunnyts/core`:** `dispose()` closes plugins that own a resource when the app never booted, and after a boot that failed. A failed boot no longer disposes a plugin that has no boot hook, which a later successful retry went on using. `ready()` after `dispose()` rejects.
+- **`@bunnyts/core`:** `dispose()` or `close()` called while an earlier call is still running waits for the same teardown. It resolved at once, so a process could exit before its plugins had closed.
 - **`@bunnyts/core`:** `.listen()` after `close()` builds and boots the app again. It served from the app `close()` had disposed.
 - **`@bunnyts/core`:** `request.onError` sees what earlier `derive()` calls added to `ctx` when a later one throws.
 - **`@bunnyts/core`:** a port that cannot be bound after an asynchronous boot fails the start with `bunny: startup failed`, not an unhandled rejection. Two plugins that both return `wrapScope` from `loadEnv()` are both applied.

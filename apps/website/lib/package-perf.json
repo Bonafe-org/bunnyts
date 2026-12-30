@@ -8,7 +8,7 @@
   "coreBaseline": {
     "p50Us": 0.37,
     "rps": 2711840,
-    "minKb": 84.4,
+    "minKb": 84.6,
     "gzipKb": 28.7
   },
   "packages": {
@@ -175,8 +175,8 @@
       "scope": "dev",
       "standalone": true,
       "bundle": {
-        "minKb": 1714.9,
-        "gzipKb": 456.3,
+        "minKb": 1715.7,
+        "gzipKb": 456.6,
         "externalDeps": 0
       },
       "runtime": {
@@ -249,7 +249,7 @@
       "scope": "hot-path",
       "standalone": true,
       "bundle": {
-        "minKb": 84.4,
+        "minKb": 84.6,
         "gzipKb": 28.7,
         "externalDeps": 0
       },
