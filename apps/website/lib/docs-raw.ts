@@ -69,6 +69,11 @@ function mdxToCleanMarkdown(source: string, heading?: string): string {
       ].join("\n"),
     )
     .replace(/<BenchmarkTable\s*\/>/g, () => benchmarkMarkdown())
+    // The live panel only exists in a browser; say so instead of leaving a tag behind.
+    .replace(
+      /<WarrenLive\s*\/>/g,
+      "> In a browser, this page shows a live panel of a Bunny Warren running on the reader's machine.",
+    )
     // Unwrap <HumanOnly> and <AgentOnly> tags cleanly.
     .replace(/<\/?(?:HumanOnly|AgentOnly)>/g, "")
     // Convert <Callout title="..." ...>...</Callout> into a Markdown blockquote.

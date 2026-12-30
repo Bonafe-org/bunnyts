@@ -3,6 +3,8 @@
 @import "@heroui/styles";
 @import "@heroui-pro/react/css";
 @import "./landing.css";
+/* The Warren panel is a workspace package: its class names are in its own source. */
+@source "../../warren-panel/src";
 
 @font-face {
   font-family: GeistMonoHighlight;
@@ -405,6 +407,16 @@ body {
   .terminal-cursor {
     animation: none;
   }
+}
+
+/*
+ * The Warren panel sits inside the prose but is an application, not text: give its
+ * elements back the component styles the prose rules below would otherwise override.
+ */
+.docs-prose
+  .warren-live
+  :is(h2, h3, h4, p, a, strong, ul, ol, li, code, table, thead, tbody, tr, th, td, blockquote, hr) {
+  all: revert-layer;
 }
 
 /* MDX developer documentation prose */

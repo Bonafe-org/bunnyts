@@ -1,0 +1,86 @@
+---
+title: Live View
+seoTitle: Watch a Bunny Warren Project Live in the Browser
+description: Connect this page to a Warren running on your machine to watch tasks, workers and events as they happen, approve what agents propose, and send messages.
+---
+
+<WarrenLive />
+
+With a Warren running on your machine, the panel above shows one project as things happen. Without one, it says so, and the rest of this page explains how to connect.
+
+Your token and your project's data go from your browser straight to your Warren. They are not sent to this website.
+
+## Connect
+
+**1. Let this page call your Warren.** Warren answers no browser page unless its origin is listed. Add this site's origin to `apps/warren/.env` and restart:
+
+```bash
+WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2999
+```
+
+Use the origin in your address bar. When you run the docs locally it is `http://localhost:3001`.
+
+**2. Have a token and a project id.** Any member of the project can watch. A reader's token is enough for that, and is the right one to use if you only watch. Approving, cancelling and sending messages need a person's token with write access.
+
+**3. Fill in the form.** The address defaults to `http://127.0.0.1:7500`. Your browser may ask for permission to reach devices on your local network: the page cannot reach your Warren without it.
+
+## What you see
+
+- **Totals**: tasks waiting for approval, tasks running, model calls with their estimated cost, and how often a call was told to wait.
+- **Tasks**: state, attempt and progress. Those waiting for a person come first.
+- **Workers** of the project: online or not, and how many slots are busy.
+- **Events**, newest first. Each opens to the stored envelope as JSON, and a filter shows only what a person did.
+
+## What a person can do
+
+- **Approve or reject** a task an agent proposed. The stored input is shown first, and approving stays disabled until all of it has been on screen. Every action is pressed twice: the first press asks, the second acts.
+- **Cancel** a task that is queued or running.
+- **Send a message** to everyone, to one member, or about one task.
+
+Whatever a person does is marked `person` in the event list, so it stands apart from what agents and workers did.
+
+## Where the token goes
+
+- It is typed into a password field and kept in the memory of the tab. It is not written to storage, to the address bar or to a log. Reloading the page forgets it.
+- It is sent in the `Authorization` header only, to the address in the form, which must be this machine or `https`. Redirects are refused.
+- Text from events is drawn as text. Nothing from an event becomes markup.
+
+<Callout title="A browser is a weaker place for a token than a process" tone="warn">
+  Any script running on a listed origin can use a token typed there. Prefer an expiring token, use a
+  reader's token when you only watch, and for a project that matters use the panel served from your
+  own machine instead of a public site.
+</Callout>
+
+## The panel on your machine
+
+The same panel runs on its own, served only on `127.0.0.1`, with a Content Security Policy that lets it call the Warren addresses it was started with and nothing else:
+
+```bash
+cd apps/warren-panel
+bun run start        # http://127.0.0.1:2999
+```
+
+Installing it needs a HeroUI Pro licence, because it is built with HeroUI Pro components.
+
+There is also a terminal view that needs no browser and no CORS setting:
+
+```bash
+cd apps/warren-watch
+WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:7500 --project <project id>
+```
+
+## How it gets the data
+
+The panel reads the project's event log from the beginning, then asks for what is new once a second, and reads the workers every three seconds. It is polling over HTTP, not a push connection.
+
+- Events older than the retention window (30 days by default) are gone, so a long-lived project does not replay from its first day.
+- A message about a task appears in the event list, not yet in that task's timeline.
+
+## It does not connect
+
+| What the page says                      | Cause                                                                                                           |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| No Warren found                         | Nothing answers at that address. Check that Warren is running and that the port is right                        |
+| Something answers, but not to this page | Warren is running without this page's origin in `WARREN_CORS_ORIGINS`, or it was not restarted after the change |
+| The token was refused                   | The token is wrong, expired or revoked                                                                          |
+| Not found. Check the project id         | No such project, or the token's actor is not a member of it. Warren does not say which                          |

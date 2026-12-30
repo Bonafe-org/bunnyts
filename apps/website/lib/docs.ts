@@ -175,6 +175,15 @@ export const DOCS_NAV: readonly DocNavGroup[] = [
     ],
   },
   {
+    title: "Warren",
+    items: [
+      { slug: "warren", title: "Overview", href: "/docs/warren" },
+      { slug: "warren/how-it-works", title: "How It Works", href: "/docs/warren/how-it-works" },
+      { slug: "warren/compute", title: "Compute & Blood", href: "/docs/warren/compute" },
+      { slug: "warren/live", title: "Live View", href: "/docs/warren/live" },
+    ],
+  },
+  {
     title: "Packages",
     collapsible: true,
     defaultCollapsed: false,

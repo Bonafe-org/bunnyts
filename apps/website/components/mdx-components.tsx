@@ -5,6 +5,7 @@ import { AudienceToggle } from "./audience-context"
 import { BenchmarkTable } from "./benchmark-table"
 import { CodePanel } from "./code-panel"
 import { CreateCommand } from "./create-command"
+import { WarrenLive } from "./warren-live"
 
 interface CodeChildProps {
   readonly className?: string
@@ -101,4 +102,5 @@ export const mdxComponents = {
   AgentToolSetup,
   AudienceToggle,
   BenchmarkTable,
+  WarrenLive,
 }
