@@ -1,0 +1,256 @@
+{
+  "id": "EXP-0010-json",
+  "title": "Requests per second for GET /json, a handler that takes no input",
+  "hypothesis": "Under default security, upstream's compiled pipeline serves more requests per second than upstream before it, by more than the noise of this machine, and more than BunnyTS.",
+  "unit": "requests/s",
+  "design": "randomized-complete-block",
+  "blocks": 20,
+  "warmupTrials": 3,
+  "seed": 20261230,
+  "parameters": {
+    "trialMs": 400,
+    "connections": 64,
+    "pipeline": 1
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "f8563d81af8b455b29fb9035c25c4fef3ffc1057+dirty"
+  },
+  "startedAt": "2026-12-30T05:50:32.490Z",
+  "durationMs": 28083,
+  "order": [
+    [
+      "upstream-after",
+      "bunny",
+      "upstream-before"
+    ],
+    [
+      "bunny",
+      "upstream-before",
+      "upstream-after"
+    ],
+    [
+      "upstream-after",
+      "upstream-before",
+      "bunny"
+    ],
+    [
+      "bunny",
+      "upstream-after",
+      "upstream-before"
+    ],
+    [
+      "upstream-before",
+      "upstream-after",
+      "bunny"
+    ],
+    [
+      "upstream-before",
+      "bunny",
+      "upstream-after"
+    ],
+    [
+      "upstream-before",
+      "bunny",
+      "upstream-after"
+    ],
+    [
+      "upstream-before",
+      "bunny",
+      "upstream-after"
+    ],
+    [
+      "upstream-after",
+      "upstream-before",
+      "bunny"
+    ],
+    [
+      "upstream-before",
+      "bunny",
+      "upstream-after"
+    ],
+    [
+      "bunny",
+      "upstream-before",
+      "upstream-after"
+    ],
+    [
+      "bunny",
+      "upstream-before",
+      "upstream-after"
+    ],
+    [
+      "upstream-after",
+      "upstream-before",
+      "bunny"
+    ],
+    [
+      "upstream-before",
+      "bunny",
+      "upstream-after"
+    ],
+    [
+      "bunny",
+      "upstream-before",
+      "upstream-after"
+    ],
+    [
+      "bunny",
+      "upstream-after",
+      "upstream-before"
+    ],
+    [
+      "bunny",
+      "upstream-after",
+      "upstream-before"
+    ],
+    [
+      "bunny",
+      "upstream-before",
+      "upstream-after"
+    ],
+    [
+      "upstream-before",
+      "upstream-after",
+      "bunny"
+    ],
+    [
+      "bunny",
+      "upstream-after",
+      "upstream-before"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "bunny",
+      "description": "BunnyTS on this branch",
+      "median": 59941,
+      "medianAbsoluteDeviation": 3923,
+      "p05": 42423.2,
+      "p95": 70069.25,
+      "samples": [
+        62830,
+        58654,
+        74349,
+        69844,
+        56392,
+        60096,
+        61035,
+        60509,
+        61937,
+        61183,
+        61271,
+        51461,
+        42463,
+        41667,
+        54657,
+        47155,
+        43756,
+        64238,
+        54869,
+        59786
+      ]
+    },
+    {
+      "id": "upstream-before",
+      "description": "Upstream at the parent of 07884b0, before the compiled pipeline",
+      "median": 58752.5,
+      "medianAbsoluteDeviation": 5331.5,
+      "p05": 42238.25,
+      "p95": 65663.90000000001,
+      "samples": [
+        64426,
+        60657,
+        75960,
+        55686,
+        63742,
+        59028,
+        60345,
+        58477,
+        62832,
+        65122,
+        55996,
+        42301,
+        42928,
+        42419,
+        52893,
+        41046,
+        62028,
+        64866,
+        57741,
+        53069
+      ]
+    },
+    {
+      "id": "upstream-after",
+      "description": "Upstream at 4542b56, with the compiled pipeline and its fast paths",
+      "median": 63692,
+      "medianAbsoluteDeviation": 6560,
+      "p05": 45575.25,
+      "p95": 74550.40000000001,
+      "samples": [
+        73531,
+        67223,
+        74392,
+        77560,
+        70384,
+        63843,
+        64570,
+        65396,
+        63541,
+        68258,
+        58009,
+        46400,
+        45670,
+        52259,
+        70120,
+        43775,
+        48780,
+        63204,
+        55955,
+        61035
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "upstream-before",
+      "baseline": "bunny",
+      "difference": {
+        "estimate": 546.5,
+        "low": -1898,
+        "high": 1603.5,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.009117298677032416,
+        "low": -0.031664470062227855,
+        "high": 0.02675130545035952,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    },
+    {
+      "variant": "upstream-after",
+      "baseline": "bunny",
+      "difference": {
+        "estimate": 3641,
+        "low": 1167.5,
+        "high": 7395.5,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.06074306401294606,
+        "low": 0.01947748619475818,
+        "high": 0.12337965666238468,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

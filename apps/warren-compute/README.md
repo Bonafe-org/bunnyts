@@ -1,6 +1,7 @@
 # Bunny Warren — compute worker
 
-Runs deterministic work (today: hashing files) as Bunny Warren tasks, so agents do not
+Runs deterministic work (hashing files, listing them, searching them, and saying what
+changed in a git work tree) as Bunny Warren tasks, so agents do not
 spend model tokens on it. It is a Warren worker: Warren does not depend on it.
 
 The contract, the result format and the native protocol are in
@@ -10,8 +11,21 @@ in [ADR 0021](../warren/docs/adr/0021-compute-backends.md).
 ## Status
 
 Implemented and tested against a real Warren control plane and PostgreSQL. The native
-runner is tested against a stand-in program only: **no Blood backend exists yet**, and
-nothing here has been benchmarked.
+runner is tested against a stand-in program only: **no Blood backend exists yet**.
+
+| Capability        | TypeScript | Stand-in native program |
+| ----------------- | ---------- | ----------------------- |
+| `content.hash`    | Yes        | Yes                     |
+| `filesystem.scan` | Yes        | No                      |
+| `code.search`     | Yes        | No                      |
+| `repository.diff` | Yes        | No                      |
+
+The TypeScript backend has been timed on one machine
+([E9](../warren/docs/experiments/E9-compute-backends.md)). No native backend has been
+measured, so nothing is known about how one would compare.
+
+`filesystem.scan` and `repository.diff` use `git` when it is on `PATH`. Without it,
+scans read the directories and `repository.diff` is `unsupported`.
 
 ## Run
 
@@ -49,4 +63,6 @@ bun --env-file=../warren/.env test         # also against Warren and PostgreSQL
 ```
 
 `test/contract.test.ts` is the suite every backend must pass, and it checks that two
-backends give the same output for the same request.
+backends give the same output for the same request. The three newer capabilities have
+their own list of backends there, with TypeScript alone on it for now. The tests need
+`git` on `PATH`.

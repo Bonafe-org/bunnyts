@@ -1,0 +1,134 @@
+# E9 — Compute workloads per backend
+
+- **Date**: 2026-12-29
+- **Status**: Run for the TypeScript backend only. Expectation held. **No native
+  backend was measured, so this says nothing about Blood**, nor about how any native
+  program would compare.
+
+## Hypothesis
+
+The comparison this experiment exists for, a native backend against the TypeScript one
+on identical requests, cannot be made yet: there is no native backend that implements
+these workloads. What can be tested now is narrower:
+
+On a repository of about a thousand files, the TypeScript backend answers each compute
+workload in under one second, cold or warm, inside the contract's result limits.
+
+## Baseline
+
+None. These are the first numbers for these workloads; they are the baseline a native
+backend will later be measured against, with this same script.
+
+## Method
+
+Script: `experiments/e9-compute-backends.ts <directory> [warm] [native program]`.
+
+For each case and each backend it starts a new process, builds a `ComputeRegistry` with
+that one backend (so nothing can fall back), and sends the same request eleven times
+through `ComputeRegistry.execute`: the first call is **cold** (fresh process, nothing
+compiled or cached by the runtime), the next ten are **warm**. Input validation, root
+authorisation and output validation are therefore inside every measurement, as they are
+for a real task. Warren, PostgreSQL, NATS and the worker connection are not involved.
+
+| Case                  | Request                                                               | Items counted |
+| --------------------- | --------------------------------------------------------------------- | ------------- |
+| `filesystem.scan`     | Every page of the root, each page up to 10 000 files and 192 KiB      | Files listed  |
+| `content.hash`        | The first 1000 paths of that listing (listed before the clock starts) | Files hashed  |
+| `code.search literal` | `resolveInside`, case-sensitive, whole root, 5 matches per file       | Files read    |
+| `code.search regex`   | `resolve[A-Z]\w+\(`, whole root, 5 matches per file                   | Files read    |
+| `repository.diff`     | Work tree against `HEAD`                                              | Entries       |
+
+- Variables: the case. The backend would be the second variable; only `typescript` was
+  available.
+- Metrics, one JSON line per call: wall-clock duration, items per second, and the peak
+  resident memory of the process so far (`process.resourceUsage().maxRSS`).
+- Repetitions: 1 cold and 10 warm calls per case, one run of the script.
+- Directory: this repository's work tree while this change was uncommitted: 1247 files
+  listed (1234 tracked, the rest new), 22 changed or untracked paths. The first 1000
+  listed files hold 6.1 MB.
+- Environment: one Windows 11 laptop (Intel Core Ultra 9 185H, 32 GB), NTFS on a local
+  SSD, Bun 1.5.0, git 2.45.1. Other programs were running. The operating system's file
+  cache was warm before the cold calls (the tree had just been read by other tools), so
+  "cold" here means a cold process, not a cold disk.
+
+## Result
+
+TypeScript backend, durations in milliseconds.
+
+| Case                  | Items      | Cold  | Warm min | Warm median | Warm max | Items/s, warm median | Peak RSS after cold | Peak RSS after all 11 |
+| --------------------- | ---------- | ----- | -------- | ----------- | -------- | -------------------- | ------------------- | --------------------- |
+| `filesystem.scan`     | 1247 files | 117.3 | 84.4     | 91.1        | 94.6     | 13 693               | 57.7 MB             | 74.8 MB               |
+| `content.hash`        | 1000 files | 334.7 | 304.1    | 355.5       | 556.1    | 2 899                | 77.3 MB             | 86.8 MB               |
+| `code.search literal` | 1244 files | 357.8 | 299.5    | 323.6       | 538.8    | 3 867                | 62.5 MB             | 73.7 MB               |
+| `code.search regex`   | 1244 files | 403.4 | 319.7    | 352.8       | 471.6    | 3 584                | 60.1 MB             | 78.2 MB               |
+| `repository.diff`     | 22 entries | 132.1 | 103.5    | 111.4       | 115.1    | 202                  | 45.5 MB             | 46.9 MB               |
+
+Other facts from the same run:
+
+- `filesystem.scan` returned everything in one page. No result was cut by
+  `maxOutputBytes`.
+- Both searches read 1244 files and skipped 3 (binary or over 1 MiB). The literal found
+  10 matches. The regex found 134 and reported `truncated`, because some files had more
+  than the 5 matches allowed per file; every file was still read.
+- No call failed.
+
+## Interpretation
+
+The expectation held on this machine: every case finished in 0.56 s or less, the
+slowest single call being one warm `content.hash`.
+
+What the numbers suggest, without proving it:
+
+- A cold process cost between 21 and 51 ms more than the warm median, except for
+  `content.hash`, whose cold call was faster than its warm median. Start-up is not what
+  dominates these workloads at this size.
+- `filesystem.scan` and `repository.diff` are mostly the cost of starting git: the scan
+  runs two git processes and then reads the first 8 KiB of every file; the diff runs
+  five and reads no files. About 100 ms for a diff of 22 entries is process start-up on
+  Windows, not work proportional to the repository.
+- Hashing and searching both came to roughly 0.3 ms per file. Both open the files one
+  after another, and the files are small (6 kB on average), so this is more likely the
+  cost of opening a file on this system than of hashing or matching. The run does not
+  separate the two.
+- Warm maxima of 470 to 560 ms next to medians near 340 ms show interference from the
+  rest of the machine; ten repetitions on a laptop in use do not support finer
+  comparisons than "about a third of a second".
+- Memory grew by 1 to 18 MB over ten repeated calls. Whether that is garbage not yet
+  collected or something retained was not investigated.
+
+For a later native backend, this means the measurable room is in per-file cost and in
+process start-up, and that the native runner's own process per request has to be
+counted against whatever it saves.
+
+## Not covered
+
+- **Any native backend, Blood included.** Nothing here supports a claim that a native
+  backend would be faster, slower, or use less memory.
+- A cold disk cache, a network or slow file system, Linux or macOS.
+- Larger repositories. One of about 1250 small files says little about 100 000 files,
+  where the full listing made for every scan page and the one-file-at-a-time reads will
+  matter more. Paging itself was not exercised: one page held everything.
+- Large files, long lines, and expensive regular expressions.
+- Directories that are not a git work tree (the walk).
+- Concurrency: one request at a time.
+- The path through Warren: task creation, dispatch to the worker, storing the result.
+- Variance between runs: one run of the script, so the spread above is within one
+  process per case only.
+- Memory of a native program. The script reports the worker process, which would not
+  include a separate native process.
+
+## Reproduce
+
+```sh
+cd apps/warren
+bun experiments/e9-compute-backends.ts ../.. 10
+```
+
+The directory's contents decide the numbers, so a different checkout gives different
+item counts. With a native program that follows the protocol in
+[compute.md](../compute.md), pass its path as the third argument; it is then measured
+on the same requests, and cases it does not offer are printed as skipped:
+
+```sh
+bun experiments/e9-compute-backends.ts ../.. 10 /path/to/native-program
+```

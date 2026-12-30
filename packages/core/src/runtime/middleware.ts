@@ -160,17 +160,17 @@ export function compileRouteChain(
   return (ictx) => step(ictx, ictx.ctx, ictx.req, ictx.params, undefined)
 }
 
-const MIDDLEWARE_TAGS = new WeakMap<object, string>()
+let middlewareTags: WeakMap<object, string> | undefined
 
 /** Attach an audit/inspection tag (e.g. `"@bunnyts/auth"`) to a middleware without mutating it. */
 export function tagMiddleware<M extends (...args: never[]) => unknown>(mw: M, tag: string): M {
-  MIDDLEWARE_TAGS.set(mw, tag)
+  ;(middlewareTags ??= new WeakMap()).set(mw, tag)
   return mw
 }
 
 /** Explicit tag registered via `tagMiddleware()` (or legacy `__bunnyTag`), if any. */
 export function explicitMiddlewareTag(mw: Middleware): string | undefined {
-  return MIDDLEWARE_TAGS.get(mw) ?? (mw as { __bunnyTag?: string }).__bunnyTag
+  return middlewareTags?.get(mw) ?? (mw as { __bunnyTag?: string }).__bunnyTag
 }
 
 /** Tag name surfaced by `bunny security --check` and `bunny mcp --audit`. */
