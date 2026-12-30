@@ -1,6 +1,6 @@
 # ADR 0012 — Agent execution and isolation
 
-- **Status**: Accepted. Sections marked _planned_ are not implemented.
+- **Status**: Accepted. The planned items are implemented by ADR 0015 and ADR 0025.
 - **Date**: 2026-12-27
 
 ## Problem
@@ -36,20 +36,21 @@ Planned, in this order:
 1. Implemented (ADR 0015): a credential issued per lease, limited to that task's project
    and to reporting usage, holding budget and pacing, and dead when the lease ends. The
    adapter uses it and no longer holds the worker's own token.
-2. _Planned_: a tool permission list per task kind, enforced by the adapter and
-   recorded in the task's events.
-3. _Planned_: option 2 (a container per execution, no network by default, read-only
-   root, resource limits, killed on cancellation) for tools that run code. A container
-   is not a security boundary against a determined attacker; option 3 is the answer for
-   untrusted code and is deferred until there is such a use case.
+2. Implemented (ADR 0025): a permission list per profile, written by the operator,
+   enforced by the sandbox worker and recorded in the task's events. In-process tools
+   of an adapter stay limited to harmless ones, as above.
+3. Implemented (ADR 0025): a container per execution, no network, read-only root,
+   resource limits, killed on cancellation, for commands. A container is not a security
+   boundary against a determined attacker; a microVM or a remote sandbox is the answer
+   for untrusted code and is deferred until there is such a use case.
 
 ## Trade-offs
 
 - A handler still runs inside the worker process, which holds the worker's own token.
   The execution credential limits code that is handed only the task context; it does
   not protect against code that can read the process's memory.
-- Until item 3 exists, useful agents (ones that edit code or run tests) cannot be run
-  safely, and are not run.
+- An agent can have tests and linters run for it, through tasks a person approves. It
+  still cannot edit code: the sandbox sees a repository read-only.
 
 ## Security
 

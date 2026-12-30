@@ -1,0 +1,58 @@
+---
+sourceHash: 497e9f2e7852
+title: Webhooks
+seoTitle: Webhooks tipados e verificados no Bun
+description: Receba webhooks assinados de Resend, Clerk, Supabase, Svix e outros em uma API BunnyTS, com um handler tipado por evento.
+---
+
+`webhookEvents()`, do [`@bunnyts/webhook`](/docs/packages/webhook), adiciona uma rota que verifica cada entrega e chama o handler do tipo dela:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {webhookEvents} from '@bunnyts/webhook';
+
+type MailEvent =
+  | {type: 'email.delivered'; data: {email_id: string}}
+  | {type: 'email.bounced'; data: {email_id: string; to: string[]}};
+
+export default new Bunny().use(
+  webhookEvents<MailEvent>({
+    path: '/webhooks/resend',
+    secret: process.env.RESEND_WEBHOOK_SECRET!,
+    on: {
+      'email.bounced': async (event) => {
+        await stopMailing(event.data.to);
+      }
+    }
+  })
+);
+```
+
+## Serviços
+
+| Serviço                                                                                                         | Como                                                                 |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Resend, Clerk, OpenAI, Svix e qualquer outro remetente de [Standard Webhooks](https://www.standardwebhooks.com) | `webhookEvents({ secret })`                                          |
+| Supabase                                                                                                        | [`@bunnyts/supabase`](/docs/packages/supabase)                       |
+| WorkOS                                                                                                          | [`@bunnyts/workos`](/docs/packages/workos)                           |
+| Stripe                                                                                                          | [`@bunnyts/stripe`](/docs/packages/stripe)                           |
+| Polar                                                                                                           | [`@bunnyts/polar`](/docs/packages/polar)                             |
+| GitHub, Slack e assinaturas HMAC personalizadas                                                                 | [`webhook({ provider })`](/docs/packages/webhook#built-in-providers) |
+| Um serviço cujo SDK verifica os próprios eventos                                                                | `webhookEvents({ verify })`                                          |
+
+## Verifique com um SDK
+
+`verify` recebe os bytes exatos. Retorne o evento e um ID coberto pela assinatura, ou lance um erro se a assinatura estiver errada:
+
+```ts
+webhookEvents<AcmeEvent>({
+  path: '/webhooks/acme',
+  verify: async (body, headers) => {
+    const event = await acme.webhooks.verify(body, headers.get('acme-signature'));
+    return {event, id: event.id};
+  },
+  on: {}
+});
+```
+
+Todo handler também recebe `{ id, req, ctx }`. O `id` continua o mesmo quando uma entrega é enviada de novo, então use-o para [ignorar duplicatas](/docs/integrations/billing#duplicates-and-order).

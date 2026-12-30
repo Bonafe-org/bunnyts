@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/dev-mcp"
+title: '@bunnyts/dev-mcp'
 seoTitle: MCP Dev Server for Coding Agents
 description: Development-only MCP server mounted at /.bunny/mcp for live route inspection, request history, and in-process replay.
 ---
@@ -17,10 +17,10 @@ bun add -d @bunnyts/dev-mcp
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { devMcp } from "@bunnyts/dev-mcp"
+import {Bunny, ok} from '@bunnyts/core';
+import {devMcp} from '@bunnyts/dev-mcp';
 
-export default new Bunny().use(devMcp()).get("/users/:id", ({ params }) => ok({ id: params.id }))
+export default new Bunny().use(devMcp()).get('/users/:id', ({params}) => ok({id: params.id}));
 ```
 
 ## Built-in dev tools

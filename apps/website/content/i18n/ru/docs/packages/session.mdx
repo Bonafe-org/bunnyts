@@ -1,0 +1,85 @@
+---
+sourceHash: 0358674fde66
+title: '@bunnyts/session'
+seoTitle: Cookie-сессии и CSRF для Bun
+description: Сессии на подписанных HttpOnly-cookie с хранением в SQLite и защитой от CSRF по схеме double-submit.
+---
+
+`@bunnyts/session` управляет сессиями, которые хранятся на сервере, через cookie с подписью HMAC (`HttpOnly`, `SameSite`, `Secure` с учётом HTTPS) и включает `csrfGuard()` для привязанной к сессии проверки CSRF на методах, меняющих состояние. `csrfGuard()` выводит токен из идентификатора активной сессии (HMAC-SHA256 с секретом сессии), ротирует его при входе и при `ctx.session.regenerate()` и очищает при `ctx.session.destroy()`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add session
+```
+
+## Использование
+
+`bunny add` также записывает случайный `SESSION_SECRET` в `.env.local`. В продакшене задайте другой.
+
+```ts title="src/app.ts"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
+
+export default new Bunny()
+  .use(
+    session({
+      secret: process.env.SESSION_SECRET!, // >= 32 bytes
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
+      ttlMs: 7 * 24 * 60 * 60 * 1000,
+      rolling: true
+    })
+  )
+  .use(csrfGuard())
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
+  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
+```
+
+## Больше одного сервера
+
+Хранилище в памяти и хранилище SQLite принадлежат одной машине. За балансировщиком нагрузки держите сессии в Redis:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {session} from '@bunnyts/session';
+import {redisSessions} from '@bunnyts/session/redis';
+
+export default new Bunny().use(
+  session({secret: process.env.SESSION_SECRET!, store: redisSessions()})
+);
+```
+
+Он использует встроенный клиент Bun и читает `REDIS_URL`. Передайте `client` для другого подключения и `prefix`, чтобы изменить то, с чего начинаются ключи. Если Redis недоступен, запросы, которым он нужен, завершаются с `500`.
+
+## Что сохраняется
+
+Сохраняется только то, что вы передаёте в `ctx.session.set()`, поверх того, что хранится на этот момент, поэтому два запроса, которые меняют разные ключи, сохраняют оба. Изменить объект, полученный из сессии, недостаточно; задайте его заново:
+
+```ts
+const cart = ctx.session.get<string[]>('cart') ?? [];
+ctx.session.set('cart', [...cart, 'sku_1']);
+```
+
+Когда обработчик выбрасывает исключение, ничего не сохраняется, но `destroy()` всё равно завершает сессию пользователя.
+
+Собственное хранилище может добавить `touch(id, ttlMs)`, который продлевает сессию, не записывая её данные. Без него каждый запрос заново читает данные и записывает их обратно.
+
+## Экспорты
+
+| Экспорт                                              | Точка входа               | Назначение                                                                                 |
+| ---------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------ |
+| `session(config)`                                    | `@bunnyts/session`        | Добавляет `ctx.session` (`get`, `set`, `destroy`, `regenerate`).                           |
+| `csrfGuard()`                                        | `@bunnyts/session`        | Отклоняет с `403` изменяющие запросы, в которых нет совпадающего заголовка `x-csrf-token`. |
+| `memorySessions()`                                   | `@bunnyts/session`        | Хранилище в памяти для тестов и недолговечных приложений.                                  |
+| `sqliteSessions({ path? })`                          | `@bunnyts/session/sqlite` | Постоянное хранилище сессий на `bun:sqlite` в режиме WAL.                                  |
+| `redisSessions({ client?, prefix? })`                | `@bunnyts/session/redis`  | Общее хранилище для нескольких серверов.                                                   |
+| `validateSessionSecret` / `MIN_SESSION_SECRET_BYTES` | `@bunnyts/session`        | Требует минимальной длины секрета в 32 байта, если не задано `allowShortSecret: true`.     |

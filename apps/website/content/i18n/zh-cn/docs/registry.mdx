@@ -1,0 +1,62 @@
+---
+sourceHash: 5b9d986f7836
+title: 注册表
+seoTitle: 源码归你所有的组件注册表
+description: 将源码归你所有的 TypeScript 组件添加到 src/bunny/，查看本地差异，并在你选择的时候更新。
+---
+
+BunnyTS 注册表不会把中间件和基础设施藏在不透明的 `node_modules` 包后面，而是把干净的 TypeScript 源文件直接复制到你的仓库中（`src/bunny/`）。你可以阅读、调试、类型检查并修改每一行。
+
+## 添加组件
+
+```bash title="Terminal"
+bunny add auth-jwt rate-limit cors log
+```
+
+可以通过 CLI 或在[包](/docs/packages)页面上浏览可用的模块：
+
+```bash title="Terminal"
+bunny list
+bunny search redis
+```
+
+## 跟踪变更与更新
+
+BunnyTS 在 `bunny.lock.json` 中记录已安装组件的版本和校验和。
+
+```bash title="Terminal"
+# See your local edits compared to the upstream registry source
+bunny diff auth-jwt
+
+# Pull upstream updates without silently clobbering local modifications
+bunny update auth-jwt
+```
+
+## 版本
+
+组件只有在你运行 `bunny update` 时才会变化，而且它们的源码就在你的仓库里，所以你不需要固定版本。请提交 `bunny.lock.json`：CLI 正是靠它来区分你的修改和它自己的文件。要回到更早的版本，请从 Git 中恢复这些文件和 lockfile。
+
+文件夹、导入别名和注册表在 `bunny.config.json` 中设置：
+
+```json title="bunny.config.json"
+{
+  "registryUrl": "https://bunnyts.bonafe.org",
+  "baseDir": "src/bunny",
+  "alias": "@bunnyts"
+}
+```
+
+## 可用的组件类别
+
+| 类别            | 组件                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| 认证与安全      | `auth-jwt`, `api-key`, `basic-auth`, `session`, `cors`, `csp`, `rate-limit`, `ip-filter`, `webhook` |
+| 集成            | `better-auth`, `clerk`, `stripe`, `polar`, `sentry`, `posthog`, `flags`, `auth`, `billing`          |
+| 性能与数据      | `static`, `cache`, `compress`, `etag`, `timing`, `circuit-breaker`, `idempotency`, `msgpack`        |
+| 运维与工具      | `log`, `otel`, `health`, `cron`, `context-storage`, `testing`                                       |
+| 契约、API 与 AI | `openapi`, `client`, `proxy`, `subscribe`, `trpc`, `mcp`, `dev-mcp`, `llms-txt`, `agent-rules`      |
+
+<Callout title="源码所有权">
+  每个通过 `bunny add` 安装的组件都以可读的 TypeScript 形式存放在 `src/bunny/` 中，并通过
+  `tsconfig.json` 映射到 `@bunnyts/*`。用 `bunny diff` 查看差异，并用 `bunny update` 拉取更新。
+</Callout>

@@ -1,0 +1,181 @@
+---
+sourceHash: e0fcb47c0512
+title: Autenticação e sessões
+seoTitle: Autenticação JWT e sessões por cookie no Bun
+description: Verifique JWTs, faça a gestão de sessões por cookie com armazenamento em SQLite ou em memória, imponha tokens CSRF e aplique rate limiting às rotas de autenticação.
+related:
+  [security, packages/session, packages/auth-jwt, packages/oauth, integrations/auth-providers]
+---
+
+O BunnyTS inclui módulos combináveis de autenticação, sessão e rate limiting, disponíveis através do registry (`bunny add auth-jwt session rate-limit`) ou como pacotes do workspace. Para Better Auth ou Clerk, consulte [Fornecedores de autenticação](/docs/integrations/auth-providers).
+
+## Autenticação JWT (`@bunnyts/auth-jwt`)
+
+Verifique cabeçalhos `Authorization: Bearer <token>` e preencha `ctx.user` (ou o seu próprio tipo de claims):
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
+
+export default new Bunny()
+  .use(
+    authJwt({
+      secret: process.env.JWT_SECRET! // minimum 32 bytes
+    })
+  )
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
+```
+
+O middleware protege as rotas registadas **depois** dele, por isso coloque primeiro as rotas públicas, como a de login. Para proteger todas as rotas independentemente da ordem, use `authJwtPlugin({ secret })` e abra rotas individuais, incluindo as de texto estático como `/health`, com `meta: { auth: false }`.
+
+<Callout title="Comprimento mínimo do segredo" tone="warn">
+  Tanto o `@bunnyts/auth-jwt` como o `@bunnyts/session` rejeitam, no arranque, segredos com menos de
+  32 bytes (`MIN_JWT_SECRET_BYTES` / `MIN_SESSION_SECRET_BYTES`), a menos que `allowShortSecret:
+  true` esteja definido explicitamente para testes locais.
+</Callout>
+
+### Tokens de um fornecedor de identidade
+
+Auth0, Clerk, Cognito, Entra ID e serviços semelhantes assinam os tokens com uma chave privada e publicam as chaves públicas. Passe o endereço JWKS deles em vez de um segredo:
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
+
+export default new Bunny()
+  .use(
+    authJwt({
+      jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json',
+      issuer: 'https://acme.eu.auth0.com/',
+      audience: 'https://api.example.com'
+    })
+  )
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
+```
+
+Defina sempre `issuer` e `audience`: sem eles, um token que o fornecedor emitiu para outra aplicação também é aceite. Para uma única chave fixa, use `publicKey` com uma string PEM ou um JWK. Consulte [`@bunnyts/auth-jwt`](/docs/packages/auth-jwt) para ver os algoritmos suportados.
+
+## Funções e permissões
+
+Não existe um componente de funções, porque o significado de uma função depende dos seus dados. Uma guarda são umas poucas linhas de middleware:
+
+```ts title="src/middleware/roles.ts"
+import {type Middleware, createError} from '@bunnyts/core';
+
+export function requireRole(...allowed: readonly string[]): Middleware {
+  return ({ctx, next}) => {
+    const role = (ctx.user as {role?: string} | undefined)?.role;
+    if (!role || !allowed.includes(role)) {
+      throw createError({
+        status: 403,
+        code: 'forbidden',
+        message: "You don't have access to this.",
+        fix: `Use an account with one of these roles: ${allowed.join(', ')}.`
+      });
+    }
+    return next();
+  };
+}
+```
+
+Adicione-a depois da autenticação, a uma rota ou a uma subaplicação inteira:
+
+```ts title="src/app.ts"
+import {authJwt} from '@bunnyts/auth-jwt';
+import {Bunny, noContent, route} from '@bunnyts/core';
+import {requireRole} from './middleware/roles';
+
+const removeUser = route
+  .delete('/users/:id')
+  .use(requireRole('admin'))
+  .handle(() => noContent());
+
+export default new Bunny().use(authJwt({secret: process.env.JWT_SECRET!})).use(removeUser);
+```
+
+Uma função presente no token continua válida até o token expirar. Se a remoção de uma função tiver de produzir efeito de imediato, procure o utilizador com `loadUser` em vez de confiar na claim. O acesso a um único registo, como "membros deste projeto", pertence ao handler, onde o registo é carregado. O [exemplo workspace-api](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/workspace-api) faz as duas coisas.
+
+## Sessões por cookie e CSRF (`@bunnyts/session`)
+
+Use `session()` com `sqliteSessions({ path })` (assente em `bun:sqlite`) ou `memorySessions()`, em conjunto com `csrfGuard()` para as mutações autenticadas por cookie:
+
+```ts title="src/app.ts"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
+
+export default new Bunny()
+  .use(
+    session({
+      secret: process.env.SESSION_SECRET!,
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
+      ttlMs: 7 * 24 * 60 * 60 * 1000,
+      rolling: true,
+      sameSite: 'Lax'
+    })
+  )
+  .use(csrfGuard())
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
+  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
+```
+
+| Opção de sessão | Predefinição           | Descrição                                                                             |
+| --------------- | ---------------------- | ------------------------------------------------------------------------------------- |
+| `secret`        | Obrigatório            | Chave de assinatura (mínimo de 32 bytes).                                             |
+| `store`         | `memorySessions()`     | Armazenamento de sessões (`sqliteSessions({ path })` para persistência num único nó). |
+| `cookieName`    | `"bunny.sid"`          | Nome do cookie, enviado com a flag `HttpOnly`.                                        |
+| `ttlMs`         | `604_800_000` (7 dias) | Duração até a sessão expirar.                                                         |
+| `rolling`       | `true`                 | Prolonga a validade nos pedidos ativos.                                               |
+| `secure`        | `true`                 | Restringe o cookie a HTTPS. Defina `false` para HTTP local.                           |
+| `sameSite`      | `"Lax"`                | Política `SameSite` do cookie (`"Strict"`, `"Lax"`, `"None"`).                        |
+
+## Rate limiting (`@bunnyts/rate-limit`)
+
+Proteja endpoints públicos e rotas de login com `rateLimit()` ou `authRateLimit()`:
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {authRateLimit, rateLimit} from '@bunnyts/rate-limit';
+import {sqliteRateLimit} from '@bunnyts/rate-limit/sqlite';
+
+export default new Bunny()
+  .use(
+    rateLimit({
+      window: '1m',
+      limit: 120,
+      store: sqliteRateLimit({path: './.bunny/ratelimit.sqlite'})
+    })
+  )
+  .use(authRateLimit({window: '1m', limit: 5}))
+  .post('/login', {meta: {authEndpoint: true}}, () => ok({ok: true}));
+```
+
+`authRateLimit()` só abrange as rotas marcadas com `meta: { authEndpoint: true }`.
+
+Para contar por utilizador em vez de por endereço, passe `key`. `rateLimit()` vê `ctx.user` quando é adicionado depois do middleware de autenticação:
+
+```ts
+rateLimit({window: '1m', limit: 600, key: (req, ctx) => String(ctx.user?.id)});
+```
+
+`authRateLimit()` é executado antes de todo o middleware, por isso a sua `key` vê os valores de `.derive()`, mas não `ctx.user`.
+
+## Atrás de um proxy
+
+Os rate limits e os filtros de IP usam o endereço do socket, porque qualquer cliente pode enviar `X-Forwarded-For`. Atrás de um balanceador de carga ou de uma CDN, esse endereço é o do proxy, pelo que todos os visitantes partilhariam um único limite. Indique ao componente em que deve confiar:
+
+| A sua configuração                                 | Opção                               |
+| -------------------------------------------------- | ----------------------------------- |
+| Um proxy inverso (nginx, um balanceador de carga)  | `trustedProxies: 1`                 |
+| Uma CDN à frente de um balanceador de carga        | `trustedProxies: 2`                 |
+| Cloudflare, com a origem fechada a todos os outros | `trustedHeader: "cf-connecting-ip"` |
+
+`clientIp(req, options)` de `@bunnyts/core` faz a mesma consulta no seu próprio código. Se chamar `app.fetch` a partir do seu próprio `Bun.serve`, passe também o servidor para que ele consiga ver o socket: `fetch: (req, server) => app.fetch(req, server)`.

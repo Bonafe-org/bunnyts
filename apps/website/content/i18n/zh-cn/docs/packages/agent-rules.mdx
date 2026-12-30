@@ -1,0 +1,39 @@
+---
+sourceHash: d5e2affabce8
+title: agent-rules
+seoTitle: 面向编程智能体的 AGENTS.md 规则
+description: 在仓库中放入一份 AGENTS.md，让编程智能体写出地道的 BunnyTS 代码。
+---
+
+`agent-rules` 是一个注册表模块，用于安装面向 AI 编程智能体的项目级指令，无论你使用哪种工具都适用。它会教智能体使用 BunnyTS 的链式 API 和路由构建器 API、Standard Schema 校验、带类型的 `.decorate()` 上下文、响应辅助函数，以及默认安全的响应头。
+
+## 安装
+
+```bash title="Terminal"
+bunx bunny add agent-rules
+```
+
+这会在项目根目录写入一个文件：`AGENTS.md`。
+
+## 它教给智能体什么
+
+- **编写路由** — 顶层应用优先使用链式 API（`new Bunny().get(...)`），组合可复用的路由模块时使用 `route.<verb>().handle(...)`。
+- **默认导出自动启动服务** — 将 `new Bunny()` 作为默认导出，这样 `bun src/app.ts` 和 `bunny build` 就会自动启动服务，无需手写 `.listen()` 样板代码。
+- **带类型的上下文与插件** — 用 `.decorate()` 接入共享依赖，并通过 `declare module "@bunnyts/core"` 扩展 `AppContext`。
+- **响应辅助函数** — 返回 `ok()`、`created()`、`notFound()` 和 `createError()`，让响应能干净地映射到 OpenAPI、MCP 和类型安全的客户端。
+- **注册表工作流** — 使用 `bunny add`、`bunny diff` 和 `bunny update`，而不是手动编辑已复制到项目中的组件或直接导入 `@bunnyts/*`。
+- **测试** — 直接用 `app.fetch(new Request(...))` 或 `@bunnyts/testing` 测试路由，无需绑定套接字。
+
+## 让规则保持最新
+
+把 `AGENTS.md` 提交到 git，让每位队友和云端智能体共用同一套规则。升级 BunnyTS 后，用下面的命令刷新规则：
+
+```bash title="Terminal"
+bunx bunny diff agent-rules
+bunx bunny update agent-rules
+```
+
+<Callout title="搭配 @bunnyts/dev-mcp 使用">
+  将 `agent-rules` 与 [`@bunnyts/dev-mcp`](/docs/packages/dev-mcp) 结合使用，编程智能体既会 遵循
+  BunnyTS 的约定，又能在开发过程中实时查看路由、最近的请求并重放调用。
+</Callout>

@@ -1,0 +1,45 @@
+---
+sourceHash: b4d8c77921fe
+title: '@bunnyts/cors'
+seoTitle: Middleware CORS для Bun
+description: Строгий плагин CORS, безопасный без настройки, с заранее скомпилированными списками разрешённых источников O(1) и коротким замыканием preflight-запросов.
+---
+
+`@bunnyts/cors` по умолчанию требует явных списков разрешённых источников, отклоняет `origin: "*"`, пока вы явно не включите `allowAnyOrigin: true`, и всегда отклоняет `credentials: true` в сочетании с wildcard-источниками.
+
+## Установка
+
+```bash title="Terminal"
+bunny add cors
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {cors} from '@bunnyts/cors';
+
+export default new Bunny()
+  .use(
+    cors({
+      origin: ['https://app.example.com', 'https://admin.example.com'],
+      credentials: true,
+      maxAge: 600
+    })
+  )
+  .get('/health', () => ok({ok: true}));
+```
+
+## Параметры
+
+| Параметр         | По умолчанию                                   | Описание                                                                            |
+| ---------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `origin`         | Обязательный                                   | Явный `string[]` (компилируется в `Set`), предикат `(origin) => boolean` или `"*"`. |
+| `methods`        | `GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS` | Разрешённые HTTP-методы.                                                            |
+| `headers`        | `content-type, authorization, x-request-id`    | Разрешённые заголовки запроса.                                                      |
+| `credentials`    | `false`                                        | Устанавливает `Access-Control-Allow-Credentials: true` (запрещено вместе с `"*"`).  |
+| `exposeHeaders`  | `undefined`                                    | Заголовки ответа, доступные скриптам в браузере.                                    |
+| `maxAge`         | `600`                                          | Время кеширования preflight-ответа в секундах.                                      |
+| `allowAnyOrigin` | `false`                                        | Обязательное явное подтверждение, чтобы включить `origin: "*"`.                     |
+
+Ошибки и ответы `404` тоже содержат эти заголовки, поэтому код в браузере может их прочитать.

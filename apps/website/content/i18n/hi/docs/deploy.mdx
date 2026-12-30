@@ -1,0 +1,143 @@
+---
+sourceHash: bf45b217b2af
+title: Build और Deploy
+seoTitle: Docker के साथ BunnyTS API को Build और Deploy करें
+description: Bun 1.5 से single-file AOT binaries compile करें, reusePort से सभी CPU cores पर scale करें और छोटे-से-छोटे containers में deploy करें।
+related: [hosting, security, packages/health]
+---
+
+## AOT production build
+
+`bunny build` route graph की जाँच करता है, `route-graph.json` बनाता है और आपके application को Bun के AOT bundler से compile करता है:
+
+```bash title="Terminal"
+bunny build src/app.ts --bundle --minify --strict
+```
+
+Ship करने से पहले बने हुए route graph और optimization report को देख लें:
+
+```bash title="Terminal"
+bunny build src/app.ts --explain
+```
+
+| Artifact                  | उद्देश्य                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `dist/app.js` (या binary) | Bundle किया हुआ production entrypoint, जिसमें से framework का अनुपयोगी code हटा दिया गया है। |
+| `dist/route-graph.json`   | Machine-readable route manifest, जिसे OpenAPI, client gen और MCP audit इस्तेमाल करते हैं।    |
+
+## Multi-core scaling (`reusePort`)
+
+Production के Linux containers में हर CPU core के लिए एक Bun worker चलाएँ, जो `SO_REUSEPORT` के ज़रिए एक ही port साझा करें:
+
+```ts title="src/cluster.ts"
+import {availableParallelism} from 'node:os';
+
+const workers = Math.max(1, availableParallelism());
+
+for (let i = 0; i < workers; i++) {
+  Bun.spawn(['bun', 'run', 'dist/app.js'], {
+    env: {...process.env, BUNNY_REUSE_PORT: '1'},
+    stdout: 'inherit',
+    stderr: 'inherit'
+  });
+}
+```
+
+`reusePort` को सीधे `new Bunny({ ... })` पर enable करें:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+
+export default new Bunny({
+  port: Number(process.env.PORT ?? 3000),
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
+}).get('/health', 'ok');
+```
+
+## Graceful shutdown
+
+Compile की गई binaries (`bunny build`) और programmatic `.listen()` calls default रूप से `SIGTERM` और `SIGINT` handlers install करती हैं (`drain: true`):
+
+1. `server.stop(false)` के ज़रिए नए connections स्वीकार करना बंद करता है।
+2. खुले requests के लिए अधिकतम 9 सेकंड तक इंतज़ार करता है, फिर उन्हें बंद कर देता है। वरना कोई event stream कभी खत्म ही नहीं होती।
+3. हर उस decorate किए गए resource को dispose करता है जो `[Symbol.asyncDispose]()` या `[Symbol.dispose]()` implement करता है, फिर plugins को: cron jobs रुक जाते हैं और log drains अपने पास रखा हुआ सब भेज देते हैं।
+
+Docker किसी container को 10 सेकंड बाद kill कर देता है और Kubernetes 30 सेकंड बाद। लंबे requests के लिए वह limit और `.listen({ drainTimeoutMs: 25_000 })` दोनों बढ़ाएँ। दूसरा signal मिलते ही process तुरंत बंद हो जाता है।
+
+`close()` server के साथ app को भी dispose करता है, इसलिए उसके बाद `.listen()` app को फिर से build और boot करता है। जो server पहले से listen कर रहा है, उस पर `.listen()` call करना throw करता है: पहले `close()` call करें। किसी दूसरे के चलते समय किया गया `close()` उसी shutdown का इंतज़ार करता है।
+
+Windows पर जिस process को कोई दूसरा process रोकता है (`taskkill`, कोई service manager, `process.kill()`), वह तुरंत terminate हो जाता है और इनमें से कोई भी step नहीं चलता, क्योंकि Windows उसे `SIGTERM` नहीं पहुँचाता। जो भी चीज़ आपकी service को shut down होने के लिए कहती है, वहाँ से `app.close()` खुद call करें।
+
+## जब startup विफल हो
+
+`.listen()` **port खोलने से पहले** `defineEnv()`, `.decorate()` और plugins के `build()` hooks को boot करता है (`startup: "strict"`, जो default है)। अगर कोई environment variable अमान्य है या कोई plugin start नहीं हो पाता, तो port कभी नहीं खुलता और process तुरंत विफल हो जाता है, बजाय इसके कि वह TCP health checks पास करता रहे और हर request विफल करता रहे।
+
+अगर आप किसी ऐसी dependency का इंतज़ार करते हुए तुरंत listen करना शुरू करना चाहते हैं जो शायद अभी चालू ही हो रही हो (जैसे `docker compose` में कोई database), तो `startup: "retry"` चुनें:
+
+```ts title="src/app.ts"
+import {Bunny, defineEnv, ok} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const envSchema = v.object({STRIPE_KEY: v.pipe(v.string(), v.minLength(20))});
+
+export default new Bunny({startup: 'retry'})
+  .use(defineEnv({schema: envSchema}))
+  .get('/health', () => ok({up: true}));
+```
+
+| Mode                   | व्यवहार                                                                                                                                                                                                                                     | किसके लिए सबसे उपयुक्त                                                        |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `"strict"` _(default)_ | Port खोलने से **पहले** env और plugins को boot करता है; विफल होने पर synchronously throw करता है (या async plugins के लिए log करके code `1` के साथ exit करता है)।                                                                            | Production deployments, गायब या अमान्य environment variables, CI/CD rollouts। |
+| `"retry"`              | Port तुरंत खोलता है, background में startup दोबारा आज़माता है (1s–30s exponential backoff), और तैयार होने तक `Retry-After` के साथ `503 Service Unavailable` जवाब देता है। हर retry से पहले जो कुछ भी खोला गया था, उसे dispose किया जाता है। | Database जैसी dependencies, जो शायद अभी चालू ही हो रही हों।                   |
+
+जो apps सीधे Bun के `export default` से serve किए जाते हैं (`.listen()` call किए बिना), उनमें export करने से पहले `await app.ready()` call करें, ताकि Bun के port bind करने से पहले ही मूल error के साथ reject हो जाए:
+
+```ts title="src/server.ts"
+import {Bunny, defineEnv, ok} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const envSchema = v.object({STRIPE_KEY: v.pipe(v.string(), v.minLength(20))});
+
+const app = new Bunny().use(defineEnv({schema: envSchema})).get('/health', () => ok({up: true}));
+
+await app.ready();
+export default app;
+```
+
+## Minimal Dockerfile
+
+```dockerfile title="Dockerfile"
+FROM oven/bun:1.5-alpine AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bunx bunny build src/app.ts --bundle --minify
+
+FROM oven/bun:1.5-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+COPY --from=build /app/dist ./dist
+EXPOSE 3000
+USER bun
+CMD ["bun", "run", "dist/app.js"]
+```
+
+<Callout title="Production checklist">
+  Container image build करने से पहले अपनी CI pipeline में `bunny env --check` और `bunny security
+  --check` चलाएँ।
+</Callout>
+
+## Platform guides
+
+Bun-native deployment की step-by-step guides, जिनमें health probes, proxy trust और `@bunnyts/env` presets शामिल हैं:
+
+- [Hosting का overview](/docs/hosting)
+- [Fly.io](/docs/hosting/fly)
+- [Railway](/docs/hosting/railway)
+- [Render](/docs/hosting/render)
+- [Unkey](/docs/hosting/unkey)
+- [Vercel](/docs/hosting/vercel)
+- [Docker और VPS](/docs/hosting/docker)

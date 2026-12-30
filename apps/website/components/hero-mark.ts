@@ -49,9 +49,9 @@ const SUFFIX_COLUMN = wordColumns(NAME) + WORD_GAP
 export const MARK_WIDTH = (SUFFIX_COLUMN + wordColumns(SUFFIX)) * CELL_WIDTH
 export const MARK_HEIGHT = ROWS * CELL_HEIGHT
 
-/** `BUNNY`, set in bone. */
+/** `BUNNY`, set in white. */
 export const NAME_PATH = wordPath(NAME, 0)
-/** `TS`, set in clover. */
+/** `TS`, set in blood red. */
 export const SUFFIX_PATH = wordPath(SUFFIX, SUFFIX_COLUMN)
 /** The whole wordmark as one silhouette, for masks and single-color uses. */
 export const MARK_PATH = NAME_PATH + SUFFIX_PATH
@@ -63,13 +63,15 @@ export const MARK_PATH = NAME_PATH + SUFFIX_PATH
  */
 export const ICON_SIZE = 100
 export const ICON_PATH = "M20 4H38V44H50V16H68V44H88V96H12V44H20ZM62 58V70H74V58Z"
+/** The eye cut out of `ICON_PATH`, filled red wherever the mark is drawn in color. */
+export const ICON_EYE_PATH = "M62 58H74V70H62Z"
 
 export const BRAND = {
   ink: "#0b0b0c",
-  bone: "#f3efe6",
-  clover: "#c2f53a",
-  /** Clover is too light to read on paper; this is its ink for light surfaces. */
-  cloverInk: "#3f6212",
+  white: "#ffffff",
+  blood: "#ff1a2b",
+  /** The accent on light surfaces, where the vivid red is too bright for text. */
+  bloodInk: "#b80f1c",
 } as const
 
 export const SURGE_PERIOD = 3.6

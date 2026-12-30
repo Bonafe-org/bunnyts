@@ -22,6 +22,10 @@ packages/cli/src/registry/snapshot.ts
 packages/cli/src/registry/template-snapshot.ts
 apps/website/lib/registry-data.ts
 
+# The docs playground's worker, bundled by `tools/build-playground-runtime.ts` on
+# `postinstall` and in the website's `vercel-build`.
+apps/website/public/playground-runtime.js
+
 # Next.js build/runtime output for apps/website.
 .next/
 next-env.d.ts
@@ -44,6 +48,7 @@ apps/examples/desktop/ui/out/
 apps/examples/*/web/AGENTS.md
 
 tools/.docs-check/
+apps/website/.project-check/
 
 # Link to the Vercel project, written by `vercel link`.
 .vercel/

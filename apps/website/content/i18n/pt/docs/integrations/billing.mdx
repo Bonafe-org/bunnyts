@@ -1,0 +1,43 @@
+---
+sourceHash: 2fa3f73a4aa6
+title: Faturação
+seoTitle: Vender subscrições a partir de uma API BunnyTS
+description: Venda planos com Stripe ou Polar a partir de uma API BunnyTS, associe as compras aos seus utilizadores e trate com segurança as novas tentativas de webhook.
+---
+
+| Use                             | Quando                                                                          |
+| ------------------------------- | ------------------------------------------------------------------------------- |
+| [Stripe](/docs/packages/stripe) | Quer o maior número de opções de pagamento e ser o próprio vendedor.            |
+| [Polar](/docs/packages/polar)   | Quer que o fornecedor seja o vendedor e trate do imposto sobre vendas e do IVA. |
+
+Ambos adicionam as mesmas três rotas:
+
+| Rota                        | Descrição                                            |
+| --------------------------- | ---------------------------------------------------- |
+| `GET /checkout/:product`    | Redireciona para a página de pagamento.              |
+| `GET /portal`               | Redireciona para onde os clientes gerem o seu plano. |
+| `POST /webhooks/<provider>` | Verifica os eventos e chama os seus handlers.        |
+
+## Dar acesso
+
+Dê acesso quando o webhook chegar, não na página de sucesso. Qualquer pessoa pode abrir essa página, e quem paga pode fechar o separador antes de ela carregar.
+
+## Duplicados e ordem
+
+Os fornecedores voltam a enviar um evento quando o seu handler falha ou é lento, por isso o mesmo evento pode chegar duas vezes. Guarde o `id` da entrega na mesma transação que a alteração:
+
+```ts nocheck
+"checkout.session.completed": (event, { id }) =>
+  db.transaction(async (tx) => {
+    const isNew = await tx.insertIgnore("webhook_events", { id })
+    if (isNew) await tx.addCredits(event.data.object.client_reference_id, 100)
+  }),
+```
+
+Os eventos também podem chegar fora de ordem. Quando a ordem importa, obtenha a subscrição atual junto do fornecedor em vez de confiar no evento.
+
+Se um handler lançar uma exceção, o fornecedor recebe um `500` e tenta de novo. Passe o trabalho lento para uma fila: o Polar espera cerca de 10 segundos e o Stripe cerca de 20.
+
+## Limitar os checkouts
+
+Cada visita a `/checkout/:product` cria um checkout no fornecedor. Adicione [`rateLimit()`](/docs/packages/rate-limit) antes das rotas de faturação para que um script não consiga criar milhares.
