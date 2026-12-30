@@ -1,4 +1,4 @@
-import { ApiError, type StoredEvent, type WarrenClient, type WorkerView } from "./client.ts"
+import { ApiError, type ProjectReader, type StoredEvent, type WorkerView } from "./api.ts"
 
 export type Status =
   | { readonly kind: "catching_up"; readonly events: number }
@@ -7,7 +7,7 @@ export type Status =
   | { readonly kind: "stopped"; readonly reason: string }
 
 export interface FollowOptions {
-  readonly client: WarrenClient
+  readonly client: ProjectReader
   readonly projectId: string
   /** How often to ask for new events once caught up. */
   readonly intervalMs?: number

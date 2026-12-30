@@ -1,4 +1,4 @@
-import type { Envelope, StoredEvent } from "./client.ts"
+import type { Envelope, StoredEvent } from "./api.ts"
 
 export type TaskState =
   "proposed" | "queued" | "leased" | "running" | "succeeded" | "failed" | "cancelled" | "rejected"

@@ -159,6 +159,16 @@
         "@types/bun": "1.5.0",
       },
     },
+    "apps/warren-panel": {
+      "name": "bunny-warren-panel",
+      "version": "0.0.0",
+      "dependencies": {
+        "bunny-warren-watch": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "1.5.0",
+      },
+    },
     "apps/warren-watch": {
       "name": "bunny-warren-watch",
       "version": "0.0.0",
@@ -1823,6 +1833,8 @@
     "bunny-warren-compute": ["bunny-warren-compute@workspace:apps/warren-compute"],
 
     "bunny-warren-langgraph": ["bunny-warren-langgraph@workspace:apps/warren-langgraph"],
+
+    "bunny-warren-panel": ["bunny-warren-panel@workspace:apps/warren-panel"],
 
     "bunny-warren-watch": ["bunny-warren-watch@workspace:apps/warren-watch"],
 
