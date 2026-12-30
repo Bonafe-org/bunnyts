@@ -1,0 +1,403 @@
+{
+  "id": "EXP-0011-validate",
+  "title": "Server CPU per request: POST of a JSON body checked by the same function everywhere",
+  "hypothesis": "BunnyTS with MINIMAL_SECURITY spends no more CPU per request than Hono, Elysia, or Fastify, and at most 25% more than Bun.serve().",
+  "unit": "µs CPU/request",
+  "design": "randomized-complete-block",
+  "blocks": 16,
+  "warmupTrials": 3,
+  "seed": 20261230,
+  "parameters": {
+    "trialMs": 300,
+    "connections": 64,
+    "hono": "5.0.7",
+    "elysia": "1.4.34",
+    "fastify": "5.12.10"
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "62338df4e60bb1cbf3b8a25c3c1a50e12454d0bb+dirty"
+  },
+  "startedAt": "2026-12-30T12:15:20.879Z",
+  "durationMs": 36818,
+  "order": [
+    [
+      "elysia",
+      "bunny-minimal",
+      "bun-serve",
+      "fastify",
+      "bunny-default",
+      "hono"
+    ],
+    [
+      "bunny-default",
+      "fastify",
+      "bunny-minimal",
+      "elysia",
+      "bun-serve",
+      "hono"
+    ],
+    [
+      "bun-serve",
+      "bunny-default",
+      "fastify",
+      "hono",
+      "bunny-minimal",
+      "elysia"
+    ],
+    [
+      "fastify",
+      "elysia",
+      "hono",
+      "bun-serve",
+      "bunny-minimal",
+      "bunny-default"
+    ],
+    [
+      "bunny-default",
+      "bunny-minimal",
+      "elysia",
+      "hono",
+      "bun-serve",
+      "fastify"
+    ],
+    [
+      "bunny-minimal",
+      "hono",
+      "bun-serve",
+      "bunny-default",
+      "fastify",
+      "elysia"
+    ],
+    [
+      "bunny-minimal",
+      "fastify",
+      "elysia",
+      "bunny-default",
+      "hono",
+      "bun-serve"
+    ],
+    [
+      "bunny-minimal",
+      "bun-serve",
+      "hono",
+      "elysia",
+      "bunny-default",
+      "fastify"
+    ],
+    [
+      "fastify",
+      "bunny-minimal",
+      "hono",
+      "bun-serve",
+      "bunny-default",
+      "elysia"
+    ],
+    [
+      "bun-serve",
+      "bunny-default",
+      "bunny-minimal",
+      "fastify",
+      "elysia",
+      "hono"
+    ],
+    [
+      "bunny-default",
+      "elysia",
+      "fastify",
+      "bunny-minimal",
+      "bun-serve",
+      "hono"
+    ],
+    [
+      "fastify",
+      "bunny-default",
+      "elysia",
+      "bunny-minimal",
+      "bun-serve",
+      "hono"
+    ],
+    [
+      "hono",
+      "elysia",
+      "bunny-minimal",
+      "fastify",
+      "bun-serve",
+      "bunny-default"
+    ],
+    [
+      "bunny-default",
+      "bun-serve",
+      "fastify",
+      "bunny-minimal",
+      "elysia",
+      "hono"
+    ],
+    [
+      "fastify",
+      "elysia",
+      "hono",
+      "bunny-default",
+      "bunny-minimal",
+      "bun-serve"
+    ],
+    [
+      "bun-serve",
+      "bunny-default",
+      "bunny-minimal",
+      "elysia",
+      "hono",
+      "fastify"
+    ]
+  ],
+  "variants": [
+    {
+      "id": "bunny-minimal",
+      "description": "BunnyTS with MINIMAL_SECURITY, which matches what the others do by default",
+      "median": 18.415644985887617,
+      "medianAbsoluteDeviation": 2.1454642059311606,
+      "p05": 14.906672079176467,
+      "p95": 26.81231382551647,
+      "samples": [
+        28.237101292129754,
+        19.60374300799833,
+        21.793789458229334,
+        17.19818097555324,
+        18.376947956483388,
+        16.309124869527,
+        15.509089959251908,
+        16.231236690385913,
+        18.45434201529185,
+        14.921453468939502,
+        14.862327909887359,
+        18.204255580083395,
+        19.364233486181682,
+        21.69607122437311,
+        19.655389300847457,
+        26.337384669978707
+      ]
+    },
+    {
+      "id": "bunny-default",
+      "description": "BunnyTS with its default security",
+      "median": 17.99046563402981,
+      "medianAbsoluteDeviation": 0.6803598979604377,
+      "p05": 15.183474086472483,
+      "p95": 28.274213150156474,
+      "samples": [
+        29.857688826309968,
+        18.509378084896348,
+        16.835268765712918,
+        17.824549395391283,
+        17.679549785612195,
+        18.156381872668337,
+        16.83547031569874,
+        17.148658288975472,
+        17.55815260141589,
+        15.230529291353934,
+        15.04230847182813,
+        18.385597458375006,
+        21.393852262613816,
+        18.33681053592385,
+        27.746387924771977,
+        18.316509280364702
+      ]
+    },
+    {
+      "id": "bun-serve",
+      "description": "Bun.serve() with a routes object and the same checks written by hand",
+      "median": 16.831749934956754,
+      "medianAbsoluteDeviation": 2.186357720224362,
+      "p05": 13.361384357952288,
+      "p95": 20.523560835783762,
+      "samples": [
+        21.977807298585606,
+        16.291314774267544,
+        18.102134146341463,
+        17.283285789136634,
+        16.38021408077687,
+        15.75100806451613,
+        14.588452088452089,
+        15.612674204575335,
+        13.639670223084384,
+        14.260290225426667,
+        12.526526762556001,
+        18.961167528900813,
+        18.348269468479604,
+        20.038812014849814,
+        19.478495740702265,
+        19.72067224657898
+      ]
+    },
+    {
+      "id": "hono",
+      "description": "Hono 5.0.7 on Bun",
+      "median": 21.879581602045974,
+      "medianAbsoluteDeviation": 4.17313326931926,
+      "p05": 15.64513275208539,
+      "p95": 32.42173925989776,
+      "samples": [
+        26.9908447054759,
+        22.63636936255984,
+        33.33546680320874,
+        24.43896633798028,
+        17.734521309800805,
+        15.70878016085791,
+        16.281397389492156,
+        18.492218474465943,
+        18.72939766257117,
+        15.45419052576783,
+        17.512889486662182,
+        32.11716341212744,
+        24.64943032427695,
+        26.080787848439325,
+        21.122793841532108,
+        25.06966728593143
+      ]
+    },
+    {
+      "id": "elysia",
+      "description": "Elysia 1.4.34 on Bun",
+      "median": 19.206420352426875,
+      "medianAbsoluteDeviation": 3.0245743230941002,
+      "p05": 14.97242766690447,
+      "p95": 25.511587514398435,
+      "samples": [
+        23.602719033232628,
+        16.51415697836124,
+        21.345628415300546,
+        23.537223499563943,
+        15.84953508030431,
+        17.251849398255494,
+        15.373362332349439,
+        19.960666980434343,
+        15.1629296695439,
+        18.90597428787497,
+        14.400921658986174,
+        18.153051241286537,
+        24.74382859804378,
+        21.08795081352628,
+        19.506866416978777,
+        27.814864263462393
+      ]
+    },
+    {
+      "id": "fastify",
+      "description": "Fastify 5.12.10 on Bun, not on Node.js, where it is usually run",
+      "median": 25.128147472802212,
+      "medianAbsoluteDeviation": 3.374210388959222,
+      "p05": 20.275524900727774,
+      "p95": 40.073228303075254,
+      "samples": [
+        39.12629286880784,
+        24.612113097582107,
+        35.36668175645088,
+        34.739377470355734,
+        23.29481923220276,
+        25.64418184802232,
+        23.59709085128368,
+        22.273699215965788,
+        21.234174951720192,
+        17.979287860384837,
+        21.040937247508754,
+        22.798570073684978,
+        27.162665562913908,
+        42.914034605877504,
+        27.460456942003514,
+        31.87748308815634
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "bunny-default",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": 0.24520885035302165,
+        "low": -0.896189413875959,
+        "high": 1.3263803564468315,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.013315246386479077,
+        "low": -0.04866456833647325,
+        "high": 0.0720246484694547,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    },
+    {
+      "variant": "bun-serve",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": -1.3366116136126873,
+        "low": -3.3124282337307847,
+        "high": -0.6183394242718634,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.0725802226659434,
+        "low": -0.17987033504768277,
+        "high": -0.03357685406868523,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "hono",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": 1.8641931623823407,
+        "low": 0.27505564727931997,
+        "high": 4.384716624066215,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.10122877389366051,
+        "low": 0.014935976855011171,
+        "high": 0.2380973692437238,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "elysia",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": -0.14212525538557408,
+        "low": -1.487786959553933,
+        "high": 1.477479593483686,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": -0.007717636579901943,
+        "low": -0.08078929414061047,
+        "high": 0.08022958710465566,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    },
+    {
+      "variant": "fastify",
+      "baseline": "bunny-minimal",
+      "difference": {
+        "estimate": 6.988520707176811,
+        "low": 5.008370089583778,
+        "high": 9.34712960891707,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.3794882401638549,
+        "low": 0.2719627845466081,
+        "high": 0.5075646069458885,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

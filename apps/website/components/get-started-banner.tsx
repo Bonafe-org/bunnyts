@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { SPONSOR_WORDMARKS } from "@/lib/sponsor-wordmarks"
 import { FEATURED_SPONSORS } from "@/lib/sponsors"
+import { landingLocale } from "@/lib/locales"
 import { CREATE_CMD, trackCommandCopied } from "./create-command"
 
 const DISMISS_KEY = "bunny:get-started-banner:dismissed"
@@ -17,8 +18,9 @@ export function GetStartedBanner() {
   const [visible, setVisible] = useState(false)
   const [copied, setCopied] = useState(false)
 
+  // The landing page, in any language, has its own calls to action.
   const isHome =
-    pathname === "/" ||
+    landingLocale(pathname) !== undefined ||
     HIDDEN_ON.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
   const featuredSponsor = FEATURED_SPONSORS[0]
   const featuredWordmark = featuredSponsor ? SPONSOR_WORDMARKS[featuredSponsor.slug] : undefined
