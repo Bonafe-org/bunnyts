@@ -84,7 +84,8 @@ Two smaller additions ride along, because the same screens need them:
 
 ## Migration
 
-`0013_github_identity.sql`, additive: three columns on `actor`, one on `task`, one on
+`0014_github_identity.sql` (0013 is taken by the repository index, in a change still
+open), additive: three columns on `actor`, one on `task`, one on
 `project`, and one more allowed audit action.
 
 Existing nodes: after upgrading, each person and agent runs `bun run github:link` once
