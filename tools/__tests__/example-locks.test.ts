@@ -53,7 +53,10 @@ test.each(locked)(
         stdout: "pipe",
         stderr: "pipe",
       })
-      const [output, errors] = await Promise.all([add.stdout.text(), add.stderr.text()])
+      const [output, errors] = await Promise.all([
+        new Response(add.stdout).text(),
+        new Response(add.stderr).text(),
+      ])
       expect({ code: await add.exited, output: (output + errors).slice(-400) }).toMatchObject({
         code: 0,
       })
