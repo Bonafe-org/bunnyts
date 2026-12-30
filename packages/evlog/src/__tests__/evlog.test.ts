@@ -3,6 +3,7 @@ import {
   Bunny,
   type StandardSchemaV1,
   app,
+  asBunnyError,
   createError as createBunnyError,
   getRequestId,
   bunny,
@@ -1402,5 +1403,26 @@ describe("@bunnyts/evlog pressure & security audit tests", () => {
     expect(events).toHaveLength(2)
     expect(events[0]!.CUSTOM_WIDGET_VAL).toBe("[REDACTED]")
     expect(events[1]!.CUSTOM_WIDGET_VAL).toBe("not-redacted-here")
+  })
+})
+
+describe("an EvlogError wrapped by another layer", () => {
+  test("answers with its own status when it arrives as the cause of a 500", async () => {
+    const built = bunny()
+      .use(evlog({ enabled: true, drain: () => {} }))
+      .get("/wrapped", () => {
+        throw asBunnyError(
+          createEvlogError({
+            status: 402,
+            message: "Payment failed",
+            why: "Card declined",
+            fix: "Try another card",
+          }),
+        )
+      })
+      .build()
+
+    const res = await built.fetch(new Request("http://localhost/wrapped"))
+    expect(res.status).toBe(402)
   })
 })

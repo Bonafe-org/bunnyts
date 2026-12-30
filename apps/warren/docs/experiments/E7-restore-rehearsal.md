@@ -1,7 +1,8 @@
 # E7 — Restore rehearsal
 
 - **Date**: 2026-12-28
-- **Status**: Run. Hypothesis held, with one finding about the order of steps.
+- **Status**: Run. Hypothesis held. The first version of the refill step left duplicates
+  in the stream; the step was corrected and run again.
 
 ## Hypothesis
 
@@ -27,20 +28,27 @@ database and a throwaway stream:
    append an event, issue a token.
 7. Control: compare again after those writes. The comparison must now report the tables
    that were written.
-8. Open an empty stream. Run the relay (pending events), then `replay` every project
-   and run the relay again.
+8. Refill an empty broker, in two ways:
+   - **First version (6 runs):** one empty stream. Run the relay (pending events), then
+     `replay` every project and run the relay again. Messages were counted.
+   - **Corrected version (3 runs):** two empty streams. Into the first, run the relay
+     only, to see what a control plane started without replaying publishes. Then
+     `replay` every project and run the relay into the second, which is the documented
+     order. Every message of that stream is read back and compared with the event log
+     by event id.
 
-- Repetitions: 6 (two runs of 3; the control in step 7 was added for the second run).
+- Repetitions: 9 (three runs of 3). The control in step 7 was added for the second run,
+  the corrected step 8 for the third. The database checks ran in all 9.
 - Environment: one Windows 11 laptop, Bun 1.5.0, PostgreSQL 17.12 and NATS 2.15.4 in
   Docker, loopback. **The processor was at 100% from unrelated programs throughout**, so
   the times below are an upper bound for this machine, not a measure of the tools.
 
 ## Result
 
-| Check                                                     | Across 6 repetitions                                   |
+| Check                                                     | Across the repetitions                                 |
 | --------------------------------------------------------- | ------------------------------------------------------ |
 | Tables compared                                           | 25                                                     |
-| Rows compared                                             | 905 – 3035                                             |
+| Rows compared                                             | 488 – 3035                                             |
 | Tables missing or different in the copy                   | none                                                   |
 | Migrations pending on the copy                            | 0                                                      |
 | Update of `event_log`, delete from `identity_audit`       | refused, every run                                     |
@@ -49,13 +57,16 @@ database and a throwaway stream:
 | New event on the copy gets a sequence above the old ones  | yes, every run                                         |
 | New audit record on the copy                              | yes, every run                                         |
 | Source database unchanged by the rehearsal                | yes, every run                                         |
-| Control: tables reported different after writing (3 runs) | `actor_token`, `event_log`, `identity_audit`, `outbox` |
+| Control: tables reported different after writing (6 runs) | `actor_token`, `event_log`, `identity_audit`, `outbox` |
 | Stream after relaying pending events only                 | 100 of 100 expected, every run                         |
-| Events queued by `replay`                                 | all of them (413 – 1443)                               |
-| Stream after `replay`                                     | equal to the events in the copy in 5 runs; +18 in one  |
-| Dump size                                                 | 0.37 – 0.45 MB                                         |
-| `pg_dump` / `pg_restore`                                  | 5 – 18 s / 6 – 25 s (machine saturated)                |
-| Refilling the stream                                      | 74 – 128 s (machine saturated)                         |
+| Events queued by `replay`                                 | all of them (222 – 1443)                               |
+| First version: stream after relay, then `replay` (6 runs) | equal to the events in the copy in 5 runs; +18 in one  |
+| Corrected: events missing from the stream (3 runs)        | 0                                                      |
+| Corrected: events in the stream more than once (3 runs)   | 0                                                      |
+| Corrected: messages in the stream not in the event log    | 0                                                      |
+| Dump size                                                 | 0.36 – 0.45 MB                                         |
+| `pg_dump` / `pg_restore`                                  | 5 – 28 s / 6 – 64 s (machine saturated)                |
+| Refilling the stream                                      | 48 – 215 s (machine saturated)                         |
 
 ## Interpretation
 
@@ -70,7 +81,8 @@ consumers skip an event they already handled (E1), but the stream held duplicate
 
 This is the documented at-least-once behaviour, and it gives a rule for a real restore:
 **replay before starting the relay**, so each event is published once. `operations.md`
-now says so.
+says so, and the corrected step 8 follows it: in 3 runs every event was in the stream
+exactly once, including a run whose refill took 215 s, well past the duplicate window.
 
 ## Not covered
 
@@ -79,7 +91,6 @@ now says so.
 - A backup taken while writes are in progress. `pg_dump` takes a consistent snapshot,
   but that was not exercised here: the script stops writing first.
 - Point-in-time recovery, replication, or restoring to another PostgreSQL version.
-- That every event is in the refilled stream by id. Counts were compared, not contents.
 - Consumers resuming against the refilled stream. E1 covers repeats, not a recreated
   stream, where a durable consumer starts again from the first message.
 - Workers reconnecting to a restored control plane, and leases that were open at the

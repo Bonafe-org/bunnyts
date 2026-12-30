@@ -333,6 +333,7 @@ describe("the feed", () => {
       ...t.attempts.map((a) => a.detail ?? ""),
     ].join("|")
     // Control characters are what this looks for.
+    // oxlint-disable-next-line no-control-regex -- asserts no control character is shown
     expect(shown).not.toMatch(/[\u0000-\u001f\u007f-\u009f]/)
     expect(printable("a\u001b[0mb")).toBe("a [0mb")
   })

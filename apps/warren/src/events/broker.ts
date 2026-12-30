@@ -16,6 +16,7 @@ import { type Redacted, reveal } from "../redacted.ts"
 const DUPLICATE_WINDOW_MS = 120_000
 const ACK_WAIT_MS = 30_000
 const NANOS_PER_MS = 1_000_000
+const MS_PER_DAY = 86_400_000
 
 export interface BrokerOptions {
   readonly url: string
@@ -25,6 +26,11 @@ export interface BrokerOptions {
   readonly tls?: { readonly caFile?: string | undefined } | undefined
   readonly stream: string
   readonly subjectPrefix: string
+  /**
+   * Days the stream keeps a message; 0 keeps everything. When given, an existing stream
+   * is brought to this age. Left out, an existing stream is not altered.
+   */
+  readonly maxAgeDays?: number | undefined
 }
 
 export interface Broker extends AsyncDisposable {
@@ -41,7 +47,10 @@ function isNotFound(err: unknown): boolean {
   return code === JetStreamApiCodes.StreamNotFound || code === JetStreamApiCodes.ConsumerNotFound
 }
 
-/** Connects (retrying forever) and makes sure the stream exists. Never alters an existing stream. */
+/**
+ * Connects (retrying forever) and makes sure the stream exists. The only thing it ever
+ * changes on an existing stream is how long messages are kept, and only when asked.
+ */
 export async function openBroker(o: BrokerOptions): Promise<Broker> {
   const nc = await connect({
     servers: o.url,
@@ -55,14 +64,19 @@ export async function openBroker(o: BrokerOptions): Promise<Broker> {
     maxReconnectAttempts: -1,
   })
   const jsm = await jetstreamManager(nc)
+  const maxAge = o.maxAgeDays === undefined ? undefined : o.maxAgeDays * MS_PER_DAY * NANOS_PER_MS
   try {
-    await jsm.streams.info(o.stream)
+    const info = await jsm.streams.info(o.stream)
+    if (maxAge !== undefined && info.config.max_age !== maxAge) {
+      await jsm.streams.update(o.stream, { max_age: maxAge })
+    }
   } catch (err) {
     if (!isNotFound(err)) throw err
     await jsm.streams.add({
       name: o.stream,
       subjects: [`${o.subjectPrefix}.v1.>`],
       duplicate_window: DUPLICATE_WINDOW_MS * NANOS_PER_MS,
+      ...(maxAge !== undefined && { max_age: maxAge }),
     })
   }
   return {
