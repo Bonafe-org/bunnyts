@@ -1,4 +1,4 @@
-# E10 — Is a process per request the bottleneck for the native backend?
+# E11 — Is a process per request the bottleneck for the native backend?
 
 - **Date**: 2026-12-29
 - **Status**: Run three times. A process per request is not the bottleneck at the sizes
@@ -14,12 +14,12 @@ worth losing the isolation a separate process gives.
 
 ## Baseline
 
-The native runner as built (ADR 0019): one process per request, request and answer as
+The native runner as built (ADR 0021): one process per request, request and answer as
 one line of JSON each. Compared with the TypeScript backend on identical requests.
 
 ## Method
 
-Script: `experiments/e10-native-integration.ts <directory> <native program> [repeats]`.
+Script: `experiments/e11-native-integration.ts <directory> <native program> [repeats]`.
 
 - **Start alone**: 15 times, start the program, ask what it offers, read the answer.
   No work is asked of it.
@@ -70,7 +70,7 @@ The hypothesis did not hold.
 Decisions:
 
 - **Keep one process per request.** It gives a kill on deadline, an output cap, a
-  near-empty environment and a crash that cannot take the worker with it (ADR 0019). A
+  near-empty environment and a crash that cannot take the worker with it (ADR 0021). A
   library in the worker's process gives up all four for at most 6 ms a request.
 - **WebAssembly: not adopted.** It cannot read files on Blood's WASI target, and
   hashing bytes handed over by the worker competes with Bun's own hasher, not with a
@@ -91,5 +91,5 @@ Decisions:
 ```sh
 cd apps/warren-compute/blood && blood build -o warren_compute    # .exe on Windows
 cd ../../warren
-bun experiments/e10-native-integration.ts ../.. ../warren-compute/blood/warren_compute
+bun experiments/e11-native-integration.ts ../.. ../warren-compute/blood/warren_compute
 ```

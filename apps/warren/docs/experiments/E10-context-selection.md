@@ -1,4 +1,4 @@
-# E9 — Context selection from the repository index
+# E10 — Context selection from the repository index
 
 - **Date**: 2026-12-29
 - **Status**: Run once. The hypothesis held for questions that name something in the
@@ -22,7 +22,7 @@ estimated at four characters per token:
 
 ## Method
 
-Script: `experiments/e9-context-selection.ts <repository root>`, with
+Script: `experiments/e10-context-selection.ts <repository root>`, with
 `WARREN_TEST_DATABASE_URL` pointing at a scratch database, which it wipes.
 
 It starts Warren in the same process, indexes the repository with the TypeScript
@@ -113,7 +113,7 @@ What the result suggests trying next, none of it done:
 ```sh
 docker compose -f apps/warren/compose.yml up -d --wait
 cd apps/warren
-WARREN_TEST_DATABASE_URL=postgres://... bun experiments/e9-context-selection.ts ../..
+WARREN_TEST_DATABASE_URL=postgres://... bun experiments/e10-context-selection.ts ../..
 ```
 
 The script prints the index size, one line per question at the 2000-token budget, and a

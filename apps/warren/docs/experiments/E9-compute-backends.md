@@ -1,4 +1,4 @@
-# E8 — Compute workloads per backend
+# E9 — Compute workloads per backend
 
 - **Date**: 2026-12-29
 - **Status**: Run for the TypeScript backend on all four workloads, and later for the
@@ -22,7 +22,7 @@ backend will later be measured against, with this same script.
 
 ## Method
 
-Script: `experiments/e8-compute-backends.ts <directory> [warm] [native program]`.
+Script: `experiments/e9-compute-backends.ts <directory> [warm] [native program]`.
 
 For each case and each backend it starts a new process, builds a `ComputeRegistry` with
 that one backend (so nothing can fall back), and sends the same request eleven times
@@ -122,7 +122,7 @@ offers. Durations in milliseconds, 1000 files (6.3 MB), same machine.
   this table only.
 - The saving is about 60 ms per thousand files. For requests of fewer than about 100
   files Blood is slower, because starting the program costs about 6 ms
-  ([E10](E10-native-integration.md)).
+  ([E11](E11-native-integration.md)).
 - Memory is not compared: the script reports the worker's process, not the program's.
 
 What was decided from this:
@@ -158,7 +158,7 @@ What was decided from this:
 
 ```sh
 cd apps/warren
-bun experiments/e8-compute-backends.ts ../.. 10
+bun experiments/e9-compute-backends.ts ../.. 10
 ```
 
 The directory's contents decide the numbers, so a different checkout gives different
@@ -167,5 +167,5 @@ item counts. With a native program that follows the protocol in
 on the same requests, and cases it does not offer are printed as skipped:
 
 ```sh
-bun experiments/e8-compute-backends.ts ../.. 10 /path/to/native-program
+bun experiments/e9-compute-backends.ts ../.. 10 /path/to/native-program
 ```

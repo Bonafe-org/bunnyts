@@ -23,10 +23,10 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only      |
 | Knowledge records and experiments                                          | Implemented, tested                                     |
 | LangGraph.js adapter                                                       | Implemented, tested with a scripted model only          |
-| Compute contract and worker (ADR 0019), one capability                     | Implemented, tested; Blood backend for one capability   |
-| Repository index: storage, ingest protocol, read routes (ADR 0020)         | Implemented, tested                                     |
-| Agent tools over the index, execution read scope (ADR 0021)                | Implemented, tested with a scripted model only          |
-| Context selection from the index (ADR 0022)                                | Implemented; finds named code, weak on plain words (E9) |
+| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; Blood backend for one capability   |
+| Repository index: storage, ingest protocol, read routes (ADR 0022)         | Implemented, tested                                     |
+| Agent tools over the index, execution read scope (ADR 0023)                | Implemented, tested with a scripted model only          |
+| Context selection from the index (ADR 0024)                                | Implemented; finds named code, weak on plain words (E10) |
 
 ## Measured
 
@@ -49,7 +49,7 @@ machines, or sustained load.
 
 - Anything across machines or a real network: latency, partitions, TLS, proxies.
 - The Blood compute backend beyond one capability and one Windows machine. Its speed
-  was compared with TypeScript on that machine only (E8, E10).
+  was compared with TypeScript on that machine only (E9, E11).
 - The repository indexer on anything but this repository (about 1300 files) and small
   fixtures, or on Linux and macOS. Search and impact have not been timed at any size.
 - A real model provider: no paid call has been made. Token mapping, rate-limit headers

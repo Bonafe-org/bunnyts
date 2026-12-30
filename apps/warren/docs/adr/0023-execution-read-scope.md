@@ -1,11 +1,11 @@
-# ADR 0021 — Execution credentials may read the repository index, when the operator allows it
+# ADR 0023 — Execution credentials may read the repository index, when the operator allows it
 
 - **Status**: Accepted
 - **Date**: 2026-12-29
 
 ## Problem
 
-The repository index (ADR 0020) exists so that agents can ask where a symbol is or what a
+The repository index (ADR 0022) exists so that agents can ask where a symbol is or what a
 change reaches without reading files with model tokens. The code that runs an agent holds
 an execution credential (ADR 0015), which can only `POST` usage, reservations and
 admissions. It cannot read anything, so an agent has no way to ask the index.

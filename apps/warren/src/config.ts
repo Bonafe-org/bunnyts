@@ -44,7 +44,7 @@ const Env = z.object({
   /**
    * Lets the credential of a running task read its project's repository index: paths,
    * symbol names and imports, never file contents. Off by default, because it widens
-   * what code run by a worker can see (ADR 0021).
+   * what code run by a worker can see (ADR 0023).
    */
   WARREN_EXECUTION_REPOSITORY_READ: Flag,
   /** Requests accepted from one client address per minute, authenticated or not. */

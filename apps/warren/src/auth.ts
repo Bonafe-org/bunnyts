@@ -88,7 +88,7 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
 
 export interface ExecutionScope {
   /**
-   * Also allow reading the repository index of the lease's project (ADR 0021). Off by
+   * Also allow reading the repository index of the lease's project (ADR 0023). Off by
    * default: it lets the code a worker runs for a task see what the index holds.
    */
   readonly repositoryRead?: boolean

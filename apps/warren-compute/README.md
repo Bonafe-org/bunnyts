@@ -6,7 +6,7 @@ spend model tokens on it. It is a Warren worker: Warren does not depend on it.
 
 The contract, the result format and the native protocol are in
 [Warren's compute docs](../warren/docs/compute.md); the reasons and the security limits
-in [ADR 0019](../warren/docs/adr/0019-compute-backends.md).
+in [ADR 0021](../warren/docs/adr/0021-compute-backends.md).
 
 ## Status
 
@@ -21,8 +21,8 @@ tests. Blood itself is pre-alpha.
 | `code.search`     | Yes        | No    |
 | `repository.diff` | Yes        | No    |
 
-Timed on one machine ([E8](../warren/docs/experiments/E8-compute-backends.md),
-[E10](../warren/docs/experiments/E10-native-integration.md)): Blood hashes 1000 files
+Timed on one machine ([E9](../warren/docs/experiments/E9-compute-backends.md),
+[E11](../warren/docs/experiments/E11-native-integration.md)): Blood hashes 1000 files
 about a third faster than TypeScript and is slower below about 100 files, because
 starting it costs about 6 ms. The other capabilities are not planned in Blood.
 

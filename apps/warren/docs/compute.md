@@ -2,7 +2,7 @@
 
 Deterministic work that needs no model: run by a worker, behind one contract, by
 whichever backend is available. Design and limits are in
-[ADR 0019](adr/0019-compute-backends.md). The worker is
+[ADR 0021](adr/0021-compute-backends.md). The worker is
 [`apps/warren-compute`](../../warren-compute/README.md); Warren runs without it.
 
 ## Status
@@ -14,7 +14,7 @@ whichever backend is available. Design and limits are in
 | Native backend runner (process per request)                  | Implemented, tested against a stand-in                                                                                                                                         |
 | Blood backend (`apps/warren-compute/blood`)                  | `content.hash`. Same output as TypeScript in tests                                                                                                                             |
 | Capabilities                                                 | `content.hash`, `filesystem.scan`, `code.search`, `repository.diff`. The last three in TypeScript only                                                                         |
-| Performance comparison between backends                      | `content.hash` only: Blood about a third faster at 1000 files, slower below about 100 ([E8](experiments/E8-compute-backends.md), [E10](experiments/E10-native-integration.md)) |
+| Performance comparison between backends                      | `content.hash` only: Blood about a third faster at 1000 files, slower below about 100 ([E9](experiments/E9-compute-backends.md), [E11](experiments/E11-native-integration.md)) |
 | OS-level limits on a native program (files, network, memory) | None. Use a container                                                                                                                                                          |
 
 ## Asking for work
@@ -223,9 +223,9 @@ Things to know before relying on it:
 - Blood calls its Windows support experimental. The parity tests pass on Windows 11;
   Linux is exercised only in CI.
 - The program repeats the path checks itself, but nothing in the operating system holds
-  it to them. See the security section of ADR 0019.
+  it to them. See the security section of ADR 0021.
 - Measured on one Windows laptop: hashing 1000 files takes about 113 ms against about
   170 ms in TypeScript, and starting the program costs about 6 ms, so below about 100
-  files TypeScript is faster (E8, E10).
+  files TypeScript is faster (E9, E11).
 - The other capabilities stay in TypeScript, and the program stays a separate process:
-  neither WebAssembly nor a library loaded into the worker was adopted (E8, E10).
+  neither WebAssembly nor a library loaded into the worker was adopted (E9, E11).

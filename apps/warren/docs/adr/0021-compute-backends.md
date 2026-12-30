@@ -1,4 +1,4 @@
-# ADR 0019 — Deterministic compute runs in a worker, behind one contract
+# ADR 0021 — Deterministic compute runs in a worker, behind one contract
 
 - **Status**: Accepted
 - **Date**: 2026-12-29
@@ -99,14 +99,14 @@ replaced with a fixed text before it leaves the worker.
 ## What was measured afterwards
 
 - **Blood for `content.hash`** is about a third faster than TypeScript at 1000 files
-  and slower below about 100 (E8). It stays preferred where it is built.
+  and slower below about 100 (E9). It stays preferred where it is built.
 - **The other capabilities stay in TypeScript.** Two of them depend on `git`, and
   regular-expression search depends on JavaScript's semantics; a second implementation
-  would not give the same answers, or not for a gain worth its upkeep (E8).
+  would not give the same answers, or not for a gain worth its upkeep (E9).
 - **One process per request stays.** Starting the program costs about 6 ms. A library
   in the worker's process or a WebAssembly module could save at most that, and would
   give up the kill on deadline, the output cap and crash containment. Blood's WASI
-  target cannot read files at all (E10).
+  target cannot read files at all (E11).
 
 ## Migration
 

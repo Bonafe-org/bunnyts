@@ -1,6 +1,6 @@
 /**
- * E10 — what starting a process per request costs. See docs/experiments/E10-native-integration.md.
- * Usage: bun experiments/e10-native-integration.ts <directory> <native program> [repeats=15]
+ * E11 — what starting a process per request costs. See docs/experiments/E11-native-integration.md.
+ * Usage: bun experiments/e11-native-integration.ts <directory> <native program> [repeats=15]
  *
  * Sends the same `content.hash` request, for growing numbers of files, to the TypeScript
  * backend and to a native program, and times the native program's start alone. The
@@ -17,7 +17,7 @@ import { ComputeRequest, MAX_COMPUTE_OUTPUT_BYTES } from "../src/compute/domain.
 const out = (o: unknown): void => void process.stdout.write(`${JSON.stringify(o)}\n`)
 const [directory, program, repeatsArg] = process.argv.slice(2)
 if (directory === undefined || program === undefined) {
-  throw new Error("usage: e10-native-integration.ts <directory> <native program> [repeats]")
+  throw new Error("usage: e11-native-integration.ts <directory> <native program> [repeats]")
 }
 const root = await realpath(resolve(directory))
 const repeats = Number(repeatsArg ?? 15)
@@ -51,7 +51,7 @@ for (let i = 0; i < repeats; i++) {
   await native.probe()
   starts.push(performance.now() - started)
 }
-out({ experiment: "E10", measure: "start and describe", medianMs: median(starts) })
+out({ experiment: "E11", measure: "start and describe", medianMs: median(starts) })
 
 for (const count of [1, 10, 100, 1000]) {
   const request = ComputeRequest.parse({
@@ -62,7 +62,7 @@ for (const count of [1, 10, 100, 1000]) {
     deadlineMs: 120_000,
   })
   const row: Record<string, number | string> = {
-    experiment: "E10",
+    experiment: "E11",
     measure: "content.hash",
     files: count,
   }

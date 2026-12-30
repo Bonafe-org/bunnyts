@@ -117,7 +117,7 @@ const model = chatModel.bindTools(tools)
 // ...build the graph with a tool node over `tools`, then pass it to langGraphHandler.
 ```
 
-- Warren must run with `WARREN_EXECUTION_REPOSITORY_READ=true` (ADR 0021). Without it
+- Warren must run with `WARREN_EXECUTION_REPOSITORY_READ=true` (ADR 0023). Without it
   each tool answers that the index is not open to the task.
 - The tools act with the credential of the task that is running. Build them once; they
   find the right credential on each call, and it is never part of the graph's state.
@@ -131,7 +131,7 @@ const model = chatModel.bindTools(tools)
 ## Choosing context
 
 `selectContext` picks the files that matter for a question and describes them as
-outlines, inside a token budget, without calling a model (ADR 0022).
+outlines, inside a token budget, without calling a model (ADR 0024).
 
 ```ts nocheck
 import { selectContext } from "bunny-warren-langgraph/context"
@@ -148,7 +148,7 @@ const context = await selectContext(reader, {
 
 The agent tool `find_relevant_files` does the same from inside a task.
 
-What to expect, from [E9](../warren/docs/experiments/E9-context-selection.md): a
+What to expect, from [E10](../warren/docs/experiments/E10-context-selection.md): a
 question that names a function or class finds its file (10 of 10); a question in plain
 words often does not (6 of 10). The result says where to read, not what is there, and
 costs about as much as reading the one right file. Token counts are estimates.

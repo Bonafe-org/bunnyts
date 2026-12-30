@@ -1,4 +1,4 @@
-# ADR 0022 — Context selection ranks by names and imports, and returns outlines
+# ADR 0024 — Context selection ranks by names and imports, and returns outlines
 
 - **Status**: Accepted
 - **Date**: 2026-12-29
@@ -6,7 +6,7 @@
 ## Problem
 
 An agent asked about a codebase spends most of its tokens finding where to look. The
-repository index (ADR 0020) can answer single questions through tools (ADR 0021), but
+repository index (ADR 0022) can answer single questions through tools (ADR 0023), but
 each question is a model turn. A model given a budget of context needs one step that
 says "these are the files that matter, and this is what is in them".
 
@@ -45,19 +45,19 @@ It is also a tool, `find_relevant_files`.
 ## Trade-offs
 
 - **It finds names, not meaning.** A question whose words are not in any declared name
-  finds little. Measured in E9: 10 of 10 questions that name something, 6 of 10 in
+  finds little. Measured in E10: 10 of 10 questions that name something, 6 of 10 in
   plain words.
 - **Outlines, not contents.** Warren holds no file contents, so the result says where
   to read, not what is there.
 - **Model routing by task complexity is not built.** Warren's provider registry has no
   model capabilities to route on, and no workload to measure a router against.
-- **`tokensAvoided` flatters.** It compares with reading every chosen file whole. E9
+- **`tokensAvoided` flatters.** It compares with reading every chosen file whole. E10
   shows that against reading only the right file the outline saves little.
 
 ## Security
 
 The reader uses the caller's credential and the same route checks as any read. Names
-and paths from the repository reach the model as written (ADR 0021).
+and paths from the repository reach the model as written (ADR 0023).
 
 ## Migration
 
