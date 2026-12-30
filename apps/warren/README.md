@@ -23,6 +23,8 @@ Implemented:
   dimensions kept apart, cost estimated from a versioned price catalog.
 - Budgets per project, agent and task, with transactional reservations so concurrent
   agents cannot spend the same remaining budget.
+- Budgets shared between Warren nodes: a project can defer its budgets to the same
+  project on another node, which then decides for all of them (ADR 0020).
 - Knowledge records that go from observed to proposed to verified by a person, and
   structured experiment records.
 - Pacing of model calls against provider rate limits, with priority classes and a
@@ -69,6 +71,7 @@ All routes except the two probes need `Authorization: Bearer <token>`.
 | `GET /v1/worker/connect`                                                                             | worker                                                              | WebSocket for workers                                                                                                                                                                                            |
 | `POST /v1/projects/:id/usage`, `GET .../usage/summary`                                               | owner, member; member                                               | Reports a model invocation; usage and estimated cost by model, agent, task, provider or source                                                                                                                   |
 | `PUT /v1/projects/:id/budgets/:budgetId`, `GET .../budgets`                                          | owner; member                                                       | Sets a limit; shows limits with what is used and reserved                                                                                                                                                        |
+| `PUT /v1/projects/:id/upstream`, `GET .../upstream`                                                  | owner; member                                                       | Defers the project's budgets to the same project on another node; shows it and the forwarding queues (ADR 0020)                                                                                                  |
 | `POST /v1/projects/:id/reservations`, `.../:id/settle`, `.../:id/release`                            | owner, member                                                       | Sets capacity aside before an execution spends, then returns the rest                                                                                                                                            |
 | `POST /v1/projects/:id/knowledge`, `.../:kid/{evidence,propose,verify,reject}`, `GET .../knowledge`  | owner, member; verify and reject need a human who is not the author | Claims about the project, their evidence, and whether a person checked them                                                                                                                                      |
 | `PUT /v1/projects/:id/experiments/:eid`, `.../{start,complete,abandon}`, `GET .../experiments`       | owner, member                                                       | Structured experiment records                                                                                                                                                                                    |
@@ -109,6 +112,7 @@ workers, tasks with every attempt, and each event in full. It uses this API only
 - [Workers, tasks and leases](docs/workers.md)
 - [Resource Governor](docs/governor.md)
 - [Knowledge and experiments](docs/knowledge.md)
+- [Compute: deterministic work without a model](docs/compute.md)
 - [LangGraph adapter](../warren-langgraph/README.md): runs agent workflows as tasks, outside this app
 - [Decision records](docs/adr/)
 - [Experiments](docs/experiments/README.md)
