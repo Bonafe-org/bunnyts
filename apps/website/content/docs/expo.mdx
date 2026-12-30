@@ -38,13 +38,13 @@ bunny client ../mobile/src/api src/app.ts
 Keep tokens in [`expo-secure-store`](https://docs.expo.dev/versions/latest/sdk/securestore/), which is the Keychain on iOS and the Keystore on Android. Don't use AsyncStorage for them: it's a plain file.
 
 ```ts title="src/platform.ts" nocheck
-import * as SecureStore from "expo-secure-store"
+import * as SecureStore from 'expo-secure-store';
 
 export const secureStorage = {
   get: (key: string) => SecureStore.getItemAsync(key),
   set: (key: string, value: string) => SecureStore.setItemAsync(key, value),
-  remove: (key: string) => SecureStore.deleteItemAsync(key),
-}
+  remove: (key: string) => SecureStore.deleteItemAsync(key)
+};
 ```
 
 On Android, uninstalling the app deletes them. On iOS they can outlive the app, so sign-out must delete them.
@@ -54,29 +54,29 @@ On Android, uninstalling the app deletes them. On iOS they can outlive the app, 
 `authTransport()` adds the access token to each request. When the server answers `401`, it calls your `refresh` once, however many requests were refused together, and sends them again.
 
 ```ts title="src/session.ts"
-import { authTransport, fetchTransport } from "@bunnyts/client"
+import {authTransport, fetchTransport} from '@bunnyts/client';
 
-const tokens = { access: null as string | null, refresh: null as string | null }
-const plain = fetchTransport({ baseUrl: "https://api.example.com" })
+const tokens = {access: null as string | null, refresh: null as string | null};
+const plain = fetchTransport({baseUrl: 'https://api.example.com'});
 
 export const transport = authTransport(plain, {
   getToken: () => tokens.access,
   refresh: async () => {
     const res = await plain.request({
-      method: "POST",
-      url: "/auth/refresh",
-      body: { refresh: tokens.refresh },
-    })
-    if (res.status === 401) return null // The session is over.
-    if (res.status !== 200) throw new Error("Could not renew the session")
-    const pair = res.data as { access: string; refresh: string }
-    Object.assign(tokens, pair) // And store both.
-    return pair.access
+      method: 'POST',
+      url: '/auth/refresh',
+      body: {refresh: tokens.refresh}
+    });
+    if (res.status === 401) return null; // The session is over.
+    if (res.status !== 200) throw new Error('Could not renew the session');
+    const pair = res.data as {access: string; refresh: string};
+    Object.assign(tokens, pair); // And store both.
+    return pair.access;
   },
   onSignOut: () => {
-    tokens.access = tokens.refresh = null // And delete both from storage.
-  },
-})
+    tokens.access = tokens.refresh = null; // And delete both from storage.
+  }
+});
 ```
 
 Return `null` from `refresh` only when the server refused the refresh token. For a failure that may pass, such as no network, throw: the request fails and the user stays signed in.
@@ -91,9 +91,9 @@ Pass the query's `signal` to the call, so leaving a screen cancels its request, 
 
 ```tsx title="Profile.tsx" nocheck
 const me = useQuery({
-  queryKey: ["me"],
-  queryFn: ({ signal }) => api.me({ signal }),
-})
+  queryKey: ['me'],
+  queryFn: ({signal}) => api.me({signal})
+});
 ```
 
 `queryOptions()` from `@bunnyts/client/tanstack-query` infers the result's type with the inferred client, and not yet with the generated one.
@@ -103,14 +103,14 @@ const me = useQuery({
 React Native's built-in `fetch` gives the whole response at once. For [`subscribe()`](/docs/client), pass Expo's:
 
 ```ts title="stream.ts" nocheck
-import { subscribe } from "@bunnyts/client"
-import { fetch } from "expo/fetch"
+import {subscribe} from '@bunnyts/client';
+import {fetch} from 'expo/fetch';
 
-for await (const event of subscribe("/ticks", {
+for await (const event of subscribe('/ticks', {
   baseUrl,
-  fetch: fetch as typeof globalThis.fetch,
+  fetch: fetch as typeof globalThis.fetch
 })) {
-  console.log(event.data)
+  console.log(event.data);
 }
 ```
 
@@ -119,8 +119,8 @@ for await (const event of subscribe("/ticks", {
 A [`.ws()` route](/docs/routing) answers the app's built-in `WebSocket`. A phone's socket can't set an `Authorization` header, and a token in the address ends up in logs, so send the token in a message and check it on the server:
 
 ```ts title="socket.ts" nocheck
-const socket = new WebSocket(`${baseUrl.replace(/^http/, "ws")}/echo`)
-socket.onopen = () => socket.send(JSON.stringify({ token, text: "hello" }))
+const socket = new WebSocket(`${baseUrl.replace(/^http/, 'ws')}/echo`);
+socket.onopen = () => socket.send(JSON.stringify({token, text: 'hello'}));
 ```
 
 `@bunnyts/client` has no typed WebSocket client.

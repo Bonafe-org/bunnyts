@@ -105,12 +105,14 @@ console.log(JSON.stringify({ platform: "bun", results }))
 let reported: ((report: Report) => void) | undefined
 const api = buildApp({ onReport: (report) => reported?.(report as Report) })
 // All interfaces: an emulator reaches this machine at 10.0.2.2, not at localhost.
+const { websocket } = api
+if (!websocket) throw new Error("the example API has no WebSocket route")
 const server = Bun.serve({
   port: PORT,
   hostname: "0.0.0.0",
   idleTimeout: 30,
   fetch: api.fetch,
-  ...(api.websocket && { websocket: api.websocket }),
+  websocket,
 })
 
 /** Resolves with the device's report, or fails after the timeout. */
