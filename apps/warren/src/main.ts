@@ -48,9 +48,9 @@ log("info", "listening", {
 // The API accepts events while the broker is down; they wait in the outbox.
 const brokerUp = openBroker({ ...config.nats, maxAgeDays: config.retention.eventDays }).then(
   (b) => {
-  broker = b
-  relay = startRelay(sql, b)
-  log("info", "broker connected", { stream: b.stream })
+    broker = b
+    relay = startRelay(sql, b)
+    log("info", "broker connected", { stream: b.stream })
   },
 )
 brokerUp.catch((err: unknown) => {
