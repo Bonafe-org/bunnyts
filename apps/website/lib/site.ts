@@ -4,7 +4,8 @@ export const SITE_URL = "https://bunnyts.bonafe.org"
 export const SITE_NAME = "BunnyTS"
 /** The project BunnyTS is built on, as the footer names it. */
 export const UPSTREAM_NAME = "HyperJS"
-export const UPSTREAM_URL = "https://github.com/pontusab/hyper"
+export const UPSTREAM_URL = "https://hyperjs.ai/"
+export const UPSTREAM_REPO_URL = "https://github.com/pontusab/hyper"
 /** The studio that designed the site; credited in the footer. */
 export const DESIGNER_NAME = "Bonafé"
 export const DESIGNER_URL = "https://github.com/Bonafe-org"

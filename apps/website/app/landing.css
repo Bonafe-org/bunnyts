@@ -1010,6 +1010,23 @@ html[data-motion="full"] .landing :is([data-split], [data-fade], [data-scrub]):n
   opacity: 0.7;
 }
 
+.site-footer-mark-link {
+  display: inline-flex;
+  vertical-align: -0.15em;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.site-footer-mark-link:hover,
+.site-footer-mark-link:focus-visible {
+  opacity: 1;
+}
+
+.site-footer-mark {
+  width: 1em;
+  height: 1em;
+}
+
 /* ---------- Narrower screens ---------- */
 
 @media (max-width: 1199px) {
