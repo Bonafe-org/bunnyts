@@ -117,7 +117,7 @@ const model = chatModel.bindTools(tools)
 // ...build the graph with a tool node over `tools`, then pass it to langGraphHandler.
 ```
 
-- Warren must run with `WARREN_EXECUTION_REPOSITORY_READ=true` (ADR 0021). Without it
+- Warren must run with `WARREN_EXECUTION_REPOSITORY_READ=true` (ADR 0023). Without it
   each tool answers that the index is not open to the task.
 - The tools act with the credential of the task that is running. Build them once; they
   find the right credential on each call, and it is never part of the graph's state.
