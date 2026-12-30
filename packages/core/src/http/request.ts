@@ -7,7 +7,7 @@ import { RequestContext } from "../runtime/context.ts"
 import {
   type PreparedRoute,
   type RuntimeConfig,
-  finishOutput,
+  runHandler,
   handleErrorSync,
   rejectOverrideIfNeeded,
 } from "../runtime/dispatch.ts"
@@ -419,7 +419,7 @@ function handleParsedJsonPost(
       const done = (res: StandardSchemaV1Result<unknown>): Response | Promise<Response> => {
         if (res.issues?.length) throw new SchemaValidationError(res.issues)
         const ictx = new RequestContext(req, params, staticCtx, (res as { value: unknown }).value)
-        return finishOutput(fn(ictx), https, rt, cr, req, ictx)
+        return runHandler(ictx, https, rt, cr, req)
       }
       // `catch` after `then`: a failed validation is thrown by `done`, which the second
       // argument of `then` would not see.
@@ -430,7 +430,7 @@ function handleParsedJsonPost(
         : done(r)
     }
     const ictx = new RequestContext(req, params, staticCtx, parsed)
-    return finishOutput(fn(ictx), https, rt, cr, req, ictx)
+    return runHandler(ictx, https, rt, cr, req)
   } catch (e) {
     return handleErrorSync(
       e instanceof PrototypePollutionError ? protoToBunnyError(e) : e,
