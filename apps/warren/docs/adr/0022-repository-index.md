@@ -1,4 +1,4 @@
-# ADR 0020 — A repository index in Warren's PostgreSQL, written by indexers only
+# ADR 0022 — A repository index in Warren's PostgreSQL, written by indexers only
 
 - **Status**: Accepted
 - **Date**: 2026-12-29
@@ -115,5 +115,5 @@ text_pattern_ops)` serves exact and prefix search. A substring search reads the
 
 ## Migration
 
-`0011_repository_index.sql` adds five tables and their indexes. Additive; nothing
+`0013_repository_index.sql` adds five tables and their indexes. Additive; nothing
 existing changes. One event type is added, `warren.repository.indexed`.

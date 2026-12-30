@@ -23,8 +23,8 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only |
 | Knowledge records and experiments                                          | Implemented, tested                                |
 | LangGraph.js adapter                                                       | Implemented, tested with a scripted model only     |
-| Compute contract and worker (ADR 0019), one capability                     | Implemented, tested; native side with a stand-in   |
-| Repository index: storage, ingest protocol, read routes (ADR 0020)         | Implemented, tested with hand-written data only    |
+| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; native side with a stand-in   |
+| Repository index: storage, ingest protocol, read routes (ADR 0022)         | Implemented, tested with hand-written data only    |
 
 ## Measured
 

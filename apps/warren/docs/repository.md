@@ -37,7 +37,7 @@ that a run happened and what it changed.
 ## Writing: the ingest protocol
 
 Writers are owners and members of the project whose actor is a `human`, `service` or
-`worker`. An `agent` is refused whatever its role (ADR 0020).
+`worker`. An `agent` is refused whatever its role (ADR 0022).
 
 ```
 POST /v1/projects/:id/repositories                       { "name": "bunnyts" }

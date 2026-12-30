@@ -72,7 +72,7 @@ CREATE TABLE repo_symbol (
   PRIMARY KEY (repository_id, path, ordinal),
   FOREIGN KEY (repository_id, path) REFERENCES repo_file (repository_id, path) ON DELETE CASCADE
 );
--- Serves exact and prefix search by name without an extension (ADR 0020).
+-- Serves exact and prefix search by name without an extension (ADR 0022).
 CREATE INDEX repo_symbol_name ON repo_symbol (repository_id, lower(name) text_pattern_ops);
 CREATE INDEX repo_symbol_duplicates ON repo_symbol (repository_id, name, signature_hash)
   WHERE exported AND signature_hash IS NOT NULL;
