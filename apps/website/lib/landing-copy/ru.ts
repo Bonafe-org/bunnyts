@@ -51,7 +51,7 @@ export const ru = {
     standing: "{rank}{suffix} место, протестировано фреймворков: {count}",
     ordinalSuffix: { other: "-е" },
     footnote:
-      "{cpu} · Bun {bun} · Node {node} · воркеров: {workers} · соединений: {connections} · BunnyTS работает в минимальном режиме (заголовки безопасности отключены).",
+      "{cpu} · Bun {bun} · Node {node} · воркеров: {workers} · соединений: {connections} · BunnyTS работает в минимальном режиме (заголовки безопасности отключены) · измерено до форка, под именем Hyper.",
     method: "Методика и полная таблица",
   },
   gettingStarted: {

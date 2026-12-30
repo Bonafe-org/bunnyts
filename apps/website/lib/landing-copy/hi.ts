@@ -51,7 +51,7 @@ export const hi = {
     standing: "मापे गए {count} फ़्रेमवर्क में रैंक {rank}",
     ordinalSuffix: {},
     footnote:
-      "{cpu} · Bun {bun} · Node {node} · {workers} वर्कर · {connections} कनेक्शन · BunnyTS मिनिमल मोड में चलता है (सिक्योरिटी हेडर बंद)।",
+      "{cpu} · Bun {bun} · Node {node} · {workers} वर्कर · {connections} कनेक्शन · BunnyTS मिनिमल मोड में चलता है (सिक्योरिटी हेडर बंद) · फ़ोर्क से पहले, Hyper के रूप में मापा गया।",
     method: "तरीका और पूरी तालिका",
   },
   gettingStarted: {

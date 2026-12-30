@@ -48,7 +48,7 @@ export const zhCN = {
     standing: "在 {count} 个受测框架中排名第 {rank}",
     ordinalSuffix: {},
     footnote:
-      "{cpu} · Bun {bun} · Node {node} · {workers} 个 worker · {connections} 个连接 · BunnyTS 以最小模式运行（关闭安全响应头）。",
+      "{cpu} · Bun {bun} · Node {node} · {workers} 个 worker · {connections} 个连接 · BunnyTS 以最小模式运行（关闭安全响应头）· 数据测于分叉之前，当时名为 Hyper。",
     method: "测试方法与完整表格",
   },
   gettingStarted: {
