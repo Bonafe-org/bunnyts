@@ -1,0 +1,335 @@
+---
+sourceHash: 2ea810814caf
+title: '@bunnyts/effect'
+seoTitle: APIs HTTP com Effect v4 no Bun
+description: Plugin opcional de Effect v4 para o BunnyTS — handlers function* diretos, inferência de serviços e erros de baixo para cima, middleware effectProvide sem genéricos, projeção de Effect Schema para OpenAPI 3.2, streaming e interrupção de fibers.
+---
+
+`@bunnyts/effect` traz a ergonomia idiomática do [Effect v4](https://effect.website) para o BunnyTS como um plugin opcional. Apps que não instalam `@bunnyts/effect` não pagam nenhum custo em runtime; apps que optam por ele ganham handlers de rota e de middleware escritos diretamente como `function*`, inferência de serviços (`R`) e de erros (`E`) de baixo para cima, o middleware `effectProvide` sem genéricos, `.catchTags()` tipado automaticamente, validação com `Schema` do Effect com projeção automática para OpenAPI 3.1/3.2, streaming/SSE e interrupção de fibers acionada por abort.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add effect
+bun add effect
+```
+
+## Início rápido
+
+Escreva handlers de rota diretamente como geradores `function*` (ou passe valores `Effect`, handlers comuns do BunnyTS ou atalhos de string estática, lado a lado). Serviços (`RMissing`) e erros tipados (`E`) fluem de baixo para cima, exatamente como no próprio Effect:
+
+```ts title="src/app.ts"
+import {created, ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {Context, Effect, Layer, Schema} from 'effect';
+
+class UserNotFound extends Schema.TaggedError<UserNotFound>()('UserNotFound', {
+  id: Schema.String
+}) {}
+
+class UserRepo extends Context.Service<UserRepo>()('UserRepo', {
+  make: Effect.succeed({
+    findById: Effect.fn('UserRepo.findById')(function* (id: string) {
+      if (id !== '1') return yield* new UserNotFound({id});
+      return {id: '1', name: 'Ada'};
+    }),
+    create: (name: string) => Effect.succeed({id: '2', name})
+  })
+}) {
+  static readonly layer = Layer.effect(this, this.make);
+}
+
+const CreateUser = Schema.Struct({
+  name: Schema.NonEmptyString
+});
+
+export default bunnyEffect()
+  // Static and plain routes stay on BunnyTS's zero-overhead fast paths
+  .get('/health', 'OK')
+  .get('/users/:id', function* ({params}) {
+    const repo = yield* UserRepo;
+    return ok(yield* repo.findById(params.id));
+  })
+  .post('/users', {body: CreateUser}, function* ({body}) {
+    const repo = yield* UserRepo;
+    return created(yield* repo.create(body.name));
+  })
+  // Autocompletes `UserNotFound` and infers `e` automatically
+  .catchTags({
+    UserNotFound: (e) => ({
+      status: 404,
+      code: 'user_not_found',
+      message: `User ${e.id} was not found.`,
+      why: 'No user record matches the requested identifier.',
+      fix: 'Verify the user id and try again.'
+    })
+  })
+  // Satisfies `UserRepo` — `.build()`, `.listen()`, and `serveEffect()` fail at
+  // compile time if any service yielded by any route or sub-app is missing!
+  .provide(UserRepo.layer);
+```
+
+Para uma adoção incremental em um app BunnyTS existente, conecte `effectPlugin()` em `new Bunny().use(effectPlugin({ layer }))` ou envolva rotas individuais com `effectHandler(function* (...) { ... })` / `effectRoute`.
+
+## Layers e injeção de dependências de baixo para cima
+
+Encadeie `.provide(layer)` (que aceita layers independentes e dependentes via `Layer.provideMerge`) ou `.provideService(tag, impl)`, seja antes de registrar as rotas, seja no fim da cadeia do app:
+
+```ts title="src/app.ts"
+import {bunnyEffect} from '@bunnyts/effect';
+
+export const api = bunnyEffect()
+  .get('/users/:id', function* ({params}) {
+    const repo = yield* UserRepo;
+    return yield* repo.findById(params.id);
+  })
+  .provide(Config.layer)
+  .provide(Database.layer) // can depend on Config
+  .provide(UserRepo.layer); // can depend on Database
+```
+
+Recursos com escopo (`Effect.acquireRelease` dentro de `Layer.effect`) são finalizados automaticamente quando `app.close()` roda ou quando `serveEffect` / `serverLayer` é encerrado. Passe `scoped: true` para `bunnyEffect({ scoped: true })` para liberar o uso de `Effect.acquireRelease` por requisição dentro dos handlers de rota, com limpeza automática na resposta ou no abort do cliente.
+
+## Middleware de contexto sem genéricos (`effectProvide`)
+
+Use `effectProvide(Tag, fn)` para derivar um `Context.Service` por requisição sem nenhuma anotação manual de genéricos — tanto os serviços exigidos (`RReq`) quanto os erros tipados (`E`) são inferidos automaticamente:
+
+```ts title="src/middleware.ts"
+import {effectProvide} from '@bunnyts/effect';
+import {AuthService, CurrentUser} from './services.ts';
+
+export const requireAuth = effectProvide(CurrentUser, function* ({req}) {
+  const auth = yield* AuthService;
+  return yield* auth.verify(req.headers.get('authorization'));
+});
+```
+
+Uma extensão de contexto como `evlog()` passa por `.use()` como em um app comum e adiciona seus campos a `ctx`.
+
+Monte `.use(requireAuth)` em um builder `EffectBunny` para aplicá-lo a todas as rotas registradas depois dele (sem vazar `CurrentUser` para fora de sub-apps modulares), ou passe `{ use: [requireAuth] }` em uma única rota. Para um middleware completo de antes/depois que envolve `next()` em uma única fiber (por exemplo, tracing, medição de tempo, transações), use `effectMiddleware(function* ({ req, next }) { ... })`.
+
+## Serviços com escopo de requisição
+
+Dentro de qualquer handler Effect, middleware ou serviço de domínio profundo chamado a partir de uma rota, use `yield*` para obter a requisição ativa sem prop drilling:
+
+- `BunnyRequest` — a `Request` Web ativa
+- `BunnyContext` — o `AppContext` decorado / derivado do BunnyTS
+- `BunnyHandlerContext` — o `HandlerCtx` completo (`req`, `url`, `params`, `query`, `body`, `headers`, `cookies`, `ctx`)
+
+Defina `provideRequestContext: false` em `bunnyEffect(...)` / `effectPlugin(...)` para desativar isso e obter o máximo de throughput em microbenchmarks quando você só lê os argumentos do handler.
+
+## Mapeamento de erros tipados
+
+Falhas no canal `E` do Effect são mapeadas de forma direta para respostas HTTP:
+
+1. Retornar `Effect.fail(notFound(...))` (qualquer `Response`) envia essa `Response` diretamente.
+2. `TaggedHttpError(tag, defaults)` e `HttpError` são erros Effect que podem ser usados com yield e carregam `status`, `code`, `why` e `fix` de HTTP.
+3. `.catchTag(tag, mapper)` e `.catchTags({ ... })` oferecem autocomplete de todos os erros com tag produzidos por rotas, middleware e sub-apps montados, inferem `e` automaticamente e os mapeiam para um código de status, `BunnyErrorInit`, `BunnyError` ou `Response`.
+4. Os erros embutidos do Effect são mapeados automaticamente (e continuam podendo ser sobrescritos via `.catchTag()`): `Schema.SchemaError` → `400`, `Cause.NoSuchElementError` (`Effect.fromOption`) → `404`, `Cause.TimeoutError` (`Effect.timeout`) → `504`, `Cause.IllegalArgumentError` → `400`.
+5. Erros não mapeados e defeitos (`Effect.die`) são registrados em log, e o cliente recebe um `500` genérico. Mapeie um defeito com `.catchDefect(...)` para mudar isso.
+6. Mapear uma tag para um status `500` ou superior envia a tag como mensagem. Use uma função de mapeamento para enviar a sua própria.
+
+### Declarando erros no contrato
+
+O canal de erros de um handler existe apenas no sistema de tipos, então uma rota nomeia em `fails` os erros com os quais pode falhar. Cada classe `TaggedHttpError` declara seu status e seu código padrão, e `fails` os adiciona aos `throws` e `errors` da rota: o OpenAPI recebe uma resposta por status, e o manifesto do cliente e o `bunny client` listam os status e os códigos.
+
+```ts title="src/routes/users.ts"
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, bunnyEffect, effectRoute} from '@bunnyts/effect';
+import {Effect} from 'effect';
+
+class UserNotFound extends TaggedHttpError('UserNotFound', {
+  status: 404,
+  code: 'user_not_found'
+})<{readonly id: string}> {}
+
+class Forbidden extends TaggedHttpError('Forbidden', {status: 403}) {}
+
+export const users = bunnyEffect().get(
+  '/users/:id',
+  {fails: [UserNotFound, Forbidden]},
+  function* ({params}) {
+    if (params.id === 'missing') return yield* new UserNotFound({id: params.id});
+    return ok({id: params.id});
+  }
+);
+
+// The per-route builder takes the same classes.
+export const report = effectRoute
+  .get('/reports/:id')
+  .fails(UserNotFound)
+  .handle(() => Effect.succeed(ok({ready: true})));
+```
+
+- O corpo documentado é o que a rota envia: `{ error: { status, code, message, why?, fix?, links?, details? } }`. Erros que compartilham um status se tornam um único `anyOf` sob ele.
+- Um status ou código que você declara à mão com `throws` / `errors` mantém o seu esquema.
+- Em `effectRoute`, `.fails()` e o resultado do handler também são registrados no tipo da rota, de modo que [`createTypedClient`](/docs/packages/client#inferred-client) e [`createEffectClient`](/docs/packages/client-effect#with-an-effect-server) tipam o resultado e cada falha declarada. Rotas registradas com os verbos de `bunnyEffect()` não estão em um objeto router e não são visíveis para esses clientes.
+- `fails` é uma declaração, não uma verificação: ele não é comparado com o canal de erros do handler e documenta os padrões de cada classe. Uma instância que sobrescreve `status` ou `code`, uma função de mapeamento de `.catchTags()` que responde de outra forma a uma classe declarada e erros mapeados apenas por meio de `.catchTags()` não são refletidos.
+
+## Effect Schema e OpenAPI 3.2 sem configuração
+
+Passe valores `Schema` brutos do Effect diretamente em `params`, `query`, `body`, `headers`, `env`, `throws` ou `errors`. `effectSchema()` anexa de forma lazy o Standard JSON Schema v1 (`~standard.jsonSchema`), de modo que `@bunnyts/openapi` gera OpenAPI 3.1 / 3.2 (incluindo a elevação dos `$defs` de `Schema.suspend` recursivos para `components.schemas`) sem nenhum conversor adicional:
+
+```ts title="src/openapi.ts"
+import {openapiHandlers} from '@bunnyts/openapi';
+
+const docs = openapiHandlers(api.build(), {
+  title: 'My Effect API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0'
+});
+api.get('/openapi.json', ({req}) => docs.spec(req)).get('/docs', ({req}) => docs.docs(req));
+```
+
+## Exemplo completo: API de tarefas (sub-apps modulares, autenticação, SSE ao vivo, OpenAPI 3.2 e testes)
+
+Um exemplo completo e executável está em [`apps/examples/effect`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/effect):
+
+```ts title="src/routes/tasks.ts"
+import {created, ok} from '@bunnyts/core';
+import {effectSse, bunnyEffect} from '@bunnyts/effect';
+import {Effect, Stream} from 'effect';
+import {ForbiddenAction} from '../errors.ts';
+import {requireAuth} from '../middleware.ts';
+import {CreateTaskBody, ListTasksQuery, TaskParams} from '../schemas.ts';
+import {CurrentUser, TaskRepo} from '../services.ts';
+
+// Zero manual service or error annotations — inferred bottom-up!
+export const tasks = bunnyEffect()
+  .get('/events', function* () {
+    const repo = yield* TaskRepo;
+    return yield* effectSse(repo.events.pipe(Stream.map((ev) => ({event: ev.type, data: ev}))));
+  })
+  .get('/', {query: ListTasksQuery}, function* ({query}) {
+    const repo = yield* TaskRepo;
+    const [items, stats] = yield* Effect.all([repo.list(query), repo.stats()], {
+      concurrency: 'unbounded'
+    });
+    return ok({items, stats});
+  })
+  .get('/:id', {params: TaskParams}, function* ({params}) {
+    const repo = yield* TaskRepo;
+    return ok(yield* repo.findById(params.id));
+  })
+  // Scopes auth + provides `CurrentUser` for all routes registered below
+  .use(requireAuth)
+  .post('/', {body: CreateTaskBody}, function* ({body}) {
+    const repo = yield* TaskRepo;
+    const user = yield* CurrentUser;
+    return created(yield* repo.create({...body, ownerId: user.id}));
+  })
+  .delete('/:id', {params: TaskParams}, function* ({params}) {
+    const repo = yield* TaskRepo;
+    const user = yield* CurrentUser;
+    if (user.role !== 'admin') {
+      return yield* new ForbiddenAction({role: user.role, action: 'tasks.delete'});
+    }
+    return ok(yield* repo.remove(params.id));
+  });
+```
+
+```ts title="src/app.ts"
+import {ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {tasks} from './routes/tasks.ts';
+import {AppLive, TaskRepo} from './services.ts';
+
+export const api = bunnyEffect({trace: true})
+  .get('/health', 'OK')
+  .get('/stats', function* () {
+    const repo = yield* TaskRepo;
+    return ok(yield* repo.stats());
+  })
+  .use('/tasks', tasks)
+  .catchTags({
+    TaskNotFound: (e) => ({
+      status: 404,
+      code: 'task_not_found',
+      message: `Task '${e.id}' not found.`
+    }),
+    DuplicateTask: (e) => ({
+      status: 409,
+      code: 'duplicate_task',
+      message: `'${e.title}' already exists.`
+    })
+  })
+  .provide(AppLive);
+
+const docs = openapiHandlers(api.build(), {
+  title: 'BunnyTS + Effect Task API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0'
+});
+api.get('/openapi.json', ({req}) => docs.spec(req)).get('/docs', ({req}) => docs.docs(req));
+
+export default api;
+```
+
+## Streaming, ciclo de vida do servidor e testes
+
+- `effectStream(stream)` e `effectSse(stream)` — transformam `Stream`s do Effect em respostas HTTP de streaming / SSE, com interrupção automática da fiber quando o cliente se desconecta.
+- `serveEffect(app, listenOpts?)` e `serverLayer(app, listenOpts?)` — executam o BunnyTS como um recurso Effect com escopo ou como um `Layer<BunnyServer>` componível (com `RMissing = never` garantido em tempo de compilação).
+- `app.withLayer(MockLayer)` — cria um clone de teste isolado e imutável, apoiado em layers de mock, sem modificar o app de produção (funciona tanto em apps raiz quanto em sub-apps independentes).
+
+## Políticas de rota
+
+`routePolicy()` é um middleware que declara como uma rota se comporta quando seu handler falha ou trava: novas tentativas conduzidas por um `Schedule` do Effect, um limite de tempo por tentativa e outro para a requisição inteira.
+
+```ts title="src/routes/quotes.ts"
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, effectRoute, routePolicy} from '@bunnyts/effect';
+import {Effect, Schedule} from 'effect';
+
+class PricingDown extends TaggedHttpError('PricingDown', {status: 503}) {}
+
+const fetchQuote = (id: string): Effect.Effect<{id: string; price: number}, PricingDown> =>
+  id === 'down' ? Effect.fail(new PricingDown({})) : Effect.succeed({id, price: 42});
+
+export const getQuote = effectRoute
+  .get('/quotes/:id')
+  .fails(PricingDown)
+  .use(
+    routePolicy({
+      retry: {schedule: Schedule.exponential('50 millis'), times: 2},
+      attemptTimeout: '2 seconds',
+      timeout: '5 seconds'
+    })
+  )
+  .handle(function* ({params}) {
+    return ok(yield* fetchQuote(params.id));
+  });
+```
+
+Ele vai onde quer que um middleware vá: `.use()` em um `effectRoute`, `{ use: [...] }` em um verbo, ou `.use()` no app para cobrir todas as rotas. O que é registrado depois dele roda de novo a cada tentativa.
+
+Os padrões são os cautelosos:
+
+- **As novas tentativas são limitadas.** O handler roda de novo no máximo `times` vezes (padrão `3`), independentemente do que o schedule diga. `Schedule.forever` sozinho manteria uma requisição aberta enquanto ela continuasse falhando.
+- **Apenas `GET`, `HEAD` e `OPTIONS` são tentados de novo.** Executar um handler de `POST` duas vezes repete seus efeitos colaterais, então os outros métodos são opcionais, via `retry.methods`. Liste um método apenas para um handler que seja idempotente.
+- **Uma falha que declara um status abaixo de 500 não é tentada de novo**, como um `TaggedHttpError` com `status: 404`: perguntar outra vez não vai mudar a resposta. Todas as outras falhas são, incluindo uma tentativa que excedeu o tempo limite. `retry.while` substitui essa regra.
+- **Uma `Response` retornada é um sucesso**, seja qual for o status. Para tentar de novo em um `503`, falhe com um erro em vez de retornar a resposta.
+
+Um limite de tempo que expira interrompe a fiber do handler e responde `504` com o código `request_timeout`, a menos que o seu mapeamento de erros diga outra coisa. As opções são verificadas quando `routePolicy()` é chamado, então um `times` negativo ou um timeout igual a zero falha na inicialização, não em uma requisição.
+
+## Tracing
+
+Spans criados com `Effect.withSpan` e `Effect.fn` ficam dentro do Effect, a menos que um tracer os exporte. [`@bunnyts/effect-otel`](/docs/packages/effect-otel) os envia pelo seu tracer do OpenTelemetry, como filhos do span de requisição que [`@bunnyts/otel`](/docs/packages/otel) abre.
+
+## Exports
+
+| Export                                                  | Finalidade                                                                                                            |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `bunnyEffect(opts?)`                                    | Factory principal de Effect v4 + BunnyTS, com inferência de `R` / `E` de baixo para cima e rotas `function*` diretas. |
+| `effectPlugin(opts?)`                                   | `BunnyPlugin` opcional + extensão de `.use()` para apps `new Bunny()` existentes.                                     |
+| `EffectBunny`                                           | Builder fluente que acompanha `Ctx`, `RProvided`, `RMissing` e `E`.                                                   |
+| `effectProvide(Tag, fn)`                                | Middleware provedor de serviço por requisição, sem genéricos (`function*` ou `Effect`).                               |
+| `effectMiddleware(fn)`                                  | Middleware Effect de antes/depois em uma única fiber, que envolve `next()` (`function*` ou `Effect`).                 |
+| `routePolicy(policy)`                                   | Middleware: novas tentativas em um `Schedule`, um limite de tempo por tentativa e outro para a requisição inteira.    |
+| `effectRoute` / `effectHandler(fn, opts?)`              | Builder Effect por rota e wrapper de handler para apps BunnyTS comuns.                                                |
+| `BunnyRequest` / `BunnyContext` / `BunnyHandlerContext` | Tags `Context.Service` do Effect com escopo de requisição, que podem ser usadas com yield.                            |
+| `HttpError` / `TaggedHttpError`                         | Erros Effect que podem ser usados com yield, com status HTTP, `code`, `why` e `fix` embutidos.                        |
+| `projectErrors`                                         | Os esquemas de `throws` / `errors` que o `fails` de uma rota adiciona, para montar um contrato à mão.                 |
+| `effectSchema` / `effectSchemaConverter`                | Adaptador de Standard Schema + Standard JSON Schema v1 para o Effect Schema.                                          |
+| `effectStream` / `effectSse`                            | Convertem `Stream`s do Effect em streams HTTP e Server-Sent Events, com limpeza na desconexão.                        |
+| `serveEffect` / `serverLayer` / `BunnyServer`           | Ciclo de vida do servidor como recurso Effect com escopo e `Layer<BunnyServer>` componível.                           |

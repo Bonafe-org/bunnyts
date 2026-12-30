@@ -1,0 +1,51 @@
+---
+sourceHash: 2c30daf0bae2
+title: '@bunnyts/context-storage'
+seoTitle: Контекст запроса на AsyncLocalStorage для Bun
+description: Передача контекста запроса через AsyncLocalStorage и middleware X-Request-Id с сортируемыми UUIDv7.
+---
+
+`@bunnyts/context-storage` оборачивает каждый запрос в `AsyncLocalStorage` из Node/Bun, чтобы глубоко вложенные сервисные функции, репозитории и хелперы логирования могли читать текущие `ctx`, `req` и `requestId`, не пробрасывая их через аргументы. Он также генерирует сортируемые идентификаторы запросов UUIDv7 через `Bun.randomUUIDv7()` и передаёт дальше `X-Request-Id`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add context-storage
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {contextStorage, getContext, getRequestId} from '@bunnyts/context-storage';
+
+async function audit(action: string) {
+  return {
+    action,
+    requestId: getRequestId(),
+    hasContext: Boolean(getContext())
+  };
+}
+
+export default new Bunny().use(contextStorage()).get('/audit', async () => ok(await audit('read')));
+```
+
+## Экспорты и параметры
+
+| Экспорт                            | Назначение                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------ |
+| `contextStorage(config?)`          | Middleware, который создаёт область `AsyncLocalStorage` и добавляет `ctx.requestId`. |
+| `getContext<C>()`                  | Возвращает активный `AppContext` (вне активного запроса выбрасывает исключение).     |
+| `tryGetContext<C>()`               | Безопасный вариант: вне запроса возвращает `undefined`.                              |
+| `getRequest()` / `tryGetRequest()` | Возвращает активный `Request`.                                                       |
+| `getRequestId()`                   | Возвращает строку с идентификатором активного запроса или `undefined`.               |
+
+| Параметр            | По умолчанию               | Описание                                                                                           |
+| ------------------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `headerName`        | `"x-request-id"`           | Имя входящего и исходящего заголовка с идентификатором запроса.                                    |
+| `honorIncoming`     | `true`                     | Использует корректные значения входящего заголовка (очищенные для защиты от внедрения заголовков). |
+| `setResponseHeader` | `true`                     | Возвращает идентификатор запроса в HTTP-ответе.                                                    |
+| `generateId`        | `() => Bun.randomUUIDv7()` | Собственный генератор идентификаторов запросов.                                                    |
+| `maxIdLength`       | `128`                      | Максимальная допустимая длина входящих заголовков с идентификатором запроса.                       |
+
+У запроса, который завершился выброшенной ошибкой, в ответе нет `X-Request-Id`. Логгерам идентификатор всё равно доступен.

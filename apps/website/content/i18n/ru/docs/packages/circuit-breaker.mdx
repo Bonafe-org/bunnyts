@@ -1,0 +1,62 @@
+---
+sourceHash: 2ccdf8cc3af4
+title: '@bunnyts/circuit-breaker'
+seoTitle: Middleware circuit breaker для Bun
+description: Middleware circuit breaker с тремя состояниями без аллокаций и самостоятельный исполнитель для предотвращения каскадных сбоев.
+---
+
+`@bunnyts/circuit-breaker` изолирует неработоспособные внешние сервисы с помощью классического конечного автомата с тремя состояниями (`closed` → `open` → `half-open`), без фоновых таймеров и с синхронным быстрым путём без Promise на исправных маршрутах.
+
+## Установка
+
+```bash title="Terminal"
+bunny add circuit-breaker
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {circuitBreaker} from '@bunnyts/circuit-breaker';
+
+export default new Bunny()
+  .use(
+    circuitBreaker({
+      failureThreshold: 5,
+      windowMs: 60_000,
+      resetTimeoutMs: 30_000
+    })
+  )
+  .get('/upstream', async () => ok(await fetchUpstream()));
+```
+
+Используйте `createCircuitBreaker()` напрямую, чтобы защищать произвольные вызовы сервисов или читать `.state` и `.stats()`:
+
+```ts title="src/billing.ts"
+import {createCircuitBreaker} from '@bunnyts/circuit-breaker';
+
+export const stripeBreaker = createCircuitBreaker({
+  failureThreshold: 3,
+  resetTimeoutMs: 15_000,
+  onStateChange: (from, to) => console.warn(`stripe breaker: ${from} -> ${to}`)
+});
+
+export const charge = () => stripeBreaker.execute(() => callStripe());
+```
+
+Выброшенные `BunnyError` со статусом ниже `500`, например `404`, — ошибка вызывающей стороны, и сбоями они не считаются.
+
+`Response`, возвращённый в `execute()`, например из `fetch`, считается сбоем, когда так решает `isFailure`. Если пробный запрос так и не завершился, следующий разрешается по истечении `resetTimeoutMs`.
+
+## Параметры
+
+| Параметр            | По умолчанию                 | Описание                                                                     |
+| ------------------- | ---------------------------- | ---------------------------------------------------------------------------- |
+| `failureThreshold`  | `5`                          | Число сбоев за `windowMs`, после которого breaker переходит в `"open"`.      |
+| `windowMs`          | `60000`                      | Скользящее окно подсчёта сбоев в миллисекундах.                              |
+| `resetTimeoutMs`    | `30000`                      | Пауза перед переходом из `"open"` в `"half-open"`.                           |
+| `halfOpenMaxProbes` | `1`                          | Число одновременных пробных запросов, разрешённых в состоянии `"half-open"`. |
+| `successThreshold`  | `1`                          | Число успешных пробных запросов подряд, необходимое, чтобы закрыть breaker.  |
+| `isFailure`         | `(res) => res.status >= 500` | Определяет, какие возвращённые объекты `Response` считаются сбоями.          |
+| `fallback`          | `503` JSON + `Retry-After`   | Собственный резервный обработчик, который вызывается, пока цепь разомкнута.  |
+| `onStateChange`     | `undefined`                  | Колбэк жизненного цикла `(from, to, stats) => void`.                         |

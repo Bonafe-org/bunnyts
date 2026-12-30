@@ -1,0 +1,33 @@
+---
+sourceHash: be0898fe9cc9
+title: '@bunnyts/cli'
+seoTitle: '@bunnyts/cli Package'
+description: Projects की scaffolding, hot-reload dev servers चलाने, AOT builds, codegen, audits और source-owned registry components को manage करने के लिए CLI।
+---
+
+`@bunnyts/cli` local development, production AOT builds, OpenAPI/client/MCP projection और registry operations के लिए `bunny` executable देता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bun add -d @bunnyts/cli
+# or run without installing:
+bunx @bunnyts/cli --help
+```
+
+## मुख्य commands
+
+```bash title="Terminal"
+bunny init api
+bunny dev src/app.ts
+bunny build src/app.ts --bundle --minify --strict
+bunny routes src/app.ts
+bunny security --check
+bunny env --check
+bunny client ./src/client src/app.ts --result-types
+bunny openapi ./openapi.json
+bunny mcp src/app.ts --audit
+bunny add auth-jwt rate-limit log
+```
+
+हर command और flag के लिए पूरा [CLI Reference](/docs/cli) देखें।

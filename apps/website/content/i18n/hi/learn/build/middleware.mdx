@@ -1,0 +1,63 @@
+---
+sourceHash: 710e44b34771
+---
+
+हर handler को वही header अलग से parse नहीं करना चाहिए, न ही वही जाँच दोहरानी चाहिए। Routes के बीच साझा काम के लिए BunnyTS आपको दो tools देता है।
+
+## `derive()`: हर request के लिए values
+
+`.derive()` हर request पर एक बार चलता है और जो लौटाता है उसे `ctx` में जोड़ देता है, typed रूप में, उसके बाद register किए गए हर route के लिए:
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+
+export default new Bunny()
+  .derive(({req}) => ({
+    locale: req.headers.get('accept-language') ?? 'en'
+  }))
+  .get('/greeting', ({ctx}) => ok({locale: ctx.locale}));
+```
+
+जो चीज़ app शुरू होते समय एक ही बार बनती है, जैसे database client, उसके लिए `.decorate()` इस्तेमाल करें।
+
+## Middleware: handler के इर्द-गिर्द का code
+
+Middleware को `{ ctx, input, req, path, params, next }` मिलता है। `next()` call करने से chain का बाकी हिस्सा चलता है और response लौटता है, जिसे आप लौटाने से पहले बदल सकते हैं:
+
+```ts title="src/middleware/timing.ts"
+import {type Middleware} from '@bunnyts/core';
+
+export const serverTiming: Middleware = async ({next}) => {
+  const start = performance.now();
+  const res = await next();
+  if (res instanceof Response) {
+    res.headers.set('server-timing', `app;dur=${(performance.now() - start).toFixed(2)}`);
+  }
+  return res;
+};
+```
+
+`next()` call किए बिना response लौटाने से request वहीं रुक जाती है। Handler कभी नहीं चलता:
+
+```ts title="src/middleware/reports-off.ts"
+import {type Middleware, forbidden} from '@bunnyts/core';
+
+export const reportsOff: Middleware = async ({path, next}) => {
+  if (path.startsWith('/reports')) return forbidden({code: 'reports_disabled'});
+  return next();
+};
+```
+
+Middleware को `.use()` से लगाएँ। यह उस app पर register किए गए routes पर लागू होता है, उसी क्रम में जिसमें उसे जोड़ा गया था।
+
+जो middleware `derive()` की जोड़ी हुई कोई चीज़ पढ़ता है, वह उसे अपने type में नाम देता है: `Middleware<{ requestId: string }>`।
+
+## आपका काम
+
+App में दो routes और दो middleware हैं जो अभी कुछ नहीं करते।
+
+1. `derive()`: `requestId`, request का `x-request-id` header है, या एक नया `crypto.randomUUID()`।
+2. `echoRequestId`: `ctx.requestId` को response के `x-request-id` header में copy करें।
+3. `requireToken`: `/admin` से शुरू होने वाला path `401` और code `missing_token` के साथ जवाब देता है, जब तक `Authorization` header `Bearer demo-token` न हो। `unauthorized()` पहले से import किया हुआ है।
+
+असली authentication के लिए [`@bunnyts/auth`](/docs/auth) इस्तेमाल करें। Hard-coded token केवल इस अभ्यास के लिए है।

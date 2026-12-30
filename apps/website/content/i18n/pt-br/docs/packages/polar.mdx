@@ -1,0 +1,64 @@
+---
+sourceHash: 59f4aadfc677
+title: '@bunnyts/polar'
+seoTitle: Checkout e webhooks da Polar para Bun
+description: Adicione o checkout da Polar, o portal do cliente e webhooks verificados e tipados a uma API BunnyTS.
+---
+
+`@bunnyts/polar` adiciona o checkout da [Polar](https://polar.sh), o portal do cliente e webhooks com um handler tipado por evento. A Polar é o merchant of record, então ela cuida do imposto sobre vendas e do IVA.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add polar
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {polar} from '@bunnyts/polar';
+import {createPolar, webhooks} from '@polar-sh/sdk/2026-10';
+
+const client = createPolar({accessToken: process.env.POLAR_ACCESS_TOKEN!});
+
+export default new Bunny()
+  // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
+  .use(
+    polar(client, {
+      products: {pro: '<product id>'},
+      successUrl: 'https://example.com/welcome',
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, email: session.user.email};
+      },
+      webhook: {
+        secret: process.env.POLAR_WEBHOOK_SECRET!,
+        validateEvent: webhooks.validateEvent,
+        on: {
+          'customer.state_changed': async (event) => {
+            const {external_id: userId, active_subscriptions} = event.data;
+            await setPlan(userId, active_subscriptions.length > 0);
+          }
+        }
+      }
+    })
+  );
+```
+
+Aponte links para `/checkout/pro` para vender o plano e para `/portal` para gerenciá-lo. Na Polar, adicione um endpoint de webhook em `/webhooks/polar`.
+
+A data no import é a versão da API da Polar. A Polar remove versões antigas, então confira o changelog dela de vez em quando. Para migrar para uma mais nova, mude o import: este componente funciona com qualquer uma delas.
+
+Conceda o acesso a partir do webhook, não da página de sucesso, que qualquer um pode abrir. Veja [Cobrança](/docs/integrations/billing) para novas tentativas e duplicatas.
+
+## Opções
+
+| Opção        | Padrão     | Descrição                                                                                                              |
+| ------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `products`   | Nenhum     | IDs de produtos pelo nome usado na URL.                                                                                |
+| `customer`   | Nenhum     | O usuário autenticado, como `{ id, email?, name? }`. Obtenha-o da sessão.                                              |
+| `successUrl` | O da Polar | Para onde ir depois do pagamento. `{CHECKOUT_ID}` é substituído.                                                       |
+| `returnUrl`  | Nenhum     | Para onde os botões de voltar levam.                                                                                   |
+| `webhook`    | Nenhum     | `secret` (ou um array durante a rotação), `validateEvent` da mesma versão do cliente e `on` com um handler por evento. |
+| `paths`      | Veja acima | Caminhos de `checkout`, `portal` e `webhook`.                                                                          |

@@ -1,0 +1,35 @@
+The status is part of your API. BunnyTS has a helper for each common one, so a handler says what it means:
+
+| Helper               | Status | Use it when                                 |
+| -------------------- | ------ | ------------------------------------------- |
+| `ok(body)`           | 200    | The request worked and there is a body.     |
+| `created(body)`      | 201    | The request made something new.             |
+| `noContent()`        | 204    | The request worked and there is no body.    |
+| `notFound({ code })` | 404    | The thing asked for does not exist.         |
+| `conflict({ code })` | 409    | The request clashes with the current state. |
+
+Give error helpers a `code`: a stable string a client can branch on, where a message is only for people.
+
+```ts title="src/app.ts"
+import {Bunny, notFound, ok} from '@bunnyts/core';
+
+const items = new Map<string, {id: string; name: string}>();
+
+export default new Bunny().get('/items/:id', ({params}) => {
+  const item = items.get(params.id);
+  return item ? ok(item) : notFound({code: 'item_not_found'});
+});
+```
+
+## 404 or 405
+
+BunnyTS answers two cases for you. A path no route matches is a `404`. A path that exists, called with a method it has no route for, is a `405` with an `Allow` header. You will see the `405` in this exercise before you add the `DELETE` route.
+
+## Your task
+
+The app holds two notes in memory.
+
+1. `GET /notes/:id` answers `404` with code `note_not_found` when there is no such note. Right now it answers `200` with nothing.
+2. Add `DELETE /notes/:id`. It removes the note and answers `204`, or the same `404` when there is nothing to remove.
+
+The checks run in order against one copy of the app, so the note deleted by the third check is gone for the fourth.

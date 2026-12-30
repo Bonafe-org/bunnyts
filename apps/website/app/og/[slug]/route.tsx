@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { ImageResponse } from "next/og"
 import {
   BRAND,
+  ICON_EYE_PATH,
   ICON_PATH,
   ICON_SIZE,
   MARK_HEIGHT,
@@ -61,8 +62,8 @@ function Wordmark({ width }: { readonly width: number }) {
       height={Math.round((width * MARK_HEIGHT) / MARK_WIDTH)}
       viewBox={`0 0 ${MARK_WIDTH} ${MARK_HEIGHT}`}
     >
-      <path d={NAME_PATH} fill={BRAND.bone} />
-      <path d={SUFFIX_PATH} fill={BRAND.clover} />
+      <path d={NAME_PATH} fill={BRAND.white} />
+      <path d={SUFFIX_PATH} fill={BRAND.blood} />
     </svg>
   )
 }
@@ -96,7 +97,7 @@ export async function GET(
         width: WIDTH,
         height: HEIGHT,
         backgroundColor: BRAND.ink,
-        color: BRAND.bone,
+        color: BRAND.white,
         overflow: "hidden",
         fontFamily: "JetBrains Mono",
       }}
@@ -108,7 +109,7 @@ export async function GET(
         fill="none"
         style={{ position: "absolute", inset: 0 }}
       >
-        <path d={GRID_PATH} stroke={BRAND.bone} strokeOpacity="0.045" strokeWidth="1" />
+        <path d={GRID_PATH} stroke={BRAND.white} strokeOpacity="0.045" strokeWidth="1" />
       </svg>
 
       {/* The mark, top left */}
@@ -118,7 +119,8 @@ export async function GET(
         viewBox={`0 0 ${ICON_SIZE} ${ICON_SIZE}`}
         style={{ position: "absolute", top: MARGIN - 8, left: MARGIN }}
       >
-        <path d={ICON_PATH} fill={BRAND.clover} />
+        <path d={ICON_PATH} fill={BRAND.white} />
+        <path d={ICON_EYE_PATH} fill={BRAND.blood} />
       </svg>
 
       <div
@@ -143,7 +145,7 @@ export async function GET(
             >
               <path
                 d="M5 5L19 19M19 5L5 19"
-                stroke={BRAND.clover}
+                stroke={BRAND.blood}
                 strokeWidth="2.2"
                 strokeLinecap="square"
               />
@@ -153,14 +155,14 @@ export async function GET(
                 width={partnerSize.width}
                 height={partnerSize.height}
                 viewBox={wordmark.viewBox}
-                fill={BRAND.bone}
+                fill={BRAND.white}
               >
                 {wordmark.paths.map((p, idx) => (
                   <path key={idx} d={p.d} fillRule={p.fillRule} />
                 ))}
               </svg>
             ) : (
-              <svg width="80" height="80" viewBox={integration.viewBox} fill={BRAND.bone}>
+              <svg width="80" height="80" viewBox={integration.viewBox} fill={BRAND.white}>
                 <path d={integration.path} />
               </svg>
             )}
@@ -171,7 +173,7 @@ export async function GET(
               marginTop: 44,
               fontSize: 30,
               letterSpacing: "-0.01em",
-              color: BRAND.bone,
+              color: BRAND.white,
             }}
           >
             {`${HOME_HEADLINE}.`}
