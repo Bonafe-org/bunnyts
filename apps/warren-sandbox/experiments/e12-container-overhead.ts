@@ -1,6 +1,6 @@
 /**
- * E9 — what a container per execution costs. See ../warren/docs/experiments/E9-container-overhead.md.
- * Usage: bun experiments/e9-container-overhead.ts [runs=30]
+ * E12 — what a container per execution costs. See ../warren/docs/experiments/E12-container-overhead.md.
+ * Usage: bun experiments/e12-container-overhead.ts [runs=30]
  * Needs a reachable container engine and the test image already pulled.
  */
 import { type Engine, hasImage, run, sweep } from "../src/docker.ts"
@@ -8,7 +8,7 @@ import { loadPolicy, plan } from "../src/policy.ts"
 import { TEST_IMAGE } from "../test/image.ts"
 
 const RUNS = Number(process.argv[2] ?? 30)
-const engine: Engine = { bin: "docker", owner: `e9-${process.pid}` }
+const engine: Engine = { bin: "docker", owner: `e12-${process.pid}` }
 if (!(await hasImage(engine, TEST_IMAGE))) throw new Error(`pull ${TEST_IMAGE} first`)
 const policy = loadPolicy({
   profiles: {

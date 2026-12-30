@@ -23,6 +23,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only |
 | Knowledge records and experiments                                          | Implemented, tested                                |
 | LangGraph.js adapter                                                       | Implemented, tested with a scripted model only     |
+| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; native side with a stand-in   |
 | Commands in a container per execution, under a policy (ADR 0025)           | Implemented, tested on Docker Desktop only         |
 
 ## Measured
@@ -39,7 +40,7 @@ Each has a file in `docs/experiments/` with method, numbers and limits.
 | E6         | Pacing avoids provider rate-limit responses that uncoordinated clients cause                |
 | E7         | A restored backup is complete and usable, and refills an empty broker (small data only)     |
 | E8         | Two nodes sharing a third node's budget never exceed it; the owner ends with what was spent |
-| E9         | A container per execution adds about one second on Docker Desktop                           |
+| E12        | A container per execution adds about one second on Docker Desktop                           |
 
 All on one machine, over loopback. None of it says anything about a network, several
 machines, or sustained load.
@@ -47,6 +48,8 @@ machines, or sustained load.
 ## Not verified
 
 - Anything across machines or a real network: latency, partitions, TLS, proxies.
+- A real native compute backend: the runner has only met a stand-in program, and no
+  backend has been benchmarked.
 - A real model provider: no paid call has been made. Token mapping, rate-limit headers
   and prices are untested against real responses.
 - OpenTelemetry export with a registered SDK.

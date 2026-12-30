@@ -68,7 +68,7 @@ refuses the request, and is retried when the engine could not run it.
 
 - The workspace is read-only, and changed files cannot be returned.
 - Output is kept up to the profile's `outputBytes` per stream, at most 64 KiB.
-- About one second of overhead per execution on Docker Desktop (E9).
+- About one second of overhead per execution on Docker Desktop (E12).
 - If the worker dies its container runs on until the worker starts again.
 - Access to the engine is control of the host. Give this worker a machine of its own.
 

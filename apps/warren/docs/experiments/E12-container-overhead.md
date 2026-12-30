@@ -1,4 +1,4 @@
-# E9 — What a container per execution costs
+# E12 — What a container per execution costs
 
 - **Date**: 2026-12-30
 - **Status**: Run. A measurement, not a hypothesis test.
@@ -10,7 +10,7 @@ command that itself takes no time?
 
 ## Method
 
-Script: `apps/warren-sandbox/experiments/e9-container-overhead.ts`, calling the same
+Script: `apps/warren-sandbox/experiments/e12-container-overhead.ts`, calling the same
 `run` function the worker uses, with the command `true`.
 
 - 30 executions one at a time, then 30 in groups of four.
@@ -49,5 +49,5 @@ of it, and is not built because nothing needs it yet.
 
 ```
 docker pull alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
-bun apps/warren-sandbox/experiments/e9-container-overhead.ts 30
+bun apps/warren-sandbox/experiments/e12-container-overhead.ts 30
 ```

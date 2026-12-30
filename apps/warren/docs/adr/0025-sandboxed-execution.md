@@ -4,7 +4,7 @@
 - **Date**: 2026-12-30
 - **Implements**: the two planned items of ADR 0012.
 
-(Numbers 0021 to 0024 are taken by changes under review.)
+(Numbers 0022 to 0024 are taken by changes under review.)
 
 ## Problem
 
@@ -73,7 +73,7 @@ on it and its protocol does not change.
 - **Read-only workspace.** An execution can run tests and linters over a repository; it
   cannot change it. Tools that write caches outside `/tmp` fail. Returning changed
   files needs artifact storage, which does not exist.
-- **About one second per execution** on the machine it was measured on (E9), nearly all
+- **About one second per execution** on the machine it was measured on (E12), nearly all
   of it the engine creating and removing the container.
 - **Output is capped at 64 KiB per stream** because a result travels in one frame.
 - If the worker dies mid-run its container keeps running until that worker starts
