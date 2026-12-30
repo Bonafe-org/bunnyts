@@ -6,7 +6,7 @@ export const SITE_NAME = "BunnyTS"
 export const UPSTREAM_NAME = "HyperJS"
 export const UPSTREAM_URL = "https://hyperjs.ai/"
 export const UPSTREAM_REPO_URL = "https://github.com/pontusab/hyper"
-/** The studio that designed the site; credited in the footer. */
+/** The studio that built the site; credited in the footer. */
 export const DESIGNER_NAME = "Bonafé"
 export const DESIGNER_URL = "https://github.com/Bonafe-org"
 export const REPO_URL = "https://github.com/Bonafe-org/bunnyts"

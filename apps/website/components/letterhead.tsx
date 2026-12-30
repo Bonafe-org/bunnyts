@@ -11,6 +11,8 @@ import { DEFAULT_LOCALE, LOCALES, type LocaleCode, landingLocale, landingPath } 
 import { REPO_URL } from "@/lib/site"
 import { BunnyLogo } from "./brand-assets"
 import { LanguageMenu } from "./language-menu"
+import { Flag } from "./flag"
+import { GitHubMark } from "./github-mark"
 import { PillLink } from "./landing/pill-link"
 
 interface NavLink {
@@ -164,7 +166,13 @@ export function Letterhead({
               {label}
             </PillLink>
           ))}
-          <PillLink href={REPO_URL} size="sm" dot>
+          <PillLink
+            href={REPO_URL}
+            size="sm"
+            icon={<GitHubMark className="site-nav-github-mark" />}
+            aria-label="GitHub"
+            className="site-nav-github"
+          >
             GitHub
           </PillLink>
           {landing ? (
@@ -200,6 +208,7 @@ export function Letterhead({
                 aria-current={code === locale ? "page" : undefined}
                 className="site-nav-language-link"
               >
+                <Flag code={code} />
                 {name}
               </a>
             ))}

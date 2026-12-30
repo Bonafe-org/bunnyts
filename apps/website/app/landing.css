@@ -140,7 +140,6 @@
 
 .split-piece {
   transform-origin: left center;
-  will-change: transform, opacity;
 }
 
 /*
@@ -149,6 +148,14 @@
  */
 html[data-motion="full"] .landing :is([data-split], [data-fade], [data-scrub]):not([data-ready]) {
   opacity: 0;
+  /* If the scripts never arrive, the text shows itself rather than staying hidden. */
+  animation: landing-unhide 0.6s 4s forwards;
+}
+
+@keyframes landing-unhide {
+  to {
+    opacity: 1;
+  }
 }
 
 /* A line of a headline that is swapped by React: it rises in the same way, in CSS. */
@@ -405,7 +412,8 @@ html[data-motion="full"] .landing :is([data-split], [data-fade], [data-scrub]):n
 
 [data-scrub] .split-piece[data-active] {
   opacity: 1;
-  filter: blur(0);
+  /* `none`, not `blur(0)`: a lit word should not keep a filter layer of its own. */
+  filter: none;
   transform: scale(1);
 }
 
@@ -1362,4 +1370,62 @@ html[data-motion="reduce"] .landing-scroll-cue {
 
 .landing:is(:lang(hi), :lang(zh)) [data-split] .split-word {
   clip-path: inset(-0.3em -0.5em -0.3em -0.12em);
+}
+
+/* ---------- GitHub in the header: the mark alone, and its name on hover ---------- */
+
+.site-nav .site-nav-github {
+  gap: 0;
+  min-width: 2.25rem;
+  justify-content: center;
+  padding-inline: 0.625rem;
+  transition: padding 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.site-nav-github-mark {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+/* The name is clipped to nothing until the pointer or the keyboard reaches the pill. */
+.site-nav .site-nav-github .landing-pill-label {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  transition:
+    max-width 0.6s cubic-bezier(0.19, 1, 0.22, 1),
+    margin 0.6s cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 0.3s linear;
+}
+
+.site-nav .site-nav-github:is(:hover, :focus-visible) {
+  padding-inline: 0.875rem 1rem;
+}
+
+.site-nav .site-nav-github:is(:hover, :focus-visible) .landing-pill-label {
+  max-width: 5rem;
+  margin-left: 0.5rem;
+  opacity: 1;
+}
+
+/* ---------- Flags beside the languages ---------- */
+
+.site-flag {
+  width: 1.125rem;
+  height: 0.7875rem;
+  flex: none;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+
+.site-language-item .site-flag {
+  margin-right: 0.625rem;
+}
+
+.site-nav .site-nav-language-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }

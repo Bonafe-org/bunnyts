@@ -33,8 +33,8 @@ export interface FooterCopy {
   readonly issues: string
   readonly migrating: string
   readonly brandAssets: string
-  /** `{studio}` is the name of the studio that designed the site. */
-  readonly designBy: string
+  /** `{studio}` is the name of the studio that built the site. `builtOn` follows it in the same sentence. */
+  readonly builtBy: string
   /** `{upstream}` is the name of the project BunnyTS is built on. */
   readonly builtOn: string
 }

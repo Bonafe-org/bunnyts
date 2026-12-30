@@ -2,9 +2,10 @@
 
 // The fixed full-screen backdrop: one image per chapter, morphed into the next through blur and displacement, and pushed around like a liquid by the pointer.
 
+import NextImage from "next/image"
 import { useEffect, useRef, useState } from "react"
 import { motion, prefersReducedMotion } from "@/lib/landing-motion"
-import { LANDING_SCENES } from "@/lib/landing-scenes"
+import { LANDING_SCENES, SCENE_SIZES, pickFromSrcSet, sceneImage } from "@/lib/landing-scenes"
 
 const VERTEX = `#version 300 es
 in vec2 position;
@@ -49,6 +50,10 @@ void main() {
 }`
 
 const FLOW_SIZE = 128
+/** The most pixels the backdrop is drawn at, whatever the size and density of the screen. */
+const MAX_CANVAS_PIXELS = 1_600_000
+/** How long after the last pointer move or image change the wake needs every frame, in ms. */
+const WAKE_SETTLE_MS = 2500
 /** How far the image is pushed, in screen widths, where the wake is strongest. */
 const FLOW_DISTORTION = 0.07
 /** Pointer travel (as a fraction of the screen per frame) that counts as full speed. */
@@ -369,8 +374,15 @@ export function SceneCanvas() {
           }
         | undefined
       )[] = []
-      LANDING_SCENES.forEach((scene, index) => {
-        loadImage(scene.src)
+      // Chapters share images, so each file is fetched, decoded and uploaded once. The hero's
+      // goes first; the rest wait for it, so they never compete with the first paint.
+      const sources = [...new Set(LANDING_SCENES.map((scene) => scene.src))]
+      const screenPixels = window.innerWidth * (window.devicePixelRatio || 1)
+      const upload = (src: string) => {
+        const first = LANDING_SCENES.find((scene) => scene.src === src)
+        if (!first) return Promise.resolve()
+        const { src: address, srcSet } = sceneImage(first)
+        return loadImage(pickFromSrcSet(srcSet, screenPixels, address))
           .then((image) => {
             if (disposed) return
             const source = rasterise(image)
@@ -382,23 +394,37 @@ export function SceneCanvas() {
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT)
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT)
-            textures[index] = {
-              texture,
-              width: source.width,
-              height: source.height,
-              focusX: scene.focusX,
-              focusY: scene.focusY,
-              dim: scene.dim,
-            }
-            if (index === state.to) canvas.dataset.ready = ""
+            LANDING_SCENES.forEach((scene, index) => {
+              if (scene.src !== src) return
+              textures[index] = {
+                texture,
+                width: source.width,
+                height: source.height,
+                focusX: scene.focusX,
+                focusY: scene.focusY,
+                dim: scene.dim,
+              }
+              if (index === state.to) canvas.dataset.ready = ""
+            })
           })
           .catch(() => {
             // A missing image leaves that chapter on the previous one.
           })
+      }
+      const [heroSource, ...laterSources] = sources
+      void (heroSource ? upload(heroSource) : Promise.resolve()).then(() => {
+        for (const src of laterSources) void upload(src)
       })
 
       const resize = () => {
-        const ratio = Math.min(window.devicePixelRatio || 1, 1.5)
+        // The images are soft backdrops about 1200px wide: past this many pixels the canvas
+        // only costs more to fill, so large and dense screens draw below their native size.
+        const area = Math.max(1, canvas.clientWidth * canvas.clientHeight)
+        const ratio = Math.min(
+          window.devicePixelRatio || 1,
+          1.5,
+          Math.sqrt(MAX_CANVAS_PIXELS / area),
+        )
         canvas.width = Math.round(canvas.clientWidth * ratio)
         canvas.height = Math.round(canvas.clientHeight * ratio)
         gl.viewport(0, 0, canvas.width, canvas.height)
@@ -434,8 +460,22 @@ export function SceneCanvas() {
         gl.drawArrays(gl.TRIANGLES, 0, 3)
       }
 
-      const loop = () => {
-        draw?.()
+      // While an image is changing or the pointer's wake is still moving, every frame is
+      // drawn. Otherwise only the slow breathing is left, and every other frame is enough.
+      let lastBlur = state.blur
+      let activeUntil = 0
+      let skipped = false
+      const loop = (now = performance.now()) => {
+        if (pointer.moved || state.mix > 0 || state.blur !== lastBlur) {
+          activeUntil = now + WAKE_SETTLE_MS
+        }
+        lastBlur = state.blur
+        if (now < activeUntil || skipped) {
+          draw?.()
+          skipped = false
+        } else {
+          skipped = true
+        }
         if (!reduced && !document.hidden) frame = requestAnimationFrame(loop)
       }
       const resume = () => {
@@ -477,11 +517,13 @@ export function SceneCanvas() {
         <canvas ref={canvasRef} className="landing-scene-canvas" />
       ) : (
         LANDING_SCENES.map((scene, index) => (
-          // A plain img: a decorative backdrop the browser decodes as-is, with nothing for next/image to optimise.
-          <img
+          <NextImage
             key={scene.id}
             src={scene.src}
             alt=""
+            fill
+            sizes={SCENE_SIZES}
+            priority={index === 0}
             className="landing-scene-still"
             style={{
               objectPosition: `${scene.focusX * 100}% ${scene.focusY * 100}%`,

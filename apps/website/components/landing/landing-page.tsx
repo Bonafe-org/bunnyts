@@ -10,7 +10,9 @@ import { JsonLd } from "@/components/json-ld"
 import { Letterhead } from "@/components/letterhead"
 import { Manifesto, Mission } from "@/components/manifesto"
 import { ModuleGrid } from "@/components/module-grid"
+import { preload } from "react-dom"
 import { landingCopy } from "@/lib/landing-copy"
+import { LANDING_SCENES, SCENE_SIZES, sceneImage } from "@/lib/landing-scenes"
 import { type LocaleCode, localeOf } from "@/lib/locales"
 import { homeJsonLd } from "@/lib/structured-data"
 import { SceneCanvas } from "./scene-canvas"
@@ -19,6 +21,15 @@ import { SmoothScroll } from "./smooth-scroll"
 export function LandingPage({ locale }: { readonly locale: LocaleCode }) {
   const copy = landingCopy(locale)
   const { tag } = localeOf(locale)
+  // The hero's backdrop is the largest thing on the first screen, and the canvas asks for it
+  // only once its script runs: fetch it with the page instead.
+  const hero = sceneImage(LANDING_SCENES[0])
+  preload(hero.src, {
+    as: "image",
+    imageSrcSet: hero.srcSet,
+    imageSizes: SCENE_SIZES,
+    fetchPriority: "high",
+  })
   return (
     // The page's own language: the shared chrome around it stays in the root layout's.
     <main className="landing" lang={tag}>

@@ -138,8 +138,8 @@ export const ptBR = {
     issues: "Issues",
     migrating: "Migrando do Hyper",
     brandAssets: "Recursos da marca",
-    designBy: "Design da {studio}",
-    builtOn: "construído sobre o {upstream}",
+    builtBy: "Construído pela {studio}",
+    builtOn: "sobre o {upstream}",
   },
   motion: { reduce: "Reduzir movimento", restore: "Ativar movimento" },
   labels: {

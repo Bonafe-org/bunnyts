@@ -11,6 +11,7 @@ export function PillLink({
   variant = "outline",
   size = "md",
   dot = false,
+  icon,
   className = "",
   children,
   ...rest
@@ -19,6 +20,8 @@ export function PillLink({
   readonly variant?: "primary" | "outline" | "ghost"
   readonly size?: "sm" | "md" | "lg"
   readonly dot?: boolean
+  /** Drawn before the label. */
+  readonly icon?: ReactNode
   readonly className?: string
   readonly children: ReactNode
   readonly "aria-label"?: string
@@ -35,6 +38,7 @@ export function PillLink({
       {...rest}
     >
       {dot ? <span className="landing-pill-dot" aria-hidden="true" /> : null}
+      {icon}
       <span className="landing-pill-label">{children}</span>
       {dot ? (
         <span className="landing-pill-plus" aria-hidden="true">
