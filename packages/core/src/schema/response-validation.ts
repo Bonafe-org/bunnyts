@@ -1,6 +1,7 @@
 /**
  * Composable `validateResponses()` plugin — validates and sanitizes handler outputs
- * against declared `route.responses` Standard Schemas with 0 B cost when unused.
+ * against declared `route.responses` and `route.throws` Standard Schemas with 0 B cost
+ * when unused.
  */
 
 import { copyHeadersSafe } from "../http/response.ts"
@@ -67,8 +68,9 @@ async function validateAgainstSchema(
 
 /**
  * Validate handler responses at runtime against each route's `.responses({ [status]: schema })`
- * declarations. Validated outputs replace the response payload so schemas that strip unknown
- * keys (such as Zod's default `z.object(...)`) prevent accidental field leaks.
+ * declarations, and the error responses a handler returns against `.throws({ [status]: schema })`.
+ * Validated outputs replace the response payload so schemas that strip unknown keys (such as
+ * Zod's default `z.object(...)`) prevent accidental field leaks.
  */
 export function validateResponses(options: ValidateResponsesOptions = {}): BunnyPlugin {
   const mode = options.mode ?? "throw"
@@ -78,7 +80,10 @@ export function validateResponses(options: ValidateResponsesOptions = {}): Bunny
     scope: "scoped",
     transformRoute(route: Route): Route {
       const responses = route.responses
-      if (!responses || Object.keys(responses).length === 0) return route
+      const declaredErrors = route.throws
+      const declares = (schemas: Route["responses"]): boolean =>
+        schemas !== undefined && Object.keys(schemas).length > 0
+      if (!declares(responses) && !declares(declaredErrors)) return route
 
       const origHandler = route.handler
       const { staticResponse: _dropped, ...rest } = route
@@ -91,7 +96,7 @@ export function validateResponses(options: ValidateResponsesOptions = {}): Bunny
 
           if (out instanceof Response) {
             if (out.status === 204 || out.status === 304 || ictx.req.method === "HEAD") return out
-            const schema = responses[out.status]
+            const schema = responses?.[out.status] ?? declaredErrors?.[out.status]
             if (!schema) return out
             if (!isJsonContentType(out.headers.get("content-type"))) return out
 
@@ -133,7 +138,7 @@ export function validateResponses(options: ValidateResponsesOptions = {}): Bunny
           }
 
           const status = out === undefined || out === null ? 204 : 200
-          const schema = responses[status]
+          const schema = responses?.[status]
           if (!schema) return out
 
           const checked = await validateAgainstSchema(schema, out)
