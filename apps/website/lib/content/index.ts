@@ -4,10 +4,12 @@
  */
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
+import { contentDir } from "../content-dir"
 import { DOCS_NAV, extractToc } from "../docs"
 import { docMarkdownHref } from "../docs-raw"
+import { FLAT_LESSONS } from "../learn/curriculum"
 
-export type ContentKind = "doc" | "package"
+export type ContentKind = "doc" | "package" | "lesson"
 
 export interface ContentSection {
   /** Heading id, as rendered in the page. */
@@ -26,17 +28,16 @@ export interface ContentEntry {
   readonly href: string
   /** The page as clean Markdown. */
   readonly markdownHref: string
-  /** Nav group for guides, CLI category for packages. */
+  /** Nav group for guides, CLI category for packages, track for lessons. */
   readonly category: string
   /** Import name, on package pages. */
   readonly packageId?: string
+  /** Docs slugs for guides and packages; site paths for lessons. */
   readonly related: readonly string[]
   /** Text before the first heading. */
   readonly intro: string
   readonly sections: readonly ContentSection[]
 }
-
-const DOCS_DIR = join(process.cwd(), "content", "docs")
 
 /** Reduces MDX to the words a reader would search for. */
 function plainText(mdx: string): string {
@@ -115,7 +116,7 @@ async function loadEntries(): Promise<readonly ContentEntry[]> {
   for (const group of DOCS_NAV) {
     for (const item of group.items) {
       const file = item.slug === "" ? "index.mdx" : `${item.slug}.mdx`
-      const parsed = parseDocSource(await readFile(join(DOCS_DIR, file), "utf8"))
+      const parsed = parseDocSource(await readFile(join(contentDir("docs"), file), "utf8"))
       result.push({
         kind: group.section === "packages" ? "package" : "doc",
         slug: item.slug,
@@ -131,6 +132,23 @@ async function loadEntries(): Promise<readonly ContentEntry[]> {
         sections: parsed.sections,
       })
     }
+  }
+  for (const lesson of FLAT_LESSONS) {
+    const file = join(contentDir("learn"), lesson.track.id, `${lesson.id}.mdx`)
+    const parsed = parseDocSource(await readFile(file, "utf8"))
+    result.push({
+      kind: "lesson",
+      slug: lesson.href.slice(1),
+      title: lesson.title,
+      // Lessons keep their title and summary in the curriculum, not in frontmatter.
+      description: lesson.summary.replaceAll("`", ""),
+      href: lesson.href,
+      markdownHref: `${lesson.href}.md`,
+      category: lesson.track.title,
+      related: lesson.docs.map((link) => link.href),
+      intro: parsed.intro,
+      sections: parsed.sections,
+    })
   }
   return result
 }

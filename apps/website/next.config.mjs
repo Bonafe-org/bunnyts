@@ -50,6 +50,14 @@ const nextConfig = {
         source: "/docs/:path*.md",
         destination: "/api/docs-md/:path*",
       },
+      {
+        source: "/learn.md",
+        destination: "/api/learn-md",
+      },
+      {
+        source: "/learn/:path*.md",
+        destination: "/api/learn-md/:path*",
+      },
     ]
   },
   turbopack: {

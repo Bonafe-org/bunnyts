@@ -1,10 +1,9 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { benchmarkMarkdown } from "./benchmark-table"
-import { DOCS_NAV, type DocNavItem, FLAT_DOCS, normalizeSlug, relatedDocs } from "./docs"
-import { DESCRIPTION, HOME_HEADLINE, SITE_URL } from "./site"
-
-const DOCS_DIR = join(process.cwd(), "content", "docs")
+import { contentDir } from "./content-dir"
+import { type DocNavItem, FLAT_DOCS, normalizeSlug, relatedDocs } from "./docs"
+import { SITE_URL } from "./site"
 
 interface ParsedMdx {
   readonly title: string
@@ -50,11 +49,13 @@ function parseFrontmatter(source: string): ParsedMdx {
 
 /**
  * Converts MDX custom components into clean, token-efficient Markdown
- * suitable for LLM ingestion and clipboard copying.
+ * suitable for LLM ingestion and clipboard copying. `heading` and `summary` replace the
+ * frontmatter's title and description, for pages that keep them elsewhere.
  */
-function mdxToCleanMarkdown(source: string, heading?: string): string {
-  const { title: ownTitle, description, related, body } = parseFrontmatter(source)
+export function mdxToCleanMarkdown(source: string, heading?: string, summary?: string): string {
+  const { title: ownTitle, description: ownDescription, related, body } = parseFrontmatter(source)
   const title = heading ?? ownTitle
+  const description = summary ?? ownDescription
 
   let cleaned = body
     // Expand <CreateCommand command="..." /> into a plain bash fence.
@@ -113,7 +114,7 @@ function mdxToCleanMarkdown(source: string, heading?: string): string {
 }
 
 /** Package pages keep the import name next to the display name: `JWT auth (@bunnyts/auth-jwt)`. */
-function markdownTitle(item: DocNavItem): string {
+export function markdownTitle(item: DocNavItem): string {
   return item.packageId ? `${item.title} (${item.packageId})` : item.title
 }
 
@@ -124,7 +125,7 @@ export async function readDocMarkdown(slugParts?: readonly string[]): Promise<st
 
   const file = slug === "" ? "index.mdx" : `${slug}.mdx`
   try {
-    const raw = await readFile(join(DOCS_DIR, file), "utf8")
+    const raw = await readFile(join(contentDir("docs"), file), "utf8")
     return mdxToCleanMarkdown(raw, item.packageId && markdownTitle(item))
   } catch {
     return null
@@ -133,78 +134,4 @@ export async function readDocMarkdown(slugParts?: readonly string[]): Promise<st
 
 export function docMarkdownHref(slug: string): string {
   return slug === "" ? "/docs.md" : `/docs/${slug}.md`
-}
-
-export async function buildLlmsTxt(): Promise<string> {
-  const lines: string[] = [
-    "# BunnyTS",
-    "",
-    `> ${HOME_HEADLINE}. ${DESCRIPTION}`,
-    "",
-    "BunnyTS is an open-source (MIT) API framework that runs on Bun. Routes compile onto `Bun.serve({ routes })` with Standard Schema validation and secure-by-default headers. Components are copied into your repository as TypeScript source.",
-    "",
-    "## Quick start for coding agents",
-    "",
-    "- Scaffold a new project: `bun create bunnyts my-api`",
-    "- Install agent instructions (`AGENTS.md`): `bunny add agent-rules`",
-    "- Add any component into `src/bunny/<name>/`: `bunny add <name>`",
-    "- Hosted registry MCP server (JSON-RPC 2.0): `https://bunnyts.bonafe.org/mcp`",
-    "- Complete docs bundle in a single file: `https://bunnyts.bonafe.org/llms-full.txt`",
-    "- Every documentation page is available as clean Markdown by appending `.md` to its URL.",
-    "",
-    "## Core conventions",
-    "",
-    "- Default-export `new Bunny()` in `src/app.ts` so Bun auto-serves without calling `.listen()`.",
-    "- Always return through `@bunnyts/core` response helpers (`ok`, `created`, `notFound`, `noContent`, etc.).",
-    "- Always validate route `params`, `query`, `body`, and `headers` with a Standard Schema library (`valibot`, `zod`, `arktype`).",
-    "- Verify changes with `bun check && bun test` using in-process `app.fetch(new Request(...))` tests.",
-  ]
-
-  for (const group of DOCS_NAV) {
-    // Package categories reuse two guide group names ("Core", "Integrations").
-    const heading = group.section === "packages" ? `Packages: ${group.title}` : group.title
-    lines.push("", `## ${heading}`, "")
-    for (const item of group.items) {
-      const mdPath = docMarkdownHref(item.slug)
-      const file = item.slug === "" ? "index.mdx" : `${item.slug}.mdx`
-      let desc = ""
-      try {
-        const raw = await readFile(join(DOCS_DIR, file), "utf8")
-        desc = parseFrontmatter(raw).description
-      } catch {
-        // Ignore missing description
-      }
-      lines.push(
-        desc
-          ? `- [${markdownTitle(item)}](${SITE_URL}${mdPath}): ${desc}`
-          : `- [${markdownTitle(item)}](${SITE_URL}${mdPath})`,
-      )
-    }
-  }
-
-  return `${lines.join("\n")}\n`
-}
-
-export async function buildLlmsFullTxt(): Promise<string> {
-  const sections: string[] = [
-    "# BunnyTS — Complete Documentation",
-    "",
-    "> Complete Markdown documentation for BunnyTS and all official packages. Source index: https://bunnyts.bonafe.org/llms.txt",
-  ]
-
-  for (const item of FLAT_DOCS) {
-    const slugParts = item.slug === "" ? [] : item.slug.split("/")
-    const md = await readDocMarkdown(slugParts)
-    if (!md) continue
-    sections.push(
-      "",
-      "---",
-      "",
-      `<!-- Source: ${SITE_URL}${docMarkdownHref(item.slug)} -->`,
-      "",
-      md.trim(),
-    )
-  }
-
-  return `${sections.join("\n")}\n`
 }

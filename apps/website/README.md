@@ -113,6 +113,8 @@ apps/website/
 │   ├── docs/[[...slug]]/       Every MDX page in content/docs
 │   ├── docs/packages/page.tsx  Package catalog
 │   ├── api/docs-md/            Markdown twin of each page (`/docs/<slug>.md`)
+│   ├── api/learn-md/           Markdown twin of each lesson (`/learn/<track>/<lesson>.md`)
+│   ├── docs/index.json/        Machine-readable index of every page and lesson
 │   ├── llms.txt, llms-full.txt Index and full bundle for agents
 │   ├── search-index.json/      Search records for the command palette
 │   ├── explorer/               Architecture Explorer: package graph, request lifecycle
@@ -143,7 +145,10 @@ apps/website/
 ├── lib/
 │   ├── manifests.ts            loadManifests() — bundled snapshot
 │   ├── docs.ts                 Navigation, frontmatter, table of contents, MDX compile
-│   ├── docs-raw.ts             MDX → clean Markdown, llms.txt builders
+│   ├── docs-raw.ts             MDX → clean Markdown
+│   ├── llms.ts                 llms.txt and llms-full.txt, from the content registry
+│   ├── mcp-docs.ts             The documentation tools on /mcp (listDocs, searchDocs, getDoc)
+│   ├── content-dir.ts          Finds content/ from the website folder or the repo root
 │   ├── highlight.ts            Shiki highlighter (server only)
 │   ├── content/                Content registry: one description of every page
 │   ├── search.ts, commands.ts  Client search index; the palette's `bunny …` grammar

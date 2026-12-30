@@ -5,6 +5,7 @@ import type { ReactElement } from "react"
 import rehypeSlug from "rehype-slug"
 import remarkGfm from "remark-gfm"
 import { mdxComponents } from "@/components/mdx-components"
+import { contentDir } from "./content-dir"
 import { CATEGORY_ORDER, categoryOf } from "../../../packages/cli/src/ui/categories"
 import { packageId, packageTitle } from "./package-titles"
 
@@ -222,8 +223,6 @@ export interface CompiledDoc {
   readonly next: DocNavItem | null
 }
 
-const DOCS_DIR = join(process.cwd(), "content", "docs")
-
 /**
  * Matches github-slugger / rehype-slug heading ids so TOC anchor links
  * resolve cleanly to the rendered heading elements.
@@ -373,7 +372,7 @@ export async function compileDoc(slugParts?: readonly string[]): Promise<Compile
   if (!nav) return null
 
   const file = slug === "" ? "index.mdx" : `${slug}.mdx`
-  const filePath = join(DOCS_DIR, file)
+  const filePath = join(contentDir("docs"), file)
   let source: string
   try {
     source = await readFile(filePath, "utf8")

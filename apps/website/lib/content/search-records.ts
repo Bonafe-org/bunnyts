@@ -2,8 +2,8 @@
 import { LIFECYCLE_STAGES } from "../architecture-meta"
 import type { ContentEntry, ContentKind } from "./index"
 
-/** What a record points at: a page of content, an Explorer stage, or a lesson. */
-export type SearchKind = ContentKind | "stage" | "lesson"
+/** What a record points at: a page of content, or a stage in the Architecture Explorer. */
+export type SearchKind = ContentKind | "stage"
 
 export interface SearchRecord {
   readonly id: string

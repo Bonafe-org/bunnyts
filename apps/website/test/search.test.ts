@@ -5,6 +5,7 @@ import { COMMANDS, isCommandInput, parseCommand } from "../lib/commands"
 import type { ContentEntry } from "../lib/content"
 import { toSearchRecords } from "../lib/content/search-records"
 import { FLAT_DOCS } from "../lib/docs"
+import { FLAT_LESSONS } from "../lib/learn/curriculum"
 import { createSearchIndex, type SearchIndex } from "../lib/search"
 
 const ROOT = join(import.meta.dir, "..")
@@ -21,8 +22,17 @@ beforeAll(async () => {
 })
 
 describe("content registry", () => {
-  test("describes every docs page once, with the title the page shows", () => {
-    expect(entries.map((entry) => entry.href)).toEqual(FLAT_DOCS.map((doc) => doc.href))
+  test("describes every docs page and lesson once, with the title the page shows", () => {
+    expect(entries.map((entry) => entry.href)).toEqual([
+      ...FLAT_DOCS.map((doc) => doc.href),
+      ...FLAT_LESSONS.map((lesson) => lesson.href),
+    ])
+    expect(entries.find((entry) => entry.href === "/learn/build/validation")).toMatchObject({
+      kind: "lesson",
+      category: "Build an API",
+      title: "Validate input",
+      markdownHref: "/learn/build/validation.md",
+    })
     const routing = entries.find((entry) => entry.slug === "routing")
     expect(routing).toMatchObject({ kind: "doc", category: "Core", title: "Routing" })
     expect(routing?.sections[0]).toMatchObject({ id: "verb-methods", heading: "Verb methods" })

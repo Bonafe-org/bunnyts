@@ -6,13 +6,14 @@
  * faster + lets these run as part of the workspace `bun test` invocation.
  */
 
-import { describe, expect, test } from "bun:test"
+import { describe, expect, spyOn, test } from "bun:test"
 import { GET as healthzGET } from "../app/healthz/route"
 import { GET as componentGET } from "../app/r/[file]/route"
 import { GET as indexGET } from "../app/r/index.json/route"
 import { GET as schemaAliasGET } from "../app/schema.json/route"
 import { GET as schemaGET } from "../app/schema/[file]/route"
 import { GET as mcpGET, POST as mcpPOST } from "../app/mcp/route"
+import { errorForCaller, rpcError } from "../lib/mcp-docs"
 import { loadManifests } from "../lib/manifests"
 import { FLAT_DOCS } from "../lib/docs"
 import { getPackagePerf } from "../lib/package-perf"
@@ -194,6 +195,172 @@ describe("/mcp", () => {
     expect(preview.name).toBe("cors")
     expect(preview.perf?.scope).toBe("hot-path")
     expect(preview.perf?.bundle.minKb).toBeGreaterThan(0)
+  })
+})
+
+describe("/mcp documentation tools", () => {
+  const post = (body: unknown) =>
+    mcpPOST(new Request("http://localhost/mcp", { method: "POST", body: JSON.stringify(body) }))
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const res = await post({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args },
+    })
+    return (await res.json()) as {
+      result?: { content: { text: string }[] }
+      error?: { code: number; message: string }
+    }
+  }
+  const payload = <T>(body: Awaited<ReturnType<typeof call>>) =>
+    JSON.parse(body.result!.content[0]!.text) as T
+
+  test("initialize answers with a protocol version the client asked for, or the newest", async () => {
+    const asked = await post({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2024-11-05" },
+    })
+    expect(
+      ((await asked.json()) as { result: { protocolVersion: string } }).result.protocolVersion,
+    ).toBe("2024-11-05")
+    const unknown = await post({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "initialize",
+      params: { protocolVersion: "1999-01-01" },
+    })
+    const body = (await unknown.json()) as {
+      result: { protocolVersion: string; capabilities: { tools: object }; instructions: string }
+    }
+    expect(body.result.protocolVersion).toBe("2025-06-18")
+    expect(body.result.capabilities.tools).toEqual({})
+    expect(body.result.instructions).toContain("searchDocs")
+  })
+
+  test("a notification gets 202 and no body; ping answers", async () => {
+    const res = await post({ jsonrpc: "2.0", method: "notifications/initialized" })
+    expect(res.status).toBe(202)
+    expect(await res.text()).toBe("")
+    const ping = await post({ jsonrpc: "2.0", id: 9, method: "ping" })
+    expect(await ping.json()).toEqual({ jsonrpc: "2.0", id: 9, result: {} })
+  })
+
+  test("a message that is not a request is refused", async () => {
+    for (const bad of ["[]", "null", '{"jsonrpc":"2.0","id":1}', "not json"]) {
+      const res = await mcpPOST(new Request("http://localhost/mcp", { method: "POST", body: bad }))
+      expect(res.status).toBe(400)
+    }
+  })
+
+  test("listDocs lists guides, packages and lessons, and filters by kind", async () => {
+    type Page = { kind: string; url: string; markdown: string; title: string }
+    const all = payload<Page[]>(await call("listDocs", {}))
+    expect(new Set(all.map((page) => page.kind))).toEqual(new Set(["doc", "package", "lesson"]))
+    const lessons = payload<Page[]>(await call("listDocs", { kind: "lesson" }))
+    expect(lessons).toHaveLength(9)
+    expect(lessons[0]).toMatchObject({
+      url: "https://bunnyts.bonafe.org/learn/start/setup",
+      markdown: "https://bunnyts.bonafe.org/learn/start/setup.md",
+    })
+    expect((await call("listDocs", { kind: "secrets" })).error?.code).toBe(-32602)
+  })
+
+  test("searchDocs finds a page and a section, within its limits", async () => {
+    type Hit = {
+      kind: string
+      title: string
+      heading?: string
+      path: string
+      url: string
+      snippet: string
+    }
+    const hits = payload<Hit[]>(await call("searchDocs", { q: "cors" }))
+    expect(hits[0]).toMatchObject({ kind: "package", path: "/docs/packages/cors" })
+    expect(hits.length).toBeLessThanOrEqual(8)
+
+    const one = payload<Hit[]>(await call("searchDocs", { q: "middleware", limit: 1 }))
+    expect(one).toHaveLength(1)
+    const many = payload<Hit[]>(await call("searchDocs", { q: "middleware", limit: 5000 }))
+    expect(many.length).toBeLessThanOrEqual(12)
+    const lessons = payload<Hit[]>(await call("searchDocs", { q: "middleware", kind: "lesson" }))
+    expect(lessons.length).toBeGreaterThan(0)
+    expect(lessons.every((hit) => hit.kind === "lesson")).toBe(true)
+
+    // A very long query is cut, not run in full.
+    expect((await call("searchDocs", { q: "x".repeat(100_000) })).result).toBeDefined()
+    expect((await call("searchDocs", { q: "   " })).error?.code).toBe(-32602)
+    expect((await call("searchDocs", {})).error?.code).toBe(-32602)
+  })
+
+  test("getDoc returns the page the site serves as Markdown, by path or by URL", async () => {
+    type Doc = { kind: string; title: string; url: string; content: string }
+    const guide = payload<Doc>(await call("getDoc", { path: "/docs/routing" }))
+    expect(guide.content.startsWith("# Routing")).toBe(true)
+    for (const path of [
+      "docs/routing",
+      "/docs/routing.md",
+      "/docs/routing/",
+      "https://bunnyts.bonafe.org/docs/routing.md#verb-methods",
+    ]) {
+      expect(payload<Doc>(await call("getDoc", { path })).content).toBe(guide.content)
+    }
+    expect(payload<Doc>(await call("getDoc", { path: "/docs" })).title).toBe("Introduction")
+
+    const lesson = payload<Doc>(await call("getDoc", { path: "/learn/start/first-route" }))
+    expect(lesson.kind).toBe("lesson")
+    expect(lesson.content).toContain("### Checks")
+    expect(lesson.content).toContain("### One solution")
+  })
+
+  test("getDoc only reads pages it knows; a path is looked up, never opened", async () => {
+    for (const path of [
+      "/../../etc/passwd",
+      "/docs/../../package.json",
+      "file:///etc/passwd",
+      "https://example.com/docs/routing",
+      "/docs/nope",
+      "",
+      "x".repeat(5000),
+    ]) {
+      const body = await call("getDoc", { path })
+      expect(body.result).toBeUndefined()
+      expect(body.error?.code).toBe(-32602)
+    }
+    expect((await call("getDoc", { path: 42 })).error?.code).toBe(-32602)
+  })
+
+  test("only errors written for the caller reach the caller", () => {
+    const logged = spyOn(console, "error").mockImplementation(() => {})
+    try {
+      expect(errorForCaller(rpcError(-32602, "name must be a string"))).toEqual({
+        code: -32602,
+        message: "name must be a string",
+      })
+      const internal = new TypeError("ENOENT: no such file, open '/var/task/content/docs/x.mdx'")
+      expect(errorForCaller(internal)).toEqual({ code: -32603, message: "internal error" })
+      expect(errorForCaller("boom")).toEqual({ code: -32603, message: "internal error" })
+      expect(errorForCaller(null)).toEqual({ code: -32603, message: "internal error" })
+      // It is still logged for whoever runs the site.
+      expect(logged).toHaveBeenCalledTimes(3)
+    } finally {
+      logged.mockRestore()
+    }
+  })
+
+  test("a malformed tools/call is refused without an internal message", async () => {
+    const broken = await post({ jsonrpc: "2.0", id: 2, method: "tools/call", params: 7 })
+    const answer = (await broken.json()) as { error: { code: number; message: string } }
+    expect(answer.error.code).toBe(-32601)
+    const noArgs = await post({
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: { name: "getDoc", arguments: null },
+    })
+    expect(((await noArgs.json()) as { error: { code: number } }).error.code).toBe(-32602)
   })
 })
 
