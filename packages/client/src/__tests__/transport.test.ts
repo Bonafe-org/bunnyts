@@ -19,6 +19,8 @@ const app = new Bunny()
   .get("/gone", () => notFound())
   .get("/empty", () => ok(null))
   .get("/bare", () => new Response(null))
+  .get("/file", () => new Response(new Uint8Array([0, 1, 254, 255]), { headers: png }))
+  .get("/notes.txt", () => new Response("plain text"))
   .get("/problem", () => problem({ code: "teapot", message: "I'm a teapot" }, 418))
   .get("/broken", () => new Response("<h1>Bad gateway", { status: 502, headers: json }))
   .listen(0)
@@ -136,6 +138,13 @@ describe("receiving", () => {
     expect(await failure("/problem")).toEqual([418, "teapot", "I'm a teapot"])
   })
 
+  test("a download is its bytes, and text is a string", async () => {
+    const bytes = await get("/file")
+    expect(bytes).toBeInstanceOf(ArrayBuffer)
+    expect([...new Uint8Array(bytes as ArrayBuffer)]).toEqual([0, 1, 254, 255])
+    expect(await get("/notes.txt")).toBe("plain text")
+  })
+
   test("empty successes are undefined", async () => {
     expect(await get("/empty")).toBeUndefined()
     expect(await get("/bare")).toBeUndefined()
@@ -233,6 +242,7 @@ describe("subscribe()", () => {
 })
 
 const json = { "content-type": "application/json" }
+const png = { "content-type": "image/png" }
 function problem(body: object, status: number): Response {
   const headers = { "content-type": "application/problem+json" }
   return new Response(JSON.stringify(body), { status, headers })

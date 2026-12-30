@@ -61,7 +61,8 @@ The hypothesis did not hold.
   at one file. It is the most that loading the program in-process could save per
   request.
 - **Above about 100 files the process is already paid for.** At 1000 files Blood is
-  about a third faster with the process start included.
+  about a third faster with the process start included (at the time; see the last
+  section of [E9](E9-compute-backends.md) for what changed).
 - **Where the 6 ms matters, TypeScript is already under a millisecond.** A request for
   a handful of files is not a workload that needs a native backend.
 - **In the indexer** the cost is small: it hashes in requests of 400 files, so this

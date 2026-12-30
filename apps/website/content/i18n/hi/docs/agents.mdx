@@ -1,0 +1,62 @@
+---
+sourceHash: d8c5cb59edc4
+title: AI Agents
+seoTitle: BunnyTS के साथ LangChain और LangGraph Agents serve करें
+description: LangChain या LangGraph agent को BunnyTS API के पीछे रखें, streaming, cancellation, हर user के threads, token budgets और वैकल्पिक LangSmith tracing के साथ।
+---
+
+BunnyTS का अपना कोई agent framework नहीं है। Agent को [LangChain](https://docs.langchain.com/oss/javascript/langchain/overview) या [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview) से बनाएँ, और BunnyTS उसे serve करता है: validation, auth, streaming, cancellation, budgets और हर user के threads।
+
+| Component                               | क्या जोड़ता है                                                      |
+| --------------------------------------- | ------------------------------------------------------------------- |
+| [`langchain`](/docs/packages/langchain) | JSON और streaming routes, cancellation, token budgets, route tools। |
+| [`langgraph`](/docs/packages/langgraph) | हर user के threads, SQLite checkpoints, HTTP पर interrupts।         |
+| [`langsmith`](/docs/packages/langsmith) | LangSmith में tracing, secrets mask करके। वैकल्पिक।                 |
+
+इनमें से कोई भी `@bunnyts/core` का हिस्सा नहीं है। जो API इन्हें नहीं जोड़ती, वह LangChain से कुछ भी install नहीं करती।
+
+## एक chat route
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes, tokenBudget} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
+
+export default new Bunny().router({
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string().max(4_000)}),
+    input: ({body}) => ({messages: [{role: 'user', content: body.message}]}),
+    budget: tokenBudget({
+      limit: 200_000,
+      windowMs: 24 * 60 * 60 * 1000,
+      key: ({ctx}) => ctx.auth?.current?.user.id ?? ''
+    })
+  })
+});
+```
+
+## HTTP layer किसके लिए ज़िम्मेदार है
+
+- **कौन call कर रहा है।** Auth को agent से पहले रखें, जैसे किसी भी route पर। Budgets और threads user को `ctx` से लेते हैं।
+- **Agent तक क्या पहुँचता है।** `body` ज़रूरी है और validate होती है। Message की लंबाई की सीमा वहीं लगाएँ।
+- **Agent क्या कर सकता है।** [`routeTools()`](/docs/packages/langchain#api-routes-as-tools) के साथ tool call, user के रूप में आपकी API को की गई call होती है, इसलिए आपकी मौजूदा जाँचें लागू होती हैं। Model जो लौटाता है उसे untrusted input मानें: tool arguments validate करें, और जो कुछ भी वापस नहीं लिया जा सकता उसके लिए approval ज़रूरी करें।
+- **यह कितना ख़र्च कर सकता है।** हर user के लिए एक [`tokenBudget()`](/docs/packages/langchain#token-budgets), एक `timeoutMs`, और हर run के लिए LangChain की call limits।
+- **आपके servers से क्या बाहर जाता है।** Prompts आपके model provider के पास जाते हैं। वे LangSmith के पास केवल तब जाते हैं जब आप उसे जोड़ते हैं।
+
+## Secrets
+
+Model और LangSmith की API keys server-side रहती हैं। Web या mobile app आपकी API को call करता है, provider को सीधे कभी नहीं।
+
+## उदाहरण
+
+[`apps/examples/agent`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/agent) एक support agent है, जिसमें API के ज़रिए caller के orders पढ़ने वाला tool, approval का इंतज़ार करने वाला refund, SQLite में threads, और हर user का budget है। यह एक scripted model के साथ चलता है, इसलिए इसे किसी API key की ज़रूरत नहीं।
+
+## क्या शामिल नहीं है
+
+- Tests LangChain के fake models इस्तेमाल करते हैं। Agent उदाहरण में local Ollama server पर असली model वाला एक test भी है, जो `qwen3:4b-instruct` के साथ पास हुआ और CI में नहीं चलता। Hosted providers को call नहीं किया जाता।
+- React Native और Expo पर streaming test नहीं की गई है।
+- Connection टूटने के बाद stream को resume नहीं किया जा सकता। Thread की state पढ़ें और वहीं से आगे बढ़ें।
+- Budgets और SQLite threads एक server के लिए हैं। कई servers के लिए shared store चाहिए।

@@ -20,6 +20,7 @@ method is [ADR 0003](../adr/0003-experiment-method.md); the code is in
 | [EXP-0012](EXP-0012.md) | Do the slowest answers get worse with connections or size?             | Not visibly, next to `Bun.serve()`; p99 is noisy                      |
 | [EXP-0013](EXP-0013.md) | Does the comparison hold over random traffic?                          | Yes: less CPU than Elysia, Hono, and Fastify                          |
 | [EXP-0014](EXP-0014.md) | What does a compiled app cost to build, start, and keep?               | 20 ms to start, 21 MB of memory; 1.7 MB more than `Bun.serve()`       |
+| [EXP-0015](EXP-0015.md) | What does `agentRoutes()` add to a streamed run?                       | 3.3 µs per event                                                      |
 
 ## Writing an experiment
 
