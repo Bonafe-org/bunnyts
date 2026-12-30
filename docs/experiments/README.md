@@ -15,6 +15,10 @@ method is [ADR 0003](../adr/0003-experiment-method.md); the code is in
 | [EXP-0007](EXP-0007.md) | Does type checking keep up with many routes?                     | 1000 routes and a client: 141 ms                                      |
 | [EXP-0008](EXP-0008.md) | What does each app add to a workspace?                           | Nothing to install; about 23 ms to check                              |
 | [EXP-0009](EXP-0009.md) | What does the API add to a desktop app?                          | 30 ms to start, 18 MB of memory, 76 MB on disk                        |
+| [EXP-0011](EXP-0011.md) | How much CPU does a request cost, over seven kinds of route? | Level with Elysia except on errors; Hono and Fastify spend more |
+| [EXP-0012](EXP-0012.md) | Do the slowest answers get worse with connections or size? | Not visibly, next to `Bun.serve()`; p99 is noisy |
+| [EXP-0013](EXP-0013.md) | Does the comparison hold over random traffic? | Yes: less CPU than Elysia, Hono, and Fastify |
+| [EXP-0014](EXP-0014.md) | What does a compiled app cost to build, start, and keep? | 20 ms to start, 21 MB of memory; 1.7 MB more than `Bun.serve()` |
 
 ## Writing an experiment
 
@@ -40,6 +44,15 @@ zero.
 - A record is never edited by hand. To correct one, run again.
 - Inputs that are drawn at random come from the experiment's seed.
 - Close other heavy processes first, and say in the write-up if you could not.
+
+## Regressions
+
+`bun run bench:regression [commit]` compares the core with another commit, in a
+temporary worktree. Every measurement gets a fresh process, and the two versions
+alternate in random order. It fails only when the whole 99% interval is above a
+10% slowdown (`LAB_LIMIT`), because shared CI machines are noisy. Smaller
+slowdowns need an experiment. CI runs it on every pull request, against the
+branch it merges into.
 
 ## Scheduled runs
 

@@ -465,7 +465,8 @@ export function Benchmark() {
 
       <p className="mt-8 text-center font-mono text-[11px] text-zinc-600">
         {data.cpuModel} · Bun {data.bunVersion} · Node {data.nodeVersion} · {data.serverWorkers}{" "}
-        worker · {data.connections} conns · BunnyTS runs in minimal mode (security headers off)
+        worker · {data.connections} conns · BunnyTS runs in minimal mode (security headers off) ·
+        measured before the fork, as Hyper
       </p>
     </section>
   )
