@@ -98,7 +98,7 @@ async function main(): Promise<number> {
         stdout: "pipe",
         stderr: "inherit",
       })
-      const output = await child.stdout.text()
+      const output = await new Response(child.stdout).text()
       if ((await child.exited) !== 0) throw new Error(`the measurement of ${root} failed`)
       return JSON.parse(output)
     }
