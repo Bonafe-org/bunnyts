@@ -4,6 +4,10 @@ import { describe, expect, test } from "bun:test"
 import { mkdir, readdir, rm } from "node:fs/promises"
 import { join } from "node:path"
 import { parseProgress } from "../components/learn/progress"
+import { getContentEntries } from "../lib/content"
+import { toSearchRecords } from "../lib/content/search-records"
+import { FLAT_DOCS } from "../lib/docs"
+import { readLessonSource } from "../lib/learn"
 import { FLAT_LESSONS, TRACKS } from "../lib/learn/curriculum"
 import { EXERCISES } from "../lib/learn/exercises"
 import { evaluateChecks, type LessonCheck } from "../lib/learn/types"
@@ -13,15 +17,6 @@ import { PLAYGROUND_MODULES } from "../playground/modules"
 import { createRunner } from "../playground/run"
 
 const SITE = join(import.meta.dir, "..")
-
-// The content loaders resolve `content/` from the working directory when they are first
-// imported, as they do under Next.js, so import them from the website's folder.
-const cwd = process.cwd()
-process.chdir(SITE)
-const [{ FLAT_DOCS }, { lessonSearchRecords, readLessonSource }] = await Promise.all([
-  import("../lib/docs"),
-  import("../lib/learn"),
-]).finally(() => process.chdir(cwd))
 
 async function mark(project: PlaygroundProject, checks: readonly LessonCheck[]) {
   const run = createRunner(PLAYGROUND_MODULES)
@@ -90,7 +85,7 @@ describe("curriculum", () => {
   })
 
   test("lessons and their headings are in the search index", async () => {
-    const records = await lessonSearchRecords()
+    const records = toSearchRecords(await getContentEntries())
     for (const lesson of FLAT_LESSONS) {
       expect(records.some((record) => record.id === lesson.href)).toBe(true)
     }
