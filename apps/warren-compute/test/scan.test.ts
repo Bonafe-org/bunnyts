@@ -144,6 +144,14 @@ describe("outside a git work tree", () => {
     })
   })
 
+  test("the inside of .git is walked: git cannot list it, and that failure is not the answer", async () => {
+    await using ws = await repository({ "a.txt": "a" })
+    await writeFiles(ws.root, { ".git/info/note.txt": "kept by hand" })
+    const { output } = await scan(join(ws.root, ".git"), { prefix: "info" })
+    expect(output.source).toBe("walk")
+    expect(output.files.map((f) => f.path)).toContain("info/note.txt")
+  })
+
   test("exclude and prefix apply to a walk", async () => {
     await using ws = await workspace()
     await writeFiles(ws.root, { "dist/out.js": "x", "dir/dist/out.js": "x", "dir/keep.log": "x" })

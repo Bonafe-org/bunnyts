@@ -1,0 +1,21 @@
+{
+  "id": "PERF-0003",
+  "title": "repository.diff against HEAD: git started in three rounds, or in two",
+  "hypothesis": "The request is six git processes in three rounds: where the root is (11 ms), then HEAD and the branch (17 ms), then diff and status together (about 30 ms, status being the longer). Status needs none of the earlier answers, so starting it with the first round and folding the first two rounds into one should leave about the time of rev-parse plus diff, a third or more below the three rounds, with the same entries.",
+  "baseline": "three-rounds",
+  "variants": [
+    {
+      "id": "three-rounds",
+      "description": "rev-parse; then HEAD and branch; then diff and status (the code before)",
+      "module": "./variants.ts",
+      "export": "threeRounds"
+    },
+    {
+      "id": "two-rounds",
+      "description": "status with every rev-parse; then diff",
+      "module": "./variants.ts",
+      "export": "twoRounds"
+    }
+  ],
+  "parameters": { "root": "this checkout", "cache": "warm" }
+}
