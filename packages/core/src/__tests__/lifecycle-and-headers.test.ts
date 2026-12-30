@@ -664,5 +664,4 @@ describe("boot rollback / dispose invariants and non-blocking limitBody cancella
     expect(res.status).toBe(401)
     expect(seenTraceIds).toEqual(["trace-123"])
   })
-
 })

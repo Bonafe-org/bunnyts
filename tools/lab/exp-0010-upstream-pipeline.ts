@@ -112,7 +112,9 @@ async function check(id: string, port: number, workload: Workload): Promise<void
   const [requestLine = "", ...headerLines] = head.split("\r\n")
   const [method = "GET", path = "/"] = requestLine.split(" ")
   const headers = Object.fromEntries(
-    headerLines.map((line) => line.split(": ") as [string, string]).filter(([name]) => name !== "Host"),
+    headerLines
+      .map((line) => line.split(": ") as [string, string])
+      .filter(([name]) => name !== "Host"),
   )
   const answer = await fetch(`http://127.0.0.1:${port}${path}`, {
     method,
@@ -127,7 +129,8 @@ async function check(id: string, port: number, workload: Workload): Promise<void
 
 try {
   const ports = new Map<string, number>()
-  for (const [id, framework] of Object.entries(FRAMEWORKS)) ports.set(id, await serve(id, framework))
+  for (const [id, framework] of Object.entries(FRAMEWORKS))
+    ports.set(id, await serve(id, framework))
 
   for (const workload of WORKLOADS) {
     const variants: Variant[] = []

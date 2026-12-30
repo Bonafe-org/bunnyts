@@ -458,7 +458,8 @@ function fastJsonPost(
   const cl = parseStrictContentLength(clHeader)
   if (cl <= 0) return null
   const limit = cr.bodyLimitBytes
-  if (cl > limit) return handleErrorSync(payloadTooLarge(cl, limit), https, rt, false, req, cr.headers)
+  if (cl > limit)
+    return handleErrorSync(payloadTooLarge(cl, limit), https, rt, false, req, cr.headers)
   const bodyStandard = cr.route.body ? cr.route.body["~standard"] : null
 
   // `app.fetch()` is not socket-framed: the stream can be longer than the declared length,
@@ -492,7 +493,14 @@ function fastJsonPost(
       )
     },
     (err: unknown) =>
-      handleErrorSync(err instanceof BunnyError ? err : invalidJsonError(err), https, rt, false, req, cr.headers),
+      handleErrorSync(
+        err instanceof BunnyError ? err : invalidJsonError(err),
+        https,
+        rt,
+        false,
+        req,
+        cr.headers,
+      ),
   )
 }
 
@@ -513,8 +521,10 @@ function compileJsonPost(
   ) => Response | Promise<Response>,
 ): BunRouteHandler {
   const limit = cr.bodyLimitBytes
-  const badHttp = (err: unknown): Response => handleErrorSync(invalidJsonError(err), false, rt, false, undefined, cr.headers)
-  const badHttps = (err: unknown): Response => handleErrorSync(invalidJsonError(err), true, rt, false, undefined, cr.headers)
+  const badHttp = (err: unknown): Response =>
+    handleErrorSync(invalidJsonError(err), false, rt, false, undefined, cr.headers)
+  const badHttps = (err: unknown): Response =>
+    handleErrorSync(invalidJsonError(err), true, rt, false, undefined, cr.headers)
 
   return (req: Request, server?: unknown): Response | Promise<Response> => {
     if (server !== currentIpServer && server !== undefined) trackServer(server)
@@ -534,7 +544,8 @@ function compileJsonPost(
     if (clHeader === null) return dispatchWithScope(cr, params, req, https, warmBooted)
     const cl = parseStrictContentLength(clHeader)
     if (cl <= 0) return dispatchWithScope(cr, params, req, https, warmBooted)
-    if (cl > limit) return handleErrorSync(payloadTooLarge(cl, limit), https, rt, false, req, cr.headers)
+    if (cl > limit)
+      return handleErrorSync(payloadTooLarge(cl, limit), https, rt, false, req, cr.headers)
 
     return req
       .json()
