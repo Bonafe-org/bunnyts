@@ -111,6 +111,21 @@ function firstDifference(a: readonly unknown[], b: readonly unknown[]): string {
   return ""
 }
 
+/** The `sourceHash` a translation carries, if it was ever stamped. */
+export function translationStamp(translated: string): string | undefined {
+  return /^sourceHash:\s*(\S+)\s*$/m.exec(normalize(translated).split("\n---")[0] ?? "")?.[1]
+}
+
+/**
+ * True when the English page changed after the translation was stamped. Such a page is
+ * served with a note saying so, and is not held to the English page's new structure until
+ * someone brings it up to date: editing an English page must not break five translations.
+ */
+export function isBehind(english: string, translated: string): boolean {
+  const stamp = translationStamp(translated)
+  return stamp !== undefined && stamp !== sourceHash(english)
+}
+
 /** What a translation changed that it must not; empty when only the prose differs. */
 export function translationProblems(english: string, translated: string): string[] {
   const source = pageShape(english)

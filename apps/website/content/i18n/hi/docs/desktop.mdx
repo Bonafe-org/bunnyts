@@ -1,5 +1,5 @@
 ---
-sourceHash: fb88cda19423
+sourceHash: 1cf4d34be0be
 title: Desktop
 seoTitle: Bun, Tauri और Local API के साथ Desktop App बनाएँ
 description: BunnyTS API को Windows, macOS और Linux के लिए Tauri desktop app में pack करें, या उसी app को अपने server पर चल रही API से जोड़ें।
@@ -57,4 +57,4 @@ bunx create-bunnyts my-app --template desktop-next
 
 ## क्या test किया जाता है
 
-हर बदलाव के लिए CI, Windows और Linux पर हर template से एक app बनाता है, उसकी window खोलता है, और token, रुकने के दोनों तरीक़ों और installer की जाँच करता है। Apple silicon वाले macOS पर `desktop` ने वही जाँचें पास कीं, जहाँ `.app` bundle उसका package था। `desktop-next` ने वहाँ उन्हें अभी पूरा नहीं किया है, और GitHub के पास अक्सर कोई Mac खाली नहीं होता, इसलिए कोई बदलाव macOS run के बिना भी अंदर जा सकता है। Signing, notarization और automatic updates template का हिस्सा नहीं हैं और test नहीं किए जाते।
+हर बदलाव के लिए CI, Windows और Linux पर हर template से एक app बनाता है, उसकी window खोलता है, और token, रुकने के दोनों तरीक़ों और installer की जाँच करता है। Apple silicon वाले macOS पर दोनों templates वही जाँचें पास करते हैं, जहाँ `.app` bundle उनका package होता है। GitHub के पास कम Macs हैं, इसलिए ये जाँचें बदलाव के merge होने के बाद चलती हैं, और उससे पहले केवल तब जब बदलाव templates को छूता है। Signing, notarization और automatic updates template का हिस्सा नहीं हैं और test नहीं किए जाते।

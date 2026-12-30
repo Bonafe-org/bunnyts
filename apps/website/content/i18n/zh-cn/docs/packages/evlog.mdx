@@ -1,5 +1,5 @@
 ---
-sourceHash: 9335ce10b6fb
+sourceHash: 2cc20046e67a
 title: '@bunnyts/evlog'
 seoTitle: 为 BunnyTS API 提供 evlog 宽事件可观测性
 description: BunnyTS 的原生 evlog 集成，支持一行配置、带类型的 ctx.log、基于 AsyncLocalStorage 的 useLogger()、结构化错误、流式响应延迟发出以及 drain。
@@ -92,7 +92,7 @@ export default bunny()
   });
 ```
 
-`EvlogError` 会被桥接为 `BunnyError` 的线上响应（兼容用于 RFC 9457 的 `formatError: problemJson()`），而 `internal` 会从 HTTP 响应中剥离，只保留在发出的宽事件中。既不是 `EvlogError` 也不是 `BunnyError` 的异常，在线上仍然被掩盖为 `500 Internal Server Error`。
+`EvlogError` 会被桥接为 `BunnyError` 的线上响应（兼容用于 RFC 9457 的 `formatError: problemJson()`），而 `internal` 会从 HTTP 响应中剥离，只保留在发出的宽事件中。如果一个 `EvlogError` 被包装成 `500 internal_error` 的 cause 到达（失败的 Effect 就是这样），它会被解包，并以它自己的状态码应答。既不是 `EvlogError` 也不是 `BunnyError` 的异常，在线上仍然被掩盖为 `500 Internal Server Error`。
 
 ## 流式响应
 

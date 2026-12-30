@@ -38,6 +38,34 @@ new Bunny().get('/inspect/:id', ({req, url, params, query, body, headers, cookie
 | `cookies`         | `() => CookieMap` | Lazy accessor for Bun's native `CookieMap`; mutations (`set`, `delete`) flush to `Set-Cookie` automatically.           |
 | `responseHeaders` | `Headers`         | Lazy outgoing response headers flushed onto the returned `Response` (`server` stripped, multi-`Set-Cookie` preserved). |
 | `ctx`             | `AppContext`      | Decorated and derived context values (db, logger, user, etc.).                                                         |
+| `defer`           | `(task) => void`  | Runs `task` after the response is produced. See [After the response](#after-the-response).                             |
+
+A header the route declares in `meta.headers` wins over the same header set through `responseHeaders`, and is sent on the route's error responses too. Use `meta.headers` for what must hold whatever the handler does, such as `cache-control: no-store`.
+
+## After the response
+
+`defer(task)` queues work the client shouldn't wait for, such as an audit log, a webhook or a metric:
+
+```ts
+import {Bunny} from '@bunnyts/core';
+
+export default new Bunny().post('/orders', async ({body, defer}) => {
+  const order = {id: crypto.randomUUID(), items: body};
+  defer(async () => {
+    await fetch('https://hooks.example.com/orders', {
+      method: 'POST',
+      body: JSON.stringify(order)
+    });
+  });
+  return order;
+});
+```
+
+- Tasks start once the response is produced and run one after another, in the order queued.
+- A task that throws is logged with `bunny: deferred task failed`; the ones after it still run.
+- They run when the handler throws or times out as well. Queue a task after the step it depends on if it must not.
+- A request can queue 64 tasks. The 65th `defer()` throws, as does a call after the response.
+- `close()` and `dispose()` wait up to 10 seconds for tasks still running, then go on. A process that is killed loses them: put work that must not be lost on a job queue.
 
 ## Return value coercion
 

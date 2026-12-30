@@ -1,5 +1,5 @@
 ---
-sourceHash: 2d49d29ae885
+sourceHash: e79754512847
 title: CLI
 seoTitle: Referência de comandos da CLI
 description: Referência de comandos para scaffolding, desenvolvimento, builds AOT, geração de código, auditoria e gestão do registry.
@@ -48,6 +48,8 @@ Num terminal, `bunny init` e `bunny add` usam um seletor compacto: cada linha é
 | `bunny doctor`             | Verifica a toolchain, a configuração, os tipos, os peers, a configuração de lint, o esquema de env e os desvios. |
 
 `bunny add`, `bunny update` e `bunny remove` reconciliam os ficheiros com `bunny.lock.json` antes de tocarem no disco. Os ficheiros não modificados que uma versão mais recente do componente já não distribui são removidos automaticamente (e as subpastas vazias em `baseDir` são eliminadas). Se algum ficheiro editado localmente fosse substituído ou removido, o comando para sem modificar ficheiros nem `bunny.lock.json`, lista os caminhos em conflito e indica como os inspecionar com `bunny diff` ou como prosseguir com `--force`. `--dry-run` (incluindo `--dry-run --json`) executa a mesma verificação prévia e pré-visualiza as escritas, as remoções e os conflitos previstos.
+
+Quando uma atualização traz um novo componente de dependência, um pacote peer ou uma variável de ambiente, `bunny update` indica-o. Lista os componentes trazidos ou atualizados como dependências, adiciona as novas chaves a `.env.local` sem tocar nos valores que já tem, e propõe instalar os pacotes peer que o `package.json` ainda não lista. `--install` instala-os sem perguntar; sem um terminal, imprime o comando `bun add`. `bunny add` ignora da mesma forma os peers que já tem. `bunny update <name>` para um componente que não está instalado termina com `2`.
 
 Se uma atualização anterior tiver deixado, dentro de `src/bunny/<component>/`, ficheiros não rastreados que já não constam de `bunny.lock.json`, `bunny doctor` apresenta-os como um aviso não fatal, para que os possa rever e eliminar em segurança.
 

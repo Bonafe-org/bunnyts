@@ -12,6 +12,7 @@ import { getContentEntries } from "../lib/content"
 import { extractToc, FLAT_DOCS } from "../lib/docs"
 import { splitLocale } from "../lib/i18n/paths"
 import { TRACKS } from "../lib/learn/curriculum"
+import { LOCALES, landingPath } from "../lib/locales"
 import { PLAYGROUND_TEMPLATES as TEMPLATES } from "../lib/playground/templates"
 
 const SITE = join(import.meta.dir, "..")
@@ -32,6 +33,8 @@ const ROUTES = new Set([
   "/schema.json",
   "/mcp",
   "/r/index.json",
+  // The landing page in each other language.
+  ...LOCALES.map(({ code }) => landingPath(code)),
   ...schemaFiles().map(({ file }) => `/schema/${file}`),
 ])
 

@@ -1,19 +1,31 @@
 ---
-sourceHash: 77cff24ee8bf
+sourceHash: 03e0b9b08e3e
 title: Benchmarks
 seoTitle: Benchmarks do BunnyTS face a Hono, Elysia e Fastify
 description: Débito, memória e tamanho do bundle de BunnyTS, Elysia, Hono, h3, Fastify, Express, Koa, Nest, Gin, Echo e Laravel, com o método completo.
 ---
 
-O BunnyTS teve o débito mais elevado dos 12 builds de frameworks em Plain text, JSON, Params + query e na média Params + POST (o Elysia v2 RC ficou à frente em JSON POST por 1,4%, sendo que o BunnyTS mantém ativos os limites de tamanho do corpo, os limites de profundidade de JSON e as proteções contra prototype pollution mesmo no modo mínimo). O BunnyTS teve também o menor consumo de memória entre as frameworks JavaScript/TypeScript — só o Echo e o Gin, em Go, usaram menos —, enquanto o h3 e o Hono produzem bundles hello-world mais pequenos.
+Dois conjuntos de medições, de duas máquinas. Não podem ser comparados um com o outro.
+
+## O BunnyTS hoje
+
+Medido a 2026-12-30 num Intel Core Ultra 9 185H com Windows 11 e Bun 1.5.0, com todos os servidores em Bun. Cada comparação é executada por ordem aleatória e repetida, e dá um intervalo de 95%. Quando o intervalo inclui o zero, dizemos que não há diferença visível.
+
+- **CPU por pedido, ao lado de outras frameworks:** em [sete tipos de rota](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0011.md), o BunnyTS em modo mínimo e o Elysia não se distinguem em seis, e o Elysia usa menos nos erros. O Hono usa um pouco mais em seis rotas, e o Fastify mais em todas as sete.
+- **Tráfego misto:** com rotas, ligações e tamanhos de resposta [sorteados ao acaso](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0013.md), o Elysia usou 3% a 12% mais CPU do que o BunnyTS, o Hono 10% a 24% e o Fastify 33% a 64%.
+- **Custo sobre `Bun.serve()`:** com tráfego misto, nenhum custo de CPU visível, e o 1% de respostas mais lentas demora 2% a 11% mais. Numa única rota simples, [de 1 a 1024 ligações](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0012.md), essa diferença não é visível.
+- **Definições de segurança predefinidas:** custam 1% a 15% mais CPU com tráfego misto.
+- **Aplicação compilada:** [arranca em 20 ms e usa 21 MB](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0014.md) depois de 5000 pedidos, 1,7 MB mais do que `Bun.serve()` e 2,2 MB menos do que o Hono.
+
+Estes handlers quase não fazem trabalho. Uma consulta a uma base de dados custa muito mais do que qualquer diferença aqui, por isso não escolha uma framework apenas com base nestes números. Todos os registos estão na [pasta de experiências](https://github.com/Bonafe-org/bunnyts/tree/main/docs/experiments), com o script que os produziu.
+
+## Antes do fork
 
 <Callout>
-  Estes resultados foram medidos no Hyper, o projeto de que o BunnyTS é um fork, no commit do fork.
-  O código do runtime não foi alterado, mas os números não voltaram a ser medidos com o nome
-  BunnyTS. Execute `bun run bench:tfb` para os reproduzir.
+  Esta tabela foi medida no Hyper, o projeto de que o BunnyTS é um fork. O código do runtime mudou
+  entretanto, pelo que a linha com o nome BunnyTS não descreve a versão de hoje. Cada número vem de
+  uma única execução, sem intervalo, e as linhas próximas não podem ser ordenadas.
 </Callout>
-
-## Resultados
 
 <BenchmarkTable />
 
@@ -32,7 +44,7 @@ O separador **Params + POST** na página inicial é a média das colunas `Params
 
 ## Configuração de segurança
 
-O build do BunnyTS nesta tabela é executado em modo mínimo (desativa os cabeçalhos de segurança da resposta, as verificações de method override, o HSTS e os timeouts de pedido, mantendo ativos os limites de tamanho do corpo, os limites de profundidade de aninhamento de JSON e as proteções contra prototype pollution). Isto corresponde à base das frameworks que não adicionam cabeçalhos de segurança de origem (e é o preset usado atrás de um proxy de edge como o Cloudflare ou o Nginx).
+O build do BunnyTS em ambos os conjuntos é executado em modo mínimo, salvo indicação em contrário (desativa os cabeçalhos de segurança da resposta, as verificações de method override, o HSTS e os timeouts de pedido, mantendo ativos os limites de tamanho do corpo, os limites de profundidade de aninhamento de JSON e as proteções contra prototype pollution). Isto corresponde à base das frameworks que não adicionam cabeçalhos de segurança de origem (e é o preset usado atrás de um proxy de edge como o Cloudflare ou o Nginx).
 
 Executar `bun run bench:tfb` localmente também mede o BunnyTS com todas as proteções de origem ativadas (`bunny-default`).
 

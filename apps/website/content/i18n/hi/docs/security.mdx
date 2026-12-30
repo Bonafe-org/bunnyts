@@ -1,5 +1,5 @@
 ---
-sourceHash: 6265c9408f2f
+sourceHash: 3983d9736f61
 title: Security Defaults
 seoTitle: API Security Defaults और Headers
 description: छह default security headers, 1 MB की body सीमा, prototype-pollution guard, method-override का अस्वीकार और audit checks।
@@ -66,7 +66,7 @@ export const videos = new Bunny().post(
 );
 ```
 
-`rawBody` के साथ `body` का value `undefined` होता है, `body` schema की अनुमति नहीं होती, और limit तब लागू होती है जब आप पढ़ते हैं।
+`rawBody` के साथ `body` का value `undefined` होता है, `body` schema की अनुमति नहीं होती, और limit तब लागू होती है जब आप पढ़ते हैं। जब तक आपका handler `req.body` नहीं पढ़ता, client से कुछ भी नहीं पढ़ा जाता, इसलिए जो route पहले `401` से जवाब देता है, वह upload का कोई हिस्सा नहीं लेता।
 
 `GET`, `HEAD` और `OPTIONS` पर `rawBody` route को app पर declare करें, जैसे `app.options(path, { rawBody: true }, handler)` में, ताकि उसे limit मिले। `route.options(path).rawBody()` और किसी group के `meta` के पास bytes गिनने के लिए कोई body reader नहीं होता, इसलिए app start होने से इनकार कर देता है।
 

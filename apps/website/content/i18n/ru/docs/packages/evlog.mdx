@@ -1,5 +1,5 @@
 ---
-sourceHash: 9335ce10b6fb
+sourceHash: 2cc20046e67a
 title: '@bunnyts/evlog'
 seoTitle: Наблюдаемость на wide-событиях evlog для API на BunnyTS
 description: Нативная интеграция evlog для BunnyTS — настройка одной строкой, типизированный ctx.log, useLogger() на AsyncLocalStorage, структурированные ошибки, отложенная отправка для потоков и drain-приёмники.
@@ -92,7 +92,7 @@ export default bunny()
   });
 ```
 
-`EvlogError` преобразуется в ответ `BunnyError` на уровне протокола (совместимый с `formatError: problemJson()` для RFC 9457), а `internal` удаляется из HTTP-ответа и остаётся только в отправленном wide-событии. Исключения, которые не являются ни `EvlogError`, ни `BunnyError`, по-прежнему скрываются в ответе под `500 Internal Server Error`.
+`EvlogError` преобразуется в ответ `BunnyError` на уровне протокола (совместимый с `formatError: problemJson()` для RFC 9457), а `internal` удаляется из HTTP-ответа и остаётся только в отправленном wide-событии. `EvlogError`, который приходит обёрнутым как причина `500 internal_error`, как это бывает при неудавшемся Effect, разворачивается и отвечает со своим собственным статусом. Исключения, которые не являются ни `EvlogError`, ни `BunnyError`, по-прежнему скрываются в ответе под `500 Internal Server Error`.
 
 ## Потоковые ответы
 

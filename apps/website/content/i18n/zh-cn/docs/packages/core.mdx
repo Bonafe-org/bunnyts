@@ -1,5 +1,5 @@
 ---
-sourceHash: 546be6805bff
+sourceHash: 44615eb3471e
 title: '@bunnyts/core'
 seoTitle: '@bunnyts/core API 参考'
 description: 核心 HTTP 运行时、Bun.serve({ routes }) 编译器、Standard Schema 校验、安全默认值和响应辅助函数。
@@ -33,22 +33,23 @@ export default new Bunny()
 
 ## 主要导出
 
-| 导出                                                                  | 用途                                                                                                                                                              |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Bunny` / `bunny(opts?)`                                              | 可链式调用的应用构建器，提供 `.get()`、`.post()`、`.ws()`、`.use()`、`.decorate()`、`.derive()`、`.ready()`、`.listen()`（支持 `startup: "strict" \| "retry"`）。 |
-| `app(config)`                                                         | 底层的不可变应用编译器，返回 `BunnyApp`（`fetch`、`routes`、`websocket`、`routeList`、`config`、`ready`、`dispose`、`Symbol.asyncDispose`）。                     |
-| `route.<verb>(path)`                                                  | 不可变的 `RouteBuilder`，提供 `.params()`、`.query()`、`.body()`、`.headers()`、`.derive()`、`.responses()`、`.throws()`、`.meta()`、`.handle()`。                |
-| `group(prefix)` / `resource(...)`                                     | 模块化的路由分组和 REST 资源构建器。                                                                                                                              |
-| `defineEnv(cfg)` / `decorate(fn)` / `derive(fn)`                      | 可组合的插件，分别用于启动时校验的环境变量（`useEnv()`）、静态的 `ctx` 单例和按请求派生的 `ctx`。                                                                 |
-| `validateResponses(opts?)`                                            | 可组合的作用域插件，依据 `.responses()` 的 Standard Schema 校验响应并剔除未声明的字段（`mode: "throw" \| "log"`）。                                               |
-| `invoke(api, input)` / `testApp(api, overrides)`                      | 独立的进程内路由调用，以及相互隔离的作用域测试克隆，两者都接受 `BunnyApp` 或 `Bunny`。                                                                            |
-| `toOpenAPI` / `toMCPManifest` / `toClientManifest`                    | 独立的契约投影，接受 `BunnyApp`、`Bunny` 或 `readonly Route[]`。                                                                                                  |
-| `ok`, `created`, `noContent`, `text`, `html`, `sse`, `stream`, `file` | 零分配的预制响应辅助函数。                                                                                                                                        |
-| `BunnyError` / `createError` / `asBunnyError`                         | 结构化的传输错误，带有 `status`、`code`、`why`、`fix`。                                                                                                           |
-| `problemJson(opts?)` / `problem(status, init?)`                       | RFC 9457 `application/problem+json` 错误格式化器（`formatError`）和响应辅助函数。                                                                                 |
-| `acceptsEncoding(header, encoding)`                                   | 判断 `Accept-Encoding` 请求头是否允许某种编码，包括 `q=0` 和 `*`。                                                                                                |
-| `onStart`, `onSuccess`, `onError`, `onFinish`                         | 不包裹处理流程的生命周期中间件辅助函数。                                                                                                                          |
-| `DEFAULT_SECURITY` / `MINIMAL_SECURITY`                               | 可选择退出的安全基线。                                                                                                                                            |
-| `.all(path, handler)` / `.mount(prefix, handler, opts?)`              | 一个处理函数处理所有方法；一个 Fetch 处理函数（`(req) => Response` 或 `{ fetch }`）挂在某个前缀下，位于应用的守卫之后。                                           |
-| `formDataToObject(form, opts?)`                                       | 把 `FormData` 转成供 schema 使用的普通对象：重复的键变为数组，原型键以及超过 `maxFields`（1,000）个的条目会被拒绝。                                               |
-| `parseEnv` / `secret` / `useEnv`                                      | 启动时的环境变量校验、请求作用域内的环境变量访问，以及日志脱敏标记。                                                                                              |
+| 导出                                                                  | 用途                                                                                                                                                                     |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Bunny` / `bunny(opts?)`                                              | 可链式调用的应用构建器，提供 `.get()`、`.post()`、`.ws()`、`.use()`、`.decorate()`、`.derive()`、`.ready()`、`.listen()`（支持 `startup: "strict" \| "retry"`）。        |
+| `app(config)`                                                         | 底层的不可变应用编译器，返回 `BunnyApp`（`fetch`、`routes`、`websocket`、`routeList`、`config`、`ready`、`dispose`、`Symbol.asyncDispose`）。                            |
+| `route.<verb>(path)`                                                  | 不可变的 `RouteBuilder`，提供 `.params()`、`.query()`、`.body()`、`.headers()`、`.derive()`、`.responses()`、`.throws()`、`.meta()`、`.handle()`。                       |
+| `group(prefix)` / `resource(...)`                                     | 模块化的路由分组和 REST 资源构建器。                                                                                                                                     |
+| `defineEnv(cfg)` / `decorate(fn)` / `derive(fn)`                      | 可组合的插件，分别用于启动时校验的环境变量（`useEnv()`）、静态的 `ctx` 单例和按请求派生的 `ctx`。                                                                        |
+| `validateResponses(opts?)`                                            | 可组合的作用域插件，依据 `.responses()` 的 Standard Schema 校验响应并剔除未声明的字段，并依据 `.throws()` 校验以 `Response` 形式返回的错误（`mode: "throw" \| "log"`）。 |
+| `invoke(api, input)` / `testApp(api, overrides)`                      | 独立的进程内路由调用，以及相互隔离的作用域测试克隆，两者都接受 `BunnyApp` 或 `Bunny`。                                                                                   |
+| `toOpenAPI` / `toMCPManifest` / `toClientManifest`                    | 独立的契约投影，接受 `BunnyApp`、`Bunny` 或 `readonly Route[]`。                                                                                                         |
+| `ok`, `created`, `noContent`, `text`, `html`, `sse`, `stream`, `file` | 零分配的预制响应辅助函数。                                                                                                                                               |
+| `BunnyError` / `createError` / `asBunnyError`                         | 结构化的传输错误，带有 `status`、`code`、`why`、`fix`。                                                                                                                  |
+| `problemJson(opts?)` / `problem(status, init?)`                       | RFC 9457 `application/problem+json` 错误格式化器（`formatError`）和响应辅助函数。                                                                                        |
+| `acceptsEncoding(header, encoding)`                                   | 判断 `Accept-Encoding` 请求头是否允许某种编码，包括 `q=0` 和 `*`。                                                                                                       |
+| `onStart`, `onSuccess`, `onError`, `onFinish`                         | 不包裹处理流程的生命周期中间件辅助函数。                                                                                                                                 |
+| `DEFAULT_SECURITY` / `MINIMAL_SECURITY`                               | 可选择退出的安全基线。                                                                                                                                                   |
+| `.all(path, handler)` / `.mount(prefix, handler, opts?)`              | 一个处理函数处理所有方法；一个 Fetch 处理函数（`(req) => Response` 或 `{ fetch }`）挂在某个前缀下，位于应用的守卫之后。                                                  |
+| 处理函数上下文中的 `defer(task)`                                      | 在响应生成之后运行 `task`：按顺序执行，每个请求最多 64 个，`close()` 最多等待它们 10 秒。                                                                                |
+| `formDataToObject(form, opts?)`                                       | 把 `FormData` 转成供 schema 使用的普通对象：重复的键变为数组，原型键以及超过 `maxFields`（1,000）个的条目会被拒绝。                                                      |
+| `parseEnv` / `secret` / `useEnv`                                      | 启动时的环境变量校验、请求作用域内的环境变量访问，以及日志脱敏标记。                                                                                                     |

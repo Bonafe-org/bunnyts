@@ -18,6 +18,11 @@ const LOCALE = ":locale(pt-br|pt|zh-cn|ru|hi)"
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  images: {
+    // AVIF first, WebP for browsers without it; a month in the cache, since the files are static.
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2592000,
+  },
   outputFileTracingRoot: join(__dirname, "../.."),
   async headers() {
     return [

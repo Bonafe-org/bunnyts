@@ -92,7 +92,7 @@ async function production(): Promise<void> {
       await view.navigate(`${web}/notes`)
       const text = await until("the error page", async () => {
         const body = await view.evaluate<string>("document.body.innerText")
-        return body.includes("Something went wrong") && body
+        return body.includes("Something went wrong") ? body : ""
       })
       assert(!text.includes(new URL(api).port), text)
     })

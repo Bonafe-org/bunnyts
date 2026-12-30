@@ -1,5 +1,5 @@
 ---
-sourceHash: fb88cda19423
+sourceHash: 1cf4d34be0be
 title: Desktop
 seoTitle: Criar uma aplicação desktop com Bun, Tauri e uma API local
 description: Empacote uma API BunnyTS numa aplicação desktop Tauri para Windows, macOS e Linux, ou ligue a mesma aplicação a uma API no seu servidor.
@@ -57,4 +57,4 @@ Usa `output: "export"`, que escreve ficheiros e não tem servidor. Server Action
 
 ## O que é testado
 
-A cada alteração, a CI cria uma aplicação a partir de cada template em Windows e Linux, abre a sua janela e verifica o token, as duas formas de terminar e o instalador. Em macOS com Apple silicon, o `desktop` passou as mesmas verificações, com o bundle `.app` como pacote. O `desktop-next` ainda não as concluiu aí, e o GitHub muitas vezes não tem nenhum Mac livre, pelo que uma alteração pode entrar sem uma execução em macOS. A assinatura, a notarização e as atualizações automáticas não fazem parte do template e não são testadas.
+A cada alteração, a CI cria uma aplicação a partir de cada template em Windows e Linux, abre a sua janela e verifica o token, as duas formas de terminar e o instalador. Em macOS com Apple silicon, ambos os templates passam as mesmas verificações, com o bundle `.app` como pacote. O GitHub tem poucos Macs, pelo que essas verificações são executadas depois de uma alteração ser integrada, e antes disso apenas quando ela toca nos templates. A assinatura, a notarização e as atualizações automáticas não fazem parte do template e não são testadas.

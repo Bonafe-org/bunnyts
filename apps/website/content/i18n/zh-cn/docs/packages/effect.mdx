@@ -1,5 +1,5 @@
 ---
-sourceHash: 20d24e31959c
+sourceHash: 2ea810814caf
 title: '@bunnyts/effect'
 seoTitle: 在 Bun 上用 Effect v4 构建 HTTP API
 description: 面向 BunnyTS 的可选 Effect v4 插件 — 直接使用 function* 处理函数、自底向上的服务与错误推断、零泛型的 effectProvide 中间件、Effect Schema 到 OpenAPI 3.2 的投影、流式响应以及 fiber 中断。
@@ -103,6 +103,8 @@ export const requireAuth = effectProvide(CurrentUser, function* ({req}) {
   return yield* auth.verify(req.headers.get('authorization'));
 });
 ```
+
+像 `evlog()` 这样的上下文扩展和在普通应用上一样通过 `.use()` 接入，并把它的字段添加到 `ctx` 中。
 
 在 `EffectBunny` 构建器上挂载 `.use(requireAuth)`，它的作用范围就是在它之后注册的所有路由（不会把 `CurrentUser` 泄漏到模块化子应用之外）；也可以在单个路由上传入 `{ use: [requireAuth] }`。如果需要在同一个 fiber 中包裹 `next()` 的完整前置/后置中间件（例如链路追踪、计时、事务），请使用 `effectMiddleware(function* ({ req, next }) { ... })`。
 

@@ -1,5 +1,5 @@
 ---
-sourceHash: 96ea7e58e9e5
+sourceHash: bf45b217b2af
 title: Build और Deploy
 seoTitle: Docker के साथ BunnyTS API को Build और Deploy करें
 description: Bun 1.5 से single-file AOT binaries compile करें, reusePort से सभी CPU cores पर scale करें और छोटे-से-छोटे containers में deploy करें।
@@ -64,6 +64,8 @@ Compile की गई binaries (`bunny build`) और programmatic `.listen()` c
 3. हर उस decorate किए गए resource को dispose करता है जो `[Symbol.asyncDispose]()` या `[Symbol.dispose]()` implement करता है, फिर plugins को: cron jobs रुक जाते हैं और log drains अपने पास रखा हुआ सब भेज देते हैं।
 
 Docker किसी container को 10 सेकंड बाद kill कर देता है और Kubernetes 30 सेकंड बाद। लंबे requests के लिए वह limit और `.listen({ drainTimeoutMs: 25_000 })` दोनों बढ़ाएँ। दूसरा signal मिलते ही process तुरंत बंद हो जाता है।
+
+`close()` server के साथ app को भी dispose करता है, इसलिए उसके बाद `.listen()` app को फिर से build और boot करता है। जो server पहले से listen कर रहा है, उस पर `.listen()` call करना throw करता है: पहले `close()` call करें। किसी दूसरे के चलते समय किया गया `close()` उसी shutdown का इंतज़ार करता है।
 
 Windows पर जिस process को कोई दूसरा process रोकता है (`taskkill`, कोई service manager, `process.kill()`), वह तुरंत terminate हो जाता है और इनमें से कोई भी step नहीं चलता, क्योंकि Windows उसे `SIGTERM` नहीं पहुँचाता। जो भी चीज़ आपकी service को shut down होने के लिए कहती है, वहाँ से `app.close()` खुद call करें।
 

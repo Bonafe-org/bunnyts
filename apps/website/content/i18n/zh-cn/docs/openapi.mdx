@@ -1,5 +1,5 @@
 ---
-sourceHash: 16894d111efa
+sourceHash: adad3a2cf147
 title: OpenAPI
 seoTitle: 从 TypeScript 路由生成 OpenAPI 规范
 description: 直接根据声明的路由和 Standard Schema 校验器输出 OpenAPI 3.1 / 3.2 JSON 规范，并提供 Scalar API Reference。
@@ -71,7 +71,9 @@ export const users = new Bunny().post(
 );
 ```
 
-它们会替换规范中默认的 `200`，[生成的客户端](/docs/client)也会把它们用作结果类型。在 `route.<verb>` 构建器上，对应的方法是 `.responses({ 201: User })`。这些 schema 只是文档：响应不会按它们进行检查。
+它们会替换规范中默认的 `200`，[生成的客户端](/docs/client)也会把它们用作结果类型。在 `route.<verb>` 构建器上，对应的方法是 `.responses({ 201: User })`。这些 schema 只是文档：响应不会按它们进行检查，除非你添加来自 `@bunnyts/core` 的 `validateResponses()` 插件。
+
+`204` 或 `304` 无论其 schema 是什么，都会被描述为没有内容。OpenAPI 的路径中没有 `*`，所以 `/files/*` 会显示为 `/files/{wildcard}`，并带有一个 `wildcard` 路径参数。
 
 ## 通过 CLI 生成静态规范
 

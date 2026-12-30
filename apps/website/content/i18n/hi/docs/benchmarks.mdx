@@ -1,19 +1,31 @@
 ---
-sourceHash: 77cff24ee8bf
+sourceHash: 03e0b9b08e3e
 title: Benchmarks
 seoTitle: BunnyTS बनाम Hono, Elysia, Fastify Benchmarks
 description: BunnyTS, Elysia, Hono, h3, Fastify, Express, Koa, Nest, Gin, Echo और Laravel के लिए throughput, memory और bundle size, पूरी विधि के साथ।
 ---
 
-12 framework builds में BunnyTS का throughput Plain text, JSON, Params + query और Params + POST औसत में सबसे अधिक रहा (Elysia v2 RC, JSON POST में 1.4% से आगे रहा, जबकि BunnyTS minimal mode में भी body size limits, JSON depth caps और prototype-pollution guards चालू रखता है)। JavaScript/TypeScript frameworks में BunnyTS का memory उपयोग भी सबसे कम रहा — केवल Go के Echo और Gin ने इससे कम memory ली — जबकि h3 और Hono के hello-world bundles छोटे होते हैं।
+दो machines से लिए गए माप के दो sets। इनकी आपस में तुलना नहीं की जा सकती।
+
+## आज का BunnyTS
+
+2026-12-30 को Windows 11 और Bun 1.5.0 वाले Intel Core Ultra 9 185H पर मापा गया, सभी servers Bun पर। हर तुलना random क्रम में चलती है और दोहराई जाती है, और 95% का interval देती है। जब interval में शून्य शामिल होता है, तो हम कहते हैं कि कोई दिखने वाला अंतर नहीं है।
+
+- **प्रति request CPU, दूसरे frameworks के मुकाबले:** [सात तरह के routes](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0011.md) पर, minimal mode वाले BunnyTS और Elysia में छह पर फ़र्क नहीं किया जा सकता, और errors पर Elysia कम इस्तेमाल करता है। Hono छह routes पर थोड़ा ज़्यादा इस्तेमाल करता है, और Fastify सभी सात पर ज़्यादा।
+- **मिला-जुला traffic:** जब routes, connections और जवाब के sizes [random तरीक़े से चुने गए](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0013.md), तो Elysia ने BunnyTS से 3% से 12% ज़्यादा CPU इस्तेमाल किया, Hono ने 10% से 24%, और Fastify ने 33% से 64%।
+- **`Bun.serve()` के ऊपर की लागत:** मिले-जुले traffic के साथ CPU की कोई दिखने वाली लागत नहीं है, और सबसे धीमे 1% जवाबों में 2% से 11% ज़्यादा समय लगता है। एक सरल route पर, [1 से 1024 connections तक](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0012.md), वह अंतर दिखाई नहीं देता।
+- **Default security settings:** मिले-जुले traffic के साथ इनकी लागत 1% से 15% ज़्यादा CPU है।
+- **Compiled app:** यह 5,000 requests के बाद [20 ms में start होता है और 21 MB इस्तेमाल करता है](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0014.md), जो `Bun.serve()` से 1.7 MB ज़्यादा और Hono से 2.2 MB कम है।
+
+ये handlers लगभग कोई काम नहीं करते। एक database query की लागत यहाँ के किसी भी अंतर से कहीं ज़्यादा होती है, इसलिए केवल इन आँकड़ों के आधार पर framework न चुनें। हर record [experiments folder](https://github.com/Bonafe-org/bunnyts/tree/main/docs/experiments) में है, उसे बनाने वाली script के साथ।
+
+## Fork से पहले
 
 <Callout>
-  ये नतीजे Hyper पर मापे गए थे, यानी वह project जिससे BunnyTS fork हुआ है, fork वाले commit पर।
-  Runtime code नहीं बदला है, लेकिन ये आँकड़े BunnyTS नाम के तहत दोबारा नहीं चलाए गए हैं। इन्हें
-  दोहराने के लिए `bun run bench:tfb` चलाएँ।
+  यह table Hyper पर मापी गई थी, यानी वह project जिससे BunnyTS fork हुआ है। Runtime code तब से बदल
+  चुका है, इसलिए BunnyTS नाम वाली row आज के version का वर्णन नहीं करती। हर आँकड़ा एक ही run से है,
+  बिना interval के, और पास-पास की rows को rank नहीं किया जा सकता।
 </Callout>
-
-## नतीजे
 
 <BenchmarkTable />
 
@@ -32,7 +44,7 @@ Homepage का **Params + POST** tab, `Params + query` और `JSON POST` colum
 
 ## Security setting
 
-इस table में BunnyTS build minimal mode में चलता है (response security headers, method-override checks, HSTS और request timeouts बंद रहते हैं, जबकि body size limits, JSON nesting depth caps और prototype-pollution guards चालू रहते हैं)। यह उन frameworks की baseline से मेल खाता है जो अपने आप security headers नहीं जोड़ते (और यही वह preset है जो Cloudflare या Nginx जैसे edge proxy के पीछे इस्तेमाल होता है)।
+दोनों sets में BunnyTS build minimal mode में चलता है, जब तक कुछ और न कहा गया हो (response security headers, method-override checks, HSTS और request timeouts बंद रहते हैं, जबकि body size limits, JSON nesting depth caps और prototype-pollution guards चालू रहते हैं)। यह उन frameworks की baseline से मेल खाता है जो अपने आप security headers नहीं जोड़ते (और यही वह preset है जो Cloudflare या Nginx जैसे edge proxy के पीछे इस्तेमाल होता है)।
 
 Local में `bun run bench:tfb` चलाने पर BunnyTS का benchmark उसकी सभी out-of-the-box सुरक्षाएँ चालू रखकर भी होता है (`bunny-default`)।
 

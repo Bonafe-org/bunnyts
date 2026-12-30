@@ -1,19 +1,30 @@
 ---
-sourceHash: 77cff24ee8bf
+sourceHash: 03e0b9b08e3e
 title: 基准测试
 seoTitle: BunnyTS 与 Hono、Elysia、Fastify 的基准测试对比
 description: BunnyTS、Elysia、Hono、h3、Fastify、Express、Koa、Nest、Gin、Echo 和 Laravel 的吞吐量、内存占用和打包体积，并附完整的测试方法。
 ---
 
-在 12 个框架构建中，BunnyTS 在 Plain text、JSON、Params + query 以及 Params + POST 平均值上的吞吐量最高（Elysia v2 RC 在 JSON POST 上以 1.4% 的优势略微领先，而 BunnyTS 即使在 minimal 模式下也保留了请求体大小限制、JSON 深度上限和原型污染防护）。在 JavaScript/TypeScript 框架中，BunnyTS 的内存占用也最低，只有 Go 的 Echo 和 Gin 用得更少；而 h3 和 Hono 的 hello-world 打包体积更小。
+这里有两组测量结果，来自两台机器。两组之间不能互相比较。
+
+## 今天的 BunnyTS
+
+测量于 2026-12-30，机器为 Intel Core Ultra 9 185H，运行 Windows 11 和 Bun 1.5.0，所有服务器都运行在 Bun 上。每项对比都以随机顺序运行并重复多次，给出 95% 区间。当区间包含零时，我们就说看不出差异。
+
+- **每个请求的 CPU 开销，与其他框架相比**：在[七种路由](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0011.md)上，minimal 模式下的 BunnyTS 与 Elysia 在其中六种上分不出高下，而在错误路由上 Elysia 用得更少。Hono 在六种路由上用得略多，Fastify 在全部七种上都用得更多。
+- **混合流量**：在路由、连接数和响应大小都[随机抽取](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0013.md)的情况下，Elysia 使用的 CPU 比 BunnyTS 多 3% 到 12%，Hono 多 10% 到 24%，Fastify 多 33% 到 64%。
+- **相对于 `Bun.serve()` 的开销**：在混合流量下，看不出 CPU 开销，最慢的 1% 响应耗时多出 2% 到 11%。在单个简单路由上，[从 1 到 1024 个连接](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0012.md)，这一差异看不出来。
+- **默认安全设置**：在混合流量下，它们多消耗 1% 到 15% 的 CPU。
+- **编译后的应用**：它[启动耗时 20 ms，处理 5,000 个请求后占用 21 MB](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0014.md)，比 `Bun.serve()` 多 1.7 MB，比 Hono 少 2.2 MB。
+
+这些处理函数几乎不做任何工作。一次数据库查询的开销远远超过这里的任何差异，所以不要只凭这些数字来选择框架。每一条记录都在 [experiments 文件夹](https://github.com/Bonafe-org/bunnyts/tree/main/docs/experiments)中，并附有生成它的脚本。
+
+## fork 之前
 
 <Callout>
-  这些结果是在 Hyper（BunnyTS 所 fork 的项目）上、在 fork 时的那个提交上测得的。
-  运行时代码没有改动，但这些数字尚未以 BunnyTS 的名义重新跑过。 运行 `bun run bench:tfb`
-  可以复现这些结果。
+  这张表是在 Hyper（BunnyTS 所 fork 的项目）上测得的。此后运行时代码已经改动，所以名为 BunnyTS
+  的那一行并不代表今天的版本。每个数字都来自单次运行，没有区间，数值接近的行无法排出先后。
 </Callout>
-
-## 结果
 
 <BenchmarkTable />
 
@@ -32,7 +43,7 @@ description: BunnyTS、Elysia、Hono、h3、Fastify、Express、Koa、Nest、Gin
 
 ## 安全设置
 
-表中的 BunnyTS 构建运行在 minimal 模式下（关闭响应安全头、方法覆盖检查、HSTS 和请求超时，同时保留请求体大小限制、JSON 嵌套深度上限和原型污染防护）。这与那些默认不添加安全头的框架的基线一致（也是部署在 Cloudflare 或 Nginx 这类边缘代理之后时使用的预设）。
+除非另有说明，两组测量中的 BunnyTS 构建都运行在 minimal 模式下（关闭响应安全头、方法覆盖检查、HSTS 和请求超时，同时保留请求体大小限制、JSON 嵌套深度上限和原型污染防护）。这与那些默认不添加安全头的框架的基线一致（也是部署在 Cloudflare 或 Nginx 这类边缘代理之后时使用的预设）。
 
 在本地运行 `bun run bench:tfb` 时，也会对启用了全部开箱即用防护的 BunnyTS（`bunny-default`）进行基准测试。
 

@@ -1,5 +1,5 @@
 ---
-sourceHash: da8a075b2e81
+sourceHash: e582907196ff
 title: 上下文与响应
 seoTitle: 请求上下文与响应辅助函数
 description: 处理函数的参数、返回值转换、响应辅助函数、Cookie、流式传输、SSE 和零拷贝文件。
@@ -39,6 +39,34 @@ new Bunny().get('/inspect/:id', ({req, url, params, query, body, headers, cookie
 | `cookies`         | `() => CookieMap` | Bun 原生 `CookieMap` 的惰性访问器；变更操作（`set`、`delete`）会自动写入 `Set-Cookie`。 |
 | `responseHeaders` | `Headers`         | 惰性创建的响应头，会写入返回的 `Response`（去除 `server`，保留多个 `Set-Cookie`）。     |
 | `ctx`             | `AppContext`      | 通过 decorate 和 derive 得到的上下文值（db、logger、user 等）。                         |
+| `defer`           | `(task) => void`  | 在响应生成之后运行 `task`。参见[响应之后](#after-the-response)。                        |
+
+路由在 `meta.headers` 中声明的响应头，优先于通过 `responseHeaders` 设置的同名响应头，并且也会随该路由的错误响应一起发送。无论处理函数做了什么都必须成立的内容，请使用 `meta.headers`，例如 `cache-control: no-store`。
+
+## 响应之后
+
+`defer(task)` 把客户端不应该等待的工作排入队列，例如审计日志、webhook 或指标：
+
+```ts
+import {Bunny} from '@bunnyts/core';
+
+export default new Bunny().post('/orders', async ({body, defer}) => {
+  const order = {id: crypto.randomUUID(), items: body};
+  defer(async () => {
+    await fetch('https://hooks.example.com/orders', {
+      method: 'POST',
+      body: JSON.stringify(order)
+    });
+  });
+  return order;
+});
+```
+
+- 任务在响应生成之后开始，按入队顺序一个接一个地运行。
+- 抛出异常的任务会以 `bunny: deferred task failed` 记录到日志；它之后的任务仍会运行。
+- 处理函数抛出异常或超时时，任务同样会运行。如果某个任务在这种情况下不该运行，请在它所依赖的步骤之后再把它排入队列。
+- 一个请求可以排入 64 个任务。第 65 次 `defer()` 会抛出异常，在响应之后调用也会抛出异常。
+- `close()` 和 `dispose()` 最多等待 10 秒让仍在运行的任务完成，然后继续。被杀掉的进程会丢失这些任务：不能丢失的工作请放到任务队列中。
 
 ## 返回值转换
 

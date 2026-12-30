@@ -1,5 +1,5 @@
 ---
-sourceHash: 6265c9408f2f
+sourceHash: 3983d9736f61
 title: Predefinições de segurança
 seoTitle: Predefinições e cabeçalhos de segurança da API
 description: Seis cabeçalhos de segurança predefinidos, limite de 1 MB para o corpo, proteção contra prototype pollution, rejeição de method override e verificações de auditoria.
@@ -66,7 +66,7 @@ export const videos = new Bunny().post(
 );
 ```
 
-Com `rawBody`, `body` é `undefined`, não é permitido um esquema `body`, e o limite aplica-se enquanto lê.
+Com `rawBody`, `body` é `undefined`, não é permitido um esquema `body`, e o limite aplica-se enquanto lê. Nada é lido do cliente até o seu handler ler `req.body`, pelo que uma rota que responde primeiro com `401` não recebe nenhuma parte do upload.
 
 Em `GET`, `HEAD` e `OPTIONS`, declare uma rota `rawBody` na aplicação, como em `app.options(path, { rawBody: true }, handler)`, para que receba o limite. `route.options(path).rawBody()` e o `meta` de um grupo não têm um leitor do corpo que conte os bytes, por isso a aplicação recusa-se a arrancar.
 

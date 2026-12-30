@@ -1,5 +1,5 @@
 ---
-sourceHash: 20d24e31959c
+sourceHash: 2ea810814caf
 title: '@bunnyts/effect'
 seoTitle: HTTP API на Effect v4 в Bun
 description: Подключаемый по желанию плагин Effect v4 для BunnyTS — обработчики прямо в виде function*, вывод сервисов и ошибок снизу вверх, middleware effectProvide без дженериков, проекция Effect Schema в OpenAPI 3.2, потоковая передача и прерывание файберов.
@@ -103,6 +103,8 @@ export const requireAuth = effectProvide(CurrentUser, function* ({req}) {
   return yield* auth.verify(req.headers.get('authorization'));
 });
 ```
+
+Расширение контекста, такое как `evlog()`, подключается через `.use()`, как в обычном приложении, и добавляет свои поля в `ctx`.
 
 Подключите `.use(requireAuth)` к построителю `EffectBunny`, чтобы он действовал на все маршруты, зарегистрированные после него (и `CurrentUser` не просачивался за пределы модульных подприложений), или передайте `{ use: [requireAuth] }` для одного маршрута. Для полноценного middleware «до и после», оборачивающего `next()` в одном файбере (например, трассировка, замер времени, транзакции), используйте `effectMiddleware(function* ({ req, next }) { ... })`.
 

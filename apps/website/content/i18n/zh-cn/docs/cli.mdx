@@ -1,5 +1,5 @@
 ---
-sourceHash: 2d49d29ae885
+sourceHash: e79754512847
 title: CLI
 seoTitle: CLI 命令参考
 description: 脚手架、开发、AOT 构建、代码生成、审计和注册表管理的命令参考。
@@ -48,6 +48,8 @@ description: 脚手架、开发、AOT 构建、代码生成、审计和注册表
 | `bunny doctor`             | 检查工具链、配置、类型、peer 依赖、lint 设置、env schema 和偏移。 |
 
 `bunny add`、`bunny update` 和 `bunny remove` 在改动磁盘之前，会先对照 `bunny.lock.json` 核对文件。新版本组件不再包含且未被修改的文件会被自动移除（`baseDir` 下的空子目录也会被清理）。如果有任何你在本地编辑过的文件将被覆盖或移除，命令会停止，不修改任何文件或 `bunny.lock.json`，列出有冲突的路径，并告诉你如何用 `bunny diff` 查看它们，或用 `--force` 继续。`--dry-run`（包括 `--dry-run --json`）会执行同样的预检，并预览计划中的写入、移除和冲突。
+
+当一次更新带来新的依赖组件、peer 包或环境变量时，`bunny update` 会明确告诉你。它会列出作为依赖被引入或升级的组件，把新的键添加到 `.env.local` 而不改动你已有的值，并提出安装 `package.json` 中尚未列出的 peer 包。`--install` 会不经询问直接安装；在没有终端的情况下，它会打印出 `bun add` 命令。`bunny add` 也以同样的方式跳过你已经有的 peer 包。对未安装的组件运行 `bunny update <name>` 会以 `2` 退出。
 
 如果之前的某次升级在 `src/bunny/<component>/` 中留下了已不在 `bunny.lock.json` 中列出的未跟踪文件，`bunny doctor` 会以非致命警告的形式把它们指出来，方便你检查并安全地删除。
 

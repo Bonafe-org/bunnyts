@@ -1,5 +1,5 @@
 ---
-sourceHash: c94ebe272994
+sourceHash: 4b67455202d5
 title: 中间件与生命周期
 seoTitle: 中间件与请求生命周期
 description: 路由中间件、静态装饰、按请求派生、插件钩子，以及优雅的资源释放。
@@ -130,11 +130,15 @@ export const healthGate: BunnyPlugin = {
 | `build(app)`                                  | `app()` 完成构建时，一次               | 否                       |
 | `context(env)`                                | 启动时一次，用于扩展 `ctx`             | 否                       |
 | `request.preRoute({ req })`                   | 路由查找之前                           | 能 — 返回一个 `Response` |
-| `request.before({ req, ctx, route })`         | 路由匹配之后、处理函数之前             | 抛出 `BunnyError`        |
+| `request.before({ req, ctx, route, params })` | 路由匹配之后、处理函数之前             | 能 — 返回一个 `Response` |
 | `request.after({ req, ctx, res, route })`     | 处理函数生成 `Response` 之后           | 修改响应头               |
 | `request.onError({ req, ctx, error, route })` | 路由或中间件抛出时                     | 观测/记录日志            |
 | `request.onNotFound({ req })`                 | 没有路由应答时，在 `404` 或 `405` 之前 | 能 — 返回一个 `Response` |
 | `request.onResponse({ req, res })`            | 最后执行，针对每一个响应               | 修改响应头               |
 | `dispose()`                                   | 应用关闭时                             | 否                       |
+
+`request.before` 在 `derive()` 之后、读取请求体或检查任何 schema 之前运行，匹配到的路径参数以文本形式放在 `params` 中。返回一个 `Response` 即可在这里直接应答：处理函数、排在它之后的 `before` 钩子以及 `after` 钩子都不会运行，而该响应仍然会带上路由的 `meta.headers`、安全响应头，并经过 `request.onResponse`。抛出 `BunnyError` 的方式和以前一样有效。
+
+`dispose()` 在应用关闭时运行一次，即使应用从未处理过请求或启动失败也是如此。失败的启动只会撤销它自己已经开始的部分：没有 `loadEnv`、`context` 或 `build` 的插件会保留它所拥有的东西，留给下一次尝试。
 
 `after` 只在路由成功时运行。每个响应都需要的响应头请使用 `onResponse`：它同样覆盖错误、`404`、`405` 以及来自 `preRoute` 的响应。如果它或 `onError` 抛出异常，该错误会被记录到日志，响应仍然照常发送。

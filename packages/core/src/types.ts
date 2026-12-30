@@ -159,6 +159,7 @@ export interface InternalHandlerCtx {
   readonly ctx: AppContext
   readonly cookies: () => CookieMap
   readonly responseHeaders: Headers
+  readonly defer: (task: () => void | Promise<unknown>) => void
 }
 
 /** Structural contract implemented by `GroupBuilder` for `AppConfig.groups`. */

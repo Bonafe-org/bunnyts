@@ -1,5 +1,5 @@
 ---
-sourceHash: fb88cda19423
+sourceHash: 1cf4d34be0be
 title: 桌面应用
 seoTitle: 用 Bun、Tauri 和本地 API 构建桌面应用
 description: 将 BunnyTS API 打包进面向 Windows、macOS 和 Linux 的 Tauri 桌面应用，或者让同一个应用连接到你服务器上的 API。
@@ -57,4 +57,4 @@ bunx create-bunnyts my-app --template desktop-next
 
 ## 测试了什么
 
-对于每一次变更，CI 都会在 Windows 和 Linux 上用每个模板创建一个应用，打开它的窗口，并检查令牌、两种停止方式和安装程序。在搭载 Apple 芯片的 macOS 上，`desktop` 通过了同样的检查，其安装包形式为 `.app` bundle。`desktop-next` 尚未在那里完成这些检查，而且 GitHub 经常没有空闲的 Mac，所以一次变更可能在没有经过 macOS 运行的情况下合入。签名、公证和自动更新不属于模板的一部分，也没有经过测试。
+对于每一次变更，CI 都会在 Windows 和 Linux 上用每个模板创建一个应用，打开它的窗口，并检查令牌、两种停止方式和安装程序。在搭载 Apple 芯片的 macOS 上，两个模板都通过了同样的检查，其安装包形式为 `.app` bundle。GitHub 的 Mac 很少，所以这些检查在变更合并之后运行，只有当变更涉及模板时才会在合并之前运行。签名、公证和自动更新不属于模板的一部分，也没有经过测试。

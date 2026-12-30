@@ -2,19 +2,24 @@ import type { MetadataRoute } from "next"
 import { FLAT_DOCS } from "@/lib/docs"
 import { languageAlternates } from "@/lib/i18n/alternates"
 import { localizedPath } from "@/lib/i18n/paths"
+import { landingAlternates } from "@/lib/landing-meta"
 import { FLAT_LESSONS } from "@/lib/learn/curriculum"
-import { LOCALES } from "@/lib/locales"
+import { LOCALES, landingPath } from "@/lib/locales"
 import { absoluteUrl } from "@/lib/site"
 
 /**
  * No `lastModified`: Vercel builds from a shallow clone, so real edit dates are not
  * available, and Google ignores the field once it stops matching actual changes.
  *
- * The docs and the lessons are listed once per language, each with its `hreflang` alternates.
- * The landing page's translations are added by the landing page.
+ * The landing page, the docs and the lessons are listed once per language, each entry with
+ * its `hreflang` alternates. The Explorer and the Playground are in English only.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const english = ["/", "/explorer", "/playground"]
+  const landing = LOCALES.map(({ code }) => ({
+    url: absoluteUrl(landingPath(code)),
+    alternates: { languages: landingAlternates() },
+  }))
+  const english = ["/explorer", "/playground"]
   const translated = [
     "/docs/packages",
     "/learn",
@@ -22,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...FLAT_DOCS.map((doc) => doc.href),
   ]
   return [
+    ...landing,
     ...english.map((path) => ({ url: absoluteUrl(path) })),
     ...translated.flatMap((path) => {
       const alternates = { languages: languageAlternates(path) }

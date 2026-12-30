@@ -103,6 +103,8 @@ export const requireAuth = effectProvide(CurrentUser, function* ({req}) {
 });
 ```
 
+A context extension such as `evlog()` goes through `.use()` as on a plain app, and adds its fields to `ctx`.
+
 Mount `.use(requireAuth)` on an `EffectBunny` builder to scope it to all routes registered after it (without leaking `CurrentUser` out of modular sub-apps), or pass `{ use: [requireAuth] }` on a single route. For full before/after middleware wrapping `next()` in a single fiber (e.g. tracing, timing, transactions), use `effectMiddleware(function* ({ req, next }) { ... })`.
 
 ## Request-Scoped Services

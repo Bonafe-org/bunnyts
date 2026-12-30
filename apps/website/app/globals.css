@@ -3,6 +3,7 @@
 @import "@heroui/styles";
 @import "@heroui-pro/react/css";
 @import "./platform.css";
+@import "./landing.css";
 
 @font-face {
   font-family: GeistMonoHighlight;
@@ -108,7 +109,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* The site is square. `data-rounded` opts a subtree back in (HeroUI controls and overlays). */
+/* The site is square. `data-rounded` opts a subtree back in (the nav pills, HeroUI controls). */
 *:not([data-rounded], [data-rounded] *),
 *:not([data-rounded], [data-rounded] *)::before,
 *:not([data-rounded], [data-rounded] *)::after {
@@ -144,21 +145,6 @@ body {
 ::selection {
   background: var(--color-blood);
   color: #ffffff;
-}
-
-/* The hero sits on the same square grid the wordmark is drawn on. */
-.hero-grid::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--color-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
-  background-size: 40px 40px;
-  background-position: center;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
 }
 
 /* Shared rhythm for the comparison, starter, and registry. */
@@ -414,99 +400,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .terminal-cursor {
-    animation: none;
-  }
-}
-
-/* Benchmark bars: BunnyTS is flat red; the rest stay matte metal. */
-.bench-track {
-  background: rgba(255, 255, 255, 0.025);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.045);
-}
-.bench-fill {
-  position: relative;
-  isolation: isolate;
-}
-.bench-fill::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.28));
-}
-.bench-fill::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 34%,
-    rgba(255, 255, 255, 0.16) 50%,
-    transparent 66%
-  );
-  background-size: 240% 100%;
-  animation: bench-sheen 3.2s linear infinite;
-  mix-blend-mode: screen;
-}
-.bench-fill-bunny {
-  background: var(--color-blood);
-}
-.bench-fill-bunny::before {
-  background: none;
-}
-.bench-fill-bunny::after {
-  animation: none;
-  opacity: 0;
-}
-.bench-fill-other {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, transparent 48%, rgba(0, 0, 0, 0.22) 100%),
-    linear-gradient(90deg, #2a2a2e 0%, #3f3f46 78%, #5a5a62 100%);
-}
-.bench-fill-other::after {
-  animation: none;
-  opacity: 0;
-}
-.bench-core {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  left: 8px;
-  height: 1px;
-  pointer-events: none;
-  background: none;
-  transform: translateY(-50%);
-}
-.bench-tip {
-  position: absolute;
-  top: -1px;
-  right: 0;
-  bottom: -1px;
-  width: 2px;
-  background: var(--color-fg);
-}
-@keyframes bench-sheen {
-  from {
-    background-position: 130% 0;
-  }
-  to {
-    background-position: -50% 0;
-  }
-}
-@keyframes bench-tip {
-  0%,
-  100% {
-    opacity: 0.72;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bench-fill::after,
-  .bench-tip {
     animation: none;
   }
 }
@@ -1160,15 +1053,6 @@ html[data-theme="light"] [data-keep-dark] {
   box-shadow: 0 22px 48px -24px rgba(24, 23, 21, 0.28);
 }
 
-/* Hero lightning blend mode + fallback SVG on warm muted paper (GPU renders natively) */
-html[data-theme="light"] [data-hero-electric] {
-  mix-blend-mode: normal;
-}
-
-html[data-theme="light"] [data-hero-wordmark] path {
-  fill: #181715;
-}
-
 /* Code highlighting on warm paper */
 html[data-theme="light"] .code-highlight {
   font-palette: --bunny-light;
@@ -1199,27 +1083,6 @@ html[data-theme="light"] .module-sparks {
 
 html[data-theme="light"] .module-link:is(:hover, :focus-visible, :active) .module-icon {
   color: #181715;
-}
-
-/* Benchmark bars on warm paper */
-html[data-theme="light"] .bench-track {
-  background: rgba(24, 23, 21, 0.055);
-  box-shadow: inset 0 0 0 0.5px rgba(24, 23, 21, 0.08);
-}
-
-html[data-theme="light"] .bench-fill-other {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.35) 0%,
-      transparent 50%,
-      rgba(24, 23, 21, 0.08) 100%
-    ),
-    linear-gradient(90deg, #ccc7bc 0%, #b8b2a5 78%, #9f998c 100%);
-}
-
-html[data-theme="light"] .bench-fill-bunny {
-  background: var(--color-blood);
 }
 
 /* Metallic buttons on warm paper */

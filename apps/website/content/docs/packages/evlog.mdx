@@ -91,7 +91,7 @@ export default bunny()
   });
 ```
 
-`EvlogError` is bridged to a `BunnyError` wire response (compatible with `formatError: problemJson()` for RFC 9457), while `internal` is stripped from the HTTP response and kept only in the emitted wide event. Non-`EvlogError`, non-`BunnyError` exceptions remain masked as `500 Internal Server Error` on the wire.
+`EvlogError` is bridged to a `BunnyError` wire response (compatible with `formatError: problemJson()` for RFC 9457), while `internal` is stripped from the HTTP response and kept only in the emitted wide event. An `EvlogError` that arrives wrapped as the cause of a `500 internal_error`, as a failed Effect does, is unwrapped and answers with its own status. Non-`EvlogError`, non-`BunnyError` exceptions remain masked as `500 Internal Server Error` on the wire.
 
 ## Streaming responses
 
