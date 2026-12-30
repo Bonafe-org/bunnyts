@@ -4,7 +4,9 @@ import { openDatabase } from "./db/connect.ts"
 import { loadConfig } from "./config.ts"
 import { type Broker, openBroker } from "./events/broker.ts"
 import { type Relay, startRelay } from "./events/relay.ts"
+import { type Forwarder, startForwarder, type Upstream } from "./governor/federation.ts"
 import { pruneAdmissions } from "./governor/scheduler.ts"
+import { prune } from "./retention.ts"
 import { startServer } from "./http/server.ts"
 import { log } from "./telemetry.ts"
 
@@ -17,6 +19,12 @@ if (config.bootstrapTokenSha256 !== undefined) {
 
 let broker: Broker | undefined
 let relay: Relay | undefined
+const upstream: Upstream | undefined =
+  config.upstream === undefined
+    ? undefined
+    : { baseUrl: config.upstream.url, token: config.upstream.token }
+const forwarder: Forwarder | undefined =
+  upstream === undefined ? undefined : startForwarder(sql, upstream)
 
 const server = startServer({
   sql,
@@ -27,6 +35,7 @@ const server = startServer({
   rate: { perMinute: config.http.ratePerMinute },
   executionRepositoryRead: config.http.executionRepositoryRead,
   onEventAppended: () => relay?.wake(),
+  ...(upstream !== undefined && { upstream, onUpstreamQueued: () => forwarder?.wake() }),
   brokerReady: () => broker !== undefined && !broker.nc.isClosed(),
 })
 log("info", "listening", {
@@ -37,11 +46,13 @@ log("info", "listening", {
 })
 
 // The API accepts events while the broker is down; they wait in the outbox.
-const brokerUp = openBroker(config.nats).then((b) => {
-  broker = b
-  relay = startRelay(sql, b)
-  log("info", "broker connected", { stream: b.stream })
-})
+const brokerUp = openBroker({ ...config.nats, maxAgeDays: config.retention.eventDays }).then(
+  (b) => {
+    broker = b
+    relay = startRelay(sql, b)
+    log("info", "broker connected", { stream: b.stream })
+  },
+)
 brokerUp.catch((err: unknown) => {
   log("error", "broker setup failed", { error: (err as Error).name })
   process.exitCode = 1
@@ -58,12 +69,26 @@ const pruning = setInterval(() => {
   )
 }, 300_000)
 
+// Retention: once at start, then hourly.
+function applyRetention(): void {
+  prune(sql, config.retention).then(
+    (n) => {
+      if (n.events + n.processed + n.audit > 0) log("info", "retention applied", { ...n })
+    },
+    (err: unknown) => log("warn", "retention failed", { error: (err as Error).name }),
+  )
+}
+applyRetention()
+const retaining = setInterval(applyRetention, 3_600_000)
+
 let stopping = false
 async function shutdown(): Promise<void> {
   if (stopping) return
   stopping = true
   clearInterval(pruning)
+  clearInterval(retaining)
   await server[Symbol.asyncDispose]()
+  await forwarder?.[Symbol.asyncDispose]()
   await relay?.[Symbol.asyncDispose]()
   await broker?.[Symbol.asyncDispose]()
   await sql.close()
