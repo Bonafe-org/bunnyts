@@ -1,6 +1,6 @@
 # Readiness
 
-An honest account of what Warren is today. Date: 2026-12-28.
+An honest account of what Warren is today. Date: 2026-12-29.
 
 **Warren is a working prototype on one development machine. It has not been deployed,
 has had no security review, and has no users.**
@@ -23,6 +23,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only |
 | Knowledge records and experiments                                          | Implemented, tested                                |
 | LangGraph.js adapter                                                       | Implemented, tested with a scripted model only     |
+| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; native side with a stand-in   |
 
 ## Measured
 
@@ -45,6 +46,8 @@ machines, or sustained load.
 ## Not verified
 
 - Anything across machines or a real network: latency, partitions, TLS, proxies.
+- A real native compute backend: the runner has only met a stand-in program, and no
+  backend has been benchmarked.
 - A real model provider: no paid call has been made. Token mapping, rate-limit headers
   and prices are untested against real responses.
 - OpenTelemetry export with a registered SDK.
