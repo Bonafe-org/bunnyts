@@ -21,8 +21,6 @@ const LEVELS = [
 
 await withServers(["bunny-minimal", "bunny-default", "bun-serve"], async (servers) => {
   for (const level of LEVELS) {
-    // Opening the connections is part of a trial, and a thousand of them take a while.
-    const trialMs = level.connections > 256 ? TRIAL_MS * 3 : TRIAL_MS
     const requests = [rawRequest({ method: "GET", path: level.path })]
     const record = await runExperiment({
       id: `EXP-0012-${level.id}`,
@@ -34,12 +32,12 @@ await withServers(["bunny-minimal", "bunny-default", "bun-serve"], async (server
       variants: servers.map((server) => ({
         id: server.id,
         description: server.description,
-        trial: async () => (await loadTrial(server, requests, trialMs, level.connections)).p99Us,
+        trial: async () => (await loadTrial(server, requests, TRIAL_MS, level.connections)).p99Us,
       })),
       blocks: BLOCKS,
       warmupTrials: 2,
       seed: SEED,
-      parameters: { trialMs, connections: level.connections, path: level.path },
+      parameters: { trialMs: TRIAL_MS, connections: level.connections, path: level.path },
     })
     await save(record)
   }
