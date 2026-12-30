@@ -14,7 +14,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: absoluteUrl(landingPath(code)),
     alternates: { languages: landingAlternates() },
   }))
-  const docs = ["/docs/packages", "/explorer", ...FLAT_DOCS.map((doc) => doc.href)].map((path) => ({
+  const docs = [
+    "/docs/packages",
+    "/explorer",
+    "/playground",
+    ...FLAT_DOCS.map((doc) => doc.href),
+  ].map((path) => ({
     url: absoluteUrl(path),
   }))
   return [...landing, ...docs]

@@ -10,7 +10,7 @@ import { CREATE_CMD, trackCommandCopied } from "./create-command"
 
 const DISMISS_KEY = "bunny:get-started-banner:dismissed"
 /** Full-screen tools where a floating card would sit on top of the working area. */
-const HIDDEN_ON = ["/explorer"]
+const HIDDEN_ON = ["/explorer", "/playground"]
 
 export function GetStartedBanner() {
   const pathname = usePathname()

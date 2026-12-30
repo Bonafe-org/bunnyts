@@ -38,7 +38,7 @@
     "release:smoke": "bun run ./tools/smoke-release.ts",
     "bootstrap:examples": "bun run ./tools/bootstrap-examples.ts",
     "hooks:install": "git config core.hooksPath .githooks",
-    "postinstall": "bun run ./tools/build-snapshots.ts && bun run ./tools/bootstrap-examples.ts && (test -d .git && git config core.hooksPath .githooks || true)"
+    "postinstall": "bun run ./tools/build-snapshots.ts && bun run ./tools/build-playground-runtime.ts && bun run ./tools/bootstrap-examples.ts && (test -d .git && git config core.hooksPath .githooks || true)"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
