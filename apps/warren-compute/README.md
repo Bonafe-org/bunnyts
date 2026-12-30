@@ -60,6 +60,14 @@ behaviour are in [warren/docs/repository.md](../warren/docs/repository.md#the-in
 Start the worker with `WARREN_URL` (Warren's HTTP address) and it also runs
 `repository.index` tasks, registering the label `repository-index`.
 
+## Searching contents for context selection
+
+`contentSearch({ registry, root })` in `src/content-search.ts` returns the function
+that `selectContext` of `bunny-warren-langgraph` takes as `content`: the files that
+mention a word, through `code.search`. It accepts only letters, digits and hyphens, so
+a question cannot supply a pattern; `root` must be one the registry may read; and a
+word in more than 40 files is reported as too common without listing any.
+
 ## The Blood backend
 
 Optional. Without it everything runs in TypeScript.

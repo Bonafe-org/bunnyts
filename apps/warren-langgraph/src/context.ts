@@ -3,8 +3,10 @@
  *
  * It ranks files by how well their declarations and their paths match the words of the
  * question, by how close they sit in the import graph to the best matches, and by
- * whether they changed recently. It returns outlines with `path:line` references, not file contents: Warren's
- * index holds none. Nothing here calls a model; token counts are estimates.
+ * whether they changed recently. It returns outlines with `path:line` references, not
+ * file contents: Warren's index holds none. Given a way to search file contents, it also looks there for the
+ * words that matched no name and no path. Nothing here calls a model; token counts are
+ * estimates.
  */
 import { metrics } from "@opentelemetry/api"
 import { type FileOutline, type IndexReader, NotAnswered } from "./index-reader.ts"
@@ -16,6 +18,21 @@ export interface ContextBudget {
   readonly reservedTokens?: number
 }
 
+/** Files whose contents hold a word, as whoever has the files can tell. */
+export interface ContentMatches {
+  /** `lines` is how many lines matched, counted up to a small maximum. */
+  readonly files: readonly { readonly path: string; readonly lines: number }[]
+  /** True when more files matched than the search was willing to list. */
+  readonly tooMany: boolean
+}
+
+/**
+ * Searches the contents of the repository's files for one word, ignoring case, at the
+ * start of a word. Warren's index holds no contents, so whoever calls `selectContext`
+ * provides this, with paths relative to the root that was indexed.
+ */
+export type ContentSearch = (word: string) => Promise<ContentMatches>
+
 export interface ContextRequest {
   /** The question or task, in plain words. */
   readonly query: string
@@ -24,6 +41,11 @@ export interface ContextRequest {
   /** Files that changed recently, such as the paths of a `repository.diff` result. */
   readonly changed?: readonly string[]
   readonly budget: ContextBudget
+  /**
+   * Looks inside files, for words of the question that matched no declared name and no
+   * path. Without it, such words find nothing. An error it throws ends the selection.
+   */
+  readonly content?: ContentSearch
   /** Most files to describe. Default 12, at most 50. */
   readonly maxFiles?: number
 }
@@ -64,6 +86,8 @@ const DEPENDENTS_LIMIT = 30
 const SEED_SCORE = 10
 /** A word found in more paths than this says too little about any one of them. */
 const PATH_LIMIT = 40
+/** Words searched for in contents: each search may read every file. */
+const MAX_CONTENT_WORDS = 5
 const STOP_WORDS = new Set(
   "about after again against also another because before being between both cannot could does doing done each every from have having here into itself just like make many more most much must need only other over same should some such than that their them then there these they this those through under used uses using very want what when where which while will with within without would your code file files function functions class method work works does how why".split(
     " ",
@@ -104,6 +128,18 @@ export function pathWords(query: string): string[] {
     if (stem.length >= 4 && stem !== word) words.add(stem)
   }
   return [...words].sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).slice(0, MAX_TERMS * 2)
+}
+
+/**
+ * The words to look for in contents: those of which no form found a name or a path,
+ * each in its shortest form, so that `masked` also finds `masks`.
+ */
+function contentWords(query: string, matched: ReadonlySet<string>): string[] {
+  const forms = pathWords(query)
+  const roots = forms.filter(
+    (word) => !forms.some((other) => other !== word && word.startsWith(other)),
+  )
+  return roots.filter((root) => !forms.some((form) => form.startsWith(root) && matched.has(form)))
 }
 
 /** How much of a path a word accounts for: the file's own name counts most. */
@@ -175,8 +211,11 @@ export async function selectContext(
 
   // Declarations whose name matches a word of the question. A word that matches many
   // names says little, so its weight falls with the number of hits.
+  /** Words that found something by name or by path, in lower case. */
+  const matched = new Set<string>()
   for (const term of queryTerms(request.query)) {
     const hits = await reader.symbols(term.text, { limit: SEARCH_LIMIT })
+    if (hits.length > 0) matched.add(term.text.toLowerCase())
     const rarity = 1 / Math.log2(2 + hits.length)
     const best = new Map<string, { points: number; name: string }>()
     for (const hit of hits) {
@@ -195,6 +234,7 @@ export async function selectContext(
   const byPath = new Map<string, Map<string, number>>()
   for (const word of pathWords(request.query)) {
     const page = await reader.files(undefined, PATH_LIMIT, word)
+    if (page.files.length > 0) matched.add(word)
     if (page.next !== null) continue
     const rarity = 1 / Math.log2(2 + page.files.length)
     for (const { path } of page.files) {
@@ -210,6 +250,20 @@ export async function selectContext(
   }
   for (const [path, words] of byPath) {
     for (const [word, points] of words) add(path, points, `path contains ${word}`)
+  }
+
+  // What is left: words in no declared name and no path. Only the contents can say
+  // where they belong, and only the caller can read those.
+  if (request.content !== undefined) {
+    const unmatched = contentWords(request.query, matched).slice(0, MAX_CONTENT_WORDS)
+    for (const word of unmatched) {
+      const found = await request.content(word)
+      if (found.tooMany) continue
+      const rarity = 1 / Math.log2(2 + found.files.length)
+      for (const { path, lines } of found.files) {
+        add(path, (lines >= 3 ? 2 : lines === 2 ? 1.5 : 1) * rarity, `mentions ${word}`)
+      }
+    }
   }
 
   // Neighbours in the import graph of the strongest matches.

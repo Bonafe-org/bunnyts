@@ -32,6 +32,10 @@ is about prompts and Warren's core is not.
 - scores files whose path contains a word of the question, the file's own name over a
   directory over a part of a name, skipping words found in more than 40 paths (added
   after E10's first run);
+- when the caller gives it a search of file contents, asks it about up to five words
+  that found no name and no path, and gives the files that mention one a small score
+  (added after E10's second run). Warren still stores no contents: the caller reads
+  the files, for example with `contentSearch` of the compute app;
 - adds files named in the question or given as seeds;
 - gives the import neighbours of the eight best files part of their score;
 - lifts files that changed recently, without adding any for that reason alone;
@@ -50,7 +54,12 @@ It is also a tool, `find_relevant_files`.
 - **It finds names and paths, not meaning.** A question whose words are neither in a
   declared name nor in a file's path finds little. Measured in E10: 10 of 10 questions
   that name something; in plain words 6 of 10 by names alone and 7 of 10 once paths
-  were matched too, which found two files and lost one.
+  were matched too, which found two files and lost one, and 8 of 10 with a search of
+  contents.
+- **Searching contents needs the files.** It works where the worker has a checkout of
+  what was indexed, costs a read of every file per word (about 140 ms more per
+  selection in E10), and a failing search fails the selection instead of being
+  skipped.
 - **Outlines, not contents.** Warren holds no file contents, so the result says where
   to read, not what is there.
 - **Model routing by task complexity is not built.** Warren's provider registry has no

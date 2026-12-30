@@ -124,7 +124,8 @@ const model = chatModel.bindTools(tools)
   Outside a task run by `langGraphHandler` they answer that they have no task.
 - The repository must have been indexed
   ([the indexer](../warren/docs/repository.md#the-indexer)). The tools do not search
-  file contents; that is the `code.search` compute capability, which runs as a task.
+  file contents unless `content` is given (see [Choosing context](#choosing-context));
+  otherwise that is the `code.search` compute capability, which runs as a task.
 - Names and paths come from the repository and reach the model as written. Treat a
   repository you do not trust as untrusted input.
 
@@ -148,9 +149,23 @@ const context = await selectContext(reader, {
 
 The agent tool `find_relevant_files` does the same from inside a task.
 
+Words that are in no declared name and no path find nothing unless you pass `content`,
+a function that searches file contents. Warren holds none, so it runs where the files
+are. `contentSearch` in `apps/warren-compute/src/content-search.ts` is one, over the
+`code.search` capability; `repositoryTools` takes the same option.
+
+```ts nocheck
+const content = contentSearch({ registry, root: "/work/bunnyts" })
+await selectContext(reader, { query, budget, content })
+```
+
+It only helps a worker that has the indexed files at `root`, it reads every file for
+each word it looks up (at most five), and an error from it ends the selection.
+
 What to expect, from [E10](../warren/docs/experiments/E10-context-selection.md): a
 question that names a function or class finds its file (10 of 10); a question in plain
-words often does not (7 of 10), unless its words are in the file's path. The result says where to read, not what is there, and
+words often does not (7 of 10, or 8 of 10 with `content`), unless its words are in the
+file's path. The result says where to read, not what is there, and
 costs about as much as reading the one right file. Token counts are estimates.
 
 ## Pacing
