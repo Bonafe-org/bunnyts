@@ -27,13 +27,21 @@ test("labels and kinds are ones Warren accepts", async () => {
   await registry.refresh()
   const labels = computeLabels(registry)
   expect(labels).toEqual([
+    "compute:code.search",
     "compute:content.hash",
+    "compute:filesystem.scan",
+    "compute:repository.diff",
     "compute-backend:fake",
     "compute-backend:typescript",
   ])
   for (const label of labels) expect(label).toMatch(LABEL)
   const kinds = Object.keys(computeHandlers(registry))
-  expect(kinds).toEqual(["compute.content.hash"])
+  expect(kinds).toEqual([
+    "compute.code.search",
+    "compute.content.hash",
+    "compute.filesystem.scan",
+    "compute.repository.diff",
+  ])
   for (const kind of kinds) expect(kind).toMatch(KIND)
 })
 

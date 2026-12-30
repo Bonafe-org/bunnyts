@@ -1,0 +1,49 @@
+---
+sourceHash: ca938670d66b
+title: तुलना
+seoTitle: BunnyTS बनाम Hono बनाम Elysia बनाम Fastify बनाम Express
+description: Runtimes, validation, typed clients, OpenAPI और code ownership के मामले में BunnyTS की Hono, Elysia, Fastify और Express से तुलना, और किसे कब चुनें।
+---
+
+BunnyTS चुनें अगर आप Bun पर deploy करते हैं, framework का source code अपनी repository में चाहते हैं, और चाहते हैं कि एक ही route definition से typed client, OpenAPI spec और MCP tools बनें। Hono या Elysia चुनें अगर आपको Bun के बाहर भी deploy करना है। Fastify या Express चुनें अगर आप Node.js पर ही रह रहे हैं।
+
+## एक नज़र में
+
+|                | BunnyTS                                                      | Hono                                                                 | Elysia                                                           | Fastify                                                          | Express              |
+| -------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------- |
+| Runtime        | Bun                                                          | Bun, Node.js, Deno, Cloudflare Workers और अन्य                       | Bun के लिए optimized; साथ ही Node.js, Deno और Workers            | Node.js                                                          | Node.js              |
+| Validation     | कोई भी [Standard Schema](https://standardschema.dev) library | छोटा built-in validator, या Standard Schema middleware               | Built-in TypeBox schemas, या Standard Schema                     | JSON Schema                                                      | अपना खुद का लाएँ     |
+| Typed client   | [Routes से generate होता है](/docs/client)                   | [App type से infer होता है](https://hono.dev/docs/guides/rpc)        | [Eden से infer होता है](https://elysiajs.com/eden/overview.html) | Core में नहीं                                                    | Core में नहीं        |
+| OpenAPI        | [`@bunnyts/openapi`](/docs/packages/openapi)                 | [Zod OpenAPI](https://hono.dev/examples/zod-openapi) और अन्य add-ons | [OpenAPI plugin](https://elysiajs.com/patterns/openapi.html)     | [`@fastify/swagger`](https://github.com/fastify/fastify-swagger) | Third-party packages |
+| Install का रूप | `src/bunny/` में TypeScript source                           | npm package                                                          | npm package                                                      | npm package                                                      | npm package          |
+
+## BunnyTS बनाम Hono
+
+[Hono](https://hono.dev/docs/) Web Standards पर बना है और वही code Cloudflare Workers, Deno, Bun, Node.js और AWS Lambda पर चलाता है। BunnyTS केवल Bun पर चलता है और Bun के native router का सीधे इस्तेमाल करता है।
+
+- **Hono चुनें** अगर आप edge पर deploy करते हैं, या आगे चलकर runtime बदल सकते हैं।
+- **BunnyTS चुनें** अगर आप Bun के साथ ही रहने वाले हैं और चाहते हैं कि validation, OpenAPI, typed client और MCP एक ही route definition से आएँ।
+
+## BunnyTS बनाम Elysia
+
+[Elysia](https://elysiajs.com/at-glance.html) सबसे नज़दीकी विकल्प है: दोनों Bun को ध्यान में रखकर design किए गए TypeScript frameworks हैं। Elysia, Eden से client types infer करता है और उसे code generation की ज़रूरत नहीं होती। BunnyTS route graph से [client generate करता है](/docs/client)।
+
+- **Elysia चुनें** अगर आप generation step के बिना client types चाहते हैं, या built-in TypeBox schemas चाहते हैं।
+- **BunnyTS चुनें** अगर आप framework code के मालिक बनना और उसे edit करना चाहते हैं, या चुने हुए routes को agents के लिए [MCP tools](/docs/mcp) के रूप में expose करना चाहते हैं।
+
+## BunnyTS बनाम Fastify और Express
+
+[Fastify](https://fastify.dev/) और [Express](https://expressjs.com/) स्थापित Node.js frameworks हैं जिनके plugin ecosystems BunnyTS से कहीं बड़े हैं।
+
+- **Fastify या Express चुनें** अगर आप Node.js पर चलते हैं या उनके मौजूदा plugins पर निर्भर हैं।
+- **BunnyTS चुनें** Bun पर नई API के लिए, जहाँ [routing](/docs/routing), [validation](/docs/validation) और [security defaults](/docs/security) एक ही framework से आते हैं।
+
+## BunnyTS कब गलत चुनाव है
+
+- आपको आज ही Node.js, Deno या Cloudflare Workers पर चलना है। BunnyTS फ़िलहाल Bun पर केंद्रित है; core के स्थिर हो जाने के बाद एक standard runtime adapter interface की योजना है।
+- आप चाहते हैं कि framework updates केवल npm के ज़रिए आएँ। BunnyTS components source files हैं जिन्हें आप [`bunny update`](/docs/registry) से update करते हैं।
+- आपको आज ही third-party plugins का बड़ा catalog चाहिए।
+
+## Performance
+
+[Benchmarks](/docs/benchmarks) में इन सभी frameworks के लिए throughput, memory और bundle size है, साथ में विधि और उसकी सीमाएँ भी।

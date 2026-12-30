@@ -1,5 +1,6 @@
 "use client"
 
+import { useUi } from "./i18n/locale-context"
 import { Bot, User } from "lucide-react"
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react"
 
@@ -74,13 +75,14 @@ export function AudienceToggle({
   readonly className?: string
 }) {
   const { audience, setAudience } = useAudience()
+  const copy = useUi().copy.doc
   const pad = size === "sm" ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"
   const iconSize = size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5"
 
   return (
     <div
       role="group"
-      aria-label="Documentation audience"
+      aria-label={copy.audienceLabel}
       className={`inline-flex items-center border border-white/10 bg-black p-0.5 font-mono ${className}`}
     >
       <button
@@ -92,7 +94,7 @@ export function AudienceToggle({
         }`}
       >
         <User className={iconSize} />
-        <span>Human</span>
+        <span>{copy.human}</span>
       </button>
       <button
         type="button"
@@ -103,7 +105,7 @@ export function AudienceToggle({
         }`}
       >
         <Bot className={iconSize} />
-        <span>Agent</span>
+        <span>{copy.agent}</span>
       </button>
     </div>
   )

@@ -29,31 +29,31 @@ Enable the native Bun runtime in `vercel.json`:
 Vercel's Bun preset detects `server.ts` (or `src/server.ts`) alongside `bun.lock` and invokes the default export's `fetch` handler natively under Fluid compute:
 
 ```ts title="src/env.ts"
-import { createEnv, e, secret, vercel } from "@bunnyts/env"
+import {createEnv, e, secret, vercel} from '@bunnyts/env';
 
 export const env = createEnv({
   extends: [vercel()],
   server: {
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-    UPSTASH_REDIS_REST_URL: e.url({ protocols: ["https"] }),
-    UPSTASH_REDIS_REST_TOKEN: secret(e.string({ minLength: 10 })),
-  },
-})
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']})),
+    UPSTASH_REDIS_REST_URL: e.url({protocols: ['https']}),
+    UPSTASH_REDIS_REST_TOKEN: secret(e.string({minLength: 10}))
+  }
+});
 ```
 
 ```ts title="server.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { upstashRateLimitStore } from "@bunnyts/upstash"
-import { Redis } from "@upstash/redis"
-import { env } from "./src/env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {upstashRateLimitStore} from '@bunnyts/upstash';
+import {Redis} from '@upstash/redis';
+import {env} from './src/env';
 
 const redis = new Redis({
   url: env.UPSTASH_REDIS_REST_URL,
-  token: env.UPSTASH_REDIS_REST_TOKEN,
-})
+  token: env.UPSTASH_REDIS_REST_TOKEN
+});
 
 const app = new Bunny()
   .env(bunnyEnv(env))
@@ -61,22 +61,22 @@ const app = new Bunny()
   .use(
     rateLimit({
       limit: 120,
-      window: "1m",
+      window: '1m',
       trustedProxies: 1,
-      store: upstashRateLimitStore(redis),
-    }),
+      store: upstashRateLimitStore(redis)
+    })
   )
-  .get("/hello", () =>
+  .get('/hello', () =>
     ok({
       ok: true,
-      region: env.VERCEL_REGION ?? "local",
-      env: env.VERCEL_ENV ?? "development",
-    }),
-  )
+      region: env.VERCEL_REGION ?? 'local',
+      env: env.VERCEL_ENV ?? 'development'
+    })
+  );
 
 export default {
-  fetch: (req: Request, server: unknown) => app.fetch(req, server),
-}
+  fetch: (req: Request, server: unknown) => app.fetch(req, server)
+};
 ```
 
 ## 3. Stateless architecture on Vercel

@@ -8,10 +8,13 @@ export function CopyButton({
   text,
   label,
   filename,
+  labels,
 }: {
   readonly text: string
   readonly label: string
   readonly filename?: string
+  /** The button's visible text in another language; English when left out. */
+  readonly labels?: { readonly copy: string; readonly copied: string }
 }) {
   const [copied, setCopied] = useState(false)
 
@@ -39,12 +42,12 @@ export function CopyButton({
       {copied ? (
         <>
           <Check className="h-3 w-3 text-white" />
-          <span className="text-white">Copied</span>
+          <span className="text-white">{labels?.copied ?? "Copied"}</span>
         </>
       ) : (
         <>
           <Copy className="h-3 w-3" />
-          <span>Copy</span>
+          <span>{labels?.copy ?? "Copy"}</span>
         </>
       )}
     </button>

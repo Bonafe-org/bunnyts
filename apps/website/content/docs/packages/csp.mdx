@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/csp"
+title: '@bunnyts/csp'
 seoTitle: Content-Security-Policy Middleware for Bun
 description: Strict Content-Security-Policy plugin with JSON-API defaults, per-response nonces, and report-only rollout support.
 ---
@@ -15,21 +15,21 @@ bunny add csp
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, html } from "@bunnyts/core"
-import { csp } from "@bunnyts/csp"
+import {Bunny, html} from '@bunnyts/core';
+import {csp} from '@bunnyts/csp';
 
 export default new Bunny()
   .use(
     csp({
       nonce: true,
       directives: {
-        "default-src": ["'self'"],
-        "script-src": ["'self'"],
+        'default-src': ["'self'"],
+        'script-src': ["'self'"]
       },
-      reportUri: "/csp-report",
-    }),
+      reportUri: '/csp-report'
+    })
   )
-  .get("/", ({ ctx }) => html(`<script nonce="${ctx.cspNonce}">console.log("ok")</script>`))
+  .get('/', ({ctx}) => html(`<script nonce="${ctx.cspNonce}">console.log("ok")</script>`));
 ```
 
 The headers are on every response, including errors and `404`s.

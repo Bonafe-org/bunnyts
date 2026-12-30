@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/posthog"
+title: '@bunnyts/posthog'
 seoTitle: PostHog Analytics for BunnyTS APIs
 description: Capture PostHog events from a BunnyTS API tied to the signed-in user, and report unexpected errors.
 ---
@@ -15,18 +15,18 @@ bunny add posthog
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { posthog } from "@bunnyts/posthog"
-import { PostHog } from "posthog-node"
+import {Bunny} from '@bunnyts/core';
+import {posthog} from '@bunnyts/posthog';
+import {PostHog} from 'posthog-node';
 
-const client = new PostHog(process.env.POSTHOG_API_KEY!, { host: process.env.POSTHOG_HOST })
+const client = new PostHog(process.env.POSTHOG_API_KEY!, {host: process.env.POSTHOG_HOST});
 
 export default new Bunny()
-  .use(posthog(client, { distinctId: ({ ctx }) => ctx.auth?.current?.user.id }))
-  .post("/projects", ({ ctx }) => {
-    ctx.posthog?.capture("project created", { plan: "pro" })
-    return { ok: true }
-  })
+  .use(posthog(client, {distinctId: ({ctx}) => ctx.auth?.current?.user.id}))
+  .post('/projects', ({ctx}) => {
+    ctx.posthog?.capture('project created', {plan: 'pro'});
+    return {ok: true};
+  });
 ```
 
 Use the same ID your frontend passes to `posthog.identify()`. Without one, events are anonymous. `ctx.auth.current` is set once something in the request has read the session, such as `requireSession()`.

@@ -6,10 +6,23 @@
 import { describe, expect, test } from "bun:test"
 import { symlink } from "node:fs/promises"
 import { join } from "node:path"
-import { ComputeFailure } from "bunny-warren/compute"
+import { ComputeFailure, ComputeResult } from "bunny-warren/compute"
 import { type ComputeBackend, ComputeRegistry } from "../src/backend.ts"
 import { TypeScriptBackend } from "../src/typescript/backend.ts"
-import { fakeNative, hashRequest, HELLO_SHA256, workspace } from "./helpers.ts"
+import {
+  commitAll,
+  computeRequest,
+  failureOf,
+  fakeNative,
+  hashRequest,
+  HELLO_SHA256,
+  live,
+  registryFor as registryWith,
+  repository,
+  type Workspace,
+  workspace,
+  writeFiles,
+} from "./helpers.ts"
 
 const BACKENDS: Record<string, () => ComputeBackend> = {
   typescript: () => new TypeScriptBackend(),
@@ -28,7 +41,7 @@ for (const [name, make] of Object.entries(BACKENDS)) {
 
     test("offers content.hash", async () => {
       await using ws = await workspace()
-      expect((await registryFor(ws.root)).capabilities()).toEqual(["content.hash"])
+      expect((await registryFor(ws.root)).capabilities()).toContain("content.hash")
     })
 
     test("hashes files, and says what a path is when it is not a file", async () => {
@@ -95,6 +108,195 @@ describe("backends agree", () => {
       outputs.push((await registry.execute("p", request, new AbortController().signal)).output)
     }
     expect(outputs[1]).toEqual(outputs[0])
+  })
+})
+
+/**
+ * The workloads beyond hashing. The stand-in native program does not implement them, so
+ * only TypeScript is here; a native backend that offers them is added to this list and
+ * must then give the same answers.
+ */
+const WORKLOAD_BACKENDS: Record<string, () => ComputeBackend> = {
+  typescript: () => new TypeScriptBackend(),
+}
+
+const WORKLOADS = ["code.search", "filesystem.scan", "repository.diff"]
+
+/** A commit, then one change of each kind, so every workload has something to say. */
+async function project(): Promise<Workspace & { first: string }> {
+  const ws = await repository({
+    ".gitignore": "out/\n",
+    "src/main.ts": "export const answer = 42\n",
+    "src/util.ts": "export const twice = (n: number) => n * 2\n",
+    "logo.png": new Uint8Array([137, 80, 78, 71, 0]),
+  })
+  const first = commitAll(ws.root, "first")
+  await writeFiles(ws.root, {
+    "src/main.ts": "export const answer = 43\n",
+    "notes.md": "the answer changed\n",
+    "out/bundle.js": "ignored answer\n",
+  })
+  return Object.assign(ws, { first })
+}
+
+const REQUESTS: Record<string, (root: string) => Record<string, unknown>> = {
+  "code.search": (root) => ({ root, query: "answer" }),
+  "filesystem.scan": (root) => ({ root }),
+  "repository.diff": (root) => ({ root }),
+}
+
+for (const [name, make] of Object.entries(WORKLOAD_BACKENDS)) {
+  describe(`workload contract: ${name}`, () => {
+    test("offers every workload", async () => {
+      await using ws = await project()
+      const offered = (await registryWith(ws.root, [make()])).capabilities()
+      for (const capability of WORKLOADS) expect(offered).toContain(capability)
+    })
+
+    test("filesystem.scan lists what git shows", async () => {
+      await using ws = await project()
+      const registry = await registryWith(ws.root, [make()])
+      const result = await registry.execute(
+        "t",
+        computeRequest("filesystem.scan", { root: ws.root }),
+        live(),
+      )
+      expect(ComputeResult.safeParse(result).success).toBe(true)
+      expect(result.truncated).toBe(false)
+      expect(result.provenance.backend).toBe(make().name)
+      expect(result.output).toEqual({
+        source: "git",
+        files: [
+          { path: ".gitignore", bytes: 5, binary: false },
+          { path: "logo.png", bytes: 5, binary: true },
+          { path: "notes.md", bytes: 19, binary: false },
+          { path: "src/main.ts", bytes: 25, binary: false },
+          { path: "src/util.ts", bytes: 42, binary: false },
+        ],
+      })
+    })
+
+    test("code.search finds lines, with position and preview", async () => {
+      await using ws = await project()
+      const registry = await registryWith(ws.root, [make()])
+      const result = await registry.execute(
+        "t",
+        computeRequest("code.search", { root: ws.root, query: "answer" }),
+        live(),
+      )
+      expect(ComputeResult.safeParse(result).success).toBe(true)
+      expect(result.truncated).toBe(false)
+      expect(result.output).toEqual({
+        matches: [
+          { path: "notes.md", line: 1, column: 5, preview: "the answer changed" },
+          { path: "src/main.ts", line: 1, column: 14, preview: "export const answer = 43" },
+        ],
+        filesSearched: 4,
+        filesSkipped: 1,
+      })
+    })
+
+    test("repository.diff reports the work tree against HEAD and against a base", async () => {
+      await using ws = await project()
+      const registry = await registryWith(ws.root, [make()])
+      const expected = {
+        head: ws.first,
+        branch: "main",
+        entries: [
+          { status: "added", path: "notes.md" },
+          { status: "modified", path: "src/main.ts" },
+        ],
+      }
+      for (const input of [{}, { base: ws.first }]) {
+        const result = await registry.execute(
+          "t",
+          computeRequest("repository.diff", { root: ws.root, ...input }),
+          live(),
+        )
+        expect(ComputeResult.safeParse(result).success).toBe(true)
+        expect(result.truncated).toBe(false)
+        expect(result.output).toEqual(expected)
+      }
+    })
+
+    for (const capability of WORKLOADS) {
+      test(`${capability} stops at maxResults and says so`, async () => {
+        await using ws = await project()
+        const registry = await registryWith(ws.root, [make()])
+        const result = await registry.execute(
+          "t",
+          computeRequest(capability, REQUESTS[capability]!(ws.root), { limits: { maxResults: 1 } }),
+          live(),
+        )
+        expect(result.truncated).toBe(true)
+        const [list] = Object.values(result.output).filter(Array.isArray)
+        expect(list).toHaveLength(1)
+      })
+
+      test(`${capability} keeps its output under maxOutputBytes`, async () => {
+        await using ws = await project()
+        await writeFiles(
+          ws.root,
+          Object.fromEntries(
+            Array.from({ length: 60 }, (_, i) => [`gen/file-${i}.ts`, "export const answer = 0\n"]),
+          ),
+        )
+        const registry = await registryWith(ws.root, [make()])
+        const result = await registry.execute(
+          "t",
+          computeRequest(capability, REQUESTS[capability]!(ws.root), {
+            limits: { maxOutputBytes: 2048 },
+          }),
+          live(),
+        )
+        expect(result.truncated).toBe(true)
+        expect(Buffer.byteLength(JSON.stringify(result.output))).toBeLessThanOrEqual(2048)
+      })
+
+      test(`${capability}: an already-cancelled request is refused as cancelled`, async () => {
+        await using ws = await project()
+        const registry = await registryWith(ws.root, [make()])
+        const cancelled = new AbortController()
+        cancelled.abort()
+        const failure = await failureOf(
+          registry.execute(
+            "t",
+            computeRequest(capability, REQUESTS[capability]!(ws.root)),
+            cancelled.signal,
+          ),
+        )
+        expect(failure.code).toBe("cancelled")
+      })
+
+      test(`${capability}: a root that was not authorised is refused`, async () => {
+        await using ws = await project()
+        const registry = await registryWith(ws.root, [make()])
+        const failure = await failureOf(
+          registry.execute(
+            "t",
+            computeRequest(capability, REQUESTS[capability]!(ws.outside)),
+            live(),
+          ),
+        )
+        expect(failure.code).toBe("invalid_input")
+        expect(failure.message).toBe("root is not an authorised directory")
+      })
+    }
+  })
+}
+
+describe("workload backends agree", () => {
+  test("the same requests give the same output on each", async () => {
+    await using ws = await project()
+    for (const capability of WORKLOADS) {
+      const outputs: unknown[] = []
+      for (const make of Object.values(WORKLOAD_BACKENDS)) {
+        const registry = await registryWith(ws.root, [make()])
+        const request = computeRequest(capability, REQUESTS[capability]!(ws.root))
+        outputs.push((await registry.execute("p", request, live())).output)
+      }
+      for (const output of outputs) expect(output).toEqual(outputs[0])
+    }
   })
 })
 

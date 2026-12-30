@@ -8,12 +8,31 @@ import { copyHeadersSafe } from "../http/response.ts"
 import { parseQueryFromRawUrl } from "../http/url.ts"
 import type { AppContext, InternalHandlerCtx } from "../types.ts"
 
+/** A task queued with `defer()`, run after the response is produced. */
+export type DeferredTask = () => void | Promise<unknown>
+
+/** Most tasks one request may queue, so a loop cannot make the server hold them without bound. */
+export const MAX_DEFERRED_PER_REQUEST = 64
+
 interface LazyRequestExtras {
   url: URL | null
   headers: unknown
   hasHeaders: boolean
   responseHeaders: Headers | null
   cookies: CookieMap | null
+  deferred: DeferredTask[] | null
+  deferredFlushed: boolean
+  deferFn: ((task: DeferredTask) => void) | null
+}
+
+async function runDeferred(tasks: readonly DeferredTask[]): Promise<void> {
+  for (const task of tasks) {
+    try {
+      await task()
+    } catch (err) {
+      console.error("bunny: deferred task failed", err)
+    }
+  }
 }
 
 const QUERY_UNSET: unknown = {}
@@ -99,6 +118,9 @@ export class RequestContext implements InternalHandlerCtx {
       hasHeaders: false,
       responseHeaders: e,
       cookies: null,
+      deferred: null,
+      deferredFlushed: false,
+      deferFn: null,
     }
     this.#extra = box
     return box
@@ -157,6 +179,49 @@ export class RequestContext implements InternalHandlerCtx {
       const e = this.#ensureExtra()
       return (e.cookies ??= new Bun.CookieMap(this.req.headers.get("cookie") ?? ""))
     }
+  }
+
+  /**
+   * Queue `task` to run after this request's response is produced, in the order queued. A task
+   * that throws is logged and the ones after it still run.
+   */
+  get defer(): (task: DeferredTask) => void {
+    const e = this.#ensureExtra()
+    return (e.deferFn ??= (task: DeferredTask): void => {
+      if (typeof task !== "function") throw new TypeError("bunny: defer() takes a function.")
+      if (e.deferredFlushed) {
+        throw new Error("bunny: defer() was called after the response was produced.")
+      }
+      const list = (e.deferred ??= [])
+      if (list.length >= MAX_DEFERRED_PER_REQUEST) {
+        throw new Error(
+          `bunny: defer() was called more than ${MAX_DEFERRED_PER_REQUEST} times in one request.`,
+        )
+      }
+      list.push(task)
+    })
+  }
+
+  /** True when `defer()` queued a task that has not been handed over yet. */
+  get hasDeferred(): boolean {
+    const e = this.#extra
+    return e !== null && !(e instanceof Headers) && e.deferred !== null
+  }
+
+  /**
+   * Start the queued tasks without waiting for them, and refuse later `defer()` calls. `track`
+   * receives the running batch so the app can wait for it when it closes.
+   */
+  flushDeferred(track?: (running: Promise<void>) => void): void {
+    const e = this.#extra
+    if (e === null || e instanceof Headers) return
+    e.deferredFlushed = true
+    const tasks = e.deferred
+    if (tasks === null) return
+    e.deferred = null
+    // A microtask later, so the response is on its way before the first task starts.
+    const running = Promise.resolve(tasks).then(runDeferred)
+    track?.(running)
   }
 
   /** Fast check avoiding response header flushing when neither `responseHeaders` nor `cookies()` was touched. */

@@ -1,0 +1,44 @@
+---
+sourceHash: 2e952a3997c5
+title: '@bunnyts/dev-mcp'
+seoTitle: Coding Agents के लिए MCP Dev Server
+description: केवल development के लिए MCP server, जो /.bunny/mcp पर mount होता है — live route inspection, request history और in-process replay के लिए।
+---
+
+`@bunnyts/dev-mcp` coding agents को MCP के ज़रिए आपके चल रहे dev server के routes, हाल की requests और errors देखने और handlers को सीधे invoke करने देता है — जबकि production में यह compile होकर no-op बन जाता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add dev-mcp
+# or
+bun add -d @bunnyts/dev-mcp
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {devMcp} from '@bunnyts/dev-mcp';
+
+export default new Bunny().use(devMcp()).get('/users/:id', ({params}) => ok({id: params.id}));
+```
+
+## Built-in dev tools
+
+| Tool              | उद्देश्य                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `list_routes`     | Register किए गए public routes, methods और schema metadata की सूची देता है।                  |
+| `recent_requests` | `DevRecorder` से हाल में record की गई requests, statuses और durations लौटाता है।            |
+| `invoke_route`    | Server से बाहर गए बिना `invoke()` के ज़रिए किसी route handler को in-process invoke करता है। |
+
+## कौन connect कर सकता है
+
+ये tools record किया गया traffic पढ़ सकते हैं और किसी भी route को call कर सकते हैं, इसलिए केवल आपकी machine के processes ही connect कर सकते हैं। Socket address loopback होना चाहिए, और बाहरी `Host` या `Origin` वाली requests अस्वीकार कर दी जाती हैं, जिससे आपका खोला हुआ कोई web page server तक नहीं पहुँच पाता। Record की गई requests के credentials tool output में mask कर दिए जाते हैं।
+
+Container में caller gateway होता है, इसलिए उसे स्पष्ट रूप से अनुमति दें: `devMcp({ allowedHosts: ["172.17.0.1"] })`।
+
+<Callout title="Production में शून्य footprint">
+  जब `NODE_ENV === "production"` हो, तो `devMcp()` अपने-आप no-op बन जाता है, जब तक कि `enabled:
+  true` स्पष्ट रूप से न दिया जाए, और `bunny build` इसे AOT trimming के दौरान हटा देता है।
+</Callout>

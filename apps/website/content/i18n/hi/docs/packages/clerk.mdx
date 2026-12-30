@@ -1,0 +1,59 @@
+---
+sourceHash: 0c71b0979215
+title: '@bunnyts/clerk'
+seoTitle: BunnyTS APIs के लिए Clerk Authentication
+description: BunnyTS API में Clerk sessions verify करें, ctx.auth पर user और organization पढ़ें, और private routes की सुरक्षा करें।
+---
+
+`@bunnyts/clerk` [Clerk](https://clerk.com) sessions को verify करता है और उन्हें `ctx.auth` पर रखता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add clerk
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {createClerkClient} from '@clerk/backend';
+import {clerk, requireSession} from '@bunnyts/clerk';
+import {Bunny} from '@bunnyts/core';
+
+const client = createClerkClient({
+  secretKey: process.env.CLERK_SECRET_KEY!,
+  publishableKey: process.env.CLERK_PUBLISHABLE_KEY!
+});
+
+export default new Bunny()
+  .use(clerk(client, {authorizedParties: ['https://example.com']}))
+  .use(requireSession())
+  .get('/me', async ({ctx}) => {
+    const {userId, orgId} = await ctx.auth.require();
+    return {userId, orgId};
+  });
+```
+
+अपने frontend से, Clerk के `getToken()` से मिला token `Authorization: Bearer <token>` के रूप में भेजें। एक ही domain पर Clerk की cookie भी काम करती है।
+
+## Roles
+
+Session में Clerk का `has()` होता है:
+
+```ts
+app.delete('/projects/:id', async ({ctx, params}) => {
+  const session = await ctx.auth.require();
+  if (!session.has({role: 'org:admin'})) return forbidden();
+  await deleteProject(params.id, session.orgId);
+  return noContent();
+});
+```
+
+केवल session tokens स्वीकार किए जाते हैं, OAuth या machine tokens नहीं। जिस session में कोई ज़रूरी चरण अभी बाक़ी है, जैसे two-factor authentication सेट करना, उसे signed out माना जाता है। Expired cookie के साथ सीधे browser में खोले गए page को Clerk के redirect की जगह `401` मिलता है, इसलिए pages अपने frontend से लोड करें।
+
+## विकल्प
+
+| विकल्प              | Default                     | विवरण                                                                                                                  |
+| ------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `authorizedParties` | ज़रूरी                      | उन frontends के origins जो इस API को call कर सकते हैं। इसके बिना, आपके domain की दूसरी sites के tokens भी काम कर जाते। |
+| `jwtKey`            | Clerk के API से लाई जाती है | PEM format में Clerk की public key, ताकि tokens बिना network request के verify हो सकें।                                |

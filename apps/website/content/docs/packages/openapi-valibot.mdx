@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/openapi-valibot"
+title: '@bunnyts/openapi-valibot'
 seoTitle: Valibot to OpenAPI Converter
 description: Lightweight Valibot SchemaConverter plugin for @bunnyts/openapi.
 ---
@@ -15,15 +15,15 @@ bunny add openapi-valibot
 ## Usage
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { valibotConverter } from "@bunnyts/openapi-valibot"
-import { api } from "./app"
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+import {api} from './app';
 
 export const oa = openapiHandlers(api.build(), {
-  title: "Orders API",
-  version: "1.0.0",
-  converters: [valibotConverter],
-})
+  title: 'Orders API',
+  version: '1.0.0',
+  converters: [valibotConverter]
+});
 ```
 
 | Export             | Type              | Description                                                              |

@@ -1,0 +1,103 @@
+---
+sourceHash: 5672e0d3be61
+title: Vercel
+seoTitle: Деплой API на BunnyTS в Vercel Functions
+description: Запускайте BunnyTS в Vercel Functions с нативной средой выполнения Bun, Fluid compute, bunVersion в vercel.json, хранилищами без локального состояния и пресетом окружения vercel().
+---
+
+Vercel Functions поддерживает **нативную среду выполнения Bun** (бета на всех тарифах) с Fluid compute и точками входа `Bun.serve()`.
+
+<Callout title="Замечание о версии среды выполнения Bun">
+  Среда выполнения Bun в Vercel сейчас поддерживает `"bunVersion": "1.4.x"` (и `"1.x"`). BunnyTS
+  рассчитан на `bun >= 1.5.0` для AOT-сборок и новейших API Bun — перед деплоем в продакшен
+  проверьте приложение на версии Bun, действующей в Vercel, или используйте
+  [Fly.io](/docs/hosting/fly), [Railway](/docs/hosting/railway) или [Render](/docs/hosting/render)
+  с полной поддержкой Bun 1.5.
+</Callout>
+
+## 1. Настройка `vercel.json`
+
+Включите нативную среду выполнения Bun в `vercel.json`:
+
+```json title="vercel.json"
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "bunVersion": "1.4.x"
+}
+```
+
+## 2. Экспорт приложения BunnyTS из `server.ts`
+
+Пресет Bun в Vercel находит `server.ts` (или `src/server.ts`) рядом с `bun.lock` и нативно вызывает обработчик `fetch` экспорта по умолчанию под Fluid compute:
+
+```ts title="src/env.ts"
+import {createEnv, e, secret, vercel} from '@bunnyts/env';
+
+export const env = createEnv({
+  extends: [vercel()],
+  server: {
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']})),
+    UPSTASH_REDIS_REST_URL: e.url({protocols: ['https']}),
+    UPSTASH_REDIS_REST_TOKEN: secret(e.string({minLength: 10}))
+  }
+});
+```
+
+```ts title="server.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {upstashRateLimitStore} from '@bunnyts/upstash';
+import {Redis} from '@upstash/redis';
+import {env} from './src/env';
+
+const redis = new Redis({
+  url: env.UPSTASH_REDIS_REST_URL,
+  token: env.UPSTASH_REDIS_REST_TOKEN
+});
+
+const app = new Bunny()
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(
+    rateLimit({
+      limit: 120,
+      window: '1m',
+      trustedProxies: 1,
+      store: upstashRateLimitStore(redis)
+    })
+  )
+  .get('/hello', () =>
+    ok({
+      ok: true,
+      region: env.VERCEL_REGION ?? 'local',
+      env: env.VERCEL_ENV ?? 'development'
+    })
+  );
+
+export default {
+  fetch: (req: Request, server: unknown) => app.fetch(req, server)
+};
+```
+
+## 3. Архитектура без состояния в Vercel
+
+Поскольку Vercel Functions масштабируются до нуля и работают в изолированных экземплярах, замените примитивы, хранящие данные в памяти, внешними хранилищами:
+
+| Возможность                  | На долгоживущих хостах Bun      | В Vercel Functions                                                                                                                         |
+| ---------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ограничение частоты запросов | `memoryLimiter()` или Redis     | [`upstashRateLimitStore()`](/docs/packages/upstash)                                                                                        |
+| Кеш и идемпотентность        | В памяти или Redis              | [`upstashCacheStore()` / `upstashIdempotencyStore()`](/docs/packages/upstash)                                                              |
+| Сессии                       | `memorySessions()` или SQLite   | Хранилище Redis (`@bunnyts/session`) или подписанный JWT (`@bunnyts/auth-jwt`)                                                             |
+| Фоновые задачи / cron        | `@bunnyts/cron` внутри процесса | Vercel Cron Jobs, вызывающие подписанный маршрут, либо [`@bunnyts/inngest`](/docs/packages/inngest) / [`qstash()`](/docs/packages/upstash) |
+| `port` / `hostname`          | Задаются в `new Bunny({ ... })` | Управляются Vercel (игнорируются во время выполнения)                                                                                      |
+
+## 4. Деплой
+
+```bash title="Terminal"
+vercel env add DATABASE_URL
+vercel env add UPSTASH_REDIS_REST_URL
+vercel env add UPSTASH_REDIS_REST_TOKEN
+vercel --prod
+```

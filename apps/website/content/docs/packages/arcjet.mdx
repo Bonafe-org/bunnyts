@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/arcjet"
+title: '@bunnyts/arcjet'
 seoTitle: Arcjet Bot Detection and Shield WAF for BunnyTS APIs
 description: Protect BunnyTS routes with Arcjet bot detection, shield WAF, email validation, and rate limiting wired safely to clientIp().
 ---
@@ -15,22 +15,22 @@ bunny add arcjet
 ## Usage
 
 ```ts title="src/app.ts"
-import arcjetBun, { detectBot, shield, tokenBucket } from "@arcjet/bun"
-import { arcjet } from "@bunnyts/arcjet"
-import { Bunny } from "@bunnyts/core"
+import arcjetBun, {detectBot, shield, tokenBucket} from '@arcjet/bun';
+import {arcjet} from '@bunnyts/arcjet';
+import {Bunny} from '@bunnyts/core';
 
 const aj = arcjetBun({
   key: process.env.ARCJET_KEY!,
   rules: [
-    shield({ mode: "LIVE" }),
-    detectBot({ mode: "LIVE", allow: ["CATEGORY:SEARCH_ENGINE"] }),
-    tokenBucket({ mode: "LIVE", refillRate: 5, interval: 10, capacity: 10 }),
-  ],
-})
+    shield({mode: 'LIVE'}),
+    detectBot({mode: 'LIVE', allow: ['CATEGORY:SEARCH_ENGINE']}),
+    tokenBucket({mode: 'LIVE', refillRate: 5, interval: 10, capacity: 10})
+  ]
+});
 
 export default new Bunny()
-  .use(arcjet(aj, { props: () => ({ requested: 1 }) }))
-  .get("/api/data", () => ({ ok: true }))
+  .use(arcjet(aj, {props: () => ({requested: 1})}))
+  .get('/api/data', () => ({ok: true}));
 ```
 
 Rate-limit denials return `429` with `Retry-After`; bot, shield, and email denials return `403`. Requests are inspected using a bodyless copy so downstream JSON/form handlers keep reading the body normally.

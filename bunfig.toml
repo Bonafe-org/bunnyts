@@ -25,7 +25,12 @@ singleQuote = false
 trailingComma = "all"
 arrowParens = "always"
 endOfLine = "lf"
-ignorePatterns = ["apps/website/content/terminal-session.json", "docs/experiments/results"]
+# The MDX under apps/website/content has its own style: see apps/website/content/fmt.toml.
+ignorePatterns = [
+  "apps/website/content/terminal-session.json",
+  "apps/website/content/**/*.mdx",
+  "docs/experiments/results",
+]
 
 [lint]
 plugins = ["./packages/lint/src/index.ts"]

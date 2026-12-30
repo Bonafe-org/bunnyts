@@ -3,6 +3,7 @@
 import {
   type AppContext,
   BODY_RUNTIME,
+  BUNNY_PLUGIN_EXTEND,
   type BunRoutes,
   type EnvConfigLike,
   GroupBuilder,
@@ -13,6 +14,7 @@ import {
   type BunnyApp,
   type BunnyBuilderLike,
   type BunnyPlugin,
+  type BunnyPluginExtension,
   type InternalHandlerCtx,
   type InvokeInput,
   type InvokeResult,
@@ -485,6 +487,9 @@ export class EffectBunny<
   }
 
   /** Attach Effect/plain middleware, mount sub-apps, or register routes/groups/namespaces. */
+  use<Added extends AppContext>(
+    extension: BunnyPluginExtension<Bunny<Ctx>, Bunny<Added>>,
+  ): EffectBunny<Added, RProvided, RMissing, E>
   use<RReq = never, RProvides = never, EMw = never>(
     mw: EffectMiddleware<Ctx, unknown, RReq, RProvides, EMw>,
   ): EffectBunny<
@@ -503,6 +508,11 @@ export class EffectBunny<
   use(prefix: string, sub: BunnyBuilderLike): this
   use(arg: UseArg): this
   use(arg1: unknown, arg2?: unknown): unknown {
+    // A context extension (`evlog()`) is a function too, so it is told apart before middleware.
+    if (arg2 === undefined && isPluginExtension(arg1)) {
+      arg1(this.#inner)
+      return this
+    }
     if (arg2 === undefined && (isEffectMiddleware(arg1) || typeof arg1 === "function")) {
       this.#middleware.push(arg1 as Middleware | EffectMiddleware)
       return this
@@ -852,3 +862,11 @@ export class EffectBunny<
 }
 
 export { convertEffectRouteOpts }
+
+function isPluginExtension(x: unknown): x is (app: Bunny<AppContext>) => unknown {
+  return (
+    typeof x === "function" &&
+    BUNNY_PLUGIN_EXTEND in x &&
+    (x as unknown as Record<PropertyKey, unknown>)[BUNNY_PLUGIN_EXTEND] === true
+  )
+}

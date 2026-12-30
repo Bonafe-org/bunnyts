@@ -1,0 +1,10 @@
+{
+  // The worker imports the framework packages as source, so it is checked with their options
+  // and not with the Next.js app's.
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "declaration": false,
+    "isolatedDeclarations": false
+  },
+  "include": ["./**/*.ts"]
+}

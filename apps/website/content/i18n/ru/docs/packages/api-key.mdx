@@ -1,0 +1,47 @@
+---
+sourceHash: 0056423a8304
+title: '@bunnyts/api-key'
+seoTitle: Middleware аутентификации по API-ключу для Bun
+description: Middleware аутентификации по API-ключу и Bearer-токену со сравнением за постоянное время, статическим хешированием SHA-256, scopes и TTL-кешем.
+---
+
+`@bunnyts/api-key` извлекает ключи из `Authorization: Bearer <key>` и пользовательских заголовков (по умолчанию `x-api-key`), проверяет статические ключи по заранее вычисленным хешам SHA-256 через `timingSafeEqual` или с помощью асинхронного колбэка `verify`, контролирует префиксы и scopes ключей и заполняет `ctx.apiKey`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add api-key
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {apiKey} from '@bunnyts/api-key';
+
+export default new Bunny()
+  .use(
+    apiKey({
+      prefix: 'sk_live_',
+      scopes: ['read:models'],
+      cacheTtlMs: 30_000,
+      verify: async (key) => lookupApiKeyInDb(key)
+    })
+  )
+  .get('/v1/models', ({ctx}) => ok({caller: ctx.apiKey?.id}));
+```
+
+## Параметры
+
+| Параметр          | По умолчанию    | Описание                                                                                                                                                        |
+| ----------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keys`            | `undefined`     | Статический список ключей (`string[]`) или `Record<string, ApiKeyInfo>`; хеши вычисляются при запуске.                                                          |
+| `verify`          | `undefined`     | Динамический колбэк `(key, req) => ApiKeyInfo \| boolean \| null` (синхронный или асинхронный). Любое ложное (falsy) возвращаемое значение отклоняется с `401`. |
+| `headers`         | `["x-api-key"]` | Имена заголовков, в которых ищется API-ключ.                                                                                                                    |
+| `bearer`          | `true`          | Принимать `Authorization: Bearer <key>`.                                                                                                                        |
+| `queryParam`      | `undefined`     | Необязательное имя query-параметра (по умолчанию отключено, чтобы секреты не утекали через URL).                                                                |
+| `prefix`          | `undefined`     | Отклоняет ключи, которые не начинаются с этого префикса, ещё до вызова `verify`.                                                                                |
+| `scopes`          | `undefined`     | Обязательные scopes, которые должны быть у проверенного ключа (`403 Forbidden`, если их нет).                                                                   |
+| `cacheTtlMs`      | `0`             | TTL-кеш в памяти для результатов `verify`; ключ кеша — хеш SHA-256 (никогда не открытый текст).                                                                 |
+| `cacheMaxEntries` | `1000`          | Верхняя граница числа закешированных результатов проверки.                                                                                                      |
+| `realm`           | `"api"`         | Realm, который передаётся в заголовке `WWW-Authenticate: Bearer`.                                                                                               |

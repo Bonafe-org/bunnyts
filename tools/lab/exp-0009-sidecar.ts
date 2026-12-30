@@ -7,6 +7,7 @@
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { residentBytes } from "../resident-memory.ts"
 import { type Variant, runExperiment } from "./experiment.ts"
 import { ROOT, save, timeCommand } from "./save.ts"
 
@@ -62,18 +63,10 @@ async function launch(program: string): Promise<Sample> {
   const ms = (Bun.nanoseconds() - started) / 1e6
   if (response.status !== 200) throw new Error(`${program} answered ${response.status}`)
   await Bun.sleep(200)
-  const residentMb = residentBytes(child.pid) / 2 ** 20
+  const residentMb = (await residentBytes(child.pid)) / 2 ** 20
   await child.stdin.end()
   await child.exited
   return { ms, residentMb }
-}
-
-function residentBytes(pid: number): number {
-  if (process.platform === "win32") {
-    const query = `(Get-Process -Id ${pid}).WorkingSet64`
-    return Number(Bun.spawnSync(["powershell", "-NoProfile", "-Command", query]).stdout.toString())
-  }
-  return Number(Bun.spawnSync(["ps", "-o", "rss=", "-p", String(pid)]).stdout.toString()) * 1024
 }
 
 try {

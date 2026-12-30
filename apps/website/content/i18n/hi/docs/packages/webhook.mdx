@@ -1,0 +1,65 @@
+---
+sourceHash: c6e4a2647bda
+title: '@bunnyts/webhook'
+seoTitle: Bun के लिए Webhook Signature Verification
+description: Stripe, GitHub, Slack, Standard Webhooks (Svix) और custom providers के लिए zero-dependency HMAC webhook signature verification।
+---
+
+`@bunnyts/webhook` आने वाले webhook signatures को raw request body के ठीक उन्हीं bytes के साथ constant-time `timingSafeEqual` से verify करता है, multi-secret rotation को support करता है, replay attacks के ख़िलाफ़ timestamp windows लागू करता है, और `ctx.webhook` उपलब्ध कराता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add webhook
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {webhook} from '@bunnyts/webhook';
+
+export default new Bunny()
+  .use(
+    webhook({
+      path: '/webhooks/stripe',
+      provider: 'stripe',
+      secret: [process.env.STRIPE_WEBHOOK_SECRET!, process.env.STRIPE_WEBHOOK_SECRET_PREV!],
+      toleranceSec: 300
+    })
+  )
+  .post('/webhooks/stripe', ({ctx}) => {
+    const event = ctx.webhook?.json<{type: string}>();
+    return ok({received: event?.type});
+  });
+```
+
+हर event type के लिए एक typed handler चाहिए, तो `webhookEvents()` इस्तेमाल करें। यह किसी भी Standard Webhooks sender को स्वीकार करता है, जैसे Resend, Clerk या Supabase। [Webhooks](/docs/integrations/webhooks) देखें।
+
+`path` के बिना, `webhook()` एक अकेले route का middleware है। तब तक JSON bodies parse हो चुकी होती हैं, इसलिए यह दोबारा serialize की गई copy की जाँच करता है, जो एक valid signature को reject कर सकती है।
+
+`path` एक exact path है, route pattern नहीं। `:` या `*` वाला path startup पर throw करता है; कई paths के लिए, एक list या एक function पास करें।
+
+## Built-in providers
+
+| Provider     | Verify किए जाने वाले headers                                           | Replay protection    |
+| ------------ | ---------------------------------------------------------------------- | -------------------- |
+| `"stripe"`   | `stripe-signature` (`t=...,v1=...`, HMAC-SHA256 hex)                   | हाँ (`toleranceSec`) |
+| `"github"`   | `x-hub-signature-256` (`sha256=...`, HMAC-SHA256 hex)                  | —                    |
+| `"slack"`    | `x-slack-signature` (`v0=...`) + `x-slack-request-timestamp`           | हाँ (`toleranceSec`) |
+| `"standard"` | `webhook-id`/`timestamp`/`signature` (Standard Webhooks / Svix)        | हाँ (`toleranceSec`) |
+| `"hmac"`     | Custom `header`, `prefix`, `algorithm` (`sha256`/`sha512`), `encoding` | —                    |
+
+## विकल्प
+
+| Option         | Default             | विवरण                                                                                                               |
+| -------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `path`         | `undefined`         | Path, paths की list, या `(pathname, req) => boolean`, ताकि body के parse होने से पहले verify किया जाए। Recommended। |
+| `provider`     | `"hmac"`            | Provider preset (`"stripe"`, `"github"`, `"slack"`, `"standard"`, `"hmac"`)।                                        |
+| `secret`       | ज़रूरी              | एक signing secret, या zero-downtime key rotation के लिए secrets का array।                                           |
+| `maxBytes`     | `1_048_576`         | Signature की जाँच से पहले पढ़ा जाने वाला सबसे बड़ा payload। इससे बड़े payloads `413` लौटाते हैं।                    |
+| `toleranceSec` | `300`               | अधिकतम स्वीकार्य clock skew / replay window, seconds में (`0` इसे disable करता है)।                                 |
+| `header`       | `"x-signature-256"` | Signature header का नाम (`provider: "hmac"` के लिए)।                                                                |
+| `prefix`       | `""`                | Optional prefix जो decode करने से पहले हटा दिया जाता है (`provider: "hmac"` के लिए)।                                |
+| `algorithm`    | `"sha256"`          | `"sha256"` या `"sha512"` (`provider: "hmac"` के लिए)।                                                               |
+| `encoding`     | `"hex"`             | `"hex"` या `"base64"` (`provider: "hmac"` के लिए)।                                                                  |

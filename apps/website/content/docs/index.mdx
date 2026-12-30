@@ -12,8 +12,9 @@ BunnyTS compiles routes directly to Bun's native HTTP router. From the same rout
 <AgentToolSetup />
 
 - **Docs index:** [`/llms.txt`](/llms.txt) and complete bundle at [`/llms-full.txt`](/llms-full.txt)
-- **Registry MCP:** `https://bunnyts.bonafe.org/mcp` (`listComponents`, `searchComponent`, `getComponent`)
-- **Raw Markdown:** Append `.md` to any docs URL (e.g. [`/docs/quick-start.md`](/docs/quick-start.md))
+- **Machine-readable index:** [`/docs/index.json`](/docs/index.json) lists every page and lesson with its headings, Markdown URL, and the `@bunnyts/core` version it describes
+- **MCP:** `https://bunnyts.bonafe.org/mcp` serves these docs (`searchDocs`, `getDoc`, `listDocs`) and the registry (`listComponents`, `searchComponent`, `getComponent`)
+- **Raw Markdown:** Append `.md` to any docs or lesson URL (e.g. [`/docs/quick-start.md`](/docs/quick-start.md), [`/learn/build/validation.md`](/learn/build/validation.md))
 
 </AgentOnly>
 
@@ -71,3 +72,6 @@ No. A route becomes an MCP tool only when you add `meta.mcp` to it. See [MCP](/d
 - [Routing](/docs/routing) — Verb chains, `:param` inference, `route.<verb>`, and sub-apps.
 - [Validation](/docs/validation) — Typed `body`, `query`, `params`, and `headers` schemas.
 - [Packages](/docs/packages) — Browse every official package with Human & Agent install instructions.
+- [Learning Center](/learn) — Nine lessons from an empty folder to a tested, documented API. Six run in your browser and check your code with real requests.
+- [Playground](/playground) — Edit an app and send it requests in your browser, with the real `@bunnyts/core`.
+- [Architecture Explorer](/explorer) — The package graph and the request lifecycle, linked to the source.

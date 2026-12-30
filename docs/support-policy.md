@@ -40,11 +40,11 @@ listed in `CHANGELOG.md`. A security fix may skip this.
 
 ## Platforms
 
-| Platform                | Level                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Linux x64, Windows x64  | Supported: the full test suite runs on every pull request                                                          |
-| macOS                   | Expected to work. Only the `desktop` template has passed in CI, on Apple silicon; the test suite doesn't run there |
-| Other runtimes than Bun | Not supported                                                                                                      |
+| Platform                | Level                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| Linux x64, Windows x64  | Supported: the full test suite runs on every pull request                                                 |
+| macOS                   | Expected to work. The `desktop` and `desktop-next` templates pass in CI, on Apple silicon, on `main` only |
+| Other runtimes than Bun | Not supported                                                                                             |
 
 | Tool       | Version                                                                       |
 | ---------- | ----------------------------------------------------------------------------- |

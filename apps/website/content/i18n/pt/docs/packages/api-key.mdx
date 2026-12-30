@@ -1,0 +1,47 @@
+---
+sourceHash: 0056423a8304
+title: '@bunnyts/api-key'
+seoTitle: Middleware de autenticação por chave de API para Bun
+description: Middleware de autenticação por chave de API e Bearer token em tempo constante, com hashing SHA-256 de chaves estáticas, âmbitos e cache com TTL.
+---
+
+`@bunnyts/api-key` extrai chaves de `Authorization: Bearer <key>` e de cabeçalhos personalizados (`x-api-key` por omissão), valida chaves estáticas através de digests SHA-256 pré-calculados com `timingSafeEqual` ou de um callback `verify` assíncrono, impõe prefixos de chave e âmbitos, e preenche `ctx.apiKey`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add api-key
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {apiKey} from '@bunnyts/api-key';
+
+export default new Bunny()
+  .use(
+    apiKey({
+      prefix: 'sk_live_',
+      scopes: ['read:models'],
+      cacheTtlMs: 30_000,
+      verify: async (key) => lookupApiKeyInDb(key)
+    })
+  )
+  .get('/v1/models', ({ctx}) => ok({caller: ctx.apiKey?.id}));
+```
+
+## Opções
+
+| Opção             | Predefinição    | Descrição                                                                                                                                        |
+| ----------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `keys`            | `undefined`     | Lista estática de chaves (`string[]`) ou `Record<string, ApiKeyInfo>`, com hash pré-calculado no arranque.                                       |
+| `verify`          | `undefined`     | Callback dinâmico `(key, req) => ApiKeyInfo \| boolean \| null` (síncrono ou assíncrono). Qualquer valor de retorno falsy é rejeitado com `401`. |
+| `headers`         | `["x-api-key"]` | Nomes dos cabeçalhos em que a chave de API é procurada.                                                                                          |
+| `bearer`          | `true`          | Aceita `Authorization: Bearer <key>`.                                                                                                            |
+| `queryParam`      | `undefined`     | Nome opcional de um parâmetro de query (desativado por omissão para evitar a fuga de segredos em URLs).                                          |
+| `prefix`          | `undefined`     | Rejeita as chaves que não começam por este prefixo antes de chegarem a `verify`.                                                                 |
+| `scopes`          | `undefined`     | Âmbitos obrigatórios que a chave verificada tem de ter (`403 Forbidden` se faltarem).                                                            |
+| `cacheTtlMs`      | `0`             | Cache em memória com TTL para os resultados de `verify`, indexada pelo digest SHA-256 (nunca pelo texto simples).                                |
+| `cacheMaxEntries` | `1000`          | Limite máximo de entradas de verificação em cache.                                                                                               |
+| `realm`           | `"api"`         | Realm emitido no cabeçalho de desafio `WWW-Authenticate: Bearer`.                                                                                |
