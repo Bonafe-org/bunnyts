@@ -7,6 +7,8 @@ import { packageTitle } from "@/lib/package-titles"
 import { Chapter } from "./landing/chapter"
 import { type CollapseItem, Collapses } from "./landing/collapses"
 import { PillLink } from "./landing/pill-link"
+import { localizedPath } from "@/lib/i18n/paths"
+import type { LocaleCode } from "@/lib/locales"
 
 const featured = [
   {
@@ -432,7 +434,13 @@ export function ModuleCard({
 }
 
 /** The landing page's ecosystem chapter: the featured packages, grouped by what they are for. */
-export async function ModuleGrid({ copy }: { readonly copy: LandingCopy["ecosystem"] }) {
+export async function ModuleGrid({
+  copy,
+  locale,
+}: {
+  readonly copy: LandingCopy["ecosystem"]
+  readonly locale: LocaleCode
+}) {
   const { byName } = await loadManifests()
 
   const groups: { category: string; packages: (typeof featured)[number][] }[] = []
@@ -453,7 +461,10 @@ export async function ModuleGrid({ copy }: { readonly copy: LandingCopy["ecosyst
       <ul className="landing-packages">
         {packages.map(({ name, summary }) => (
           <li key={name}>
-            <Link href={`/docs/packages/${name}`} className="landing-package">
+            <Link
+              href={localizedPath(locale, `/docs/packages/${name}`)}
+              className="landing-package"
+            >
               <span className="landing-package-title">{packageTitle(name)}</span>
               <span className="landing-package-summary">{copy.summaries[name] ?? summary}</span>
             </Link>
@@ -475,7 +486,7 @@ export async function ModuleGrid({ copy }: { readonly copy: LandingCopy["ecosyst
             {copy.title}
           </h2>
           <div data-fade="">
-            <PillLink href="/docs/packages" dot>
+            <PillLink href={localizedPath(locale, "/docs/packages")} dot>
               {fill(copy.exploreAll, { count: PACKAGES_CATALOG.length })}
             </PillLink>
           </div>
