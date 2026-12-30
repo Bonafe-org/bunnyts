@@ -21,6 +21,18 @@ There are four kinds of actor: **human**, **agent**, **worker** and **service**.
 
 An agent is its own actor, with its own token and its own memberships. It does not inherit anything from the person who started it. That separation is what the rest of Warren builds on: the server always knows whether a request came from a person or from a program.
 
+By default a person or an agent must also **link a GitHub account** before doing anything. The actor presents a GitHub token once; Warren asks GitHub whose it is, stores the login and numeric id, and does not store the token. Until then every other call answers `403 github_identity_required`. Workers and services are not asked. `WARREN_GITHUB_IDENTITY=optional` turns the requirement off.
+
+```bash
+WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
+```
+
+What that proves, and what it does not:
+
+- It proves the actor held a token of that account at that moment. Warren does not ask again, so a token revoked later changes nothing.
+- An agent linked with a person's GitHub token is shown as that person's account. Whether a request came from a person or a program is still decided by the actor's kind, never by the account.
+- Use a GitHub token with no permissions. Identifying the account needs none.
+
 Access to a project comes from membership: **owner**, **member** or **reader**. An admin can create actors and read the identity audit trail, and has no access to any project by that alone.
 
 ## Events
@@ -37,6 +49,8 @@ Delivery to consumers is **at-least-once**. Warren does not claim exactly-once. 
 ## Tasks, workers and leases
 
 A **task** is a unit of work: a `kind`, an `input`, optional `requiredLabels`, and a retry limit. A **worker** connects outward to Warren over WebSocket and declares its labels and how many tasks it runs at once. A **lease** is the temporary right of one worker to run one attempt.
+
+A task can say where it came from: `session: { tool, id, label? }`, written by whoever creates it and stored as written. It is for orientation: Warren does not check it, and the actor of the event is what says who created the task. When a worker takes a task, the event records the worker's connection as well.
 
 ```text
 queued ──► leased ──► running ──► succeeded
