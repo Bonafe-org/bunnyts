@@ -1,4 +1,4 @@
-# ADR 0019 — Deterministic compute runs in a worker, behind one contract
+# ADR 0021 — Deterministic compute runs in a worker, behind one contract
 
 - **Status**: Accepted
 - **Date**: 2026-12-29
@@ -79,7 +79,7 @@ measurement shows that process start-up matters for a real workload.
 ## Trade-offs
 
 - A process per request costs start-up time on every call. Not yet measured for a
-  native program: [E8](../experiments/E8-compute-backends.md) timed the TypeScript
+  native program: [E9](../experiments/E9-compute-backends.md) timed the TypeScript
   backend only. It does show the same cost for git, which the TypeScript backend also
   starts per request: about 100 ms for a `repository.diff` on Windows, most of it
   process start-up.

@@ -6,7 +6,7 @@ spend model tokens on it. It is a Warren worker: Warren does not depend on it.
 
 The contract, the result format and the native protocol are in
 [Warren's compute docs](../warren/docs/compute.md); the reasons and the security limits
-in [ADR 0019](../warren/docs/adr/0019-compute-backends.md).
+in [ADR 0021](../warren/docs/adr/0021-compute-backends.md).
 
 ## Status
 
@@ -21,7 +21,7 @@ runner is tested against a stand-in program only: **no Blood backend exists yet*
 | `repository.diff` | Yes        | No                      |
 
 The TypeScript backend has been timed on one machine
-([E8](../warren/docs/experiments/E8-compute-backends.md)). No native backend has been
+([E9](../warren/docs/experiments/E9-compute-backends.md)). No native backend has been
 measured, so nothing is known about how one would compare.
 
 `filesystem.scan` and `repository.diff` use `git` when it is on `PATH`. Without it,
