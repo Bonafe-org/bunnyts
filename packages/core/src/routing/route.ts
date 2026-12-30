@@ -53,6 +53,12 @@ export interface HandlerCtx<
   readonly cookies: () => CookieMap
   /** Outgoing response headers flushed automatically onto the returned `Response`. */
   readonly responseHeaders: Headers
+  /**
+   * Run `task` after the response is produced, without making the client wait for it. Tasks run
+   * in the order queued, at most 64 a request; one that throws is logged and the rest still run.
+   * `close()` and `dispose()` wait up to 10 seconds for the ones still running.
+   */
+  readonly defer: (task: () => void | Promise<unknown>) => void
   /** Decorated and derived app context (`ctx.db`, `ctx.user`, etc.). */
   readonly ctx: Ctx
 }

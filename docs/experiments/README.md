@@ -4,18 +4,19 @@ Measurements that back an engineering decision or a published number. The
 method is [ADR 0003](../adr/0003-experiment-method.md); the code is in
 `tools/lab/`.
 
-| ID                      | Question                                                         | Result                                                                |
-| ----------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [EXP-0001](EXP-0001.md) | What do the default security settings cost per request?          | See the page; one machine, in-process dispatch                        |
-| [EXP-0002](EXP-0002.md) | Does the runner report differences between identical apps?       | At the expected 5% rate                                               |
-| [EXP-0003](EXP-0003.md) | How fast is `GET /json` next to Hono, Elysia, and `Bun.serve()`? | Level with Elysia and `Bun.serve()`; default security costs 4% to 11% |
-| [EXP-0004](EXP-0004.md) | How long does the CLI take to start?                             | 46 ms, 28 ms more than an empty script                                |
-| [EXP-0005](EXP-0005.md) | Which engine should `bunny codemod` use?                         | `bun lint`: 16 of 16 correct, nothing to install                      |
-| [EXP-0006](EXP-0006.md) | What do the lint rules cost?                                     | 0.1 s on 191 files, five times `bun lint` alone                       |
-| [EXP-0007](EXP-0007.md) | Does type checking keep up with many routes?                     | 1000 routes and a client: 141 ms                                      |
-| [EXP-0008](EXP-0008.md) | What does each app add to a workspace?                           | Nothing to install; about 23 ms to check                              |
-| [EXP-0009](EXP-0009.md) | What does the API add to a desktop app?                          | 30 ms to start, 18 MB of memory, 76 MB on disk                        |
-| [EXP-0010](EXP-0010.md) | What does `agentRoutes()` add to a streamed run?                 | 3.3 µs per event                                                      |
+| ID                      | Question                                                               | Result                                                                |
+| ----------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [EXP-0001](EXP-0001.md) | What do the default security settings cost per request?                | See the page; one machine, in-process dispatch                        |
+| [EXP-0002](EXP-0002.md) | Does the runner report differences between identical apps?             | At the expected 5% rate                                               |
+| [EXP-0003](EXP-0003.md) | How fast is `GET /json` next to Hono, Elysia, and `Bun.serve()`?       | Level with Elysia and `Bun.serve()`; default security costs 4% to 11% |
+| [EXP-0004](EXP-0004.md) | How long does the CLI take to start?                                   | 46 ms, 28 ms more than an empty script                                |
+| [EXP-0005](EXP-0005.md) | Which engine should `bunny codemod` use?                               | `bun lint`: 16 of 16 correct, nothing to install                      |
+| [EXP-0006](EXP-0006.md) | What do the lint rules cost?                                           | 0.1 s on 191 files, five times `bun lint` alone                       |
+| [EXP-0007](EXP-0007.md) | Does type checking keep up with many routes?                           | 1000 routes and a client: 141 ms                                      |
+| [EXP-0008](EXP-0008.md) | What does each app add to a workspace?                                 | Nothing to install; about 23 ms to check                              |
+| [EXP-0009](EXP-0009.md) | What does the API add to a desktop app?                                | 30 ms to start, 18 MB of memory, 76 MB on disk                        |
+| [EXP-0010](EXP-0010.md) | Is upstream's compiled request pipeline faster under default security? | 2% to 12% on a `GET` with no input; not measurable elsewhere          |
+| [EXP-0015](EXP-0015.md) | What does `agentRoutes()` add to a streamed run?                       | 3.3 µs per event                                                      |
 
 ## Writing an experiment
 

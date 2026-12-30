@@ -64,7 +64,7 @@ export const videos = new Bunny().post(
 )
 ```
 
-With `rawBody`, `body` is `undefined`, a `body` schema isn't allowed, and the limit applies while you read.
+With `rawBody`, `body` is `undefined`, a `body` schema isn't allowed, and the limit applies while you read. Nothing is read from the client until your handler reads `req.body`, so a route that answers `401` first takes no part of the upload.
 
 On `GET`, `HEAD` and `OPTIONS`, declare a `rawBody` route on the app, as in `app.options(path, { rawBody: true }, handler)`, so it gets the limit. `route.options(path).rawBody()` and a group's `meta` have no body reader to count the bytes, so the app refuses to start.
 
