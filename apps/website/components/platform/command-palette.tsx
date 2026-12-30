@@ -27,9 +27,10 @@ const QUICK_LINKS = [
   { href: "/docs/quick-start", label: "Quick Start", hint: "Docs" },
   { href: "/docs/routing", label: "Routing", hint: "Core" },
   { href: "/docs/packages", label: "All packages", hint: "Packages" },
+  { href: "/explorer", label: "Architecture Explorer", hint: "Explorer" },
 ] as const
 
-const KIND_LABEL = { doc: "Guide", package: "Package" } as const
+const KIND_LABEL = { doc: "Guide", package: "Package", stage: "Explorer" } as const
 
 let cache: Promise<Loaded> | undefined
 

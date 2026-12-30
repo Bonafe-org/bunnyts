@@ -112,9 +112,26 @@ describe("command grammar", () => {
     })
   })
 
+  test("`bunny explore` opens the explorer, a package in it, or the request lifecycle", () => {
+    expect(parseCommand("bunny explore", context)).toMatchObject({ href: "/explorer" })
+    expect(parseCommand("bunny explore @bunnyts/cors", context)).toMatchObject({
+      type: "navigate",
+      href: "/explorer?node=cors",
+    })
+    expect(parseCommand("bunny explore lifecycle", context)).toMatchObject({
+      href: "/explorer?view=lifecycle",
+    })
+    expect(parseCommand("bunny explore validation", context)).toEqual({
+      type: "search",
+      query: "validation",
+      kinds: ["package", "stage"],
+      pagesOnly: true,
+    })
+  })
+
   test("an unfinished or unknown command lists what can be typed", () => {
     expect(parseCommand("bunny", context)).toEqual({ type: "help", matching: COMMANDS })
-    expect(parseCommand("bunny ex", context)).toMatchObject({
+    expect(parseCommand("bunny expla", context)).toMatchObject({
       type: "help",
       matching: [{ name: "explain" }],
     })

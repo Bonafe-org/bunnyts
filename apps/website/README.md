@@ -86,6 +86,7 @@ apps/website/
 │   ├── api/docs-md/            Markdown twin of each page (`/docs/<slug>.md`)
 │   ├── llms.txt, llms-full.txt Index and full bundle for agents
 │   ├── search-index.json/      Search records for the command palette
+│   ├── explorer/               Architecture Explorer: package graph, request lifecycle
 │   ├── r/index.json/route.ts   Registry index
 │   ├── r/[file]/route.ts       <name>.json + <name>@<version>.json
 │   ├── schema.json/route.ts    Alias for bunny-config schema
@@ -96,6 +97,7 @@ apps/website/
 │   ├── letterhead.tsx          Home page header
 │   ├── hero.tsx                Wordmark, headline, install command
 │   ├── platform/               Docs header, section tabs, navigation rail and sheet
+│   ├── explorer/               Explorer shell and its React Flow canvas (loaded on demand)
 │   ├── docs-toc.tsx            "On this page" rail and disclosure
 │   ├── mdx-components.tsx      Components available to MDX content
 │   ├── code-panel.tsx          Code surface with filename and copy button
@@ -108,11 +110,14 @@ apps/website/
 │   ├── highlight.ts            Shiki highlighter (server only)
 │   ├── content/                Content registry: one description of every page
 │   ├── search.ts, commands.ts  Client search index; the palette's `bunny …` grammar
+│   ├── architecture.ts         Explorer graphs, generated from the registry snapshot
+│   ├── architecture-meta.ts    Request lifecycle stages, each naming its function in core
 │   ├── cache.ts                Cache-Control TTLs + jsonResponse helper
 │   └── registry-data.ts        Generated snapshot (gitignored)
 └── test/
     ├── registry.test.ts        Smoke tests for every route
     ├── seo.test.ts             Sitemap, metadata, canonical links
     ├── docs-platform.test.ts   Navigation groups, related links, highlighting
-    └── search.test.ts          Content registry, search ranking, command grammar
+    ├── search.test.ts          Content registry, search ranking, command grammar
+    └── architecture.test.ts    Explorer graphs against the registry and core's source
 ```

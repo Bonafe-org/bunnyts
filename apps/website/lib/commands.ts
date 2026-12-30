@@ -3,7 +3,7 @@
  * rules can be tested here and run in the browser; every command resolves to a search or a
  * navigation, never to a canned animation.
  */
-import type { ContentKind } from "./content"
+import type { SearchKind } from "./content/search-records"
 
 export interface CommandSpec {
   readonly name: string
@@ -15,6 +15,11 @@ export const COMMANDS: readonly CommandSpec[] = [
   { name: "docs", usage: "bunny docs <query>", summary: "Search the guides and packages" },
   { name: "explain", usage: "bunny explain <topic>", summary: "Find the guide for a concept" },
   { name: "add", usage: "bunny add <package>", summary: "Open a package's reference" },
+  {
+    name: "explore",
+    usage: "bunny explore [package | lifecycle]",
+    summary: "Open the Architecture Explorer",
+  },
   { name: "packages", usage: "bunny packages", summary: "Browse every package" },
 ]
 
@@ -23,7 +28,7 @@ export type CommandAction =
   | {
       readonly type: "search"
       readonly query: string
-      readonly kinds?: readonly ContentKind[]
+      readonly kinds?: readonly SearchKind[]
       /** Match whole pages only, not the sections inside them. */
       readonly pagesOnly?: boolean
     }
@@ -66,6 +71,25 @@ export function parseCommand(input: string, context: CommandContext): CommandAct
       return context.packages.includes(pkg)
         ? { type: "navigate", href: `/docs/packages/${pkg}`, label: `Open @bunnyts/${pkg}` }
         : { type: "search", query: pkg, kinds: ["package"] }
+    }
+    case "explore": {
+      const target = argument.toLowerCase().replace(/^@bunnyts\//, "")
+      if (!target)
+        return { type: "navigate", href: "/explorer", label: "Open the Architecture Explorer" }
+      if (target === "lifecycle" || target === "request") {
+        return {
+          type: "navigate",
+          href: "/explorer?view=lifecycle",
+          label: "Explore the request lifecycle",
+        }
+      }
+      return context.packages.includes(target)
+        ? {
+            type: "navigate",
+            href: `/explorer?node=${target}`,
+            label: `Explore @bunnyts/${target}`,
+          }
+        : { type: "search", query: target, kinds: ["package", "stage"], pagesOnly: true }
     }
     case "packages":
       return { type: "navigate", href: "/docs/packages", label: "Browse every package" }

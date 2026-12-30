@@ -9,6 +9,8 @@ import { landingLocale } from "@/lib/locales"
 import { CREATE_CMD, trackCommandCopied } from "./create-command"
 
 const DISMISS_KEY = "bunny:get-started-banner:dismissed"
+/** Full-screen tools where a floating card would sit on top of the working area. */
+const HIDDEN_ON = ["/explorer"]
 
 export function GetStartedBanner() {
   const pathname = usePathname()
@@ -17,7 +19,9 @@ export function GetStartedBanner() {
   const [copied, setCopied] = useState(false)
 
   // The landing page, in any language, has its own calls to action.
-  const isHome = landingLocale(pathname) !== undefined
+  const isHome =
+    landingLocale(pathname) !== undefined ||
+    HIDDEN_ON.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
   const featuredSponsor = FEATURED_SPONSORS[0]
   const featuredWordmark = featuredSponsor ? SPONSOR_WORDMARKS[featuredSponsor.slug] : undefined
 

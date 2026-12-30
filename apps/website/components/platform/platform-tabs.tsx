@@ -12,6 +12,7 @@ export interface PlatformTab {
 export const PLATFORM_TABS: readonly PlatformTab[] = [
   { label: "Docs", href: "/docs" },
   { label: "Packages", href: "/docs/packages" },
+  { label: "Explorer", href: "/explorer" },
 ]
 
 function activeHref(pathname: string): string | undefined {

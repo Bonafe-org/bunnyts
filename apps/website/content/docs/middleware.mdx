@@ -11,6 +11,8 @@ BunnyTS separates three concerns so hot paths stay fast and types stay exact:
 2. **`.derive()`** — Runs once per request to compute typed per-request context (authenticated user, request ID).
 3. **`.use(middleware | plugin)`** — Wraps route execution or hooks into the full request lifecycle.
 
+The [Architecture Explorer](/explorer?view=lifecycle) draws that lifecycle stage by stage, each one linked to the function in core that implements it.
+
 ## Static decoration & per-request derivation
 
 Both `.decorate()` and `.derive()` widen the `Ctx` type parameter on the returned `Bunny` instance:

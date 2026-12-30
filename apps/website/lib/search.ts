@@ -1,7 +1,6 @@
 /** Client-side search over the records from `/search-index.json`. */
 import MiniSearch from "minisearch"
-import type { ContentKind } from "./content"
-import type { SearchRecord } from "./content/search-records"
+import type { SearchKind, SearchRecord } from "./content/search-records"
 
 export interface SearchHit {
   readonly record: SearchRecord
@@ -10,7 +9,7 @@ export interface SearchHit {
 }
 
 export interface SearchFilter {
-  readonly kinds?: readonly ContentKind[]
+  readonly kinds?: readonly SearchKind[]
   /** Match whole pages only, not the sections inside them. */
   readonly pagesOnly?: boolean
 }
