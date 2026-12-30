@@ -73,7 +73,10 @@ describe("code highlighting", () => {
   test("source is escaped, colored through CSS variables, and marked per line", async () => {
     const html = await highlightCode('const a = "<script>"\nexport default a', "ts", new Set([2]))
     expect(html).not.toContain("<script>")
-    expect(html).toContain("var(--code-token-keyword)")
+    // GitHub's default colors, both themes on each token; the stylesheet picks one.
+    expect(html).toContain("--shiki-dark:#FF7B72")
+    expect(html).toContain("--shiki-light:#CF222E")
+    expect(html).not.toMatch(/style="color:/)
     expect(html.match(/class="line/g)).toHaveLength(2)
     expect(html).toContain('class="line line-marked"')
     expect(html).not.toContain("background-color")

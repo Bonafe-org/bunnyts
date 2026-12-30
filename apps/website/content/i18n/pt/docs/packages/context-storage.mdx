@@ -1,0 +1,51 @@
+---
+sourceHash: 2c30daf0bae2
+title: '@bunnyts/context-storage'
+seoTitle: Contexto de pedido com AsyncLocalStorage para Bun
+description: Propagação do contexto do pedido com AsyncLocalStorage e middleware de X-Request-Id com UUIDv7 ordenáveis.
+---
+
+`@bunnyts/context-storage` envolve cada pedido no `AsyncLocalStorage` do Node/Bun para que funções de serviço profundas, repositórios e helpers de log possam ler o `ctx`, o `req` e o `requestId` atuais sem os passar de função em função. Também gera IDs de pedido UUIDv7 ordenáveis através de `Bun.randomUUIDv7()` e propaga `X-Request-Id`.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add context-storage
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {contextStorage, getContext, getRequestId} from '@bunnyts/context-storage';
+
+async function audit(action: string) {
+  return {
+    action,
+    requestId: getRequestId(),
+    hasContext: Boolean(getContext())
+  };
+}
+
+export default new Bunny().use(contextStorage()).get('/audit', async () => ok(await audit('read')));
+```
+
+## Exportações e opções
+
+| Exportação                         | Finalidade                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| `contextStorage(config?)`          | Middleware que cria o âmbito do `AsyncLocalStorage` e anexa `ctx.requestId`. |
+| `getContext<C>()`                  | Devolve o `AppContext` ativo (lança um erro fora de um pedido ativo).        |
+| `tryGetContext<C>()`               | Variante segura que devolve `undefined` fora de um pedido.                   |
+| `getRequest()` / `tryGetRequest()` | Devolve o `Request` ativo.                                                   |
+| `getRequestId()`                   | Devolve a string do ID do pedido ativo, ou `undefined`.                      |
+
+| Opção               | Predefinição               | Descrição                                                                                     |
+| ------------------- | -------------------------- | --------------------------------------------------------------------------------------------- |
+| `headerName`        | `"x-request-id"`           | Nome do cabeçalho de entrada e de saída para o ID do pedido.                                  |
+| `honorIncoming`     | `true`                     | Reutiliza valores válidos do cabeçalho de entrada (sanitizados contra injeção de cabeçalhos). |
+| `setResponseHeader` | `true`                     | Devolve o ID do pedido na resposta HTTP.                                                      |
+| `generateId`        | `() => Bun.randomUUIDv7()` | Gerador personalizado de IDs de pedido.                                                       |
+| `maxIdLength`       | `128`                      | Comprimento máximo aceite para cabeçalhos de ID de pedido recebidos.                          |
+
+Um pedido que falha com um erro lançado não tem `X-Request-Id` na resposta. O ID continua disponível para os loggers.

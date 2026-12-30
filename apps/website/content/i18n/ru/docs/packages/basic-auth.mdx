@@ -1,0 +1,41 @@
+---
+sourceHash: 8804de321bdc
+title: '@bunnyts/basic-auth'
+seoTitle: Middleware HTTP Basic Auth для Bun
+description: Middleware аутентификации HTTP Basic со сравнением за постоянное время, не подверженное атакам по времени на имя пользователя.
+---
+
+`@bunnyts/basic-auth` защищает внутренние эндпоинты, сбор метрик и staging-превью с помощью аутентификации HTTP Basic. Хеши SHA-256 статических паролей вычисляются при запуске и сравниваются через `timingSafeEqual` при каждом запросе — в том числе для неизвестных имён пользователей, — что не даёт перебирать пользователей по времени ответа.
+
+## Установка
+
+```bash title="Terminal"
+bunny add basic-auth
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {basicAuth} from '@bunnyts/basic-auth';
+
+export default new Bunny()
+  .use(
+    basicAuth({
+      username: 'admin',
+      password: process.env.ADMIN_PASSWORD!,
+      realm: 'Internal Dashboard'
+    })
+  )
+  .get('/metrics', ({ctx}) => ok({user: ctx.basicUser}));
+```
+
+## Параметры
+
+| Параметр   | По умолчанию   | Описание                                                                                 |
+| ---------- | -------------- | ---------------------------------------------------------------------------------------- |
+| `username` | `undefined`    | Единственное статическое имя пользователя (в паре с `password`).                         |
+| `password` | `undefined`    | Единственный статический пароль (в паре с `username`).                                   |
+| `users`    | `undefined`    | Статическая таблица вида `{ [username]: password }`.                                     |
+| `verify`   | `undefined`    | Своя синхронная или асинхронная функция проверки `(username, password, req) => boolean`. |
+| `realm`    | `"Restricted"` | Realm, который отправляется в `WWW-Authenticate: Basic realm="...", charset="UTF-8"`.    |

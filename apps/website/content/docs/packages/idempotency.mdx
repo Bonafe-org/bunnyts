@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/idempotency"
+title: '@bunnyts/idempotency'
 seoTitle: Idempotency-Key Middleware for Bun
 description: RFC-aligned Idempotency-Key middleware with in-flight locking, response replay, and SQLite persistence.
 ---
@@ -15,18 +15,18 @@ bunny add idempotency
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, created } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { sqliteIdempotency } from "@bunnyts/idempotency/sqlite"
+import {Bunny, created} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {sqliteIdempotency} from '@bunnyts/idempotency/sqlite';
 
 export default new Bunny()
   .use(
     idempotency({
-      store: sqliteIdempotency({ path: "./.bunny/idempotency.sqlite" }),
-      ttlMs: 24 * 60 * 60 * 1000,
-    }),
+      store: sqliteIdempotency({path: './.bunny/idempotency.sqlite'}),
+      ttlMs: 24 * 60 * 60 * 1000
+    })
   )
-  .post("/charges", () => created({ chargeId: crypto.randomUUID() }))
+  .post('/charges', () => created({chargeId: crypto.randomUUID()}));
 ```
 
 A key belongs to the caller and URL that used it:
@@ -44,11 +44,11 @@ Server errors, thrown errors, and `408`, `409`, `425`, and `429` aren't stored e
 The in-memory and SQLite stores belong to one machine. A retry can reach another server, so with several of them the keys belong in Redis:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { redisIdempotency } from "@bunnyts/idempotency/redis"
+import {Bunny} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {redisIdempotency} from '@bunnyts/idempotency/redis';
 
-export default new Bunny().use(idempotency({ store: redisIdempotency() }))
+export default new Bunny().use(idempotency({store: redisIdempotency()}));
 ```
 
 It uses Bun's built-in client and reads `REDIS_URL`. Pass `client` for another connection, and `prefix` to change what keys start with. If Redis is down, requests that need it fail with a `500`.

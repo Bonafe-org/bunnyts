@@ -1,0 +1,112 @@
+---
+sourceHash: 533effe4a7bb
+title: Início rápido
+seoTitle: 'Início rápido: criar uma API BunnyTS'
+description: Crie a estrutura de um projeto BunnyTS, execute o servidor de desenvolvimento ou configure o seu agente de programação com um único comando.
+related: [cli, routing, registry]
+---
+
+<AgentOnly>
+## Ligar o seu agente de programação
+
+Dê ao seu agente as regras de projeto oficiais do BunnyTS (`AGENTS.md`) e acesso MCP ao registry, para que escreva código BunnyTS idiomático desde o primeiro commit.
+
+<AgentToolSetup />
+
+## Checklist e boas práticas para agentes
+
+1. **Instale sempre `agent-rules` primeiro** — `bunny add agent-rules` coloca `AGENTS.md` na raiz do repositório, onde os agentes de programação o leem.
+2. **Use `bunny add <component>`** — Explore os componentes através de `https://bunnyts.bonafe.org/llms.txt` ou da ferramenta MCP `listComponents` em `https://bunnyts.bonafe.org/mcp`.
+3. **Nunca chame `.listen()` em `src/app.ts`** — Exporte `export default new Bunny()` para que o Bun sirva a aplicação automaticamente e `bun test` a importe sem associar portas.
+4. **Use sempre helpers de resposta e esquemas** — `ok()`, `created()`, `notFound()` e `createError()`, juntamente com entradas Standard Schema, mantêm sincronizados o OpenAPI, o MCP, o `llms.txt` e os clientes tipados.
+5. **Verifique antes de terminar** — Execute `bun check`, `bun test` e `bunny routes`.
+
+</AgentOnly>
+
+<HumanOnly>
+## Criar um projeto
+
+<CreateCommand command="bun create bunnyts my-api" />
+
+Inicie o servidor em modo watch:
+
+```bash title="Terminal"
+cd my-api
+bun run dev
+```
+
+Verifique o servidor em execução:
+
+```bash title="Terminal"
+curl http://localhost:3000/health
+```
+
+## Adicionar a um projeto Bun existente
+
+Instale primeiro a CLI, porque `init` não a adiciona a um `package.json` que já exista. `init` adiciona os componentes `core` e `lint` e uma aplicação de exemplo. Em seguida, adicione o seu validador (por exemplo, `valibot`):
+
+```bash title="Terminal"
+bun add -d @bunnyts/cli
+bunx bunny init
+bun add valibot
+```
+
+Substitua o exemplo em `src/app.ts`:
+
+```ts title="src/app.ts"
+import {Bunny, created, notFound, ok} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const items = new Map<string, {id: string; name: string}>();
+
+export default new Bunny()
+  .get('/health', 'ok')
+  .get('/items/:id', ({params}) => {
+    const item = items.get(params.id);
+    return item ? ok(item) : notFound({code: 'item_not_found'});
+  })
+  .post('/items', {body: v.object({name: v.pipe(v.string(), v.minLength(1))})}, ({body}) => {
+    const id = crypto.randomUUID();
+    const item = {id, name: body.name};
+    items.set(id, item);
+    return created(item);
+  });
+```
+
+Execute-a diretamente com o Bun (o Bun serve `export default new Bunny()` nativamente em `PORT ?? 3000`):
+
+```bash title="Terminal"
+bun --watch src/app.ts
+```
+
+## Adicionar regras para agentes de programação
+
+Trabalha com um agente de programação? Instale as regras do BunnyTS no seu repositório para que os agentes sigam todas as convenções automaticamente:
+
+```bash title="Terminal"
+bunny add agent-rules
+```
+
+</HumanOnly>
+
+## Estrutura do projeto
+
+```text title="Directory layout"
+my-api/
+├── AGENTS.md             # Conventions for coding agents (from `bunny add agent-rules`)
+├── src/
+│   ├── app.ts            # BunnyTS instance & entrypoint
+│   ├── routes/           # Modular route builders or sub-apps
+│   └── bunny/            # Source-owned components from `bunny add`
+├── test/
+│   └── app.test.ts       # In-process tests using app.fetch()
+├── bunny.config.json     # Registry config
+├── bunny.lock.json       # Pinned versions & checksums
+├── package.json
+└── tsconfig.json
+```
+
+<Callout title="Isolamento dos testes">
+  Como `src/app.ts` exporta a instância de `Bunny` sem chamar `.listen()`, importá-la em `bun test`
+  nunca associa uma porta — `app.fetch()` é executado inteiramente dentro do processo.
+</Callout>

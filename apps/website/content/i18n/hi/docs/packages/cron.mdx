@@ -1,0 +1,66 @@
+---
+sourceHash: bf51a4751574
+title: '@bunnyts/cron'
+seoTitle: Bun के लिए Cron Job Scheduler
+description: Zero-dependency cron job scheduler और plugin, जिसमें pre-compiled bitmask matching, overlap की रोकथाम और timezone support है।
+---
+
+`@bunnyts/cron` standard 5-field और 6-field cron expressions, named ranges (`MON-FRI`, `JAN-DEC`) और shorthand aliases (`@daily`, `@hourly`, `@every 30s`) को parse करता है, और उन्हें bitmask schedules में pre-compile करता है ताकि अगले run का समय microseconds में निकल आए।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add cron
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {cron} from '@bunnyts/cron';
+
+export default new Bunny()
+  .use(
+    cron([
+      {
+        name: 'prune-sessions',
+        schedule: '*/15 * * * *',
+        timezone: 'UTC',
+        run: async () => {
+          await pruneExpiredSessions();
+        }
+      },
+      {
+        name: 'heartbeat',
+        schedule: '@every 30s',
+        run: () => console.log('tick')
+      }
+    ])
+  )
+  .get('/jobs', ({ctx}) => ok({jobs: ctx.cron?.status()}));
+```
+
+## Exports और options
+
+| Export               | उद्देश्य                                                                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cron(jobs)`         | Configure किए गए jobs को boot पर शुरू करता है, app के बंद होने पर उन्हें रोकता है, और `ctx.cron` (`get`, `trigger`, `stopAll`, `status`) उपलब्ध कराता है। |
+| `createCron(config)` | एक standalone, नियंत्रित किया जा सकने वाला `CronJob` (`start`, `stop`, `trigger`, `stats`) बनाता है।                                                      |
+| `parseCron(expr)`    | Cron expression को `.nextRun(from, tz)` वाले `CronSchedule` में compile करता है।                                                                          |
+
+| Option           | Default             | विवरण                                                                                      |
+| ---------------- | ------------------- | ------------------------------------------------------------------------------------------ |
+| `name`           | ज़रूरी              | Job का unique identifier।                                                                  |
+| `schedule`       | ज़रूरी              | 5/6-field cron expression, preset (`@daily`, `@hourly`), या `@every <dur>`।                |
+| `run`            | ज़रूरी              | Sync या async job handler।                                                                 |
+| `timezone`       | Local TZ            | IANA timezone, जैसे `"UTC"` या `"America/New_York"`।                                       |
+| `preventOverlap` | `true`              | जब तक पिछला run चल रहा हो, tick को छोड़ देता है। `false` होने पर runs overlap हो सकते हैं। |
+| `runOnInit`      | `false`             | शुरू होते ही तुरंत एक बार चलता है।                                                         |
+| `maxRuns`        | असीमित              | N बार चलने के बाद job को अपने आप रोक देता है।                                              |
+| `unref`          | `true`              | Internal timers पर `.unref()` call करता है ताकि tests और CLIs साफ़ तरीके से exit हों।      |
+| `autoStart`      | `true`              | `cron` के ज़रिए mount होने पर job को अपने आप शुरू करता है।                                 |
+| `onError`        | Error print करता है | Callback `(error, name) => void`, जब `run()` throw या reject करता है।                      |
+
+## Daylight saving time
+
+`timezone` के साथ, जो job ऐसे समय पर set है जो वसंत में छूट जाता है, वह छूटे हुए घंटे के ठीक बाद चलता है, और जो ऐसे समय पर set है जो शरद में दोहराया जाता है, वह एक बार चलता है। जो jobs हर कुछ मिनट में या हर घंटे चलते हैं, वे अपनी रफ़्तार बनाए रखते हैं।

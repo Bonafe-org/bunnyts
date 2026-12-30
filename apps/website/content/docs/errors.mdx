@@ -12,21 +12,21 @@ BunnyTS separates **contract errors** (returned via helpers like `notFound()`) f
 Use `createError` (or `new BunnyError(...)`) to attach an HTTP status, machine-readable `code`, and optional `why` / `fix` guidance:
 
 ```ts title="src/routes/billing.ts"
-import { Bunny, createError, ok } from "@bunnyts/core"
+import {Bunny, createError, ok} from '@bunnyts/core';
 
-export const billing = new Bunny().post("/charges", async ({ ctx }) => {
-  const customer = await ctx.billing.findCustomer()
+export const billing = new Bunny().post('/charges', async ({ctx}) => {
+  const customer = await ctx.billing.findCustomer();
   if (!customer) {
     throw createError({
       status: 404,
-      code: "customer_not_found",
-      message: "Customer record does not exist",
-      why: "No billing profile is linked to the authenticated account.",
-      fix: "Create a customer via POST /customers before charging.",
-    })
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      why: 'No billing profile is linked to the authenticated account.',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
   }
-  return ok({ charged: true })
-})
+  return ok({charged: true});
+});
 ```
 
 Wire response emitted to clients:
@@ -61,15 +61,15 @@ Wire response emitted to clients:
 On `route.<verb>` builders, declare expected error statuses with `.throws()` so OpenAPI specs and generated clients include typed error branches:
 
 ```ts title="src/routes/users.ts"
-import { ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const getUser = route
-  .get("/users/:id")
+  .get('/users/:id')
   .throws({
-    404: v.object({ code: v.literal("user_not_found"), message: v.string() }),
+    404: v.object({code: v.literal('user_not_found'), message: v.string()})
   })
-  .handle(({ params }) => ok({ id: params.id }))
+  .handle(({params}) => ok({id: params.id}));
 ```
 
 ## Unknown paths and methods
@@ -81,20 +81,20 @@ A path no route matches is a `404` with `code: "not_found"`. A path that exists 
 Pass `formatError: problemJson()` to `new Bunny({ ... })` (or `app({ ... })`) to emit [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` responses for every error path — thrown `BunnyError`s, validation failures, `404`, `405` (preserving `Allow`), body limits, and unhandled `500`s:
 
 ```ts title="src/app.ts"
-import { Bunny, problem, problemJson } from "@bunnyts/core"
+import {Bunny, problem, problemJson} from '@bunnyts/core';
 
 export default new Bunny({
-  formatError: problemJson({ typeBase: "https://api.example.com/errors/" }),
-}).get("/orders/:id", ({ params }) => {
-  if (params.id === "missing") {
+  formatError: problemJson({typeBase: 'https://api.example.com/errors/'})
+}).get('/orders/:id', ({params}) => {
+  if (params.id === 'missing') {
     return problem(404, {
-      code: "order_not_found",
-      title: "Order not found",
-      detail: "No order matches that ID.",
-    })
+      code: 'order_not_found',
+      title: 'Order not found',
+      detail: 'No order matches that ID.'
+    });
   }
-  return { id: params.id }
-})
+  return {id: params.id};
+});
 ```
 
 `problemJson()` sets `Content-Type: application/problem+json; charset=utf-8`, strips query strings from `instance` so tokens never leak into error bodies, and keeps BunnyTS's `code`, `fix`, `links`, and `details` extension members. You can also pass any `(error: BunnyError, req?: Request) => Response` function to `formatError` for custom wire envelopes — if your formatter throws, BunnyTS logs the error and falls back to a safe `500` response.
@@ -104,20 +104,20 @@ export default new Bunny({
 Use the `onError` middleware helper or a plugin's `request.onError` hook to report errors to logs, Sentry, or OpenTelemetry without changing wire serialization:
 
 ```ts title="src/plugins/error-reporter.ts"
-import { asBunnyError, type BunnyPlugin } from "@bunnyts/core"
+import {asBunnyError, type BunnyPlugin} from '@bunnyts/core';
 
 export const errorReporter: BunnyPlugin = {
-  name: "error-reporter",
+  name: 'error-reporter',
   reportsErrors: true,
   request: {
-    onError({ error, req }) {
-      const err = asBunnyError(error)
+    onError({error, req}) {
+      const err = asBunnyError(error);
       if (err.status >= 500) {
-        console.error(req.method, new URL(req.url).pathname, err.status, err.cause ?? err)
+        console.error(req.method, new URL(req.url).pathname, err.status, err.cause ?? err);
       }
-    },
-  },
-}
+    }
+  }
+};
 ```
 
 <Callout title="Unknown errors">

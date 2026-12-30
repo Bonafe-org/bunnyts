@@ -1,0 +1,40 @@
+---
+sourceHash: dd84e0b71ccf
+title: '@bunnyts/etag'
+seoTitle: Middleware de ETag e 304 para Bun
+description: Middleware de geração ultrarrápida de ETag com xxHash3 e de respostas condicionais 304 Not Modified segundo a RFC 9110.
+---
+
+`@bunnyts/etag` calcula o hash dos corpos das respostas com o `xxHash3` SIMD nativo do Bun e trata a validação `If-None-Match` da RFC 9110 para devolver `304 Not Modified` sem precisar de um armazenamento de cache no servidor. Os cabeçalhos `ETag` já fornecidos pelo handler são respeitados sem novo cálculo de hash.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add etag
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {etag} from '@bunnyts/etag';
+
+export default new Bunny().use(etag()).get('/config', () => ok({version: 1, region: 'eu-north-1'}));
+```
+
+## Exportações e opções
+
+| Exportação                            | Finalidade                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `etag(config?)` / `etagMiddleware`    | Middleware que calcula o `ETag` em `GET`/`HEAD` e devolve `304` quando há correspondência.  |
+| `matchesIfNoneMatch(header, etagVal)` | Helper de comparação fraca da RFC 9110, com suporte para `*` e tags separadas por vírgulas. |
+
+| Opção             | Predefinição                  | Descrição                                                                             |
+| ----------------- | ----------------------------- | ------------------------------------------------------------------------------------- |
+| `weak`            | `true`                        | Emite ETags fracas (`W/"..."`). Passe `false` para ETags fortes (`"..."`).            |
+| `minBytes`        | `0`                           | Tamanho mínimo do corpo, em bytes, a partir do qual o hash é calculado.               |
+| `retainedHeaders` | Lista predefinida da RFC 9110 | Cabeçalhos de resposta preservados num `304` (`cache-control`, `etag`, `vary`, etc.). |
+
+Um `304` mantém todos os `Set-Cookie`, pelo que uma sessão renovada não se perde.
+
+Só as respostas `200` e `203` completas recebem uma tag. Os streams de eventos e `Cache-Control: no-store` não são alterados. O corpo é lido para a memória para calcular o hash, pelo que não deve ser usado em downloads grandes.

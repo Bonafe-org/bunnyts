@@ -1,0 +1,85 @@
+---
+sourceHash: 0358674fde66
+title: '@bunnyts/session'
+seoTitle: 适用于 Bun 的 Cookie 会话与 CSRF
+description: 带签名的 HttpOnly cookie 会话，支持 SQLite 持久化和双重提交 CSRF 防护。
+---
+
+`@bunnyts/session` 通过 HMAC 签名的 cookie（`HttpOnly`、`SameSite`、感知 HTTPS 的 `Secure`）管理由服务器端存储的会话，并提供 `csrfGuard()`，对会改变状态的 HTTP 方法执行与会话绑定的 CSRF 验证。`csrfGuard()` 从当前活动的会话 ID 派生令牌（使用会话密钥的 HMAC-SHA256），在登录和 `ctx.session.regenerate()` 时轮换它，并在 `ctx.session.destroy()` 时清除它。
+
+## 安装
+
+```bash title="Terminal"
+bunny add session
+```
+
+## 用法
+
+`bunny add` 还会向 `.env.local` 写入一个随机的 `SESSION_SECRET`。在生产环境中请另设一个。
+
+```ts title="src/app.ts"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
+
+export default new Bunny()
+  .use(
+    session({
+      secret: process.env.SESSION_SECRET!, // >= 32 bytes
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
+      ttlMs: 7 * 24 * 60 * 60 * 1000,
+      rolling: true
+    })
+  )
+  .use(csrfGuard())
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
+  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
+```
+
+## 多台服务器
+
+内存存储和 SQLite 存储都只属于单台机器。在负载均衡器之后，请把会话放在 Redis 中：
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {session} from '@bunnyts/session';
+import {redisSessions} from '@bunnyts/session/redis';
+
+export default new Bunny().use(
+  session({secret: process.env.SESSION_SECRET!, store: redisSessions()})
+);
+```
+
+它使用 Bun 内置的客户端并读取 `REDIS_URL`。传入 `client` 可使用其他连接，传入 `prefix` 可更改键的前缀。如果 Redis 不可用，需要它的请求会以 `500` 失败。
+
+## 保存了什么
+
+只有你传给 `ctx.session.set()` 的内容会被保存，并叠加在当时已存储的内容之上，因此两个修改不同键的请求都能保留各自的修改。仅仅修改从会话中取出的对象是不够的；需要重新 set 一次：
+
+```ts
+const cart = ctx.session.get<string[]>('cart') ?? [];
+ctx.session.set('cart', [...cart, 'sku_1']);
+```
+
+处理函数抛出错误时什么都不会保存，但 `destroy()` 仍然会让用户退出登录。
+
+自定义存储可以添加 `touch(id, ttlMs)`，它在不写入数据的情况下延长会话。没有它的话，每个请求都会重新读取数据并写回。
+
+## 导出
+
+| 导出                                                 | 入口                      | 用途                                                              |
+| ---------------------------------------------------- | ------------------------- | ----------------------------------------------------------------- |
+| `session(config)`                                    | `@bunnyts/session`        | 挂上 `ctx.session`（`get`、`set`、`destroy`、`regenerate`）。     |
+| `csrfGuard()`                                        | `@bunnyts/session`        | 以 `403` 拒绝缺少匹配的 `x-csrf-token` 请求头的修改类请求。       |
+| `memorySessions()`                                   | `@bunnyts/session`        | 用于测试和临时应用的内存存储。                                    |
+| `sqliteSessions({ path? })`                          | `@bunnyts/session/sqlite` | 持久化的 WAL 模式 `bun:sqlite` 会话存储。                         |
+| `redisSessions({ client?, prefix? })`                | `@bunnyts/session/redis`  | 供多台服务器共用的存储。                                          |
+| `validateSessionSecret` / `MIN_SESSION_SECRET_BYTES` | `@bunnyts/session`        | 强制密钥长度至少为 32 字节，除非设置了 `allowShortSecret: true`。 |
