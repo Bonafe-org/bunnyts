@@ -23,6 +23,24 @@ describe("config", () => {
     expect(c.retention).toEqual({ eventDays: 30, auditDays: 30 })
   })
 
+  test("an upstream node needs both its address and a token, and https off this machine", () => {
+    expect(loadConfig(valid).upstream).toBeUndefined()
+    const both = { WARREN_UPSTREAM_URL: "http://127.0.0.1:7501", WARREN_UPSTREAM_TOKEN: "wrn_x" }
+    const c = loadConfig({ ...valid, ...both })
+    expect(c.upstream?.url).toBe("http://127.0.0.1:7501")
+    expect(JSON.stringify(c)).not.toContain("wrn_x")
+    expect(() => loadConfig({ ...valid, WARREN_UPSTREAM_URL: both.WARREN_UPSTREAM_URL })).toThrow(
+      /WARREN_UPSTREAM_TOKEN/,
+    )
+    expect(() =>
+      loadConfig({ ...valid, ...both, WARREN_UPSTREAM_URL: "http://warren.example.com" }),
+    ).toThrow(/https/)
+    expect(
+      loadConfig({ ...valid, ...both, WARREN_UPSTREAM_URL: "https://warren.example.com" }).upstream
+        ?.url,
+    ).toBe("https://warren.example.com")
+  })
+
   test("retention limits are whole days, and 0 means forever", () => {
     const c = loadConfig({
       ...valid,
