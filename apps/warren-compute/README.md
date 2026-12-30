@@ -5,7 +5,7 @@ spend model tokens on it. It is a Warren worker: Warren does not depend on it.
 
 The contract, the result format and the native protocol are in
 [Warren's compute docs](../warren/docs/compute.md); the reasons and the security limits
-in [ADR 0019](../warren/docs/adr/0019-compute-backends.md).
+in [ADR 0021](../warren/docs/adr/0021-compute-backends.md).
 
 ## Status
 

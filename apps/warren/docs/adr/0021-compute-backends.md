@@ -1,4 +1,4 @@
-# ADR 0019 — Deterministic compute runs in a worker, behind one contract
+# ADR 0021 — Deterministic compute runs in a worker, behind one contract
 
 - **Status**: Accepted
 - **Date**: 2026-12-29
