@@ -60,7 +60,10 @@ function migrate(name: string): string {
       const bindings = node.importClause?.namedBindings
       if (bindings && ts.isNamespaceImport(bindings)) {
         for (const use of uses(bindings.name)) {
-          const token = ts.getTokenAtPosition(source, use.textSpan.start) as ts.Node
+          // Not in TypeScript's public types, but every codemod tool uses it.
+          const token = (
+            ts as unknown as { getTokenAtPosition(file: ts.SourceFile, position: number): ts.Node }
+          ).getTokenAtPosition(source, use.textSpan.start)
           if (ts.isPropertyAccessExpression(token.parent)) rename(token.parent.name)
           if (ts.isQualifiedName(token.parent)) rename(token.parent.right)
         }
