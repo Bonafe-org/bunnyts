@@ -53,12 +53,15 @@ export interface RuntimeConfig {
   readonly checkUrl: boolean
   readonly hooks: CompiledHooks
   readonly formatError: ErrorFormatter | undefined
+  /** Receives each running batch of `defer()` tasks, so `dispose()` can wait for them. */
+  readonly trackDeferred: ((running: Promise<void>) => void) | undefined
 }
 
 export function createRuntimeConfig(
   s: SecurityDefaults,
   hooks: CompiledHooks,
   formatError: ErrorFormatter | undefined,
+  trackDeferred?: (running: Promise<void>) => void,
 ): RuntimeConfig {
   return {
     useHeaders: s.headers,
@@ -69,6 +72,7 @@ export function createRuntimeConfig(
     checkUrl: s.rejectMethodOverride || (s.headers && s.hstsEnv !== false),
     hooks,
     formatError,
+    trackDeferred,
   }
 }
 
@@ -137,6 +141,27 @@ function finalizeOutput(
   )
 }
 
+/**
+ * Call the route's handler and finalize what it returns. `defer()` tasks start once the response
+ * is produced, also when the handler throws: the error goes on to the caller's own handling.
+ */
+export function runHandler(
+  ictx: RequestContext,
+  https: boolean,
+  rt: RuntimeConfig,
+  cr: PreparedRoute,
+  req: Request,
+): Response | Promise<Response> {
+  let out: HandlerReturn | Promise<HandlerReturn>
+  try {
+    out = cr.handler(ictx)
+  } catch (e) {
+    if (ictx.hasDeferred) ictx.flushDeferred(rt.trackDeferred)
+    throw e
+  }
+  return finishOutput(out, https, rt, cr, req, ictx)
+}
+
 /** Finalize sync or async handler output on the zero-overhead fast path. */
 export function finishOutput(
   out: HandlerReturn | Promise<HandlerReturn>,
@@ -146,6 +171,43 @@ export function finishOutput(
   req?: Request,
   ictx?: RequestContext,
 ): Response | Promise<Response> {
+  if (isThenable<HandlerReturn>(out)) {
+    return settle(
+      out,
+      cr.timeoutMs,
+      (v) => finishSync(v, https, rt, cr, ictx),
+      (e) => {
+        ictx?.flushDeferred(rt.trackDeferred)
+        return handleErrorSync(e, https, rt, false, req, cr.headers)
+      },
+    )
+  }
+  return finishSync(out, https, rt, cr, ictx)
+}
+
+/** `finishOutput` for a value the handler has already produced. */
+function finishSync(
+  out: HandlerReturn,
+  https: boolean,
+  rt: RuntimeConfig,
+  cr: PreparedRoute,
+  ictx: RequestContext | undefined,
+): Response {
+  if (ictx === undefined) return produceResponse(out, https, rt, cr, ictx)
+  try {
+    return produceResponse(out, https, rt, cr, ictx)
+  } finally {
+    ictx.flushDeferred(rt.trackDeferred)
+  }
+}
+
+function produceResponse(
+  out: HandlerReturn,
+  https: boolean,
+  rt: RuntimeConfig,
+  cr: PreparedRoute,
+  ictx: RequestContext | undefined,
+): Response {
   const useHeaders = rt.useHeaders
   if (!https && cr.headers === null && !cr.hasMiddleware) {
     const hasSideEffects = ictx !== undefined && ictx.hasResponseSideEffects
@@ -167,14 +229,7 @@ export function finishOutput(
       return useHeaders ? Response.json(out, initJson200()) : Response.json(out)
     }
   }
-  return isThenable<HandlerReturn>(out)
-    ? settle(
-        out,
-        cr.timeoutMs,
-        (v) => finalizeOutput(v, https, rt, cr, ictx),
-        (e) => handleErrorSync(e, https, rt, false, req, cr.headers),
-      )
-    : finalizeOutput(out, https, rt, cr, ictx)
+  return finalizeOutput(out, https, rt, cr, ictx)
 }
 
 function applyCtxOverride(rec: Record<string, unknown>, req: Request): AppContext {
@@ -259,7 +314,11 @@ async function runRouteBody(
     })
     ictx.setParsedHeaders(await parseStandardSync(r.headers, h))
   }
-  return ictx.applyResponseSideEffects(coerce(await cr.handler(ictx), rt.useHeaders))
+  try {
+    return ictx.applyResponseSideEffects(coerce(await cr.handler(ictx), rt.useHeaders))
+  } finally {
+    ictx.flushDeferred(rt.trackDeferred)
+  }
 }
 
 export function finalize(

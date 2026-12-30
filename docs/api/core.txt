@@ -306,6 +306,7 @@ interface HandlerCtx
 interface HandlerCtx.body: Body
 interface HandlerCtx.cookies: () => Bun.CookieMap
 interface HandlerCtx.ctx: Ctx
+interface HandlerCtx.defer: (task: () => void | Promise<unknown>) => void
 interface HandlerCtx.headers: HeadersT
 interface HandlerCtx.params: Params
 interface HandlerCtx.query: Query
@@ -316,6 +317,7 @@ interface InternalHandlerCtx
 interface InternalHandlerCtx.body: unknown
 interface InternalHandlerCtx.cookies: () => Bun.CookieMap
 interface InternalHandlerCtx.ctx: AppContext
+interface InternalHandlerCtx.defer: (task: () => void | Promise<unknown>) => void
 interface InternalHandlerCtx.headers: unknown
 interface InternalHandlerCtx.params: Record<string, string>
 interface InternalHandlerCtx.query: unknown

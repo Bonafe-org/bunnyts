@@ -169,6 +169,10 @@ export function effectMiddleware<
           get responseHeaders() {
             return (cachedResponseHeaders ??= new Headers())
           },
+          // No request context reached this middleware, so nothing would ever run the task.
+          defer: () => {
+            throw new Error("bunny: defer() needs the request context of a route handler.")
+          },
         }
 
     const eff = Effect.suspend(() => {

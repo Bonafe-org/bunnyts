@@ -56,4 +56,4 @@ It uses `output: "export"`, which writes files and has no server. Server Actions
 
 ## What is tested
 
-For each change, CI creates an app from each template on Windows and Linux, opens its window, and checks the token, both ways of stopping, and the installer. On macOS with Apple silicon, `desktop` passed the same checks, with the `.app` bundle as its package. `desktop-next` hasn't completed them there yet, and GitHub often has no Mac free, so a change can go in without a macOS run. Signing, notarization, and automatic updates are not part of the template and not tested.
+For each change, CI creates an app from each template on Windows and Linux, opens its window, and checks the token, both ways of stopping, and the installer. On macOS with Apple silicon, both templates pass the same checks, with the `.app` bundle as their package. GitHub has few Macs, so those run after a change is merged, and before only when it touches the templates. Signing, notarization, and automatic updates are not part of the template and not tested.
