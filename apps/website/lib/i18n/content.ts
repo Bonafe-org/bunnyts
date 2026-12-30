@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 import { contentDir } from "../content-dir"
 import { DEFAULT_LOCALE, type LocaleCode } from "../locales"
-import { sourceHash } from "./translation-check"
+import { sourceHash, translationStamp } from "./translation-check"
 
 /**
  * `original`: the English page, asked for in English. `translated`: a translation made from
@@ -36,10 +36,9 @@ export async function readLocalizedSource(
   } catch {
     return { source: english, english, state: "missing" }
   }
-  const stamp = /^sourceHash:\s*(\S+)\s*$/m.exec(translated.split("\n---")[0] ?? "")?.[1]
   return {
     source: translated,
     english,
-    state: stamp === sourceHash(english) ? "translated" : "behind",
+    state: translationStamp(translated) === sourceHash(english) ? "translated" : "behind",
   }
 }

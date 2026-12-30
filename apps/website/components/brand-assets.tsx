@@ -31,10 +31,10 @@ function openAssets(event: MouseEvent<HTMLElement>) {
   menu.querySelector("a")?.focus({ preventScroll: true })
 }
 
-export function BunnyLogo() {
+export function BunnyLogo({ href = "/" }: { readonly href?: string } = {}) {
   return (
     <Link
-      href="/"
+      href={href}
       aria-label="BunnyTS home"
       aria-controls={menuId}
       title="BunnyTS — Right-click for brand assets"
@@ -52,7 +52,7 @@ export function BunnyLogo() {
   )
 }
 
-export function BrandAssetsButton() {
+export function BrandAssetsButton({ label = "Brand assets" }: { readonly label?: string } = {}) {
   return (
     <button
       type="button"
@@ -61,7 +61,7 @@ export function BrandAssetsButton() {
       className="cursor-pointer text-left text-zinc-400 transition-colors hover:text-white"
       onClick={openAssets}
     >
-      Brand assets
+      {label}
     </button>
   )
 }

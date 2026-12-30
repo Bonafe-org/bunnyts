@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { Bunny, type StandardSchemaV1 } from "@bunnyts/core"
+import { Bunny, type StandardSchemaV1, route } from "@bunnyts/core"
 import { generate } from "../index.ts"
 
 const schema = (
@@ -45,5 +45,50 @@ describe("request bodies", () => {
       throw new Error("can't read undefined")
     }
     expect(required(schema(throws))).toBe(true)
+  })
+})
+
+describe("wildcard paths", () => {
+  test("become path parameters, since OpenAPI has no `*`", () => {
+    const doc = generate(
+      new Bunny()
+        .get("/files/*", () => "ok")
+        .get("/users/:id/files/*", () => "ok")
+        .get("/taken/:wildcard/*", () => "ok")
+        .build(),
+    )
+    const text = { type: "string" }
+    expect(Object.keys(doc.paths)).toEqual([
+      "/files/{wildcard}",
+      "/users/{id}/files/{wildcard}",
+      "/taken/{wildcard}/{wildcard2}",
+    ])
+    expect(doc.paths["/files/{wildcard}"]!.get!.parameters).toEqual([
+      { name: "wildcard", in: "path", required: true, schema: text },
+    ])
+    expect(doc.paths["/taken/{wildcard}/{wildcard2}"]!.get!.parameters).toEqual([
+      { name: "wildcard", in: "path", required: true, schema: text },
+      { name: "wildcard2", in: "path", required: true, schema: text },
+    ])
+  })
+})
+
+describe("responses that have no body", () => {
+  test("204 and 304 declare no content", () => {
+    const any = schema(() => true)
+    const doc = generate(
+      new Bunny()
+        .use(
+          route
+            .delete("/items/:id")
+            .responses({ 200: any, 204: any, 304: any })
+            .handle(() => ({ ok: true })),
+        )
+        .build(),
+    )
+    const { responses } = doc.paths["/items/{id}"]!.delete!
+    expect(responses["200"]!.content).toBeDefined()
+    expect(responses["204"]).toEqual({ description: "success" })
+    expect(responses["304"]).toEqual({ description: "success" })
   })
 })

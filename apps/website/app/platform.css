@@ -2020,7 +2020,8 @@ html[data-theme="light"] .pg-status[data-tone="server"] {
   }
 }
 
-/* Languages. The menu is shared with the landing page, which styles it as a pill there. */
+/* Languages. The menu is shared with the landing page, which styles it as a pill there and
+   styles its popover in landing.css. */
 .p-header .site-nav-language {
   display: inline-flex;
   align-items: center;
@@ -2048,12 +2049,6 @@ html[data-theme="light"] .pg-status[data-tone="server"] {
   border-color: var(--p-text);
   background: transparent;
   color: var(--p-text);
-}
-.site-language-popover {
-  min-width: 13rem;
-}
-.site-language-item {
-  cursor: pointer;
 }
 
 /* A page shown in English for lack of a translation, or whose translation is behind. */

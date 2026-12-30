@@ -11,7 +11,11 @@ import { existsSync } from "node:fs"
 import { readFile, writeFile } from "node:fs/promises"
 import { join, relative } from "node:path"
 import { Glob } from "bun"
-import { sourceHash, translationProblems } from "../apps/website/lib/i18n/translation-check"
+import {
+  isBehind,
+  sourceHash,
+  translationProblems,
+} from "../apps/website/lib/i18n/translation-check"
 import { PREFIXED_LOCALES } from "../apps/website/lib/locales"
 
 const CONTENT = join(import.meta.dir, "..", "apps", "website", "content")
@@ -39,6 +43,7 @@ function withSourceHash(translated: string, hash: string): string {
 }
 
 let failures = 0
+const behind: string[] = []
 for (const locale of locales) {
   let missing = 0
   let stale = 0
@@ -53,6 +58,12 @@ for (const locale of locales) {
       }
       const english = await readFile(join(englishDir, file), "utf8")
       const translated = await readFile(translatedPath, "utf8")
+      // A page whose English text moved on is behind, not broken, unless it is being stamped.
+      if (!stamp && isBehind(english, translated)) {
+        stale += 1
+        behind.push(relative(CONTENT, translatedPath).replaceAll("\\", "/"))
+        continue
+      }
       const problems = translationProblems(english, translated)
       if (problems.length > 0) {
         failures += 1
@@ -73,6 +84,10 @@ for (const locale of locales) {
   console.log(
     `${locale}: ${sound} sound, ${missing} not translated${stamp ? "" : `, ${stale} behind the English text or not stamped`}`,
   )
+}
+if (behind.length > 0) {
+  console.log(`\nBehind the English text (shown with a note until updated and stamped):`)
+  for (const file of behind) console.log(`  ${file}`)
 }
 if (failures > 0) {
   console.log(`\n${failures} translated page(s) changed more than prose.`)

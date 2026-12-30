@@ -32,6 +32,21 @@ snapshot of the registry and falls back to it.
    the build command there (`bun run vercel-build`) regenerates the registry
    snapshot from `packages/` before `next build`. Bun 1.5 or later must be
    available at build time.
+   On Vercel the project needs these settings:
+
+   | Setting                               | Value                                                        |
+   | ------------------------------------- | ------------------------------------------------------------ |
+   | Git repository                        | `Bonafe-org/bunnyts`, production branch `main`               |
+   | Root Directory                        | `apps/website`                                               |
+   | Framework, install and build commands | left to `apps/website/vercel.json`                           |
+   | Environment variable                  | `HEROUI_AUTH_TOKEN`, for Production and Preview, as a secret |
+
+   The site uses HeroUI Pro. `@heroui-pro/react` downloads its licensed files in a
+   postinstall script, which reads `HEROUI_AUTH_TOKEN`; the root `package.json` lists it
+   under `trustedDependencies` so Bun runs that one script. Without the token the script
+   exits quietly and `next build` fails later, on a missing `@heroui-pro/react` import.
+   GitHub Actions needs the same value as a repository secret of the same name.
+
 2. **Point DNS at it.** Both zones use Vercel's nameservers, so adding the four
    names as domains on the project is enough. Vercel issues the certificates.
 3. **Serve HTTPS only.** The CLI refuses a registry URL that is not `https://`

@@ -3,7 +3,7 @@
 // The language button in the header: the current language, and a menu of the others.
 
 import { Button, Dropdown } from "@heroui/react"
-import { Languages } from "lucide-react"
+import { Flag } from "./flag"
 import { LOCALES, type LocaleCode, localeOf } from "@/lib/locales"
 
 export function LanguageMenu({
@@ -28,7 +28,7 @@ export function LanguageMenu({
         aria-label={`${label}: ${current.name}`}
         className="landing-pill site-nav-language"
       >
-        <Languages className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+        <Flag code={locale} />
         <span className="landing-pill-label" lang={current.tag}>
           {current.short}
         </span>
@@ -49,6 +49,7 @@ export function LanguageMenu({
               textValue={name}
               className="site-language-item"
             >
+              <Flag code={code} />
               <span lang={tag}>{name}</span>
               <Dropdown.ItemIndicator />
             </Dropdown.Item>
