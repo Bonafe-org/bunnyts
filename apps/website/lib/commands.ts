@@ -4,6 +4,7 @@
  * navigation, never to a canned animation.
  */
 import type { SearchKind } from "./content/search-records"
+import { findTemplate } from "./playground/templates"
 
 export interface CommandSpec {
   readonly name: string
@@ -20,6 +21,7 @@ export const COMMANDS: readonly CommandSpec[] = [
     usage: "bunny explore [package | lifecycle]",
     summary: "Open the Architecture Explorer",
   },
+  { name: "play", usage: "bunny play [template]", summary: "Open the playground" },
   { name: "packages", usage: "bunny packages", summary: "Browse every package" },
 ]
 
@@ -90,6 +92,16 @@ export function parseCommand(input: string, context: CommandContext): CommandAct
             label: `Explore @bunnyts/${target}`,
           }
         : { type: "search", query: target, kinds: ["package", "stage"], pagesOnly: true }
+    }
+    case "play": {
+      const template = findTemplate(argument.toLowerCase())
+      return template
+        ? {
+            type: "navigate",
+            href: `/playground?template=${template.id}`,
+            label: `Play with the ${template.title} template`,
+          }
+        : { type: "navigate", href: "/playground", label: "Open the playground" }
     }
     case "packages":
       return { type: "navigate", href: "/docs/packages", label: "Browse every package" }

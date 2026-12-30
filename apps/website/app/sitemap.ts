@@ -7,7 +7,13 @@ import { absoluteUrl } from "@/lib/site"
  * available, and Google ignores the field once it stops matching actual changes.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["/", "/docs/packages", "/explorer", ...FLAT_DOCS.map((doc) => doc.href)].map((path) => ({
+  return [
+    "/",
+    "/docs/packages",
+    "/explorer",
+    "/playground",
+    ...FLAT_DOCS.map((doc) => doc.href),
+  ].map((path) => ({
     url: absoluteUrl(path),
   }))
 }

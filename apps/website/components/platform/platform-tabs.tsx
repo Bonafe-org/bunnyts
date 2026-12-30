@@ -3,6 +3,7 @@
 /** The platform header's section tabs; the longest matching prefix is the active one. */
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useEffect, useRef } from "react"
 
 export interface PlatformTab {
   readonly label: string
@@ -13,6 +14,7 @@ export const PLATFORM_TABS: readonly PlatformTab[] = [
   { label: "Docs", href: "/docs" },
   { label: "Packages", href: "/docs/packages" },
   { label: "Explorer", href: "/explorer" },
+  { label: "Playground", href: "/playground" },
 ]
 
 function activeHref(pathname: string): string | undefined {
@@ -23,8 +25,17 @@ function activeHref(pathname: string): string | undefined {
 
 export function PlatformTabs() {
   const active = activeHref(usePathname())
+  const nav = useRef<HTMLElement>(null)
+
+  // On a phone the strip scrolls sideways; keep the current section in view.
+  useEffect(() => {
+    nav.current
+      ?.querySelector('[aria-current="page"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" })
+  }, [active])
+
   return (
-    <nav aria-label="Sections" className="p-tabs">
+    <nav ref={nav} aria-label="Sections" className="p-tabs">
       {PLATFORM_TABS.map((tab) => (
         <Link
           key={tab.href}

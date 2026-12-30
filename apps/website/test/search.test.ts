@@ -129,6 +129,17 @@ describe("command grammar", () => {
     })
   })
 
+  test("`bunny play` opens the playground, on a template when one is named", () => {
+    expect(parseCommand("bunny play", context)).toMatchObject({ href: "/playground" })
+    expect(parseCommand("bunny play todo", context)).toMatchObject({
+      type: "navigate",
+      href: "/playground?template=todo",
+    })
+    expect(parseCommand("bunny play nothing-like-this", context)).toMatchObject({
+      href: "/playground",
+    })
+  })
+
   test("an unfinished or unknown command lists what can be typed", () => {
     expect(parseCommand("bunny", context)).toEqual({ type: "help", matching: COMMANDS })
     expect(parseCommand("bunny expla", context)).toMatchObject({
