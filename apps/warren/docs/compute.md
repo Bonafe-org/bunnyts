@@ -84,6 +84,9 @@ SHA-256 of files below a root.
   (1 to 10 000, relative to the root, forward slashes, no `.` or `..` segment).
 - Output: for each path either `sha256` and `bytes`, or `error`: `not_found` or
   `not_a_file`. Order follows the request. At most `maxResults` paths are answered.
+- The TypeScript backend has up to 16 files open at once. A file of up to 256 KiB is
+  read in one piece and a larger one is streamed, so hashing holds at most 4 MiB of
+  file contents whatever the files' sizes.
 
 ### `filesystem.scan`
 
@@ -134,6 +137,9 @@ Lines that contain a string or match a regular expression.
 - Files are searched in path order (`paths`: in the order given), lines top to bottom.
   Every occurrence on a line is a match. An empty match of a regular expression is not
   reported.
+- Up to 16 files are read ahead of the one being searched, so at most 16 MiB of file
+  contents are held. The result is that of reading one file at a time: a file read ahead
+  and never reached, because the search stopped first, is not counted.
 - Skipped and counted in `filesSkipped`: files over 1 MiB, binary files (as above), and
   named paths that are missing or not files. A named path that leaves the root is
   `invalid_input`.
