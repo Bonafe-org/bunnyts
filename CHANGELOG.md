@@ -56,6 +56,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **`@bunnyts/core` `validateResponses()` (BREAKING):** an error a handler returns as a `Response` is checked against the route's `.throws()` schema for its status. A field the schema strips was sent, and a body that did not match was too; it now answers a generic `500` unless `mode` is `"log"`. Errors a handler throws are not checked, as before.
 - **`@bunnyts/core` (BREAKING):** a `rawBody` route on `GET`, `HEAD` or `OPTIONS` had no body limit: its handler could read a body of any size. Declared on the app (`app.options(path, { rawBody: true }, handler)`), it now gets the same limit as other methods. Set through `route.get(path).rawBody()` or a group's `meta`, where there is no body reader to count the bytes, the app refuses to start.
 - **`@bunnyts/core` static routes (BREAKING for `app.routes`):** a `staticJson()` / `staticResponse()` route, or `.get(path, "text")`, skipped `.derive()` under `.listen()`, so auth written there didn't run, and it accepted `?_method=` and `X-HTTP-Method-Override`. Both now behave as in `app.fetch()`. With the default security settings `app.routes[path].GET` is a handler and no longer a `Response`; it is a `Response` only with `rejectMethodOverride: false` and `hstsEnv: false`.
 - **`@bunnyts/core` form bodies (BREAKING):** a URL-encoded or multipart body with more than 1,000 fields is refused with `400 too_many_form_fields`. A `__proto__`, `constructor`, or `prototype` field in a URL-encoded body is refused with `400 prototype_pollution_rejected`; it used to be dropped (it still is with `rejectProtoKeys: false`). A repeated URL-encoded key is an array of its values, and no longer only the last one. A route with a `body` schema gets a multipart body as a plain object, not a `FormData`; without a schema nothing changes. `formDataToObject()` does the same conversion by hand. Only the media type selects the parser, so `multipart/form-data-x` is no longer read as a form.
@@ -64,6 +65,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`@bunnyts/core`, `@bunnyts/mcp`:** no module builds a `Map`, `Set` or `WeakMap` when it is loaded; they are made on first use, as `"sideEffects": false` says.
+- **`@bunnyts/openapi`:** a wildcard route such as `/files/*` is described as `/files/{wildcard}` with a path parameter, and a `204` or `304` response declares no content. Both made the document invalid or wrong for tools that read it.
 - **`@bunnyts/core`:** a route's `meta.headers` are sent on its error responses too (a thrown `BunnyError`, a failed validation, invalid JSON, a body over the limit), and when `security.headers` is `false`. A route declared with `cache-control: no-store` answered its errors without it.
 - **`@bunnyts/core`:** `dispose()` closes plugins that own a resource when the app never booted, and after a boot that failed. A failed boot no longer disposes a plugin that has no boot hook, which a later successful retry went on using. `ready()` after `dispose()` rejects.
 - **`@bunnyts/core`:** `.listen()` after `close()` builds and boots the app again. It served from the app `close()` had disposed.
