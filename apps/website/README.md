@@ -98,6 +98,26 @@ playground's "How this runs" note.
 `bun test apps/website/test/learn.test.ts` then requires that the solution passes every
 check on the real packages, that the starter fails at least one, and that both type-check.
 
+### Commands that follow the reader's setup
+
+`/learn` opens with five questions: whether Bun is installed, the shell, the project name,
+the port and the deploy host. The answers stay in the browser (`bunny:learn:setup:v1`) and
+change what a lesson shows. In a lesson's MDX:
+
+| Write                                                | Shows                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `<LearnCommand id="dev" />`                          | A command from `COMMANDS` in `lib/learn/personalize.ts`, for the reader's shell, project and port |
+| `<LearnProject />`, `<LearnPort />`                  | The project name and the port, inline                                                             |
+| `<LearnWhen is="bun-missing" note="…">…</LearnWhen>` | Its content, only for readers the condition applies to                                            |
+| `<LearnSetupNote />`                                 | What the commands on the page were written for, with a link to change it                          |
+| `<LearnDeployNext />`                                | The guide for the reader's host                                                                   |
+
+A command that depends on the setup goes in `COMMANDS`, not in a code fence. Readers that
+are not a browser (the `.md` twin, `llms-full.txt`, search) get `expandPersonalParts`: the
+default command, followed by its PowerShell form when that differs. Checkpoints in the
+curriculum are written with the defaults (`my-api`, port 3000) and rewritten by
+`personalizeText`. A project name is only accepted if a shell would not interpret it.
+
 ## Structure
 
 ```
@@ -166,6 +186,7 @@ apps/website/
     ├── architecture.test.ts    Explorer graphs against the registry and core's source
     ├── playground.test.ts      Templates on real core, sandbox policy, shims, share links
     ├── learn.test.ts           Every lesson's solution against its checks, on real core
+    ├── personalize.test.ts     Setup answers: what is accepted and what each one changes
     ├── ai.test.ts              llms.txt, the docs manifest and lesson Markdown against the registry
     └── links.test.ts           Every internal link and anchor in the docs, lessons and Explorer
 ```

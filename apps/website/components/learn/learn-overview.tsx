@@ -6,6 +6,7 @@ import Link from "next/link"
 import { FLAT_LESSONS, TRACKS } from "@/lib/learn/curriculum"
 import { Inline } from "./inline"
 import { resetProgress, useProgress } from "./progress"
+import { SetupForm } from "./setup-form"
 
 const KIND_LABEL = { interactive: "In your browser", guided: "On your machine" } as const
 
@@ -16,6 +17,7 @@ export function LearnOverview() {
 
   return (
     <>
+      <SetupForm />
       <div className="l-progress">
         <div
           className="l-meter"

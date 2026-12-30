@@ -3,7 +3,7 @@ import { docMarkdownHref, mdxToCleanMarkdown } from "../docs-raw"
 import { SITE_URL } from "../site"
 import { FLAT_LESSONS, findLesson, type LessonEntry, TRACKS } from "./curriculum"
 import { EXERCISES } from "./exercises"
-import { readLessonSource } from "./index"
+import { readLessonText } from "./index"
 import type { Expectation } from "./types"
 
 export const LEARN_MARKDOWN_HREF = "/learn.md"
@@ -76,7 +76,7 @@ export async function readLessonMarkdown(
   const lesson = findLesson(trackId, lessonId)
   if (!lesson) return null
   const prose = mdxToCleanMarkdown(
-    await readLessonSource(lesson),
+    await readLessonText(lesson),
     lesson.title,
     lesson.summary,
   ).trimEnd()

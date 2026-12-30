@@ -5,7 +5,9 @@
  * verify them: the reader ticks what they have seen, and the page says so.
  */
 import { Check } from "lucide-react"
+import { personalizeText } from "@/lib/learn/personalize"
 import { Inline } from "./inline"
+import { usePreferences } from "./preferences"
 import { setCheckpoint, useProgress } from "./progress"
 
 export function Checkpoints({
@@ -16,6 +18,7 @@ export function Checkpoints({
   readonly items: readonly string[]
 }) {
   const progress = useProgress()
+  const prefs = usePreferences()
   const ticked = progress.checkpoints[lessonId] ?? []
   const done = progress.completed.includes(lessonId)
 
@@ -38,7 +41,7 @@ export function Checkpoints({
                 }
               />
               <span>
-                <Inline text={item} />
+                <Inline text={personalizeText(item, prefs)} />
               </span>
             </label>
           </li>

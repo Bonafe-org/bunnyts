@@ -1509,6 +1509,135 @@ html[data-theme="light"] .pg-status[data-tone="server"] {
   margin-left: auto;
 }
 
+.l-setup {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border: 0.5px solid var(--p-line-strong);
+  scroll-margin-top: 5.5rem;
+}
+.l-setup[data-answered] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-block: 0.75rem;
+  font-size: 13px;
+  color: var(--p-muted);
+}
+.l-setup[data-answered] p {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.l-setup[data-answered] svg {
+  flex-shrink: 0;
+  color: var(--p-accent);
+}
+.l-setup h2 {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.l-setup form {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+@media (min-width: 720px) {
+  .l-setup form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .l-setup-actions {
+    grid-column: 1 / -1;
+  }
+}
+.l-setup fieldset,
+.l-field {
+  display: grid;
+  align-content: start;
+  gap: 0.375rem;
+  min-width: 0;
+}
+.l-setup legend,
+.l-field > label {
+  margin-bottom: 0.25rem;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--p-text);
+}
+.l-setup fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.25rem 0;
+  font-size: 13.5px;
+  color: var(--p-muted);
+  cursor: pointer;
+}
+.l-setup input[type="radio"] {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  accent-color: var(--p-accent);
+}
+.l-field input,
+.l-field select {
+  width: 100%;
+  max-width: 20rem;
+  padding: 0.5rem 0.625rem;
+  border: 0.5px solid var(--p-line-strong);
+  background: var(--p-bg);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--p-text);
+}
+.l-field input[aria-invalid="true"] {
+  border-color: var(--p-accent);
+}
+.l-hint,
+.l-error {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--p-subtle);
+}
+.l-error {
+  color: var(--p-text);
+}
+.l-error::before {
+  content: "! ";
+  font-weight: 600;
+  color: var(--p-accent);
+}
+.l-setup-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.l-setup-actions .l-continue {
+  margin-left: 0;
+  cursor: pointer;
+}
+.l-setup-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin-block: 1.25rem;
+  padding: 0.625rem 0.875rem;
+  border-left: 2px solid var(--p-accent);
+  background: var(--p-surface);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--p-muted);
+}
+.l-setup-note a {
+  color: var(--p-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .l-track {
   margin-top: 3rem;
   scroll-margin-top: 5.5rem;

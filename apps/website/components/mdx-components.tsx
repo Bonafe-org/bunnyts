@@ -5,6 +5,14 @@ import { AudienceToggle } from "./audience-context"
 import { BenchmarkTable } from "./benchmark-table"
 import { CodePanel } from "./code-panel"
 import { CreateCommand } from "./create-command"
+import {
+  LearnCommand,
+  LearnDeployNext,
+  LearnPort,
+  LearnProject,
+  LearnSetupNote,
+  LearnWhen,
+} from "./learn/personal"
 import { highlightCode, parseHighlightLines } from "@/lib/highlight"
 
 interface CodeChildProps {
@@ -105,4 +113,10 @@ export const mdxComponents = {
   AgentToolSetup,
   AudienceToggle,
   BenchmarkTable,
+  LearnCommand,
+  LearnDeployNext,
+  LearnPort,
+  LearnProject,
+  LearnSetupNote,
+  LearnWhen,
 }

@@ -1,10 +1,20 @@
 This lesson runs on your machine. You need [Bun](https://bun.sh) 1.5 or newer; nothing else.
 
+<LearnSetupNote />
+
+<LearnWhen is="bun-missing" note="If Bun is not installed yet, install it first:">
+
+<LearnCommand id="install-bun" />
+
+Open a new terminal afterwards, so it finds the `bun` command, and check with `bun --version`.
+
+</LearnWhen>
+
 ## Scaffold the project
 
-<CreateCommand command="bun create bunnyts my-api --template minimal" />
+<LearnCommand id="create" />
 
-The command makes a `my-api` folder from the `minimal` template, installs its dependencies, and puts `@bunnyts/core` in `src/bunny/` as source you own. Without `--template` it asks which template you want; these lessons assume `minimal`.
+The command makes a <LearnProject /> folder from the `minimal` template, installs its dependencies, and puts `@bunnyts/core` in `src/bunny/` as source you own. Without `--template` it asks which template you want; these lessons assume `minimal`.
 
 Two files matter for now:
 
@@ -15,18 +25,13 @@ Two files matter for now:
 
 ## Run it
 
-```bash title="Terminal"
-cd my-api
-bun run dev
-```
+<LearnCommand id="dev" />
 
 `bun run dev` serves `src/app.ts` and reloads it when you save. Bun serves a default-exported `Bunny` app on `PORT`, or 3000.
 
 In a second terminal, call it:
 
-```bash title="Terminal"
-curl http://localhost:3000/health
-```
+<LearnCommand id="call-health" />
 
 ## Run the test
 

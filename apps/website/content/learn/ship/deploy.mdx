@@ -1,5 +1,7 @@
 This lesson runs on your machine, in the project from [Create a project](/learn/start/setup).
 
+<LearnSetupNote />
+
 ## Check the project
 
 ```bash title="Terminal"
@@ -23,17 +25,15 @@ bunx bunny build src/app.ts --bundle --minify
 
 ## Run the build
 
-Stop `bun run dev` first, so port 3000 is free. Then:
+Stop `bun run dev` first, so port <LearnPort /> is free. Then:
 
-```bash title="Terminal"
-bun run dist/app.js
-```
+<LearnCommand id="run-build" />
 
-```bash title="Terminal"
-curl http://localhost:3000/health
-```
+<LearnCommand id="call-health" />
 
 This is what a container runs. The [Build & Deploy guide](/docs/deploy) has a two-stage Dockerfile that does exactly these steps, and covers graceful shutdown, multi-core scaling and what happens when startup fails.
+
+<LearnDeployNext />
 
 ## Before real traffic
 
