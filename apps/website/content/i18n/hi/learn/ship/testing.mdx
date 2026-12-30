@@ -1,0 +1,47 @@
+---
+sourceHash: 1f69dd13deae
+---
+
+यह lesson आपकी machine पर चलता है, [Project बनाएँ](/learn/start/setup) वाले project में।
+
+BunnyTS app एक function है जो `Request` से `Response` देता है। `app.fetch()` वही function है, इसलिए test उसे सीधे call करता है: न कोई server start करना, न कोई port चुनना, न कुछ shut down करना।
+
+## Test लिखें
+
+Scaffold ने जो file लिखी थी, उसके बगल में एक file बनाएँ:
+
+```ts title="test/hello.test.ts"
+import {describe, expect, test} from 'bun:test';
+import app from '../src/app';
+
+describe('hello', () => {
+  test('greets by name', async () => {
+    const res = await app.fetch(new Request('http://test/hello/ada'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({hello: 'ada'});
+  });
+
+  test('an unknown path is a 404', async () => {
+    const res = await app.fetch(new Request('http://test/nope'));
+    expect(res.status).toBe(404);
+  });
+});
+```
+
+URL में दिए गए host से कभी संपर्क नहीं किया जाता। Route खोजने के लिए केवल path और query इस्तेमाल होते हैं।
+
+## इसे चलाएँ
+
+```bash title="Terminal"
+bun test
+```
+
+## इसे fail कराएँ
+
+जिस test को आपने कभी fail होते नहीं देखा, वह बहुत कम साबित करता है। `toBe(200)` को `toBe(201)` में बदलें, `bun test` चलाएँ और failure पढ़ें: उसमें test का नाम, अपेक्षित value और मिला हुआ value दिया होता है। फिर इसे वापस बदल दें।
+
+## आगे कहाँ जाएँ
+
+`@bunnyts/testing` request builders, fluent response assertions, एक fake clock और database तथा rate limiter के in-memory stand-ins जोड़ता है। Core का `testApp()` किसी एक test के लिए अलग env values या plugins के साथ app को clone करता है। [Testing guide](/docs/testing) में दोनों शामिल हैं।
+
+इन lessons के checks आपके test की तरह ही काम करते हैं: वे `app.fetch()` call करते हैं और जो वापस आता है उसकी तुलना करते हैं।

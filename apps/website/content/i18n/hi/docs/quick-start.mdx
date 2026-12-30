@@ -1,0 +1,112 @@
+---
+sourceHash: 533effe4a7bb
+title: Quick Start
+seoTitle: 'Quick Start: BunnyTS API बनाएँ'
+description: एक ही command में BunnyTS project scaffold करें, dev server चलाएँ या अपना coding agent set up करें।
+related: [cli, routing, registry]
+---
+
+<AgentOnly>
+## अपना coding agent connect करें
+
+अपने agent को BunnyTS के आधिकारिक project rules (`AGENTS.md`) और registry MCP का access दें, ताकि वह पहले commit से ही idiomatic BunnyTS code लिखे।
+
+<AgentToolSetup />
+
+## Agent checklist और best practices
+
+1. **हमेशा सबसे पहले `agent-rules` install करें** — `bunny add agent-rules` repo root में `AGENTS.md` रख देता है, जहाँ coding agents उसे पढ़ते हैं।
+2. **`bunny add <component>` इस्तेमाल करें** — Components को `https://bunnyts.bonafe.org/llms.txt` से या `https://bunnyts.bonafe.org/mcp` पर MCP tool `listComponents` से browse करें।
+3. **`src/app.ts` में `.listen()` कभी call न करें** — `export default new Bunny()` export करें, ताकि Bun अपने आप serve करे और `bun test` ports bind किए बिना app को import करे।
+4. **हमेशा response helpers और schemas इस्तेमाल करें** — `ok()`, `created()`, `notFound()` और `createError()`, साथ में Standard Schema inputs, OpenAPI, MCP, `llms.txt` और typed clients को sync में रखते हैं।
+5. **काम खत्म करने से पहले verify करें** — `bun check`, `bun test` और `bunny routes` चलाएँ।
+
+</AgentOnly>
+
+<HumanOnly>
+## Project बनाएँ
+
+<CreateCommand command="bun create bunnyts my-api" />
+
+Server को watch mode में start करें:
+
+```bash title="Terminal"
+cd my-api
+bun run dev
+```
+
+चल रहे server को verify करें:
+
+```bash title="Terminal"
+curl http://localhost:3000/health
+```
+
+## मौजूदा Bun project में जोड़ें
+
+पहले CLI install करें, क्योंकि `init` इसे उस `package.json` में नहीं जोड़ता जो आपके पास पहले से है। `init`, `core` और `lint` components और एक sample app जोड़ता है। फिर अपना validator जोड़ें (उदाहरण के लिए `valibot`):
+
+```bash title="Terminal"
+bun add -d @bunnyts/cli
+bunx bunny init
+bun add valibot
+```
+
+`src/app.ts` में sample को बदलें:
+
+```ts title="src/app.ts"
+import {Bunny, created, notFound, ok} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const items = new Map<string, {id: string; name: string}>();
+
+export default new Bunny()
+  .get('/health', 'ok')
+  .get('/items/:id', ({params}) => {
+    const item = items.get(params.id);
+    return item ? ok(item) : notFound({code: 'item_not_found'});
+  })
+  .post('/items', {body: v.object({name: v.pipe(v.string(), v.minLength(1))})}, ({body}) => {
+    const id = crypto.randomUUID();
+    const item = {id, name: body.name};
+    items.set(id, item);
+    return created(item);
+  });
+```
+
+इसे सीधे Bun से चलाएँ (Bun, `export default new Bunny()` को `PORT ?? 3000` पर natively serve करता है):
+
+```bash title="Terminal"
+bun --watch src/app.ts
+```
+
+## Coding agent के rules जोड़ें
+
+क्या आप किसी coding agent के साथ काम कर रहे हैं? BunnyTS के rules अपने repo में install करें ताकि agents हर convention का अपने आप पालन करें:
+
+```bash title="Terminal"
+bunny add agent-rules
+```
+
+</HumanOnly>
+
+## Project layout
+
+```text title="Directory layout"
+my-api/
+├── AGENTS.md             # Conventions for coding agents (from `bunny add agent-rules`)
+├── src/
+│   ├── app.ts            # BunnyTS instance & entrypoint
+│   ├── routes/           # Modular route builders or sub-apps
+│   └── bunny/            # Source-owned components from `bunny add`
+├── test/
+│   └── app.test.ts       # In-process tests using app.fetch()
+├── bunny.config.json     # Registry config
+├── bunny.lock.json       # Pinned versions & checksums
+├── package.json
+└── tsconfig.json
+```
+
+<Callout title="Test isolation">
+  चूँकि `src/app.ts`, `Bunny` instance को `.listen()` call किए बिना export करता है, इसलिए उसे `bun
+  test` में import करने पर कभी कोई port bind नहीं होता — `app.fetch()` पूरी तरह in-process चलता है।
+</Callout>

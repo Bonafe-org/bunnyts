@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/timing"
+title: '@bunnyts/timing'
 seoTitle: Server-Timing Middleware for Bun
 description: High-precision Server-Timing header plugin and middleware powered by Bun.nanoseconds().
 ---
@@ -15,17 +15,17 @@ bunny add timing
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { timing } from "@bunnyts/timing"
+import {Bunny, ok} from '@bunnyts/core';
+import {timing} from '@bunnyts/timing';
 
-export default new Bunny().use(timing({ crossOrigin: true })).get("/users", async ({ ctx }) => {
-  ctx.timing?.start("auth", "Verify session")
+export default new Bunny().use(timing({crossOrigin: true})).get('/users', async ({ctx}) => {
+  ctx.timing?.start('auth', 'Verify session');
   // ...
-  ctx.timing?.end("auth")
+  ctx.timing?.end('auth');
 
-  const users = await ctx.timing?.measure("db", () => queryUsers(), "Postgres query")
-  return ok({ users })
-})
+  const users = await ctx.timing?.measure('db', () => queryUsers(), 'Postgres query');
+  return ok({users});
+});
 ```
 
 Register `timing()` first so it measures the middleware after it. It also works on a sub-app or a single route.

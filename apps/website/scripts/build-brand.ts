@@ -9,6 +9,7 @@
 import { resolve } from "node:path"
 import {
   BRAND,
+  ICON_EYE_PATH,
   ICON_PATH,
   ICON_SIZE,
   MARK_HEIGHT,
@@ -39,11 +40,11 @@ ${body}
 }
 
 const files: Readonly<Record<string, string>> = {
-  "public/brand/bunny-wordmark.svg": wordmark(BRAND.bone, BRAND.clover),
-  "public/brand/bunny-wordmark-ink.svg": wordmark(INK_ON_PAPER, BRAND.cloverInk),
+  "public/brand/bunny-wordmark.svg": wordmark(BRAND.white, BRAND.blood),
+  "public/brand/bunny-wordmark-ink.svg": wordmark(INK_ON_PAPER, BRAND.bloodInk),
   "public/brand/bunny-icon-mono.svg": icon(`  <path fill="currentColor" d="${ICON_PATH}"/>`),
   "app/icon.svg": icon(
-    `  <rect width="${ICON_SIZE}" height="${ICON_SIZE}" fill="${BRAND.ink}"/>\n  <path fill="${BRAND.clover}" d="${ICON_PATH}"/>`,
+    `  <rect width="${ICON_SIZE}" height="${ICON_SIZE}" fill="${BRAND.ink}"/>\n  <path fill="${BRAND.white}" d="${ICON_PATH}"/>\n  <path fill="${BRAND.blood}" d="${ICON_EYE_PATH}"/>`,
   ),
 }
 

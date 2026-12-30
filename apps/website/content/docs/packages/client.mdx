@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/client"
+title: '@bunnyts/client'
 seoTitle: Typed RPC Client Package
 description: Typed RPC client runtime, a client inferred from typeof router, fetchTransport, codegen, SSE subscriptions, and TanStack Query adapters.
 ---
@@ -15,20 +15,20 @@ bunny add client
 ## Usage
 
 ```ts title="src/api-client.ts"
-import { createClient, fetchTransport, subscribe } from "@bunnyts/client"
+import {createClient, fetchTransport, subscribe} from '@bunnyts/client';
 
 const client = createClient(
   fetchTransport({
-    baseUrl: "https://api.example.com",
-    headers: { "x-api-version": "2026-01" },
-  }),
-)
+    baseUrl: 'https://api.example.com',
+    headers: {'x-api-version': '2026-01'}
+  })
+);
 
 const user = await client.call({
-  method: "GET",
-  path: "/users/:id",
-  params: { id: "u_1" },
-})
+  method: 'GET',
+  path: '/users/:id',
+  params: {id: 'u_1'}
+});
 ```
 
 ## Inferred client
@@ -36,37 +36,37 @@ const user = await client.call({
 `createTypedClient` types every call from a router object, with no generated files. Path params come from the route's path, `query`, `body` and `headers` from its schemas, and the result from what the handler returns.
 
 ```ts title="src/server/router.ts"
-import { created, notFound, ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+import {created, notFound, ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const router = {
   users: {
-    get: route.get("/users/:id").handle(({ params }) => {
-      if (params.id === "missing") return notFound({ code: "user_not_found" })
-      return ok({ id: params.id, createdAt: new Date() })
+    get: route.get('/users/:id').handle(({params}) => {
+      if (params.id === 'missing') return notFound({code: 'user_not_found'});
+      return ok({id: params.id, createdAt: new Date()});
     }),
     create: route
-      .post("/users")
-      .body(v.object({ name: v.string() }))
-      .handle(({ body }) => created({ id: "u_1", name: body.name })),
-  },
-}
+      .post('/users')
+      .body(v.object({name: v.string()}))
+      .handle(({body}) => created({id: 'u_1', name: body.name}))
+  }
+};
 ```
 
 Register it on the server with `new Bunny().router(router)`. The client needs the router's type, and the method and path of each route:
 
 ```ts title="src/web/api.ts"
-import { createTypedClient, fetchTransport, toRouteTable } from "@bunnyts/client"
-import { router } from "../server/router.ts"
+import {createTypedClient, fetchTransport, toRouteTable} from '@bunnyts/client';
+import {router} from '../server/router.ts';
 
 const api = createTypedClient<typeof router>(
-  fetchTransport({ baseUrl: "https://api.example.com" }),
-  toRouteTable(router),
-)
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
 
-const user = await api.users.get({ params: { id: "u_1" } })
+const user = await api.users.get({params: {id: 'u_1'}});
 //    ^? { id: string; createdAt: string }
-const made = await api.users.create({ body: { name: "Ada" } })
+const made = await api.users.create({body: {name: 'Ada'}});
 //    ^? { id: string; name: string }
 ```
 
@@ -79,21 +79,21 @@ const made = await api.users.create({ body: { name: "Ada" } })
 A call rejects when the server answers with a status of 400 or above. `.safe()` on the same method resolves instead, to `{ ok: true, data }` or `{ ok: false, error }`, so the failure is typed:
 
 ```ts title="src/web/profile.ts"
-import { createTypedClient, fetchTransport, toRouteTable } from "@bunnyts/client"
-import { router } from "../server/router.ts"
+import {createTypedClient, fetchTransport, toRouteTable} from '@bunnyts/client';
+import {router} from '../server/router.ts';
 
 const api = createTypedClient<typeof router>(
-  fetchTransport({ baseUrl: "https://api.example.com" }),
-  toRouteTable(router),
-)
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
 
-const result = await api.users.get.safe({ params: { id: "u_1" } })
+const result = await api.users.get.safe({params: {id: 'u_1'}});
 if (result.ok) {
-  result.data.createdAt // string
+  result.data.createdAt; // string
 } else if (result.error.is(404)) {
-  result.error.body.code // string, from the handler's notFound({ code })
+  result.error.body.code; // string, from the handler's notFound({ code })
 } else {
-  result.error.status // any other status: validation, auth, a crash
+  result.error.status; // any other status: validation, auth, a crash
 }
 ```
 
@@ -107,18 +107,18 @@ if (result.ok) {
 The example above imports `router` as a value, which is fine in tests and server-to-server calls but pulls the handlers into a browser bundle. For a browser, write the table once at build time and import only the type:
 
 ```ts title="scripts/routes.ts"
-import { toRouteTable } from "@bunnyts/client"
-import { router } from "../src/server/router.ts"
+import {toRouteTable} from '@bunnyts/client';
+import {router} from '../src/server/router.ts';
 
-await Bun.write("src/web/routes.json", JSON.stringify(toRouteTable(router)))
+await Bun.write('src/web/routes.json', JSON.stringify(toRouteTable(router)));
 ```
 
 ```ts title="src/web/api.ts" nocheck
-import { createTypedClient, fetchTransport } from "@bunnyts/client"
-import type { router } from "../server/router.ts"
-import routes from "./routes.json"
+import {createTypedClient, fetchTransport} from '@bunnyts/client';
+import type {router} from '../server/router.ts';
+import routes from './routes.json';
 
-export const api = createTypedClient<typeof router>(fetchTransport({ baseUrl: "/api" }), routes)
+export const api = createTypedClient<typeof router>(fetchTransport({baseUrl: '/api'}), routes);
 ```
 
 The table holds only `{ method, path }` per route, and routes marked `meta({ internal: true })` are left out of it.

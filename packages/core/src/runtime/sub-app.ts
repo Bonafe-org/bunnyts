@@ -259,7 +259,7 @@ function wrapSubPluginHooks(plugin: BunnyPlugin, baseRoute: Route): Middleware {
     return isThenable(r) ? Promise.resolve(r).then(() => res) : res
   }
 
-  const mw: Middleware = ({ req, ctx, path, next }) => {
+  const mw: Middleware = ({ req, ctx, params, path, next }) => {
     const route = path === baseRoute.path ? baseRoute : { ...baseRoute, path }
     const invokeNext = (): HandlerReturn | Promise<HandlerReturn> => {
       let out: HandlerReturn | Promise<HandlerReturn>
@@ -286,10 +286,11 @@ function wrapSubPluginHooks(plugin: BunnyPlugin, baseRoute: Route): Middleware {
 
     if (!before) return invokeNext()
     try {
-      const b = before({ req, ctx, route })
-      if (isThenable(b)) {
+      const b = before({ req, ctx, route, params })
+      if (b instanceof Response) return b
+      if (isThenable<void | Response>(b)) {
         return Promise.resolve(b).then(
-          () => invokeNext(),
+          (answer) => (answer instanceof Response ? answer : invokeNext()),
           (error) => runError(req, ctx, error, route),
         )
       }

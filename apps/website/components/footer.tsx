@@ -1,84 +1,125 @@
 import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
-import { BrandAssetsButton } from "./brand-assets"
-import { CreateCommand } from "./create-command"
-import { UPSTREAM_NAME, UPSTREAM_URL } from "@/lib/site"
+import { BrandAssetsButton, BunnyLogo } from "./brand-assets"
+import type { FooterCopy, MotionCopy } from "@/lib/landing-copy"
+import { en } from "@/lib/landing-copy/en"
+import { DEFAULT_LOCALE, type LocaleCode, landingPath } from "@/lib/locales"
+import {
+  DESIGNER_NAME,
+  DESIGNER_URL,
+  REPO_URL,
+  UPSTREAM_NAME,
+  UPSTREAM_REPO_URL,
+  UPSTREAM_URL,
+} from "@/lib/site"
+import { MotionToggle } from "./landing/motion-toggle"
+import { GitHubMark } from "./github-mark"
 import { ThemeToggle } from "./theme-toggle"
 
-const groups = [
-  {
-    title: "Framework",
-    links: [
-      ["Docs", "/docs"],
-      ["Packages", "/docs/packages"],
-      ["Comparison", "/docs/comparison"],
-      ["Benchmarks", "/docs/benchmarks"],
-      ["Examples", "/#examples"],
-    ],
-  },
-  {
-    title: "For agents",
-    links: [
-      ["Agent rules", "/docs/packages/agent-rules"],
-      ["llms.txt", "/llms.txt"],
-      ["llms-full.txt", "/llms-full.txt"],
-      ["Registry MCP", "/mcp"],
-    ],
-  },
-  {
-    title: "Community",
-    links: [
-      ["GitHub", "https://github.com/Bonafe-org/bunnyts"],
-      ["Issues", "https://github.com/Bonafe-org/bunnyts/issues"],
-      ["Migrating from Hyper", "/docs/migrating-from-hyper"],
-    ],
-  },
-] as const
+function footerGroups(copy: FooterCopy, locale: LocaleCode) {
+  return [
+    {
+      id: "framework",
+      title: copy.framework,
+      links: [
+        [copy.docs, "/docs"],
+        [copy.packages, "/docs/packages"],
+        [copy.comparison, "/docs/comparison"],
+        [copy.benchmarks, "/docs/benchmarks"],
+        [copy.examples, `${landingPath(locale)}#examples`],
+      ],
+    },
+    {
+      id: "agents",
+      title: copy.agents,
+      links: [
+        [copy.agentRules, "/docs/packages/agent-rules"],
+        ["llms.txt", "/llms.txt"],
+        ["llms-full.txt", "/llms-full.txt"],
+        [copy.registryMcp, "/mcp"],
+      ],
+    },
+    {
+      id: "community",
+      title: copy.community,
+      links: [
+        ["GitHub", REPO_URL],
+        [copy.issues, `${REPO_URL}/issues`],
+        [copy.migrating, "/docs/migrating-from-hyper"],
+      ],
+    },
+  ] as const
+}
 
-export function Footer() {
+/**
+ * Shared by the landing page and the docs. `immersive` lets the landing canvas show through.
+ * The text is English unless a translated landing page passes its own.
+ */
+export function Footer({
+  immersive = false,
+  copy = en.footer,
+  motion = en.motion,
+  locale = DEFAULT_LOCALE,
+}: {
+  readonly immersive?: boolean
+  readonly copy?: FooterCopy
+  readonly motion?: MotionCopy
+  readonly locale?: LocaleCode
+} = {}) {
+  const [beforeStudio = "", afterStudio = ""] = copy.builtBy.split("{studio}")
+  const [beforeUpstream = "", afterUpstream = ""] = copy.builtOn.split("{upstream}")
   return (
-    <footer className="mt-6 border-t-[1px] border-white/5 bg-linear-to-b from-bg-deep to-black sm:mt-10">
-      <div className="wide-shell grid gap-16 py-20 sm:py-28 lg:grid-cols-[2fr_3fr] lg:py-36">
-        <div>
-          <h2 className="font-display text-4xl leading-none font-medium tracking-[-0.045em] sm:text-5xl">
-            Get started.
-          </h2>
-          <CreateCommand location="footer" className="mt-7 h-14 max-w-sm sm:text-sm" />
+    <footer className="site-footer" data-immersive={immersive ? "" : undefined}>
+      <div className="landing-shell site-footer-grid">
+        <div className="site-footer-brand">
+          <BunnyLogo href={landingPath(locale)} />
+          <p className="site-footer-tagline">{copy.tagline}</p>
         </div>
-        <nav
-          aria-label="Footer"
-          className="grid grid-cols-3 gap-2 text-[clamp(0.75rem,3.5vw,1rem)] sm:gap-8 lg:text-lg"
-        >
-          {groups.map(({ title, links }) => (
-            <div key={title} className="flex flex-col items-start gap-4">
-              <h2 className="mb-2 font-medium text-white">{title}</h2>
+        <nav aria-label={copy.navLabel} className="site-footer-nav">
+          {footerGroups(copy, locale).map(({ id, title, links }) => (
+            <div key={id} className="site-footer-group">
+              <h2 className="site-footer-heading">{title}</h2>
               {links.map(([label, href]) => (
                 <Link
                   key={href}
                   href={href}
                   target={href.startsWith("https:") ? "_blank" : undefined}
                   rel={href.startsWith("https:") ? "noreferrer" : undefined}
-                  className="group inline-flex items-center gap-1 text-zinc-400 transition-colors hover:text-white"
+                  className="site-footer-link group"
                 >
                   {label}
                   {href.startsWith("https:") && (
-                    <ArrowUpRight className="link-arrow size-3.5 text-zinc-600" />
+                    <ArrowUpRight className="link-arrow size-3.5 opacity-50" />
                   )}
                 </Link>
               ))}
-              {title === "Community" && <BrandAssetsButton />}
+              {id === "community" && <BrandAssetsButton label={copy.brandAssets} />}
             </div>
           ))}
         </nav>
       </div>
-      <div className="wide-shell flex flex-wrap items-center justify-between gap-4 pb-10 text-left font-mono text-xs text-zinc-400 sm:pb-14 sm:text-sm">
+      <div className="landing-shell site-footer-legal">
         <span>
-          © {new Date().getFullYear()} BunnyTS · MIT · a fork of{" "}
+          © {new Date().getFullYear()} BunnyTS · MIT · {beforeStudio}
+          <a href={DESIGNER_URL} target="_blank" rel="noreferrer" className="underline">
+            {DESIGNER_NAME}
+          </a>
+          {afterStudio} {beforeUpstream}
           <a href={UPSTREAM_URL} target="_blank" rel="noreferrer" className="underline">
             {UPSTREAM_NAME}
+          </a>{" "}
+          <a
+            href={UPSTREAM_REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`${UPSTREAM_NAME} — GitHub`}
+            className="site-footer-mark-link"
+          >
+            <GitHubMark className="site-footer-mark" />
           </a>
+          {afterUpstream}
         </span>
-        <ThemeToggle />
+        {immersive ? <MotionToggle copy={motion} /> : <ThemeToggle />}
       </div>
     </footer>
   )

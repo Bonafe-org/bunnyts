@@ -1,0 +1,106 @@
+---
+sourceHash: 65b7b18500ed
+title: Fly.io
+seoTitle: BunnyTS API को Fly.io पर Deploy करें
+description: BunnyTS को Fly.io Machines पर चलाएँ, oven/bun:1.5-alpine, /readyz health checks, Fly-Client-IP trust, multi-core reusePort और fly() env preset के साथ।
+---
+
+Fly.io लंबे समय तक चलने वाली Firecracker MicroVMs को आपके users के पास चलाता है — यह उन BunnyTS APIs के लिए आदर्श है जो volumes पर `bun:sqlite`, WebSockets, `@bunnyts/cron` और multi-core `reusePort` इस्तेमाल करती हैं।
+
+## 1. `fly()` से env validate करें
+
+```ts title="src/env.ts"
+import {createEnv, e, fly, secret} from '@bunnyts/env';
+
+export const env = createEnv({
+  extends: [fly()],
+  server: {
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
+```
+
+सभी `FLY_*` variables (`FLY_APP_NAME`, `FLY_REGION`, `FLY_MACHINE_ID`, `FLY_ALLOC_ID`, `FLY_PUBLIC_IP`, `FLY_IMAGE_REF`) local में optional हैं, इसलिए `bun dev` उन्हें stub किए बिना चलता है।
+
+## 2. `Fly-Client-IP` और `/readyz` configure करें
+
+Fly Proxy बाहरी requests पर `Fly-Client-IP` header को हमेशा overwrite करता है। जब आपका app केवल Fly Proxy के ज़रिए ही पहुँच में हो, तब `@bunnyts/rate-limit`, `@bunnyts/ip-filter` या `clientIp()` को `trustedHeader: "fly-client-ip"` दें:
+
+```ts title="src/app.ts"
+import {Bunny, clientIp, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
+
+export default new Bunny({
+  port: env.PORT,
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
+})
+  .env(bunnyEnv(env))
+  .use(log())
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedHeader: 'fly-client-ip'}))
+  .get('/whoami', ({req}) =>
+    ok({
+      ip: clientIp(req, {trustedHeader: 'fly-client-ip'}),
+      region: env.FLY_REGION ?? 'local'
+    })
+  );
+```
+
+## 3. `Dockerfile` और `fly.toml` जोड़ें
+
+```dockerfile title="Dockerfile"
+FROM oven/bun:1.5-alpine AS build
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bunx bunny build src/app.ts --bundle --minify
+
+FROM oven/bun:1.5-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+COPY --from=build /app/dist ./dist
+EXPOSE 3000
+USER bun
+CMD ["bun", "run", "dist/app.js"]
+```
+
+```toml title="fly.toml"
+app = "my-bunny-api"
+primary_region = "iad"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+[[http_service.checks]]
+  interval = "15s"
+  timeout = "3s"
+  grace_period = "5s"
+  method = "GET"
+  path = "/readyz"
+```
+
+## 4. Deploy करें
+
+```bash title="Terminal"
+fly launch --no-deploy
+fly secrets set DATABASE_URL="postgres://..."
+fly deploy
+```
+
+<Callout title="Graceful shutdown">
+  Fly default रूप से `SIGINT` भेजता है (`kill_signal = "SIGINT"`)। BunnyTS के `.listen()` और `bunny
+  build` चल रहे requests को अपने आप drain करते हैं और plugins/resources का disposal `SIGINT` और
+  `SIGTERM` दोनों पर चलाते हैं।
+</Callout>

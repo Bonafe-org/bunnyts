@@ -1,0 +1,53 @@
+Your routes already say what the API accepts: the paths, the methods, the schemas. `@bunnyts/openapi` turns that into an OpenAPI document, so the description cannot drift from the code.
+
+## Describe a route
+
+`meta` holds what a schema cannot say, such as a one-line summary:
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export const api = new Bunny().get(
+  '/users',
+  {
+    query: v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}),
+    meta: {summary: 'List users'}
+  },
+  ({query}) => ok({limit: query.limit, items: []})
+);
+```
+
+## Build the document
+
+`openapiHandlers()` reads the built app. A converter tells it how to turn your validator's schemas into JSON Schema:
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+
+const api = new Bunny().get('/health', () => ok({ok: true}));
+
+const oa = openapiHandlers(api.build(), {
+  title: 'My API',
+  version: '1.0.0',
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
+
+api.get('/openapi.json', ({req}) => oa.spec(req));
+
+export default api;
+```
+
+`oa.spec(req)` answers with the document. The [OpenAPI guide](/docs/openapi) also covers a browsable `/docs` page, response schemas, and writing the file from the CLI.
+
+## Your task
+
+The app has one route and the handlers are built, but nothing serves the document.
+
+1. Add `meta: { summary: "Create user" }` to the `POST /users` route.
+2. Add `GET /openapi.json` that answers `oa.spec(req)`.
+
+After the checks pass, open the project in the playground and read the document: the `email` rule from the Valibot schema is in it.
