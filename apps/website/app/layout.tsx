@@ -4,6 +4,7 @@ import { Geist, Inter, JetBrains_Mono } from "next/font/google"
 import { BrandAssetsMenu } from "@/components/brand-assets"
 import { HighlightFont } from "@/components/highlight-font"
 import { GetStartedBanner } from "@/components/get-started-banner"
+import { PREFIXED_LOCALES } from "@/lib/locales"
 import { DESCRIPTION, HOME_TITLE, SITE_NAME, SITE_URL } from "@/lib/site"
 import "./globals.css"
 
@@ -46,13 +47,25 @@ export const metadata: Metadata = {
   },
 }
 
+/** `lang` of each translated landing page, by path segment: the page is static, so the script sets it. */
+const LANDING_LANGUAGES = JSON.stringify(
+  Object.fromEntries(PREFIXED_LOCALES.map(({ code, tag }) => [code, tag])),
+)
+
 const THEME_INIT_SCRIPT = `(() => {
   try {
-    const t = localStorage.getItem("bunny:theme") === "light" ? "light" : "dark";
     const r = document.documentElement;
+    const segment = location.pathname.replace(/^\\/|\\/$/g, "");
+    const language = ${LANDING_LANGUAGES}[segment];
+    if (language) r.lang = language;
+    // The landing page is dark by design, in every language, whatever theme the docs are read in.
+    const landing = segment === "" || Boolean(language);
+    const t = !landing && localStorage.getItem("bunny:theme") === "light" ? "light" : "dark";
     r.dataset.theme = t;
     r.classList.toggle("dark", t === "dark");
     r.classList.toggle("light", t === "light");
+    // The landing page's scroll choreography always runs; "bunny:motion" = "reduce" opts out of it.
+    r.dataset.motion = localStorage.getItem("bunny:motion") === "reduce" ? "reduce" : "full";
   } catch {}
 })();`
 
