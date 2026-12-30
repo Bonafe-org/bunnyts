@@ -31,7 +31,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 Each has a file in `docs/experiments/` with method, numbers and limits.
 
 | Experiment | Finding                                                                                    |
-| ---------- | ------------------------------------------------------------------------------------------ |
+| ---------- | ------------------------------------------------------------------------------------------- |
 | E1         | Republished events cause no duplicate effects                                              |
 | E2         | A broker restart or outage under load loses nothing; backlog clears in 6 to 10 s           |
 | E3         | gRPC and WebSocket both work for workers on Bun; WebSocket chosen                          |
@@ -39,6 +39,7 @@ Each has a file in `docs/experiments/` with method, numbers and limits.
 | E5         | Concurrent reservations never exceed a hard limit                                          |
 | E6         | Pacing avoids provider rate-limit responses that uncoordinated clients cause               |
 | E7         | A restored backup is complete and usable, and refills an empty broker (small data only)    |
+| E8         | Two nodes sharing a third node's budget never exceed it; the owner ends with what was spent |
 
 All on one machine, over loopback. None of it says anything about a network, several
 machines, or sustained load.
@@ -55,7 +56,9 @@ machines, or sustained load.
 - OpenTelemetry export with a registered SDK.
 - Backup and restore beyond a few thousand rows, or with writes during the dump (E7).
 - Sustained load, large event logs, long-running tasks.
-- More than one control-plane process (known not to work).
+- More than one control-plane process on one database (known not to work). Separate
+  nodes sharing a budget work on one machine (E8); not tried across machines.
+- A node stopping in the middle of federated work, measured rather than simulated.
 
 ## Missing before production use
 
@@ -69,9 +72,10 @@ machines, or sustained load.
    point of failure with a restart policy.
 5. A restore rehearsed at realistic size, including workers reconnecting (E7 covers a
    small database only).
-6. Retention: event log, admissions and checkpoints grow without bound except for the
-   admission pruning. Since ADR 0016 every model call that asks for admission adds at
-   least two events, which makes this more pressing.
+6. Retention at realistic size. Events, audit records and the stream are now removed
+   after 30 days by default (ADR 0019), tested with a few thousand rows. How long the
+   deletes take, and how the tables bloat, on a large log is not measured. Checkpoints
+   kept by an agent adapter are outside Warren and have no retention.
 
 ## Not built
 

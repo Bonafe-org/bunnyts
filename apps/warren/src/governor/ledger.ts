@@ -8,6 +8,7 @@ import { buildEnvelope } from "../domain/envelope.ts"
 import { WarrenError } from "../errors.ts"
 import { appendEvent } from "../events/publish.ts"
 import { type CatalogInput, estimateCostMicros, type PriceRow, type UsageInput } from "./domain.ts"
+import { queueUsage } from "./federation.ts"
 
 type Row = Record<string, unknown>
 
@@ -170,6 +171,7 @@ export async function recordUsage(
       RETURNING *`) as Row[]
     if (inserted[0] !== undefined) {
       const record = toRecord(inserted[0])
+      await queueUsage(tx, projectId, record.id)
       await emit("recorded", record)
       return { record, outcome: "created" as const }
     }
@@ -200,6 +202,7 @@ export async function recordUsage(
       WHERE id = ${u.id}
       RETURNING *`) as Row[]
     const record = toRecord(revised[0]!)
+    await queueUsage(tx, projectId, record.id)
     await emit("revised", record)
     return { record, outcome: "revised" as const }
   })

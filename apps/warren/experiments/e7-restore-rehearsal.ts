@@ -11,7 +11,7 @@ import { join } from "node:path"
 import { generateToken, hashToken } from "../src/auth.ts"
 import { ensureBootstrapAdmin } from "../src/bootstrap.ts"
 import { migrate } from "../src/db/migrate.ts"
-import { openBroker } from "../src/events/broker.ts"
+import { type Broker, decodeEnvelope, openBroker } from "../src/events/broker.ts"
 import { relayOnce, replay } from "../src/events/relay.ts"
 import { createApp } from "../src/http/app.ts"
 import { openLab, out } from "./lib.ts"
@@ -206,27 +206,59 @@ for (let rep = 1; rep <= REPS; rep++) {
       JSON.stringify([...(await snapshot(source))]) === JSON.stringify([...before])
 
     // --- 5. An empty broker is refilled from the copy.
-    const run = `e7r_${Date.now().toString(36)}`
-    await using fresh = await openBroker({
-      url: process.env["WARREN_TEST_NATS_URL"]!,
-      user: process.env["WARREN_NATS_USER"]!,
-      password: process.env["WARREN_NATS_PASSWORD"]!,
-      stream: `WARREN_EXP_${run}`,
-      subjectPrefix: `we${run.replaceAll("_", "")}`,
-    })
+    const run = `e7r${Date.now().toString(36)}`
+    const emptyStream = (label: string): Promise<Broker> =>
+      openBroker({
+        url: process.env["WARREN_TEST_NATS_URL"]!,
+        user: process.env["WARREN_NATS_USER"]!,
+        password: process.env["WARREN_NATS_PASSWORD"]!,
+        stream: `WARREN_EXP_${run}_${label}`,
+        subjectPrefix: `we${run}${label}`,
+      })
+    const drain = async (broker: Broker): Promise<void> => {
+      while ((await relayOnce(restored, broker)) > 0);
+    }
+    const remove = async (broker: Broker): Promise<void> => {
+      try {
+        await broker.jsm.streams.delete(broker.stream)
+      } catch {
+        // A throwaway stream left behind is harmless; the measurements are already out.
+      }
+    }
+
+    // 5a. Started without replaying: only what was never published goes out.
+    await using unreplayed = await emptyStream("a")
+    let afterPending: number
     try {
-      const messages = async (): Promise<number> =>
-        (await fresh.jsm.streams.info(fresh.stream)).state.messages
+      await drain(unreplayed)
+      afterPending = (await unreplayed.jsm.streams.info(unreplayed.stream)).state.messages
+    } finally {
+      await remove(unreplayed)
+    }
+
+    // 5b. The documented order: replay, then start. Every event, once.
+    await using refilled = await emptyStream("b")
+    try {
       const refillStarted = performance.now()
-      while ((await relayOnce(restored, fresh)) > 0);
-      const afterPending = await messages()
       const projects = (await restored`SELECT id FROM project`) as { id: string }[]
       let requeued = 0
       for (const p of projects) requeued += await replay(restored, { projectId: p.id })
-      while ((await relayOnce(restored, fresh)) > 0);
-      const afterReplay = await messages()
+      await drain(refilled)
       const refillMs = performance.now() - refillStarted
-      const eventsInCopy = await count(restored, "event_log")
+
+      // Compare by event id, not by count.
+      const state = (await refilled.jsm.streams.info(refilled.stream)).state
+      const inStream: string[] = []
+      for (let seq = state.first_seq; seq <= state.last_seq && state.messages > 0; seq++) {
+        const message = await refilled.jsm.streams.getMessage(refilled.stream, { seq })
+        if (message !== null) inStream.push(decodeEnvelope(message.data).id)
+      }
+      const stored = new Set(
+        ((await restored`SELECT id FROM event_log`) as { id: string }[]).map((r) => r.id),
+      )
+      const published = new Set(inStream)
+      const missingFromStream = [...stored].filter((id) => !published.has(id)).length
+      const unknownInStream = [...published].filter((id) => !stored.has(id)).length
 
       out({
         experiment: "E7",
@@ -251,19 +283,18 @@ for (let rep = 1; rep <= REPS; rep++) {
         publishedBeforeBackup: publishedBefore,
         pendingBeforeBackup: pendingBefore,
         // The +1 is the event appended to the copy in step 4.
-        brokerAfterPendingOnly: afterPending,
-        expectedAfterPendingOnly: pendingBefore + 1,
+        streamWithoutReplay: afterPending,
+        expectedWithoutReplay: pendingBefore + 1,
         requeuedByReplay: requeued,
-        brokerAfterReplay: afterReplay,
-        eventsInCopy,
+        eventsInCopy: stored.size,
+        streamAfterReplay: inStream.length,
+        missingFromStream,
+        duplicatedInStream: inStream.length - published.size,
+        unknownInStream,
         refillMs: Math.round(refillMs),
       })
     } finally {
-      try {
-        await fresh.jsm.streams.delete(fresh.stream)
-      } catch {
-        // A throwaway stream left behind is harmless; the measurements are already out.
-      }
+      await remove(refilled)
     }
   } finally {
     await restored.close()

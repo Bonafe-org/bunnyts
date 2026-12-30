@@ -194,6 +194,34 @@ It refuses new reservations that would not fit, under any concurrency. It does *
 
 Keep the provider's own spending limits configured as well.
 
+## Sharing a budget between nodes
+
+A project on one Warren node can defer its budgets to the same project on another node
+(ADR 0020). The node that holds the budget is the home node; the others are peers.
+
+On the home node, create a `service` actor for the peer node and make it a member of
+the project. On the peer, set `WARREN_UPSTREAM_URL` and `WARREN_UPSTREAM_TOKEN` (that
+actor's token), then, as the project's owner:
+
+```
+PUT /v1/projects/<peer project>/upstream   { "projectId": "<project id on the home node>" }
+GET /v1/projects/<peer project>/upstream   → upstream project and queue counts
+```
+
+From then on a reservation on the peer is taken on the home node first and refused if
+the home node refuses or does not answer. Usage and closings are forwarded afterwards.
+Agents keep talking to their own node; nothing changes for them except the refusals.
+
+What this does not do:
+
+- keep granting while the home node is down;
+- know what a peer spent and had not forwarded when it vanished;
+- price a model the home node has no price for;
+- chain nodes: a peer's upstream must own the budget itself.
+
+Measured on one machine (E8): two peers were never granted more than the limit between
+them, and a reservation through a peer took about twice as long as a direct one.
+
 ## Pacing model calls
 
 An admin enters what a provider allows, for the whole provider (`*`) or one model:
@@ -250,6 +278,9 @@ provider's `Retry-After` gain little from pacing when few of them share an accou
 ## Not implemented
 
 - Budgets above the project: organization, workspace, provider account.
+- Pacing (provider rate limits) across nodes. Only budgets are shared; each node paces
+  its own model calls.
+- Allowances: a peer still asks the home node for every reservation.
 - Alerts. Soft-limit crossings and refusals are events; nothing notifies anyone.
 - Provider accounts as entities, organizations and workspaces. `account` is a free-text
   label on a record.

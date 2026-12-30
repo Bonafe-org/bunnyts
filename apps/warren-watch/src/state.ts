@@ -154,6 +154,7 @@ const obj = (v: unknown): Record<string, unknown> =>
 
 /** Control and escape characters would let event text move the cursor or recolour the screen. */
 export function printable(text: string, max = 200): string {
+  // oxlint-disable-next-line no-control-regex -- control characters are what is being removed
   const clean = text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ")
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean
 }
