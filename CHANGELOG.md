@@ -40,6 +40,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`@bunnyts/core` (BREAKING):** a route's `meta.headers` win over the same header set through `ctx.responseHeaders` in the handler, on every path. Without a plugin hook the handler's value used to win; with one, the route's did.
+- **`@bunnyts/core`:** `request.before` receives the matched `params` and may return a `Response`. That answers the request before the body is read or a schema is checked; the handler, the `before` hooks after it and the `after` hooks do not run, and the response still gets the route's and the security headers.
+- **`@bunnyts/core` (BREAKING):** `.listen()` on a server that is already listening throws. It used to start a second server that `close()` could not stop.
 - **`bunny routes --json` (BREAKING):** prints an object with a `schema` number and the app's `routes`, and no longer a bare array. Each route also says what it validates, which statuses and errors it declares, and its keys in a typed client. The shape is now covered by the support policy, with a [JSON Schema](https://bunnyts.bonafe.org/schema/routes.json).
 - **Generated client (BREAKING):** a route registered with `.router({ notes: { get } })` is now `api.notes.get`, as in the inferred client, and no longer `api.getNotesById`. Set `meta.name` to choose another name.
 - **BunnyTS (BREAKING):** the project is now BunnyTS, an independent fork of [Hyper](https://github.com/pontusab/hyper). What came from Hyper is listed apart below, and with the versions before this one, under Hyper's names. Every public name changed: `@hyper/*` → `@bunnyts/*`, `@usehyper/cli` → `@bunnyts/cli`, `create-hyper` → `create-bunnyts`, the `hyper` binary → `bunny`, `hyper.config.json` / `hyper.lock.json` → `bunny.config.json` / `bunny.lock.json`, `src/hyper` → `src/bunny`, `.hyper/` → `.bunny/`, `Hyper*` identifiers → `Bunny*`, `HYPER_*` environment variables → `BUNNY_*`, and the registry and docs moved from `hyperjs.ai` to `bunnyts.bonafe.org`. Default cookie names (`bunny.sid`, `bunny.oauth`), store table names (`bunny_sessions`, `bunny_cache`, `bunny_rl`, `bunny_idempotency`), and the dev MCP path (`/.bunny/mcp`) changed with them. See `apps/website/content/docs/migrating-from-hyper.mdx`.
@@ -57,6 +60,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **`@bunnyts/core`:** a route's `meta.headers` are sent on its error responses too (a thrown `BunnyError`, a failed validation, invalid JSON, a body over the limit), and when `security.headers` is `false`. A route declared with `cache-control: no-store` answered its errors without it.
+- **`@bunnyts/core`:** `dispose()` closes plugins that own a resource when the app never booted, and after a boot that failed. A failed boot no longer disposes a plugin that has no boot hook, which a later successful retry went on using. `ready()` after `dispose()` rejects.
+- **`@bunnyts/core`:** `.listen()` after `close()` builds and boots the app again. It served from the app `close()` had disposed.
+- **`@bunnyts/core`:** `request.onError` sees what earlier `derive()` calls added to `ctx` when a later one throws.
+- **`@bunnyts/core`:** a port that cannot be bound after an asynchronous boot fails the start with `bunny: startup failed`, not an unhandled rejection. Two plugins that both return `wrapScope` from `loadEnv()` are both applied.
+- **`@bunnyts/core`:** `limitBody()`, and so a `rawBody` route, reads nothing from the client until the handler reads the body. A `413` no longer waits for the body's source to finish cancelling.
+- **`@bunnyts/effect`:** `.use(evlog())`, or any other context extension, on an Effect app applies the extension. It was run as middleware and every request answered `500`. An `onError` that throws after an asynchronous step answers `500`; the request used to never answer.
+- **`@bunnyts/evlog`:** an `EvlogError` that reaches the plugin wrapped as the cause of a `500 internal_error` (an Effect failure, `asBunnyError()`) answers with its own status.
 - **`bunny test`:** tests that call `.listen()` no longer find it switched off. Loading your app left `BUNNY_SKIP_LISTEN` set, and the `bun test` process inherited it. The same applied to any command that loads the app.
 - **`@bunnyts/core`:** `decorate()` and `derive()` on a mounted sub-app keep Symbol keys, as they do on the root app.
 - **`@bunnyts/core`:** an async `body` schema that fails answers `400 validation_failed`, and an error thrown by the handler after it keeps its status. Both were unhandled rejections.

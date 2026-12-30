@@ -38,6 +38,7 @@ import {
   bootPlugins,
   compileHooks,
   disposePlugins,
+  isBootlessPlugin,
   noopAsync,
 } from "./plugins.ts"
 import { EMPTY_PARAMS, Router, lastRouterMissSawOtherMethod } from "./router.ts"
@@ -126,6 +127,7 @@ export function app(config: AppConfig = {}): BunnyApp {
   const startBoot = (): BootedState | Promise<BootedState> => {
     if (bootedCache !== null) return bootedCache
     if (bootedPromise !== null) return bootedPromise
+    if (disposed) throw new Error("bunny: the app has already been disposed.")
     const res = bootPlugins(plugins, instance)
     if (isThenable<BootedState>(res)) {
       return (bootedPromise = res.then(commitBoot, (err) => {
@@ -189,7 +191,7 @@ export function app(config: AppConfig = {}): BunnyApp {
           const ictx = new RequestContext(req, params, booted.staticCtx)
           return finishOutput(cr.handler(ictx), https, rt, cr, req, ictx)
         } catch (e) {
-          return handleErrorSync(e, https, rt, false, req)
+          return handleErrorSync(e, https, rt, false, req, cr.headers)
         }
       }
       if (
@@ -290,6 +292,9 @@ export function app(config: AppConfig = {}): BunnyApp {
           if (booted !== null) {
             await disposePlugins(plugins)
             await booted.disposeContext?.()
+          } else if (hasDispose) {
+            // Never booted, or the boot failed and rolled back what it had started.
+            await disposePlugins(plugins.filter(isBootlessPlugin))
           }
         }
       : noopAsync
