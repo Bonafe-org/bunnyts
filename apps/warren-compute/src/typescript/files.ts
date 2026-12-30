@@ -111,7 +111,20 @@ export async function listFiles(
   }
   const excluded = excluder(options.exclude ?? [])
   const git = { program: context.git, cwd: root, signal }
-  const fromGit = (await isWorkTree(git)) ? await gitFiles(git, prefix) : null
+  // Both questions are put to git at once: starting it is most of the wait. Outside a
+  // work tree the listing fails and is not looked at.
+  const [workTree, listed] = await Promise.all([
+    isWorkTree(git),
+    gitFiles(git, prefix).then(
+      (paths) => ({ paths }),
+      (error: unknown) => ({ error }),
+    ),
+  ])
+  let fromGit: string[] | null = null
+  if (workTree) {
+    if ("error" in listed) throw listed.error
+    fromGit = listed.paths
+  }
   const found = fromGit ?? (await walk(root, prefix ?? "", excluded, signal))
   const paths = [...new Set(found)].filter((path) => isListable(path) && !excluded(path))
   if (paths.length > MAX_LISTED_FILES) throw tooManyFiles()

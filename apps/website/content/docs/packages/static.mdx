@@ -56,6 +56,8 @@ bunny compress ./public
 
 A compressed file older than its original is ignored, so a forgotten rebuild can't serve old content.
 
+`bunny compress` works on sixteen files at a time and leaves alone the ones that are already up to date. What it writes does not depend on the order: the same input gives the same bytes.
+
 ## Options
 
 | Option           | Default        | Description                                                                            |
