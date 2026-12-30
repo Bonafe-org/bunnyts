@@ -93,6 +93,24 @@ export default bunny()
 
 `EvlogError` is bridged to a `BunnyError` wire response (compatible with `formatError: problemJson()` for RFC 9457), while `internal` is stripped from the HTTP response and kept only in the emitted wide event. Non-`EvlogError`, non-`BunnyError` exceptions remain masked as `500 Internal Server Error` on the wire.
 
+An `EvlogError` that reaches the plugin wrapped as the cause of a generic `500`, as a failed Effect in [`@bunnyts/effect`](/docs/packages/effect) is, answers with its own status too. An error you map to a `BunnyError` yourself keeps your mapping.
+
+### On an Effect app
+
+`evlog()` goes on a `bunnyEffect()` app the same way, and `ctx.log` is typed in its handlers:
+
+```ts title="src/app.ts"
+import { bunnyEffect } from "@bunnyts/effect"
+import { evlog } from "@bunnyts/evlog"
+
+export default bunnyEffect()
+  .use(evlog({ service: "tickets" }))
+  .get("/tickets/:id", ({ params, ctx }) => {
+    ctx.log.set({ ticket: { id: params.id } })
+    return { id: params.id }
+  })
+```
+
 ## Streaming responses
 
 SSE (`sse()`), NDJSON (`application/x-ndjson`), and Vercel AI SDK UI message streams automatically defer wide-event emission until the stream finishes, errors, or is cancelled. Any `ctx.log.set()` calls made mid-stream (for example inside an AI tool callback or generator) are included on the request's wide event.

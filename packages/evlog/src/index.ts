@@ -33,6 +33,7 @@ import {
   type AppContext,
   BUNNY_PLUGIN_EXTEND,
   type Bunny,
+  BunnyError,
   type BunnyPlugin,
   type Route,
   errorWireStatus,
@@ -148,6 +149,20 @@ interface EvlogBuildState {
   middlewareOptions: BaseEvlogOptions | null
 }
 
+/**
+ * The `EvlogError` behind a thrown value: the value itself, or the cause of the generic
+ * 500 that core and `@bunnyts/effect` wrap an unknown error in. An error mapped to a
+ * `BunnyError` on purpose keeps its own status.
+ */
+function bridgedEvlogError(err: unknown): EvlogError | null {
+  if (EvlogError.isEvlogError(err)) return err
+  const wrapped =
+    err instanceof BunnyError && err.status === 500 && err.code === "internal_error"
+      ? err.cause
+      : null
+  return EvlogError.isEvlogError(wrapped) ? wrapped : null
+}
+
 export function evlogPlugin(options: EvlogBunnyOptions = {}): BunnyPlugin {
   const includeRoutePattern = options.includeRoutePattern ?? true
   const bridgeEvlogErrors = options.bridgeEvlogErrors ?? true
@@ -254,9 +269,10 @@ export function evlogPlugin(options: EvlogBunnyOptions = {}): BunnyPlugin {
             }
             return out
           } catch (err) {
-            if (bridgeEvlogErrors && EvlogError.isEvlogError(err)) {
-              state.originalError = err
-              throw evlogErrorToBunnyError(err)
+            const evlogError = bridgeEvlogErrors ? bridgedEvlogError(err) : null
+            if (evlogError !== null) {
+              state.originalError = evlogError
+              throw evlogErrorToBunnyError(evlogError)
             }
             throw err
           }

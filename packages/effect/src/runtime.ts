@@ -327,13 +327,19 @@ export function runEffectWithContext<R>(
         resolve(exit.value)
         return
       }
-      const outcome = causeToOutcome(exit.cause, ictx, options)
-      if (outcome.kind === "error") {
-        reject(outcome.error)
-        return
+      // An `onError` mapper that throws here would escape the observer and leave the
+      // request without an answer.
+      try {
+        const outcome = causeToOutcome(exit.cause, ictx, options)
+        if (outcome.kind === "error") {
+          reject(outcome.error)
+          return
+        }
+        clearSideEffects(ictx)
+        resolve(outcome.response)
+      } catch (err) {
+        reject(err)
       }
-      clearSideEffects(ictx)
-      resolve(outcome.response)
     })
   })
 }

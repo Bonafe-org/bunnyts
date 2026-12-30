@@ -175,8 +175,8 @@
       "scope": "dev",
       "standalone": true,
       "bundle": {
-        "minKb": 1701.3,
-        "gzipKb": 452.5,
+        "minKb": 1702.5,
+        "gzipKb": 452.7,
         "externalDeps": 0
       },
       "runtime": {
@@ -349,8 +349,8 @@
       "tier": "route",
       "scope": "route",
       "bundle": {
-        "minKb": 32.5,
-        "gzipKb": 10.5,
+        "minKb": 32.7,
+        "gzipKb": 10.6,
         "externalDeps": 1,
         "peerSdks": ["effect"]
       },
@@ -364,7 +364,7 @@
       "tier": "route",
       "scope": "route",
       "bundle": {
-        "minKb": 12.1,
+        "minKb": 12.2,
         "gzipKb": 4.6,
         "externalDeps": 1,
         "peerSdks": ["effect"]
@@ -407,8 +407,8 @@
       "tier": "io",
       "scope": "io",
       "bundle": {
-        "minKb": 5.1,
-        "gzipKb": 2.2,
+        "minKb": 5.3,
+        "gzipKb": 2.3,
         "externalDeps": 1,
         "peerSdks": ["evlog"]
       },
