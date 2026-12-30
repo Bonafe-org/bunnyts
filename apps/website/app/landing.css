@@ -790,8 +790,10 @@ html[data-motion="full"] .landing :is([data-split], [data-fade], [data-scrub]):n
 }
 
 .site-nav-progress {
+  --nav-pad: clamp(1.25rem, 3.1vw, 3.5rem);
   position: absolute;
-  inset: 0.625rem clamp(1.25rem, 3.1vw, 3.5rem) auto;
+  /* Ends at the last section link when there is one, at the page margin otherwise. */
+  inset: 0.625rem max(var(--nav-pad), calc(100% - var(--nav-line-end, 100%))) auto var(--nav-pad);
   height: 1px;
   background: rgba(255, 255, 255, 0.22);
 }

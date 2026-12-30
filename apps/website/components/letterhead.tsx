@@ -4,7 +4,7 @@
 
 import { Navbar } from "@heroui-pro/react/navbar"
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { type RefObject, useEffect, useRef, useState } from "react"
 import { scrollToElement } from "@/lib/landing-motion"
 import { REPO_URL } from "@/lib/site"
 import { BunnyLogo } from "./brand-assets"
@@ -54,11 +54,36 @@ function useActiveSection(enabled: boolean): string | null {
   return active
 }
 
+/**
+ * Keeps `--nav-line-end` at the right edge of the last section link, so the progress line
+ * stops where the menu's last word ends. Without visible links the line runs the full width.
+ */
+function useProgressLineEnd(progressRef: RefObject<HTMLElement | null>, enabled: boolean) {
+  useEffect(() => {
+    const progress = progressRef.current
+    const nav = progress?.parentElement
+    if (!enabled || !progress || !nav) return
+    const measure = () => {
+      const last = [...nav.querySelectorAll<HTMLElement>(".site-nav-link")].at(-1)
+      const end = last?.getBoundingClientRect().right ?? 0
+      if (end > 0) progress.style.setProperty("--nav-line-end", `${Math.round(end)}px`)
+      else progress.style.removeProperty("--nav-line-end")
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(nav)
+    document.fonts?.ready.then(measure)
+    return () => observer.disconnect()
+  }, [progressRef, enabled])
+}
+
 export function Letterhead({ bordered = false }: { readonly bordered?: boolean } = {}) {
   const router = useRouter()
   const landing = !bordered
   const active = useActiveSection(landing)
   const [menuOpen, setMenuOpen] = useState(false)
+  const progressRef = useRef<HTMLSpanElement>(null)
+  useProgressLineEnd(progressRef, landing)
   const links = landing ? SECTION_LINKS : []
 
   const navigate = (href: string) => {
@@ -85,7 +110,7 @@ export function Letterhead({ bordered = false }: { readonly bordered?: boolean }
       className="site-nav"
     >
       {landing ? (
-        <span className="site-nav-progress" aria-hidden="true">
+        <span ref={progressRef} className="site-nav-progress" aria-hidden="true">
           <span className="site-nav-progress-fill" />
         </span>
       ) : null}
