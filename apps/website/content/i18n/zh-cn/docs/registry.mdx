@@ -1,5 +1,5 @@
 ---
-sourceHash: 5b9d986f7836
+sourceHash: bf750cfb9269
 title: 注册表
 seoTitle: 源码归你所有的组件注册表
 description: 将源码归你所有的 TypeScript 组件添加到 src/bunny/，查看本地差异，并在你选择的时候更新。
@@ -48,13 +48,13 @@ bunny update auth-jwt
 
 ## 可用的组件类别
 
-| 类别            | 组件                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| 认证与安全      | `auth-jwt`, `api-key`, `basic-auth`, `session`, `cors`, `csp`, `rate-limit`, `ip-filter`, `webhook` |
-| 集成            | `better-auth`, `clerk`, `stripe`, `polar`, `sentry`, `posthog`, `flags`, `auth`, `billing`          |
-| 性能与数据      | `static`, `cache`, `compress`, `etag`, `timing`, `circuit-breaker`, `idempotency`, `msgpack`        |
-| 运维与工具      | `log`, `otel`, `health`, `cron`, `context-storage`, `testing`                                       |
-| 契约、API 与 AI | `openapi`, `client`, `proxy`, `subscribe`, `trpc`, `mcp`, `dev-mcp`, `llms-txt`, `agent-rules`      |
+| 类别            | 组件                                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 认证与安全      | `auth-jwt`, `api-key`, `basic-auth`, `session`, `cors`, `csp`, `rate-limit`, `ip-filter`, `webhook`                               |
+| 集成            | `better-auth`, `clerk`, `stripe`, `polar`, `sentry`, `posthog`, `flags`, `auth`, `billing`, `langchain`, `langgraph`, `langsmith` |
+| 性能与数据      | `static`, `cache`, `compress`, `etag`, `timing`, `circuit-breaker`, `idempotency`, `msgpack`                                      |
+| 运维与工具      | `log`, `otel`, `health`, `cron`, `context-storage`, `testing`                                                                     |
+| 契约、API 与 AI | `openapi`, `client`, `proxy`, `subscribe`, `trpc`, `mcp`, `dev-mcp`, `llms-txt`, `agent-rules`                                    |
 
 <Callout title="源码所有权">
   每个通过 `bunny add` 安装的组件都以可读的 TypeScript 形式存放在 `src/bunny/` 中，并通过
