@@ -1,6 +1,6 @@
 ---
-sourceHash: a60cc64ec1fa
-title: "@bunnyts/evlog"
+sourceHash: 9335ce10b6fb
+title: '@bunnyts/evlog'
 seoTitle: BunnyTS APIs के लिए evlog Wide-Event Observability
 description: BunnyTS के लिए native evlog integration, जिसमें एक लाइन का config, typed ctx.log, AsyncLocalStorage useLogger(), structured errors, streaming deferral और drains शामिल हैं।
 ---
@@ -18,47 +18,47 @@ bunny add evlog
 अपना configuration एक बार `evlog.config.ts` में define करें और उसे सीधे `evlog()` को पास करें। किसी `initLogger()`, `toLoggerConfig()`, `toMiddlewareOptions()` या context generic boilerplate की ज़रूरत नहीं है:
 
 ```ts title="evlog.config.ts"
-import { defineEvlog } from "evlog"
-import { createAxiomDrain } from "evlog/axiom"
+import {defineEvlog} from 'evlog';
+import {createAxiomDrain} from 'evlog/axiom';
 
 export default defineEvlog({
-  service: "orders-api",
+  service: 'orders-api',
   drain: createAxiomDrain(),
   sampling: {
-    rates: { info: 10 },
-    keep: [{ status: 400 }, { duration: 1000 }],
-  },
-})
+    rates: {info: 10},
+    keep: [{status: 400}, {duration: 1000}]
+  }
+});
 ```
 
 ```ts title="src/app.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog, useLogger } from "@bunnyts/evlog"
-import config from "./evlog.config.ts"
+import {bunny} from '@bunnyts/core';
+import {evlog, useLogger} from '@bunnyts/evlog';
+import config from './evlog.config.ts';
 
 async function loadOrder(id: string) {
-  useLogger().set({ order: { id, status: "paid" } })
-  return { id, status: "paid" }
+  useLogger().set({order: {id, status: 'paid'}});
+  return {id, status: 'paid'};
 }
 
 export default bunny()
   .use(evlog(config))
-  .get("/orders/:id", async ({ params, ctx }) => {
-    ctx.log.set({ actor: { role: "member" } })
-    return loadOrder(params.id)
-  })
+  .get('/orders/:id', async ({params, ctx}) => {
+    ctx.log.set({actor: {role: 'member'}});
+    return loadOrder(params.id);
+  });
 ```
 
 आप config file के बिना inline भी configure कर सकते हैं:
 
 ```ts title="src/app.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog } from "@bunnyts/evlog"
-import { createFsDrain } from "evlog/fs"
+import {bunny} from '@bunnyts/core';
+import {evlog} from '@bunnyts/evlog';
+import {createFsDrain} from 'evlog/fs';
 
 export default bunny()
-  .use(evlog({ service: "orders-api", drain: createFsDrain() }))
-  .get("/health", "ok")
+  .use(evlog({service: 'orders-api', drain: createFsDrain()}))
+  .get('/health', 'ok');
 ```
 
 ## Logger तक पहुँचना
@@ -73,23 +73,23 @@ export default bunny()
 `@bunnyts/core` का `createError()` (`BunnyError`) और `evlog` का `createError()` (`EvlogError`), दोनों बिना किसी रुकावट के काम करते हैं। दोनों में `status`, `code`, `message`, `why` और `fix` साझा हैं:
 
 ```ts title="src/routes/tickets.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog } from "@bunnyts/evlog"
-import { createError } from "evlog"
+import {bunny} from '@bunnyts/core';
+import {evlog} from '@bunnyts/evlog';
+import {createError} from 'evlog';
 
 export default bunny()
-  .use(evlog({ service: "tickets" }))
-  .post("/tickets", ({ ctx }) => {
-    ctx.log.set({ actor: { id: "bot_7", role: "viewer" } })
+  .use(evlog({service: 'tickets'}))
+  .post('/tickets', ({ctx}) => {
+    ctx.log.set({actor: {id: 'bot_7', role: 'viewer'}});
     throw createError({
       status: 403,
-      code: "TICKET_DENIED",
-      message: "Ticket creation denied",
-      why: "Viewers cannot open tickets",
-      fix: "Ask a workspace admin to review the role",
-      internal: { policyVersion: "2026-q4" },
-    })
-  })
+      code: 'TICKET_DENIED',
+      message: 'Ticket creation denied',
+      why: 'Viewers cannot open tickets',
+      fix: 'Ask a workspace admin to review the role',
+      internal: {policyVersion: '2026-q4'}
+    });
+  });
 ```
 
 `EvlogError` को `BunnyError` wire response में bridge किया जाता है (RFC 9457 के लिए `formatError: problemJson()` के साथ compatible), जबकि `internal` को HTTP response से हटा दिया जाता है और सिर्फ़ emit किए गए wide event में रखा जाता है। जो exceptions न `EvlogError` हैं, न `BunnyError`, वे wire पर `500 Internal Server Error` के रूप में masked रहते हैं।

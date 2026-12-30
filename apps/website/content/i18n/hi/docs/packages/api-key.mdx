@@ -1,6 +1,6 @@
 ---
-sourceHash: 01b352a58ea3
-title: "@bunnyts/api-key"
+sourceHash: 0056423a8304
+title: '@bunnyts/api-key'
 seoTitle: Bun के लिए API Key Auth Middleware
 description: Constant-time API key और Bearer token authentication middleware, जिसमें SHA-256 static hashing, scopes और TTL caching शामिल हैं।
 ---
@@ -16,19 +16,19 @@ bunny add api-key
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { apiKey } from "@bunnyts/api-key"
+import {Bunny, ok} from '@bunnyts/core';
+import {apiKey} from '@bunnyts/api-key';
 
 export default new Bunny()
   .use(
     apiKey({
-      prefix: "sk_live_",
-      scopes: ["read:models"],
+      prefix: 'sk_live_',
+      scopes: ['read:models'],
       cacheTtlMs: 30_000,
-      verify: async (key) => lookupApiKeyInDb(key),
-    }),
+      verify: async (key) => lookupApiKeyInDb(key)
+    })
   )
-  .get("/v1/models", ({ ctx }) => ok({ caller: ctx.apiKey?.id }))
+  .get('/v1/models', ({ctx}) => ok({caller: ctx.apiKey?.id}));
 ```
 
 ## विकल्प

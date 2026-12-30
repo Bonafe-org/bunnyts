@@ -1,6 +1,6 @@
 ---
-sourceHash: 9f8182e2d64c
-title: "@bunnyts/mcp"
+sourceHash: cee26c249626
+title: '@bunnyts/mcp'
 seoTitle: 适用于 BunnyTS API 的 MCP 服务器包
 description: Model Context Protocol 服务器与暴露面审计工具，把主动启用的 BunnyTS 路由暴露为智能体工具。
 ---
@@ -16,24 +16,24 @@ bunny add mcp
 ## 用法
 
 ```ts title="src/mcp.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { auditMcp, formatAuditHuman, mcpServer } from "@bunnyts/mcp"
-import * as v from "valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import {auditMcp, formatAuditHuman, mcpServer} from '@bunnyts/mcp';
+import * as v from 'valibot';
 
 const api = new Bunny().get(
-  "/orders/:id",
+  '/orders/:id',
   {
-    params: v.object({ id: v.string() }),
-    meta: { name: "orders.get", mcp: { description: "Fetch an order by ID" } },
+    params: v.object({id: v.string()}),
+    meta: {name: 'orders.get', mcp: {description: 'Fetch an order by ID'}}
   },
-  ({ params }) => ok({ id: params.id, status: "paid" }),
-)
+  ({params}) => ok({id: params.id, status: 'paid'})
+);
 
-const built = api.build()
-console.log(formatAuditHuman(auditMcp(built)))
+const built = api.build();
+console.log(formatAuditHuman(auditMcp(built)));
 
-const mcp = mcpServer(built)
-Bun.serve({ port: 5174, fetch: mcp.handle })
+const mcp = mcpServer(built);
+Bun.serve({port: 5174, fetch: mcp.handle});
 ```
 
 ## 认证、来源与输入
@@ -45,9 +45,9 @@ Bun.serve({ port: 5174, fetch: mcp.handle })
 工具输入的描述来自路由的 schema。Zod v4、ArkType 和 Effect 的 schema 无需任何配置。对于 Valibot，请传入一个转换器：
 
 ```ts
-import { valibotConverter } from "@bunnyts/openapi-valibot"
+import {valibotConverter} from '@bunnyts/openapi-valibot';
 
-mcpServer(app, { converters: [valibotConverter], allowedOrigins: ["https://app.example.com"] })
+mcpServer(app, {converters: [valibotConverter], allowedOrigins: ['https://app.example.com']});
 ```
 
 ## OAuth 2.1 资源服务器（RFC 9728）
@@ -60,47 +60,45 @@ mcpServer(app, { converters: [valibotConverter], allowedOrigins: ["https://app.e
 - 通过 `toolScopes` 强制执行每个工具的 scope，返回 `403 Forbidden` 并带有 `WWW-Authenticate: Bearer error="insufficient_scope", scope="...", resource_metadata="..."`，让 MCP 客户端可以请求增量授权。
 
 ```ts title="src/mcp-oauth.ts"
-import { compileJwksVerifier } from "@bunnyts/auth-jwt"
-import { Bunny, ok } from "@bunnyts/core"
-import { mcpServer } from "@bunnyts/mcp"
+import {compileJwksVerifier} from '@bunnyts/auth-jwt';
+import {Bunny, ok} from '@bunnyts/core';
+import {mcpServer} from '@bunnyts/mcp';
 
 const app = new Bunny()
-  .get(
-    "/invoices",
-    { meta: { name: "invoices.list", mcp: { description: "List invoices" } } },
-    () => ok([{ id: "inv_1" }]),
+  .get('/invoices', {meta: {name: 'invoices.list', mcp: {description: 'List invoices'}}}, () =>
+    ok([{id: 'inv_1'}])
   )
   .post(
-    "/invoices",
-    { meta: { name: "invoices.create", mcp: { description: "Create an invoice" } } },
-    () => ok({ id: "inv_2" }),
+    '/invoices',
+    {meta: {name: 'invoices.create', mcp: {description: 'Create an invoice'}}},
+    () => ok({id: 'inv_2'})
   )
-  .build()
+  .build();
 
 const verifyJwt = compileJwksVerifier({
-  jwksUrl: "https://auth.example.com/.well-known/jwks.json",
-  issuer: "https://auth.example.com",
-  audience: "https://api.example.com/mcp",
-})
+  jwksUrl: 'https://auth.example.com/.well-known/jwks.json',
+  issuer: 'https://auth.example.com',
+  audience: 'https://api.example.com/mcp'
+});
 
 const mcp = mcpServer(app, {
   oauth: {
-    resource: "https://api.example.com/mcp",
-    authorizationServers: ["https://auth.example.com"],
-    scopesSupported: ["invoices:read", "invoices:write"],
-    toolScopes: { "invoices.create": ["invoices:write"] },
+    resource: 'https://api.example.com/mcp',
+    authorizationServers: ['https://auth.example.com'],
+    scopesSupported: ['invoices:read', 'invoices:write'],
+    toolScopes: {'invoices.create': ['invoices:write']},
     verifyToken: async (token) => {
-      const claims = await verifyJwt(token)
+      const claims = await verifyJwt(token);
       return {
-        sub: typeof claims.sub === "string" ? claims.sub : undefined,
+        sub: typeof claims.sub === 'string' ? claims.sub : undefined,
         audience: claims.aud as string | string[] | undefined,
-        scopes: typeof claims.scope === "string" ? claims.scope : undefined,
-      }
-    },
-  },
-})
+        scopes: typeof claims.scope === 'string' ? claims.scope : undefined
+      };
+    }
+  }
+});
 
-Bun.serve({ port: 5174, fetch: mcp.handle })
+Bun.serve({port: 5174, fetch: mcp.handle});
 ```
 
 如果你把 `mcp.handle` 挂载在 `/mcp` 这样的子路径下，请用 `protectedResourceMetadata(oauthConfig)` 在源的根路径导出 well-known 文档。

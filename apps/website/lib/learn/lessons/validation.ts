@@ -3,37 +3,37 @@ import type { Exercise } from "../types"
 
 const JSON_HEADERS = { "content-type": "application/json" }
 
-const starter = `import { Bunny, created, ok } from "@bunnyts/core"
-import * as v from "valibot"
+const starter = `import {Bunny, created, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 // 1. email is an email address; role is "member" or "admin", "member" when left out.
 const createUserBody = v.object({
-  email: v.string(),
-})
+  email: v.string()
+});
 
 // 2. limit is a whole number from 1 to 100, 20 when left out.
 //    A query string is text: convert it with v.pipe(v.unknown(), v.toNumber(), ...).
-const listQuery = v.object({})
+const listQuery = v.object({});
 
 export default new Bunny()
-  .get("/users", { query: listQuery }, ({ query }) => ok({ query, items: [] }))
-  .post("/users", { body: createUserBody }, ({ body }) => created({ id: "u_1", ...body }))
+  .get('/users', {query: listQuery}, ({query}) => ok({query, items: []}))
+  .post('/users', {body: createUserBody}, ({body}) => created({id: 'u_1', ...body}));
 `
 
-const solution = `import { Bunny, created, ok } from "@bunnyts/core"
-import * as v from "valibot"
+const solution = `import {Bunny, created, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 const createUserBody = v.object({
   email: v.pipe(v.string(), v.email()),
-  role: v.optional(v.picklist(["member", "admin"]), "member"),
-})
+  role: v.optional(v.picklist(['member', 'admin']), 'member')
+});
 
-const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100))
-const listQuery = v.object({ limit: v.optional(limit, 20) })
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100));
+const listQuery = v.object({limit: v.optional(limit, 20)});
 
 export default new Bunny()
-  .get("/users", { query: listQuery }, ({ query }) => ok({ query, items: [] }))
-  .post("/users", { body: createUserBody }, ({ body }) => created({ id: "u_1", ...body }))
+  .get('/users', {query: listQuery}, ({query}) => ok({query, items: []}))
+  .post('/users', {body: createUserBody}, ({body}) => created({id: 'u_1', ...body}));
 `
 
 export const validation: Exercise = {

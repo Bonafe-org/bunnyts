@@ -1,6 +1,6 @@
 ---
-sourceHash: dc18272b4e5d
-title: "@bunnyts/otel"
+sourceHash: 6fd12952a222
+title: '@bunnyts/otel'
 seoTitle: Трассировка OpenTelemetry для API на BunnyTS
 description: Middleware трассировки запросов OpenTelemetry и встроенные гистограммы задержек SLO по маршрутам.
 ---
@@ -16,20 +16,20 @@ bunny add otel
 ## Использование
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { SloRecorder, otel } from "@bunnyts/otel"
-import { trace } from "@opentelemetry/api"
+import {Bunny, ok} from '@bunnyts/core';
+import {SloRecorder, otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
 
-const recorder = new SloRecorder()
+const recorder = new SloRecorder();
 
 export default new Bunny()
   .use(
     otel({
-      tracer: trace.getTracer("billing-api"),
-      recorder,
-    }),
+      tracer: trace.getTracer('billing-api'),
+      recorder
+    })
   )
-  .get("/health", () => ok({ ok: true }))
+  .get('/health', () => ok({ok: true}));
 ```
 
 ## Трассировка между сервисами
@@ -37,10 +37,10 @@ export default new Bunny()
 По умолчанию `otel()` начинает новую трассу на каждом запросе (`acceptTraceparent: false`), поэтому недоверенные публичные клиенты не могут подделать идентификаторы трасс, подавить трассировку с помощью `-00` или принудительно включить 100%-ное сэмплирование с помощью `-01`. Чтобы передать активный спан внутренним сервисам, которые вы вызываете, добавьте `traceHeaders(c)`:
 
 ```ts
-app.get("/orders", async (c) => {
-  const res = await fetch("https://orders.internal/list", { headers: traceHeaders(c) })
-  return ok(await res.json())
-})
+app.get('/orders', async (c) => {
+  const res = await fetch('https://orders.internal/list', {headers: traceHeaders(c)});
+  return ok(await res.json());
+});
 ```
 
 За доверенным внутренним шлюзом или service mesh, который очищает входящие заголовки `traceparent`, включите `otel({ acceptTraceparent: true })`, чтобы продолжать трассу вызывающей стороны (или передайте `traceHeaders(c, { trustIncoming: true })`, когда пересылаете заголовки без трассировщика).

@@ -1,13 +1,13 @@
 ---
-sourceHash: e1bafd4cb7ae
+sourceHash: 5bedc604ece7
 ---
 
 Приложение BunnyTS — это экземпляр `Bunny`, к которому по цепочке добавлены маршруты. Каждый метод HTTP принимает путь и обработчик:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
-export default new Bunny().get("/health", () => ok({ ok: true }))
+export default new Bunny().get('/health', () => ok({ok: true}));
 ```
 
 `ok()` отвечает `200`, отдавая свой аргумент как JSON.
@@ -17,12 +17,12 @@ export default new Bunny().get("/health", () => ok({ ok: true }))
 Сегмент, который начинается с `:`, — это параметр. Его значение приходит в `params`, уже типизированное по строке пути:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
-export default new Bunny().get("/users/:id", ({ params }) => {
+export default new Bunny().get('/users/:id', ({params}) => {
   // params.id is a string. params.name would be a type error.
-  return ok({ id: params.id })
-})
+  return ok({id: params.id});
+});
 ```
 
 ## Ваше задание

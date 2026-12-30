@@ -1,5 +1,5 @@
 ---
-sourceHash: b848487cb24a
+sourceHash: e0fcb47c0512
 title: Auth और Sessions
 seoTitle: Bun में JWT Auth और Cookie Sessions
 description: JWT verify करें, SQLite या memory store के साथ cookie session संभालें, CSRF token लागू करें और auth routes पर rate limit लगाएँ।
@@ -14,16 +14,16 @@ BunnyTS में auth, session और rate limit के ऐसे modules म�
 `Authorization: Bearer <token>` headers को verify करें और `ctx.user` (या अपना custom claim type) भरें:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
-      secret: process.env.JWT_SECRET!, // minimum 32 bytes
-    }),
+      secret: process.env.JWT_SECRET! // minimum 32 bytes
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 Middleware उन्हीं routes की सुरक्षा करता है जो उसके **बाद** register किए गए हैं, इसलिए login जैसे public routes पहले रखें। क्रम चाहे जो हो, हर route को सुरक्षित करने के लिए `authJwtPlugin({ secret })` इस्तेमाल करें और अलग-अलग routes को, जिनमें `/health` जैसे static text वाले routes भी शामिल हैं, `meta: { auth: false }` से खोलें।
@@ -39,18 +39,18 @@ Middleware उन्हीं routes की सुरक्षा करता �
 Auth0, Clerk, Cognito, Entra ID और ऐसी ही सेवाएँ tokens को एक private key से sign करती हैं और public keys प्रकाशित करती हैं। Secret की जगह उनका JWKS पता दें:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
-      jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json",
-      issuer: "https://acme.eu.auth0.com/",
-      audience: "https://api.example.com",
-    }),
+      jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json',
+      issuer: 'https://acme.eu.auth0.com/',
+      audience: 'https://api.example.com'
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 `issuer` और `audience` हमेशा set करें: इनके बिना वह token भी स्वीकार हो जाता है जो provider ने किसी दूसरे app के लिए जारी किया था। किसी एक तय key के लिए `publicKey` को PEM string या JWK के साथ इस्तेमाल करें। समर्थित algorithms के लिए [`@bunnyts/auth-jwt`](/docs/packages/auth-jwt) देखें।
@@ -60,37 +60,37 @@ export default new Bunny()
 Role का कोई component नहीं है, क्योंकि role का मतलब क्या है यह आपके data पर निर्भर करता है। Guard बस कुछ पंक्तियों का middleware है:
 
 ```ts title="src/middleware/roles.ts"
-import { type Middleware, createError } from "@bunnyts/core"
+import {type Middleware, createError} from '@bunnyts/core';
 
 export function requireRole(...allowed: readonly string[]): Middleware {
-  return ({ ctx, next }) => {
-    const role = (ctx.user as { role?: string } | undefined)?.role
+  return ({ctx, next}) => {
+    const role = (ctx.user as {role?: string} | undefined)?.role;
     if (!role || !allowed.includes(role)) {
       throw createError({
         status: 403,
-        code: "forbidden",
+        code: 'forbidden',
         message: "You don't have access to this.",
-        fix: `Use an account with one of these roles: ${allowed.join(", ")}.`,
-      })
+        fix: `Use an account with one of these roles: ${allowed.join(', ')}.`
+      });
     }
-    return next()
-  }
+    return next();
+  };
 }
 ```
 
 इसे authentication के बाद जोड़ें, किसी एक route पर या पूरे sub-app पर:
 
 ```ts title="src/app.ts"
-import { authJwt } from "@bunnyts/auth-jwt"
-import { Bunny, noContent, route } from "@bunnyts/core"
-import { requireRole } from "./middleware/roles"
+import {authJwt} from '@bunnyts/auth-jwt';
+import {Bunny, noContent, route} from '@bunnyts/core';
+import {requireRole} from './middleware/roles';
 
 const removeUser = route
-  .delete("/users/:id")
-  .use(requireRole("admin"))
-  .handle(() => noContent())
+  .delete('/users/:id')
+  .use(requireRole('admin'))
+  .handle(() => noContent());
 
-export default new Bunny().use(authJwt({ secret: process.env.JWT_SECRET! })).use(removeUser)
+export default new Bunny().use(authJwt({secret: process.env.JWT_SECRET!})).use(removeUser);
 ```
 
 Token में मौजूद role तब तक मान्य रहता है जब तक token expire नहीं हो जाता। अगर role हटाने का असर तुरंत होना ज़रूरी है, तो claim पर भरोसा करने की बजाय `loadUser` से user को खोजें। किसी एक record तक पहुँच, जैसे "इस project के सदस्य", handler में तय होनी चाहिए, जहाँ वह record load किया जाता है। [workspace-api example](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/workspace-api) में दोनों किए गए हैं।
@@ -100,31 +100,31 @@ Token में मौजूद role तब तक मान्य रहता 
 `session()` को `sqliteSessions({ path })` (जो `bun:sqlite` पर आधारित है) या `memorySessions()` के साथ इस्तेमाल करें, और cookie से authenticate होने वाले mutations के लिए साथ में `csrfGuard()` लगाएँ:
 
 ```ts title="src/app.ts"
-import { Bunny, noContent, ok } from "@bunnyts/core"
-import { csrfGuard, session } from "@bunnyts/session"
-import { sqliteSessions } from "@bunnyts/session/sqlite"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
 
 export default new Bunny()
   .use(
     session({
       secret: process.env.SESSION_SECRET!,
-      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
-      cookieName: "sid",
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
       ttlMs: 7 * 24 * 60 * 60 * 1000,
       rolling: true,
-      sameSite: "Lax",
-    }),
+      sameSite: 'Lax'
+    })
   )
   .use(csrfGuard())
-  .post("/login", async ({ ctx }) => {
-    await ctx.session.regenerate()
-    ctx.session.set("userId", "u_1")
-    return ok({ signedIn: true })
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
   })
-  .post("/logout", async ({ ctx }) => {
-    await ctx.session.destroy()
-    return noContent()
-  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
 ```
 
 | Session option | Default               | विवरण                                                                      |
@@ -142,20 +142,20 @@ export default new Bunny()
 Public endpoints और login routes को `rateLimit()` या `authRateLimit()` से सुरक्षित करें:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
-import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
+import {Bunny, ok} from '@bunnyts/core';
+import {authRateLimit, rateLimit} from '@bunnyts/rate-limit';
+import {sqliteRateLimit} from '@bunnyts/rate-limit/sqlite';
 
 export default new Bunny()
   .use(
     rateLimit({
-      window: "1m",
+      window: '1m',
       limit: 120,
-      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
-    }),
+      store: sqliteRateLimit({path: './.bunny/ratelimit.sqlite'})
+    })
   )
-  .use(authRateLimit({ window: "1m", limit: 5 }))
-  .post("/login", { meta: { authEndpoint: true } }, () => ok({ ok: true }))
+  .use(authRateLimit({window: '1m', limit: 5}))
+  .post('/login', {meta: {authEndpoint: true}}, () => ok({ok: true}));
 ```
 
 `authRateLimit()` केवल उन routes पर लागू होता है जिन पर `meta: { authEndpoint: true }` लगा है।
@@ -163,7 +163,7 @@ export default new Bunny()
 प्रति address की जगह प्रति user गिनती करने के लिए `key` दें। जब `rateLimit()` को auth middleware के बाद जोड़ा जाता है, तब उसे `ctx.user` दिखता है:
 
 ```ts
-rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
+rateLimit({window: '1m', limit: 600, key: (req, ctx) => String(ctx.user?.id)});
 ```
 
 `authRateLimit()` सभी middleware से पहले चलता है, इसलिए उसके `key` को `.derive()` से आए values दिखते हैं, पर `ctx.user` नहीं।

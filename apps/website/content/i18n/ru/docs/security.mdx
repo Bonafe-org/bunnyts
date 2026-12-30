@@ -1,5 +1,5 @@
 ---
-sourceHash: aa265ec3b258
+sourceHash: 6265c9408f2f
 title: Безопасность по умолчанию
 seoTitle: Настройки безопасности API по умолчанию и заголовки
 description: Шесть заголовков безопасности по умолчанию, лимит тела в 1 МБ, защита от prototype pollution, отклонение переопределения метода и проверки аудита.
@@ -39,14 +39,14 @@ related: [middleware, auth, packages/csp, packages/cors, packages/rate-limit]
 Переопределяйте отдельные поля через `.security(...)` или параметры конструктора:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   security: {
     bodyLimitBytes: 256 * 1024, // 256 KB
-    requestTimeoutMs: 60_000,
-  },
-}).get("/health", "ok")
+    requestTimeoutMs: 60_000
+  }
+}).get('/health', 'ok');
 ```
 
 ### За доверенным edge-прокси (`MINIMAL_SECURITY`)
@@ -54,16 +54,16 @@ export default new Bunny({
 Увеличение лимита для всего приложения увеличивает его и для входа, и для других публичных маршрутов. Для загрузки файлов задайте его на маршруте. Добавьте `rawBody: true`, чтобы читать тело потоком, а не держать его в памяти:
 
 ```ts title="src/videos.ts"
-import { Bunny, created } from "@bunnyts/core"
+import {Bunny, created} from '@bunnyts/core';
 
 export const videos = new Bunny().post(
-  "/videos",
-  { bodyLimitBytes: 50_000_000, rawBody: true },
-  async ({ req }) => {
-    await Bun.write("./video.mp4", new Response(req.body))
-    return created({ stored: true })
-  },
-)
+  '/videos',
+  {bodyLimitBytes: 50_000_000, rawBody: true},
+  async ({req}) => {
+    await Bun.write('./video.mp4', new Response(req.body));
+    return created({stored: true});
+  }
+);
 ```
 
 С `rawBody` значение `body` равно `undefined`, схема `body` не допускается, а лимит применяется по мере чтения.
@@ -77,9 +77,9 @@ export const videos = new Bunny().post(
 Если edge-прокси (Cloudflare, Envoy, nginx) уже устанавливает заголовки ответа, обеспечивает таймауты и блокирует переопределение метода, передайте `MINIMAL_SECURITY`, чтобы убрать накладные расходы на заголовки при каждом запросе, сохранив `bodyLimitBytes` и `rejectProtoKeys` активными:
 
 ```ts title="src/app.ts"
-import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
+import {Bunny, MINIMAL_SECURITY} from '@bunnyts/core';
 
-export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
+export default new Bunny({security: MINIMAL_SECURITY}).get('/health', 'ok');
 ```
 
 ## Статический аудит безопасности

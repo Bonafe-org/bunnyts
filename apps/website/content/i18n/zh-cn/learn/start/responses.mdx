@@ -1,5 +1,5 @@
 ---
-sourceHash: 34f2988697b9
+sourceHash: e3e2c4064bc9
 ---
 
 状态码是你的 API 的一部分。BunnyTS 为每个常见的状态码都提供了一个辅助函数，这样处理函数就能直接表达它的意图：
@@ -15,14 +15,14 @@ sourceHash: 34f2988697b9
 请给错误辅助函数传一个 `code`：它是一个稳定的字符串，客户端可以据此分支处理，而 message 只是给人看的。
 
 ```ts title="src/app.ts"
-import { Bunny, notFound, ok } from "@bunnyts/core"
+import {Bunny, notFound, ok} from '@bunnyts/core';
 
-const items = new Map<string, { id: string; name: string }>()
+const items = new Map<string, {id: string; name: string}>();
 
-export default new Bunny().get("/items/:id", ({ params }) => {
-  const item = items.get(params.id)
-  return item ? ok(item) : notFound({ code: "item_not_found" })
-})
+export default new Bunny().get('/items/:id', ({params}) => {
+  const item = items.get(params.id);
+  return item ? ok(item) : notFound({code: 'item_not_found'});
+});
 ```
 
 ## 404 还是 405

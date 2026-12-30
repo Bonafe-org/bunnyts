@@ -1,6 +1,6 @@
 ---
-sourceHash: dc18272b4e5d
-title: "@bunnyts/otel"
+sourceHash: 6fd12952a222
+title: '@bunnyts/otel'
 seoTitle: 为 BunnyTS API 提供 OpenTelemetry 链路追踪
 description: OpenTelemetry 请求追踪中间件，以及内置的按路由 SLO 延迟直方图。
 ---
@@ -16,20 +16,20 @@ bunny add otel
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { SloRecorder, otel } from "@bunnyts/otel"
-import { trace } from "@opentelemetry/api"
+import {Bunny, ok} from '@bunnyts/core';
+import {SloRecorder, otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
 
-const recorder = new SloRecorder()
+const recorder = new SloRecorder();
 
 export default new Bunny()
   .use(
     otel({
-      tracer: trace.getTracer("billing-api"),
-      recorder,
-    }),
+      tracer: trace.getTracer('billing-api'),
+      recorder
+    })
   )
-  .get("/health", () => ok({ ok: true }))
+  .get('/health', () => ok({ok: true}));
 ```
 
 ## 跨服务的 trace
@@ -37,10 +37,10 @@ export default new Bunny()
 默认情况下，`otel()` 会为每个请求开始一个新的 trace（`acceptTraceparent: false`），因此不可信的公开调用方无法伪造 trace ID、用 `-00` 抑制追踪，或用 `-01` 强制 100% 采样。要把当前活动的 span 传给你调用的内部服务，请添加 `traceHeaders(c)`：
 
 ```ts
-app.get("/orders", async (c) => {
-  const res = await fetch("https://orders.internal/list", { headers: traceHeaders(c) })
-  return ok(await res.json())
-})
+app.get('/orders', async (c) => {
+  const res = await fetch('https://orders.internal/list', {headers: traceHeaders(c)});
+  return ok(await res.json());
+});
 ```
 
 如果位于会净化传入 `traceparent` 请求头的可信内部网关或服务网格之后，可以通过 `otel({ acceptTraceparent: true })` 主动启用，以延续调用方的 trace（或者在没有 tracer 的情况下转发时传入 `traceHeaders(c, { trustIncoming: true })`）。

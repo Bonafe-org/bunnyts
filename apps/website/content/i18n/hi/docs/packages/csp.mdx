@@ -1,6 +1,6 @@
 ---
-sourceHash: fae879f74672
-title: "@bunnyts/csp"
+sourceHash: 01df90497fd9
+title: '@bunnyts/csp'
 seoTitle: Bun के लिए Content-Security-Policy Middleware
 description: सख़्त Content-Security-Policy plugin, जिसमें JSON-API defaults, हर response के लिए nonces और report-only rollout का support है।
 ---
@@ -16,21 +16,21 @@ bunny add csp
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, html } from "@bunnyts/core"
-import { csp } from "@bunnyts/csp"
+import {Bunny, html} from '@bunnyts/core';
+import {csp} from '@bunnyts/csp';
 
 export default new Bunny()
   .use(
     csp({
       nonce: true,
       directives: {
-        "default-src": ["'self'"],
-        "script-src": ["'self'"],
+        'default-src': ["'self'"],
+        'script-src': ["'self'"]
       },
-      reportUri: "/csp-report",
-    }),
+      reportUri: '/csp-report'
+    })
   )
-  .get("/", ({ ctx }) => html(`<script nonce="${ctx.cspNonce}">console.log("ok")</script>`))
+  .get('/', ({ctx}) => html(`<script nonce="${ctx.cspNonce}">console.log("ok")</script>`));
 ```
 
 Headers हर response पर होते हैं, errors और `404`s समेत।

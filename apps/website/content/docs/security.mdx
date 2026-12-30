@@ -38,14 +38,14 @@ The `server` header is suppressed by default (`serverHeader: false`).
 Override individual fields with `.security(...)` or constructor options:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   security: {
     bodyLimitBytes: 256 * 1024, // 256 KB
-    requestTimeoutMs: 60_000,
-  },
-}).get("/health", "ok")
+    requestTimeoutMs: 60_000
+  }
+}).get('/health', 'ok');
 ```
 
 ### Behind a trusted edge proxy (`MINIMAL_SECURITY`)
@@ -53,16 +53,16 @@ export default new Bunny({
 Raising the limit for the whole app also raises it for login and other public routes. For uploads, set it on the route instead. Add `rawBody: true` to stream the body rather than hold it in memory:
 
 ```ts title="src/videos.ts"
-import { Bunny, created } from "@bunnyts/core"
+import {Bunny, created} from '@bunnyts/core';
 
 export const videos = new Bunny().post(
-  "/videos",
-  { bodyLimitBytes: 50_000_000, rawBody: true },
-  async ({ req }) => {
-    await Bun.write("./video.mp4", new Response(req.body))
-    return created({ stored: true })
-  },
-)
+  '/videos',
+  {bodyLimitBytes: 50_000_000, rawBody: true},
+  async ({req}) => {
+    await Bun.write('./video.mp4', new Response(req.body));
+    return created({stored: true});
+  }
+);
 ```
 
 With `rawBody`, `body` is `undefined`, a `body` schema isn't allowed, and the limit applies while you read.
@@ -76,9 +76,9 @@ The limit counts the bytes that arrive, not the `Content-Length` header: a body 
 If an edge proxy (Cloudflare, Envoy, nginx) already sets response headers, enforces timeouts, and blocks method overrides, pass `MINIMAL_SECURITY` to strip per-request header overhead while keeping `bodyLimitBytes` and `rejectProtoKeys` active:
 
 ```ts title="src/app.ts"
-import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
+import {Bunny, MINIMAL_SECURITY} from '@bunnyts/core';
 
-export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
+export default new Bunny({security: MINIMAL_SECURITY}).get('/health', 'ok');
 ```
 
 ## Static security audit

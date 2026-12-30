@@ -1,5 +1,5 @@
 ---
-sourceHash: 3bfcaf49db8e
+sourceHash: 6fa709dd29b9
 title: Маршрутизация
 seoTitle: Маршрутизация и типизированные параметры пути в Bun
 description: Цепочки методов HTTP, типизированные параметры пути, статические ответы, билдеры маршрутов и композиция подприложений.
@@ -11,13 +11,13 @@ related: [context, validation, middleware, errors]
 `new Bunny()` предоставляет `.get()`, `.post()`, `.put()`, `.patch()`, `.delete()`, `.head()` и `.options()`. Каждый метод изменяет билдер и возвращает `this`.
 
 ```ts title="src/app.ts"
-import { Bunny, created, noContent, ok } from "@bunnyts/core"
+import {Bunny, created, noContent, ok} from '@bunnyts/core';
 
 const api = new Bunny()
-  .get("/health", "ok")
-  .get("/users/:id", ({ params }) => ok({ id: params.id }))
-  .post("/users", () => created({ id: "u_1" }))
-  .delete("/users/:id", () => noContent())
+  .get('/health', 'ok')
+  .get('/users/:id', ({params}) => ok({id: params.id}))
+  .post('/users', () => created({id: 'u_1'}))
+  .delete('/users/:id', () => noContent());
 ```
 
 Передача строкового литерала вторым аргументом (как в `.get("/health", "ok")`) или вызов `route.<verb>(path).staticResponse(res)` регистрирует статический `Response`, в который заголовки безопасности по умолчанию встроены на этапе сборки. Каждый запрос получает его копию после проверки переопределения метода, без запуска обработчика. Если подключены middleware, хуки плагинов или `.derive()`, запрос проходит через них, как у любого другого маршрута.
@@ -33,17 +33,17 @@ Bun также может отдавать сам `Response`, вообще не 
 Токены `:param` выводятся на уровне типов прямо из литерала пути:
 
 ```ts title="src/routes/registry.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 const api = new Bunny()
   // params: { org: string; repo: string }
-  .get("/orgs/:org/repos/:repo", ({ params }) => ({
+  .get('/orgs/:org/repos/:repo', ({params}) => ({
     org: params.org,
-    repo: params.repo,
+    repo: params.repo
   }))
   // Delimiters like `@` and `.` terminate param names:
   // params: { name: string; version: string }
-  .get("/r/:name@:version.json", ({ params }) => params)
+  .get('/r/:name@:version.json', ({params}) => params);
 ```
 
 Чтобы приводить или валидировать параметры (например, числовые идентификаторы или UUID), передайте схему Standard Schema `params` в объекте параметров — см. [Валидация](/docs/validation).
@@ -53,18 +53,18 @@ const api = new Bunny()
 Монтируйте модульные экземпляры `Bunny` с помощью `prefix` в конструкторе или `.use(prefix, sub)` с двумя аргументами:
 
 ```ts title="src/routes/users.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export const users = new Bunny()
-  .get("/", () => ok([]))
-  .get("/:id", ({ params }) => ok({ id: params.id }))
+  .get('/', () => ok([]))
+  .get('/:id', ({params}) => ok({id: params.id}));
 ```
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { users } from "./routes/users"
+import {Bunny} from '@bunnyts/core';
+import {users} from './routes/users';
 
-export default new Bunny().use("/api/v1/users", users)
+export default new Bunny().use('/api/v1/users', users);
 ```
 
 При монтировании подприложения переносятся его middleware, `.derive()`, `.decorate()`, `dispose` плагинов и хуки плагинов уровня маршрута (`request.before`, `request.after`, `request.onError` — например, `authRateLimit()`), ограниченные маршрутами подприложения. Плагины уровня всего приложения (`preRoute`, `onResponse`, `onNotFound`, `context`, `build` — например, `cors()`, `csp()`, `webhook({ path })`, `log()`, `staticFiles()`), `env` и `security` должны регистрироваться в корневом приложении; монтирование подприложения, которое их объявляет, выбрасывает ошибку при запуске, а не отбрасывает их молча.
@@ -74,16 +74,16 @@ export default new Bunny().use("/api/v1/users", users)
 `.mount(prefix, handler)` обслуживает всё, что отвечает на `Request` объектом `Response`: функцию или объект с методом `fetch`, например приложение Hono, GraphQL Yoga или другое приложение BunnyTS. Для Better Auth его монтирует [`@bunnyts/better-auth`](/docs/packages/better-auth), добавляя типизированную сессию.
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 const legacy = {
-  fetch: (req: Request) => Response.json({ path: new URL(req.url).pathname }),
-}
+  fetch: (req: Request) => Response.json({path: new URL(req.url).pathname})
+};
 
 const api = new Bunny()
-  .get("/health", "ok")
-  .mount("/legacy", legacy)
-  .mount("/hooks", (req) => new Response(req.method), { bodyLimitBytes: 5_000_000 })
+  .get('/health', 'ok')
+  .mount('/legacy', legacy)
+  .mount('/hooks', (req) => new Response(req.method), {bodyLimitBytes: 5_000_000});
 ```
 
 `GET /legacy/users/42` приходит в обработчик как `/users/42`, а строка запроса и процентное кодирование остаются такими, какими пришли. `/legacy` и `/legacy/` приходят в него как `/`. Ваш собственный маршрут под этим префиксом, например `.get("/legacy/status", ...)`, имеет приоритет над смонтированным обработчиком.
@@ -109,28 +109,28 @@ BunnyTS не знает маршрутов смонтированного обр
 Для крупных кодовых баз или RPC-маршрутизаторов на простых объектах объявляйте маршруты как неизменяемые значения с помощью `route` и компонуйте их через `.use()` или `.router()`:
 
 ```ts title="src/routes/posts.ts"
-import { ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const listPosts = route
-  .get("/posts")
-  .query(v.object({ limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20) }))
-  .meta({ name: "posts.list", summary: "List recent posts" })
-  .handle(({ query }) => ok({ limit: query.limit, items: [] }))
+  .get('/posts')
+  .query(v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}))
+  .meta({name: 'posts.list', summary: 'List recent posts'})
+  .handle(({query}) => ok({limit: query.limit, items: []}));
 
 export const getPost = route
-  .get("/posts/:id")
-  .params(v.object({ id: v.pipe(v.string(), v.uuid()) }))
-  .handle(({ params }) => ok({ id: params.id }))
+  .get('/posts/:id')
+  .params(v.object({id: v.pipe(v.string(), v.uuid())}))
+  .handle(({params}) => ok({id: params.id}));
 ```
 
 Монтируйте отдельные маршруты, массивы маршрутов, `group("/prefix")` или целое пространство имён ESM:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import * as posts from "./routes/posts"
+import {Bunny} from '@bunnyts/core';
+import * as posts from './routes/posts';
 
-export default new Bunny().use(posts)
+export default new Bunny().use(posts);
 ```
 
 ## Полиморфный `.use()`
@@ -150,24 +150,24 @@ export default new Bunny().use(posts)
 Регистрируйте нативные для Bun маршруты WebSocket с помощью `.ws(path, opts)`. BunnyTS выполняет middleware, `.derive()` и валидацию по схеме **до** вызова `server.upgrade()` и автоматически предоставляет `app.websocket` для `.listen()` и сервера Bun на основе экспорта по умолчанию:
 
 ```ts title="src/routes/chat.ts"
-import { Bunny } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const ChatMessage = v.object({ text: v.pipe(v.string(), v.minLength(1)) })
+const ChatMessage = v.object({text: v.pipe(v.string(), v.minLength(1))});
 
-export default new Bunny().ws("/chat/:room", {
+export default new Bunny().ws('/chat/:room', {
   message: ChatMessage,
-  open({ ws, params }) {
-    ws.subscribe(params.room)
+  open({ws, params}) {
+    ws.subscribe(params.room);
   },
-  onMessage({ ws, params, message }) {
-    ws.publish(params.room, JSON.stringify({ text: message.text }))
-    return { ack: true }
+  onMessage({ws, params, message}) {
+    ws.publish(params.room, JSON.stringify({text: message.text}));
+    return {ack: true};
   },
-  close({ ws, params }) {
-    ws.unsubscribe(params.room)
-  },
-})
+  close({ws, params}) {
+    ws.unsubscribe(params.room);
+  }
+});
 ```
 
 Безопасные настройки по умолчанию, встроенные в `.ws()`:
@@ -181,14 +181,14 @@ export default new Bunny().ws("/chat/:room", {
 Bun нативно обслуживает `export default new Bunny(...)` на `process.env.PORT ?? 3000` без вызова `.listen()`. Передавайте параметры сервера прямо в `new Bunny({ ... })` (или вызывайте `.listen(...)` при программном запуске):
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   port: 3000,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0',
   idleTimeout: 10,
-  reusePort: true,
-}).get("/health", "ok")
+  reusePort: true
+}).get('/health', 'ok');
 ```
 
 | Параметр                  | По умолчанию                                              | Примечания                                                                                                                                                                       |

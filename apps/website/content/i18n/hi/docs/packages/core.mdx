@@ -1,7 +1,7 @@
 ---
-sourceHash: a4728f4c5d0e
-title: "@bunnyts/core"
-seoTitle: "@bunnyts/core API Reference"
+sourceHash: 546be6805bff
+title: '@bunnyts/core'
+seoTitle: '@bunnyts/core API Reference'
 description: Core HTTP runtime, Bun.serve({ routes }) compiler, Standard Schema validation, security defaults और response helpers।
 ---
 
@@ -16,19 +16,19 @@ bunny add core
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, created, notFound, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, created, notFound, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
+const CreateUser = v.object({email: v.pipe(v.string(), v.email())});
 
 export default new Bunny()
-  .get("/health", "ok")
-  .get("/users/:id", ({ params }) =>
-    params.id === "1" ? ok({ id: "1" }) : notFound({ code: "user_not_found" }),
+  .get('/health', 'ok')
+  .get('/users/:id', ({params}) =>
+    params.id === '1' ? ok({id: '1'}) : notFound({code: 'user_not_found'})
   )
-  .post("/users", { body: CreateUser }, ({ body }) =>
-    created({ id: crypto.randomUUID(), email: body.email }),
-  )
+  .post('/users', {body: CreateUser}, ({body}) =>
+    created({id: crypto.randomUUID(), email: body.email})
+  );
 ```
 
 ## मुख्य exports

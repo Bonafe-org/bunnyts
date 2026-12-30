@@ -1,6 +1,6 @@
 ---
-sourceHash: f7abfc7dba15
-title: "@bunnyts/proxy"
+sourceHash: 3e964d91d94b
+title: '@bunnyts/proxy'
 seoTitle: Обратный прокси и API-шлюз для Bun
 description: Плагин потокового обратного HTTP-прокси и API-шлюза без буферизации на основе нативного fetch() из Bun.
 ---
@@ -16,29 +16,29 @@ bunny add proxy
 ## Использование
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { proxy } from "@bunnyts/proxy"
+import {Bunny, ok} from '@bunnyts/core';
+import {proxy} from '@bunnyts/proxy';
 
 export default new Bunny()
   .use(
     proxy({
-      prefix: "/api/billing",
-      target: "https://billing.internal:8080",
+      prefix: '/api/billing',
+      target: 'https://billing.internal:8080',
       stripPrefix: true,
-      timeoutMs: 10_000,
-    }),
+      timeoutMs: 10_000
+    })
   )
-  .get("/health", () => ok({ ok: true }))
+  .get('/health', () => ok({ok: true}));
 ```
 
 Для пересылки на уровне отдельного маршрута используйте самостоятельный хелпер `proxy()` внутри любого обработчика:
 
 ```ts title="src/app.ts"
-import { proxy } from "@bunnyts/proxy"
+import {proxy} from '@bunnyts/proxy';
 
-const forward = proxy({ target: "https://upstream.internal" })
-app.get("/reports/*", ({ req }) => forward(req))
-app.post("/reports", ({ req, body }) => forward(req, body))
+const forward = proxy({target: 'https://upstream.internal'});
+app.get('/reports/*', ({req}) => forward(req));
+app.post('/reports', ({req, body}) => forward(req, body));
 ```
 
 Передавайте `body` для запросов, у которых оно есть, потому что к моменту запуска обработчика оно уже прочитано. С `prefix` запрос пересылается до этого и приходит байт в байт.

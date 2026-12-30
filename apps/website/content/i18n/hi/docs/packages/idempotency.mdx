@@ -1,6 +1,6 @@
 ---
-sourceHash: 27bdc64f0b83
-title: "@bunnyts/idempotency"
+sourceHash: a4f03f639e37
+title: '@bunnyts/idempotency'
 seoTitle: Bun के लिए Idempotency-Key Middleware
 description: RFC के अनुरूप Idempotency-Key middleware, जिसमें in-flight locking, response replay और SQLite persistence है।
 ---
@@ -16,18 +16,18 @@ bunny add idempotency
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, created } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { sqliteIdempotency } from "@bunnyts/idempotency/sqlite"
+import {Bunny, created} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {sqliteIdempotency} from '@bunnyts/idempotency/sqlite';
 
 export default new Bunny()
   .use(
     idempotency({
-      store: sqliteIdempotency({ path: "./.bunny/idempotency.sqlite" }),
-      ttlMs: 24 * 60 * 60 * 1000,
-    }),
+      store: sqliteIdempotency({path: './.bunny/idempotency.sqlite'}),
+      ttlMs: 24 * 60 * 60 * 1000
+    })
   )
-  .post("/charges", () => created({ chargeId: crypto.randomUUID() }))
+  .post('/charges', () => created({chargeId: crypto.randomUUID()}));
 ```
 
 Key उस caller और URL की होती है जिसने उसे इस्तेमाल किया:
@@ -45,11 +45,11 @@ Server errors, throw किए गए errors, और `408`, `409`, `425` और 
 In-memory और SQLite stores एक ही machine के होते हैं। Retry किसी दूसरे server तक पहुँच सकता है, इसलिए कई servers होने पर keys की जगह Redis में है:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { redisIdempotency } from "@bunnyts/idempotency/redis"
+import {Bunny} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {redisIdempotency} from '@bunnyts/idempotency/redis';
 
-export default new Bunny().use(idempotency({ store: redisIdempotency() }))
+export default new Bunny().use(idempotency({store: redisIdempotency()}));
 ```
 
 यह Bun का built-in client इस्तेमाल करता है और `REDIS_URL` पढ़ता है। किसी दूसरे connection के लिए `client` दें, और keys जिससे शुरू होती हैं उसे बदलने के लिए `prefix`। अगर Redis बंद है, तो जिन requests को उसकी ज़रूरत है वे `500` के साथ fail होती हैं।

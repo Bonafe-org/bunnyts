@@ -1,6 +1,6 @@
 ---
-sourceHash: dc18272b4e5d
-title: "@bunnyts/otel"
+sourceHash: 6fd12952a222
+title: '@bunnyts/otel'
 seoTitle: Tracing com OpenTelemetry para APIs BunnyTS
 description: Middleware de tracing de requisições com OpenTelemetry e histogramas de latência de SLO por rota embutidos.
 ---
@@ -16,20 +16,20 @@ bunny add otel
 ## Uso
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { SloRecorder, otel } from "@bunnyts/otel"
-import { trace } from "@opentelemetry/api"
+import {Bunny, ok} from '@bunnyts/core';
+import {SloRecorder, otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
 
-const recorder = new SloRecorder()
+const recorder = new SloRecorder();
 
 export default new Bunny()
   .use(
     otel({
-      tracer: trace.getTracer("billing-api"),
-      recorder,
-    }),
+      tracer: trace.getTracer('billing-api'),
+      recorder
+    })
   )
-  .get("/health", () => ok({ ok: true }))
+  .get('/health', () => ok({ok: true}));
 ```
 
 ## Traces entre serviços
@@ -37,10 +37,10 @@ export default new Bunny()
 Por padrão, `otel()` inicia um novo trace a cada requisição (`acceptTraceparent: false`), de modo que chamadores públicos não confiáveis não conseguem falsificar IDs de trace, suprimir o tracing com `-00` nem forçar 100% de amostragem com `-01`. Para repassar o seu span ativo aos serviços internos que você chama, adicione `traceHeaders(c)`:
 
 ```ts
-app.get("/orders", async (c) => {
-  const res = await fetch("https://orders.internal/list", { headers: traceHeaders(c) })
-  return ok(await res.json())
-})
+app.get('/orders', async (c) => {
+  const res = await fetch('https://orders.internal/list', {headers: traceHeaders(c)});
+  return ok(await res.json());
+});
 ```
 
 Atrás de um gateway interno confiável ou de um service mesh que sanitiza os cabeçalhos `traceparent` recebidos, opte por `otel({ acceptTraceparent: true })` para continuar o trace do chamador (ou passe `traceHeaders(c, { trustIncoming: true })` ao encaminhar sem um tracer).

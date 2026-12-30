@@ -1,6 +1,6 @@
 ---
-sourceHash: 01b352a58ea3
-title: "@bunnyts/api-key"
+sourceHash: 0056423a8304
+title: '@bunnyts/api-key'
 seoTitle: 适用于 Bun 的 API 密钥认证中间件
 description: 恒定时间的 API 密钥与 Bearer 令牌认证中间件，支持 SHA-256 静态哈希、作用域和 TTL 缓存。
 ---
@@ -16,19 +16,19 @@ bunny add api-key
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { apiKey } from "@bunnyts/api-key"
+import {Bunny, ok} from '@bunnyts/core';
+import {apiKey} from '@bunnyts/api-key';
 
 export default new Bunny()
   .use(
     apiKey({
-      prefix: "sk_live_",
-      scopes: ["read:models"],
+      prefix: 'sk_live_',
+      scopes: ['read:models'],
       cacheTtlMs: 30_000,
-      verify: async (key) => lookupApiKeyInDb(key),
-    }),
+      verify: async (key) => lookupApiKeyInDb(key)
+    })
   )
-  .get("/v1/models", ({ ctx }) => ok({ caller: ctx.apiKey?.id }))
+  .get('/v1/models', ({ctx}) => ok({caller: ctx.apiKey?.id}));
 ```
 
 ## 选项

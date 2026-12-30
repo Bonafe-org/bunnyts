@@ -1,6 +1,6 @@
 ---
-sourceHash: 34d1c7c71e4e
-title: "@bunnyts/ip-filter"
+sourceHash: cc5815a6b675
+title: '@bunnyts/ip-filter'
 seoTitle: Списки разрешённых и запрещённых IP для Bun
 description: Плагин и middleware со списками разрешённых и запрещённых IPv4- и IPv6-адресов в нотации CIDR, скомпилированными заранее, с поддержкой доверенных прокси.
 ---
@@ -16,18 +16,18 @@ bunny add ip-filter
 ## Использование
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { ipFilterPlugin } from "@bunnyts/ip-filter"
+import {Bunny, ok} from '@bunnyts/core';
+import {ipFilterPlugin} from '@bunnyts/ip-filter';
 
 export default new Bunny()
   .use(
     ipFilterPlugin({
-      allow: ["127.0.0.1", "10.0.0.0/8", "::1", "2001:db8::/32"],
-      deny: ["10.0.0.99"],
-      trustedProxies: 1,
-    }),
+      allow: ['127.0.0.1', '10.0.0.0/8', '::1', '2001:db8::/32'],
+      deny: ['10.0.0.99'],
+      trustedProxies: 1
+    })
   )
-  .get("/internal", () => ok({ ok: true }))
+  .get('/internal', () => ok({ok: true}));
 ```
 
 `ipFilterPlugin()` проверяет каждый запрос до маршрутизации, включая маршруты, зарегистрированные раньше него, и несуществующие пути. Чтобы ограничить только подприложение или отдельный маршрут, используйте middleware `ipFilter()`. Чтобы переиспользовать скомпилированный CIDR-матчер где угодно, используйте `compileIpMatcher(rules)`.

@@ -1,5 +1,5 @@
 ---
-sourceHash: b848487cb24a
+sourceHash: e0fcb47c0512
 title: Autenticação e sessões
 seoTitle: Autenticação JWT e sessões por cookie no Bun
 description: Verifique JWTs, gerencie sessões por cookie com stores em SQLite ou em memória, exija tokens CSRF e aplique rate limit às rotas de autenticação.
@@ -14,16 +14,16 @@ O BunnyTS traz módulos combináveis de autenticação, sessão e rate limit pel
 Verifique cabeçalhos `Authorization: Bearer <token>` e preencha `ctx.user` (ou o seu tipo de claim personalizado):
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
-      secret: process.env.JWT_SECRET!, // minimum 32 bytes
-    }),
+      secret: process.env.JWT_SECRET! // minimum 32 bytes
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 O middleware protege as rotas registradas **depois** dele, então coloque primeiro as rotas públicas, como a de login. Para proteger todas as rotas, seja qual for a ordem, use `authJwtPlugin({ secret })` e abra rotas individuais, inclusive as de texto estático como `/health`, com `meta: { auth: false }`.
@@ -39,18 +39,18 @@ O middleware protege as rotas registradas **depois** dele, então coloque primei
 Auth0, Clerk, Cognito, Entra ID e serviços parecidos assinam tokens com uma chave privada e publicam as chaves públicas. Passe o endereço do JWKS deles em vez de um segredo:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
-      jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json",
-      issuer: "https://acme.eu.auth0.com/",
-      audience: "https://api.example.com",
-    }),
+      jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json',
+      issuer: 'https://acme.eu.auth0.com/',
+      audience: 'https://api.example.com'
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 Sempre defina `issuer` e `audience`: sem eles, um token que o provedor emitiu para outro app também é aceito. Para uma única chave fixa, use `publicKey` com uma string PEM ou um JWK. Veja [`@bunnyts/auth-jwt`](/docs/packages/auth-jwt) para os algoritmos suportados.
@@ -60,37 +60,37 @@ Sempre defina `issuer` e `audience`: sem eles, um token que o provedor emitiu pa
 Não existe um componente de papéis, porque o significado de um papel depende dos seus dados. Um guard são algumas linhas de middleware:
 
 ```ts title="src/middleware/roles.ts"
-import { type Middleware, createError } from "@bunnyts/core"
+import {type Middleware, createError} from '@bunnyts/core';
 
 export function requireRole(...allowed: readonly string[]): Middleware {
-  return ({ ctx, next }) => {
-    const role = (ctx.user as { role?: string } | undefined)?.role
+  return ({ctx, next}) => {
+    const role = (ctx.user as {role?: string} | undefined)?.role;
     if (!role || !allowed.includes(role)) {
       throw createError({
         status: 403,
-        code: "forbidden",
+        code: 'forbidden',
         message: "You don't have access to this.",
-        fix: `Use an account with one of these roles: ${allowed.join(", ")}.`,
-      })
+        fix: `Use an account with one of these roles: ${allowed.join(', ')}.`
+      });
     }
-    return next()
-  }
+    return next();
+  };
 }
 ```
 
 Adicione-o depois da autenticação, a uma rota ou a um sub-app inteiro:
 
 ```ts title="src/app.ts"
-import { authJwt } from "@bunnyts/auth-jwt"
-import { Bunny, noContent, route } from "@bunnyts/core"
-import { requireRole } from "./middleware/roles"
+import {authJwt} from '@bunnyts/auth-jwt';
+import {Bunny, noContent, route} from '@bunnyts/core';
+import {requireRole} from './middleware/roles';
 
 const removeUser = route
-  .delete("/users/:id")
-  .use(requireRole("admin"))
-  .handle(() => noContent())
+  .delete('/users/:id')
+  .use(requireRole('admin'))
+  .handle(() => noContent());
 
-export default new Bunny().use(authJwt({ secret: process.env.JWT_SECRET! })).use(removeUser)
+export default new Bunny().use(authJwt({secret: process.env.JWT_SECRET!})).use(removeUser);
 ```
 
 Um papel no token continua válido até o token expirar. Se a remoção de um papel precisa valer imediatamente, busque o usuário com `loadUser` em vez de confiar no claim. O acesso a um único registro, como "membros deste projeto", pertence ao handler, onde o registro é carregado. O [exemplo workspace-api](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/workspace-api) faz as duas coisas.
@@ -100,31 +100,31 @@ Um papel no token continua válido até o token expirar. Se a remoção de um pa
 Use `session()` com `sqliteSessions({ path })` (baseado em `bun:sqlite`) ou `memorySessions()`, junto com `csrfGuard()` para mutações autenticadas por cookie:
 
 ```ts title="src/app.ts"
-import { Bunny, noContent, ok } from "@bunnyts/core"
-import { csrfGuard, session } from "@bunnyts/session"
-import { sqliteSessions } from "@bunnyts/session/sqlite"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
 
 export default new Bunny()
   .use(
     session({
       secret: process.env.SESSION_SECRET!,
-      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
-      cookieName: "sid",
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
       ttlMs: 7 * 24 * 60 * 60 * 1000,
       rolling: true,
-      sameSite: "Lax",
-    }),
+      sameSite: 'Lax'
+    })
   )
   .use(csrfGuard())
-  .post("/login", async ({ ctx }) => {
-    await ctx.session.regenerate()
-    ctx.session.set("userId", "u_1")
-    return ok({ signedIn: true })
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
   })
-  .post("/logout", async ({ ctx }) => {
-    await ctx.session.destroy()
-    return noContent()
-  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
 ```
 
 | Opção de sessão | Padrão                 | Descrição                                                                       |
@@ -142,20 +142,20 @@ export default new Bunny()
 Proteja endpoints públicos e rotas de login com `rateLimit()` ou `authRateLimit()`:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
-import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
+import {Bunny, ok} from '@bunnyts/core';
+import {authRateLimit, rateLimit} from '@bunnyts/rate-limit';
+import {sqliteRateLimit} from '@bunnyts/rate-limit/sqlite';
 
 export default new Bunny()
   .use(
     rateLimit({
-      window: "1m",
+      window: '1m',
       limit: 120,
-      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
-    }),
+      store: sqliteRateLimit({path: './.bunny/ratelimit.sqlite'})
+    })
   )
-  .use(authRateLimit({ window: "1m", limit: 5 }))
-  .post("/login", { meta: { authEndpoint: true } }, () => ok({ ok: true }))
+  .use(authRateLimit({window: '1m', limit: 5}))
+  .post('/login', {meta: {authEndpoint: true}}, () => ok({ok: true}));
 ```
 
 `authRateLimit()` cobre apenas as rotas marcadas com `meta: { authEndpoint: true }`.
@@ -163,7 +163,7 @@ export default new Bunny()
 Para contar por usuário em vez de por endereço, passe `key`. `rateLimit()` enxerga `ctx.user` quando é adicionado depois do middleware de autenticação:
 
 ```ts
-rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
+rateLimit({window: '1m', limit: 600, key: (req, ctx) => String(ctx.user?.id)});
 ```
 
 `authRateLimit()` roda antes de todos os middlewares, então a `key` dele enxerga os valores de `.derive()`, mas não `ctx.user`.

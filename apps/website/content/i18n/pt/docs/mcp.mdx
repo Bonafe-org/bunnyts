@@ -1,5 +1,5 @@
 ---
-sourceHash: 24001859a47a
+sourceHash: fcbac587c59f
 title: MCP
 seoTitle: Expor rotas de API como ferramentas MCP
 description: Exponha rotas BunnyTS selecionadas como ferramentas do Model Context Protocol, com opt-in explícito e auditoria de segurança.
@@ -11,23 +11,23 @@ As rotas **nunca** são expostas por MCP por omissão. Anote rotas individuais c
 ## Declaração opt-in de ferramentas
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const api = new Bunny()
   .get(
-    "/orders/:id",
+    '/orders/:id',
     {
-      params: v.object({ id: v.string() }),
+      params: v.object({id: v.string()}),
       meta: {
-        name: "orders.get",
-        mcp: { description: "Fetch an order by ID" },
-      },
+        name: 'orders.get',
+        mcp: {description: 'Fetch an order by ID'}
+      }
     },
-    ({ params }) => ok({ id: params.id, status: "paid" }),
+    ({params}) => ok({id: params.id, status: 'paid'})
   )
   // Not annotated with meta.mcp -> HTTP only, invisible to MCP clients
-  .delete("/orders/:id", ({ params }) => ok({ deleted: params.id }))
+  .delete('/orders/:id', ({params}) => ok({deleted: params.id}));
 ```
 
 ## Montar o servidor MCP
@@ -35,15 +35,15 @@ export const api = new Bunny()
 Adicione `@bunnyts/mcp` com `bunny add mcp` e sirva `mcpServer(app).handle`:
 
 ```ts title="src/mcp.ts"
-import { mcpServer } from "@bunnyts/mcp"
-import { api } from "./app"
+import {mcpServer} from '@bunnyts/mcp';
+import {api} from './app';
 
-const mcp = mcpServer(api.build())
+const mcp = mcpServer(api.build());
 
 Bun.serve({
   port: 5174,
-  fetch: mcp.handle,
-})
+  fetch: mcp.handle
+});
 ```
 
 ## Auditar a superfície MCP antes de publicar

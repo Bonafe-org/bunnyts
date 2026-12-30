@@ -9,21 +9,21 @@ An **unexpected** failure is a bug or an outage: the database is down, a value i
 Throw a `BunnyError` for the expected kind. `createError()` builds one from a status, a stable `code`, a message, and optional `why` and `fix` text:
 
 ```ts title="src/routes/billing.ts"
-import { Bunny, createError, ok } from "@bunnyts/core"
+import {Bunny, createError, ok} from '@bunnyts/core';
 
-const customers = new Map<string, { id: string }>()
+const customers = new Map<string, {id: string}>();
 
-export const billing = new Bunny().post("/customers/:id/charges", ({ params }) => {
+export const billing = new Bunny().post('/customers/:id/charges', ({params}) => {
   if (!customers.has(params.id)) {
     throw createError({
       status: 404,
-      code: "customer_not_found",
-      message: "Customer record does not exist",
-      fix: "Create a customer via POST /customers before charging.",
-    })
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
   }
-  return ok({ charged: true })
-})
+  return ok({charged: true});
+});
 ```
 
 Every field you set is sent to the client, inside an `error` object:

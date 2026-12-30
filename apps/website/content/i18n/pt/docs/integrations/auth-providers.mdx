@@ -1,5 +1,5 @@
 ---
-sourceHash: 6f654a044702
+sourceHash: bac99da93c74
 title: Fornecedores de autenticação
 seoTitle: Better Auth ou Clerk para uma API BunnyTS
 description: Escolha entre Better Auth, Clerk e JWTs simples para uma API BunnyTS e proteja as rotas da mesma forma com cada um.
@@ -20,22 +20,22 @@ description: Escolha entre Better Auth, Clerk e JWTs simples para uma API BunnyT
 Better Auth, Clerk, Supabase e WorkOS partilham `ctx.auth` e `requireSession()`. Coloque as rotas públicas na aplicação raiz e as privadas numa subaplicação:
 
 ```ts title="src/app.ts"
-import { betterAuth, requireSession, withAuth } from "@bunnyts/better-auth"
-import { Bunny } from "@bunnyts/core"
-import { auth } from "./auth"
+import {betterAuth, requireSession, withAuth} from '@bunnyts/better-auth';
+import {Bunny} from '@bunnyts/core';
+import {auth} from './auth';
 
 const account = new Bunny()
   .use(withAuth(auth))
   .use(requireSession())
-  .get("/projects", async ({ ctx }) => {
-    const { user } = await ctx.auth.require()
-    return db.projects.findMany({ ownerId: user.id })
-  })
+  .get('/projects', async ({ctx}) => {
+    const {user} = await ctx.auth.require();
+    return db.projects.findMany({ownerId: user.id});
+  });
 
 export default new Bunny()
   .use(betterAuth(auth))
-  .get("/health", () => ({ ok: true }))
-  .use(account)
+  .get('/health', () => ({ok: true}))
+  .use(account);
 ```
 
 `withAuth(auth)` tipa `ctx.auth` na subaplicação. Com o Clerk, adicione o mesmo `clerk(client, config)` a ambas. A sessão continua a ser procurada uma única vez.

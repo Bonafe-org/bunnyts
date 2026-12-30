@@ -1,5 +1,5 @@
 ---
-sourceHash: aa265ec3b258
+sourceHash: 6265c9408f2f
 title: Security Defaults
 seoTitle: API Security Defaults और Headers
 description: छह default security headers, 1 MB की body सीमा, prototype-pollution guard, method-override का अस्वीकार और audit checks।
@@ -39,14 +39,14 @@ related: [middleware, auth, packages/csp, packages/cors, packages/rate-limit]
 अलग-अलग fields को `.security(...)` या constructor options से override करें:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   security: {
     bodyLimitBytes: 256 * 1024, // 256 KB
-    requestTimeoutMs: 60_000,
-  },
-}).get("/health", "ok")
+    requestTimeoutMs: 60_000
+  }
+}).get('/health', 'ok');
 ```
 
 ### भरोसेमंद edge proxy के पीछे (`MINIMAL_SECURITY`)
@@ -54,16 +54,16 @@ export default new Bunny({
 पूरे app के लिए limit बढ़ाने से वह login और दूसरे public routes के लिए भी बढ़ जाती है। Uploads के लिए इसे route पर set करें। Body को memory में रखने की बजाय stream करने के लिए `rawBody: true` जोड़ें:
 
 ```ts title="src/videos.ts"
-import { Bunny, created } from "@bunnyts/core"
+import {Bunny, created} from '@bunnyts/core';
 
 export const videos = new Bunny().post(
-  "/videos",
-  { bodyLimitBytes: 50_000_000, rawBody: true },
-  async ({ req }) => {
-    await Bun.write("./video.mp4", new Response(req.body))
-    return created({ stored: true })
-  },
-)
+  '/videos',
+  {bodyLimitBytes: 50_000_000, rawBody: true},
+  async ({req}) => {
+    await Bun.write('./video.mp4', new Response(req.body));
+    return created({stored: true});
+  }
+);
 ```
 
 `rawBody` के साथ `body` का value `undefined` होता है, `body` schema की अनुमति नहीं होती, और limit तब लागू होती है जब आप पढ़ते हैं।
@@ -77,9 +77,9 @@ Limit उन bytes को गिनती है जो वास्तव म�
 अगर कोई edge proxy (Cloudflare, Envoy, nginx) पहले से response headers set करता है, timeouts लागू करता है और method overrides को block करता है, तो `MINIMAL_SECURITY` दें; इससे प्रति-request header का overhead हट जाता है, जबकि `bodyLimitBytes` और `rejectProtoKeys` सक्रिय रहते हैं:
 
 ```ts title="src/app.ts"
-import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
+import {Bunny, MINIMAL_SECURITY} from '@bunnyts/core';
 
-export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
+export default new Bunny({security: MINIMAL_SECURITY}).get('/health', 'ok');
 ```
 
 ## Static security audit

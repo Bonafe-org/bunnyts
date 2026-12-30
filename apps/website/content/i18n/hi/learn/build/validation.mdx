@@ -1,5 +1,5 @@
 ---
-sourceHash: 621622452d48
+sourceHash: b63a8f85a906
 ---
 
 कोई route अपने `body`, `query`, `params` और `headers` के लिए schema declare कर सकता है। BunnyTS उन्हें आपके handler से पहले चलाता है, इसलिए handler को केवल वही input दिखता है जो पास हुआ, और उन्हीं types के साथ जो schema ने बनाए।
@@ -7,17 +7,17 @@ sourceHash: 621622452d48
 कोई भी [Standard Schema](https://standardschema.dev) validator काम करता है। इन lessons में Valibot इस्तेमाल होता है।
 
 ```ts title="src/app.ts"
-import { Bunny, created } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, created} from '@bunnyts/core';
+import * as v from 'valibot';
 
 const createItemBody = v.object({
-  name: v.pipe(v.string(), v.minLength(1)),
-})
+  name: v.pipe(v.string(), v.minLength(1))
+});
 
-export default new Bunny().post("/items", { body: createItemBody }, ({ body }) => {
+export default new Bunny().post('/items', {body: createItemBody}, ({body}) => {
   // body.name is a non-empty string.
-  return created({ id: crypto.randomUUID(), name: body.name })
-})
+  return created({id: crypto.randomUUID(), name: body.name});
+});
 ```
 
 ## Query strings text होती हैं
@@ -25,11 +25,11 @@ export default new Bunny().post("/items", { body: createItemBody }, ({ body }) =
 `?limit=5` string `"5"` के रूप में आता है। उसे schema में ही convert करें, ताकि handler को number मिले और जो value number नहीं है वह अस्वीकार हो जाए:
 
 ```ts title="src/schemas.ts"
-import * as v from "valibot"
+import * as v from 'valibot';
 
-const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100))
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100));
 
-export const listQuery = v.object({ limit: v.optional(limit, 20) })
+export const listQuery = v.object({limit: v.optional(limit, 20)});
 ```
 
 `v.optional(schema, fallback)` value न होने पर fallback देता है।
@@ -44,7 +44,7 @@ Handler नहीं चलता। Client को code `validation_failed` क�
     "status": 400,
     "message": "Request failed validation.",
     "code": "validation_failed",
-    "details": { "issues": [{ "path": ["email"], "message": "Invalid email" }] }
+    "details": {"issues": [{"path": ["email"], "message": "Invalid email"}]}
   }
 }
 ```

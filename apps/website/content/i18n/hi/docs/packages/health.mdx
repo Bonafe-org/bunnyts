@@ -1,6 +1,6 @@
 ---
-sourceHash: f2914400002b
-title: "@bunnyts/health"
+sourceHash: 80e24cea4ca9
+title: '@bunnyts/health'
 seoTitle: Bun के लिए Kubernetes Health Checks
 description: Kubernetes-स्तर के /healthz, /livez और /readyz probes, जिनमें parallel dependency checks, timeouts, caching और graceful drain mode है।
 ---
@@ -16,8 +16,8 @@ bunny add health
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { health } from "@bunnyts/health"
+import {Bunny, ok} from '@bunnyts/core';
+import {health} from '@bunnyts/health';
 
 export default new Bunny()
   .use(
@@ -26,18 +26,18 @@ export default new Bunny()
       timeoutMs: 3_000,
       checks: {
         postgres: async () => {
-          await db`SELECT 1`
+          await db`SELECT 1`;
         },
         redis: async () => {
-          await redis.ping()
-        },
-      },
-    }),
+          await redis.ping();
+        }
+      }
+    })
   )
-  .post("/admin/drain", ({ ctx }) => {
-    ctx.health?.setDraining(true)
-    return ok({ draining: true })
-  })
+  .post('/admin/drain', ({ctx}) => {
+    ctx.health?.setDraining(true);
+    return ok({draining: true});
+  });
 ```
 
 `/admin/drain` जैसे route के आगे auth रखें, क्योंकि जो भी इसे call कर सकता है वह instance को rotation से बाहर कर देता है।
@@ -47,7 +47,7 @@ Rolling deploys के दौरान जब `setDraining(true)` call होत
 जिस check को instance को rotation से बाहर नहीं करना चाहिए, जैसे cache का check, वह optional हो सकता है। उसकी report होती है, लेकिन उसके fail होने पर `/readyz` `200` ही रहता है:
 
 ```ts
-health({ checks: { redis: { check: () => redis.ping(), required: false } } })
+health({checks: {redis: {check: () => redis.ping(), required: false}}});
 ```
 
 ## विकल्प

@@ -1,6 +1,6 @@
 ---
-sourceHash: f2914400002b
-title: "@bunnyts/health"
+sourceHash: 80e24cea4ca9
+title: '@bunnyts/health'
 seoTitle: 适用于 Bun 的 Kubernetes 健康检查
 description: Kubernetes 级别的 /healthz、/livez 和 /readyz 探针，支持并行依赖检查、超时、缓存和优雅排空模式。
 ---
@@ -16,8 +16,8 @@ bunny add health
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { health } from "@bunnyts/health"
+import {Bunny, ok} from '@bunnyts/core';
+import {health} from '@bunnyts/health';
 
 export default new Bunny()
   .use(
@@ -26,18 +26,18 @@ export default new Bunny()
       timeoutMs: 3_000,
       checks: {
         postgres: async () => {
-          await db`SELECT 1`
+          await db`SELECT 1`;
         },
         redis: async () => {
-          await redis.ping()
-        },
-      },
-    }),
+          await redis.ping();
+        }
+      }
+    })
   )
-  .post("/admin/drain", ({ ctx }) => {
-    ctx.health?.setDraining(true)
-    return ok({ draining: true })
-  })
+  .post('/admin/drain', ({ctx}) => {
+    ctx.health?.setDraining(true);
+    return ok({draining: true});
+  });
 ```
 
 请在 `/admin/drain` 这样的路由前面加上认证，因为任何能调用它的人都能把该实例移出轮转。
@@ -47,7 +47,7 @@ export default new Bunny()
 不应该把实例移出轮转的检查（例如针对缓存的检查）可以设为可选。它会被报告，但失败时 `/readyz` 仍然保持 `200`：
 
 ```ts
-health({ checks: { redis: { check: () => redis.ping(), required: false } } })
+health({checks: {redis: {check: () => redis.ping(), required: false}}});
 ```
 
 ## 选项

@@ -1,5 +1,5 @@
 ---
-sourceHash: 3bfcaf49db8e
+sourceHash: 6fa709dd29b9
 title: Routing
 seoTitle: Bun में Routing और Typed Path Params
 description: Chainable verb methods, typed path parameters, static responses, route builders और sub-app composition।
@@ -11,13 +11,13 @@ related: [context, validation, middleware, errors]
 `new Bunny()` पर `.get()`, `.post()`, `.put()`, `.patch()`, `.delete()`, `.head()` और `.options()` उपलब्ध हैं। हर method builder को mutate करता है और `this` लौटाता है।
 
 ```ts title="src/app.ts"
-import { Bunny, created, noContent, ok } from "@bunnyts/core"
+import {Bunny, created, noContent, ok} from '@bunnyts/core';
 
 const api = new Bunny()
-  .get("/health", "ok")
-  .get("/users/:id", ({ params }) => ok({ id: params.id }))
-  .post("/users", () => created({ id: "u_1" }))
-  .delete("/users/:id", () => noContent())
+  .get('/health', 'ok')
+  .get('/users/:id', ({params}) => ok({id: params.id}))
+  .post('/users', () => created({id: 'u_1'}))
+  .delete('/users/:id', () => noContent());
 ```
 
 दूसरे argument के रूप में string literal देने (जैसे `.get("/health", "ok")`) या `route.<verb>(path).staticResponse(res)` call करने से एक static `Response` register होता है, जिसमें default security headers build time पर ही जोड़ दिए जाते हैं। हर request को method-override check के बाद उसकी एक copy मिलती है, बिना कोई handler चलाए। Middleware, plugin hooks या `.derive()` मौजूद होने पर, यह किसी भी दूसरे route की तरह उनसे होकर गुज़रता है।
@@ -33,17 +33,17 @@ Paths हूबहू match होते हैं: `/users/`, `/users` नह�
 `:param` tokens सीधे path literal से type level पर infer होते हैं:
 
 ```ts title="src/routes/registry.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 const api = new Bunny()
   // params: { org: string; repo: string }
-  .get("/orgs/:org/repos/:repo", ({ params }) => ({
+  .get('/orgs/:org/repos/:repo', ({params}) => ({
     org: params.org,
-    repo: params.repo,
+    repo: params.repo
   }))
   // Delimiters like `@` and `.` terminate param names:
   // params: { name: string; version: string }
-  .get("/r/:name@:version.json", ({ params }) => params)
+  .get('/r/:name@:version.json', ({params}) => params);
 ```
 
 Params को coerce या validate करने के लिए (उदाहरण के लिए numeric IDs या UUIDs), options object में एक `params` Standard Schema दें — [Validation](/docs/validation) देखें।
@@ -53,18 +53,18 @@ Params को coerce या validate करने के लिए (उदाह
 Modular `Bunny` instances को constructor के `prefix` से या दो arguments वाले `.use(prefix, sub)` से mount करें:
 
 ```ts title="src/routes/users.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export const users = new Bunny()
-  .get("/", () => ok([]))
-  .get("/:id", ({ params }) => ok({ id: params.id }))
+  .get('/', () => ok([]))
+  .get('/:id', ({params}) => ok({id: params.id}));
 ```
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { users } from "./routes/users"
+import {Bunny} from '@bunnyts/core';
+import {users} from './routes/users';
 
-export default new Bunny().use("/api/v1/users", users)
+export default new Bunny().use('/api/v1/users', users);
 ```
 
 Sub-app को mount करने पर उसका middleware, `.derive()`, `.decorate()`, plugin `dispose` और प्रति-route plugin hooks (`request.before`, `request.after`, `request.onError` — जैसे `authRateLimit()`) साथ आते हैं, और sub-app के routes तक सीमित रहते हैं। पूरे app के plugins (`preRoute`, `onResponse`, `onNotFound`, `context`, `build` — जैसे `cors()`, `csp()`, `webhook({ path })`, `log()`, `staticFiles()`), `env` और `security` root app पर ही register होने चाहिए; इन्हें declare करने वाले sub-app को mount करने पर startup पर throw होता है, बजाय इसके कि उन्हें चुपचाप छोड़ दिया जाए।
@@ -74,16 +74,16 @@ Sub-app को mount करने पर उसका middleware, `.derive()`, `
 `.mount(prefix, handler)` ऐसी किसी भी चीज़ को serve करता है जो `Request` का जवाब `Response` से देती है: कोई function, या `fetch` method वाला कोई object, जैसे Hono app, GraphQL Yoga या कोई दूसरा BunnyTS app। Better Auth के लिए, [`@bunnyts/better-auth`](/docs/packages/better-auth) उसे mount करता है और typed session जोड़ता है।
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 const legacy = {
-  fetch: (req: Request) => Response.json({ path: new URL(req.url).pathname }),
-}
+  fetch: (req: Request) => Response.json({path: new URL(req.url).pathname})
+};
 
 const api = new Bunny()
-  .get("/health", "ok")
-  .mount("/legacy", legacy)
-  .mount("/hooks", (req) => new Response(req.method), { bodyLimitBytes: 5_000_000 })
+  .get('/health', 'ok')
+  .mount('/legacy', legacy)
+  .mount('/hooks', (req) => new Response(req.method), {bodyLimitBytes: 5_000_000});
 ```
 
 `GET /legacy/users/42` handler तक `/users/42` के रूप में पहुँचता है, query string और percent-encoding ठीक वैसे ही जैसे वे आए थे। `/legacy` और `/legacy/` उस तक `/` के रूप में पहुँचते हैं। Prefix के नीचे आपका अपना कोई route, जैसे `.get("/legacy/status", ...)`, mount पर भारी पड़ता है।
@@ -109,28 +109,28 @@ BunnyTS को mounted handler के routes की जानकारी नह
 बड़े codebases या plain-object RPC routers के लिए, routes को `route` से immutable values के रूप में declare करें और उन्हें `.use()` या `.router()` से compose करें:
 
 ```ts title="src/routes/posts.ts"
-import { ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const listPosts = route
-  .get("/posts")
-  .query(v.object({ limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20) }))
-  .meta({ name: "posts.list", summary: "List recent posts" })
-  .handle(({ query }) => ok({ limit: query.limit, items: [] }))
+  .get('/posts')
+  .query(v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}))
+  .meta({name: 'posts.list', summary: 'List recent posts'})
+  .handle(({query}) => ok({limit: query.limit, items: []}));
 
 export const getPost = route
-  .get("/posts/:id")
-  .params(v.object({ id: v.pipe(v.string(), v.uuid()) }))
-  .handle(({ params }) => ok({ id: params.id }))
+  .get('/posts/:id')
+  .params(v.object({id: v.pipe(v.string(), v.uuid())}))
+  .handle(({params}) => ok({id: params.id}));
 ```
 
 अलग-अलग routes, routes के arrays, `group("/prefix")` या पूरा ESM namespace mount करें:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import * as posts from "./routes/posts"
+import {Bunny} from '@bunnyts/core';
+import * as posts from './routes/posts';
 
-export default new Bunny().use(posts)
+export default new Bunny().use(posts);
 ```
 
 ## Polymorphic `.use()`
@@ -150,24 +150,24 @@ export default new Bunny().use(posts)
 Bun-native WebSocket routes को `.ws(path, opts)` से register करें। BunnyTS `server.upgrade()` call करने से **पहले** middleware, `.derive()` और schema validation चलाता है, और `.listen()` तथा Bun के default-export server के लिए `app.websocket` को अपने आप expose करता है:
 
 ```ts title="src/routes/chat.ts"
-import { Bunny } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const ChatMessage = v.object({ text: v.pipe(v.string(), v.minLength(1)) })
+const ChatMessage = v.object({text: v.pipe(v.string(), v.minLength(1))});
 
-export default new Bunny().ws("/chat/:room", {
+export default new Bunny().ws('/chat/:room', {
   message: ChatMessage,
-  open({ ws, params }) {
-    ws.subscribe(params.room)
+  open({ws, params}) {
+    ws.subscribe(params.room);
   },
-  onMessage({ ws, params, message }) {
-    ws.publish(params.room, JSON.stringify({ text: message.text }))
-    return { ack: true }
+  onMessage({ws, params, message}) {
+    ws.publish(params.room, JSON.stringify({text: message.text}));
+    return {ack: true};
   },
-  close({ ws, params }) {
-    ws.unsubscribe(params.room)
-  },
-})
+  close({ws, params}) {
+    ws.unsubscribe(params.room);
+  }
+});
 ```
 
 `.ws()` में built-in security defaults:
@@ -181,14 +181,14 @@ export default new Bunny().ws("/chat/:room", {
 Bun `export default new Bunny(...)` को बिना किसी `.listen()` call के natively `process.env.PORT ?? 3000` पर serve करता है। Server options सीधे `new Bunny({ ... })` को दें (या programmatically शुरू करते समय `.listen(...)` call करें):
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   port: 3000,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0',
   idleTimeout: 10,
-  reusePort: true,
-}).get("/health", "ok")
+  reusePort: true
+}).get('/health', 'ok');
 ```
 
 | Option                    | Default                                              | टिप्पणियाँ                                                                                                                                                   |

@@ -1,5 +1,5 @@
 ---
-sourceHash: 5537c89ed7bf
+sourceHash: 0630412c5b4f
 title: Docker e VPS
 seoTitle: Hospede você mesmo uma API BunnyTS com Docker ou em uma VPS
 description: Publique o BunnyTS em contêineres mínimos oven/bun:1.5-alpine ou em qualquer VPS Linux, com reusePort em múltiplos núcleos, drenagem graciosa no SIGTERM e confiança no proxy Caddy ou Nginx.
@@ -34,36 +34,36 @@ CMD ["bun", "run", "dist/app.js"]
 Em hosts Linux com vários núcleos, inicie um worker do Bun por núcleo de CPU, todos compartilhando o mesmo socket via `SO_REUSEPORT`:
 
 ```ts title="src/cluster.ts"
-import { availableParallelism } from "node:os"
+import {availableParallelism} from 'node:os';
 
-const workers = Math.max(1, availableParallelism())
+const workers = Math.max(1, availableParallelism());
 
 for (let i = 0; i < workers; i++) {
-  Bun.spawn(["bun", "run", "dist/app.js"], {
-    env: { ...process.env, BUNNY_REUSE_PORT: "1" },
-    stdout: "inherit",
-    stderr: "inherit",
-  })
+  Bun.spawn(['bun', 'run', 'dist/app.js'], {
+    env: {...process.env, BUNNY_REUSE_PORT: '1'},
+    stdout: 'inherit',
+    stderr: 'inherit'
+  });
 }
 ```
 
 Ative `reusePort` no seu app:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
+import {Bunny, ok} from '@bunnyts/core';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
 
 export default new Bunny({
   port: Number(process.env.PORT ?? 3000),
-  hostname: "0.0.0.0",
-  reusePort: process.env.BUNNY_REUSE_PORT === "1",
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
 })
   .use(log())
-  .use(health({ cacheMs: 2_000 }))
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () => ok({ ok: true }))
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true}));
 ```
 
 ## 3. Confiança no proxy reverso (Caddy / Nginx)
@@ -84,11 +84,11 @@ api.example.com {
 O Docker dá 10 segundos aos contêineres antes do `SIGKILL` (o Kubernetes dá 30 segundos). O BunnyTS drena as conexões abertas por 9 segundos por padrão e depois libera os plugins e os recursos decorados (`[Symbol.asyncDispose]()`). Para endpoints de streaming mais longos, aumente tanto o período de tolerância de parada do seu orquestrador quanto a janela de drenagem do BunnyTS:
 
 ```ts title="src/server.ts"
-import app from "./app"
+import app from './app';
 
 app.listen({
   port: Number(process.env.PORT ?? 3000),
-  hostname: "0.0.0.0",
-  drainTimeoutMs: 25_000,
-})
+  hostname: '0.0.0.0',
+  drainTimeoutMs: 25_000
+});
 ```

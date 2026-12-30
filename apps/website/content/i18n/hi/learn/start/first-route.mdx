@@ -1,13 +1,13 @@
 ---
-sourceHash: e1bafd4cb7ae
+sourceHash: 5bedc604ece7
 ---
 
 BunnyTS app एक `Bunny` instance होता है जिस पर routes chain किए जाते हैं। हर verb method एक path और एक handler लेता है:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
-export default new Bunny().get("/health", () => ok({ ok: true }))
+export default new Bunny().get('/health', () => ok({ok: true}));
 ```
 
 `ok()` अपने argument को JSON के रूप में `200` के साथ लौटाता है।
@@ -17,12 +17,12 @@ export default new Bunny().get("/health", () => ok({ ok: true }))
 `:` से शुरू होने वाला segment एक parameter होता है। उसकी value `params` में आती है, और path string से पहले ही typed होती है:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
-export default new Bunny().get("/users/:id", ({ params }) => {
+export default new Bunny().get('/users/:id', ({params}) => {
   // params.id is a string. params.name would be a type error.
-  return ok({ id: params.id })
-})
+  return ok({id: params.id});
+});
 ```
 
 ## आपका काम

@@ -1,6 +1,6 @@
 ---
-sourceHash: 6eb7214e529e
-title: "@bunnyts/auth-jwt"
+sourceHash: 31486f67e3e4
+title: '@bunnyts/auth-jwt'
 seoTitle: 适用于 Bun 的 JWT 认证中间件
 description: HS256/RS256 JWT 验证中间件与插件，严格强制密钥的最小长度。
 ---
@@ -16,18 +16,18 @@ bunny add auth-jwt
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
       secret: process.env.JWT_SECRET!,
-      issuer: "https://auth.example.com",
-      audience: "api",
-    }),
+      issuer: 'https://auth.example.com',
+      audience: 'api'
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 中间件保护的是在它**之后**注册的路由，所以要把登录等公开路由放在前面。若要不论顺序地保护每一个路由，请使用 `authJwtPlugin({ secret })`，再用 `meta: { auth: false }` 放开个别路由，包括 `/health` 这类静态文本路由。
@@ -39,8 +39,8 @@ export default new Bunny()
 当令牌由其他方签发时，用下面其中一项代替 `secret`：
 
 ```ts
-authJwt({ jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json", issuer, audience })
-authJwt({ publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience })
+authJwt({jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json', issuer, audience});
+authJwt({publicKey: process.env.JWT_PUBLIC_KEY!, issuer, audience});
 ```
 
 | 选项           | 默认值               | 说明                                                     |

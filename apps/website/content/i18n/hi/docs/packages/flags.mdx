@@ -1,6 +1,6 @@
 ---
-sourceHash: 2edf333edf18
-title: "@bunnyts/flags"
+sourceHash: 39e0a2752f99
+title: '@bunnyts/flags'
 seoTitle: OpenFeature के साथ BunnyTS APIs के लिए Feature Flags
 description: BunnyTS API में LaunchDarkly, PostHog या किसी भी दूसरे OpenFeature provider से feature flags पढ़ें।
 ---
@@ -16,19 +16,19 @@ bunny add flags
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { flags } from "@bunnyts/flags"
-import { OpenFeature } from "@openfeature/server-sdk"
-import { provider } from "./flags"
+import {Bunny} from '@bunnyts/core';
+import {flags} from '@bunnyts/flags';
+import {OpenFeature} from '@openfeature/server-sdk';
+import {provider} from './flags';
 
-await OpenFeature.setProviderAndWait(provider)
+await OpenFeature.setProviderAndWait(provider);
 
 export default new Bunny()
-  .use(flags(OpenFeature, { context: ({ ctx }) => ({ targetingKey: ctx.auth?.current?.user.id }) }))
-  .get("/search", async ({ ctx }) => {
-    const beta = await ctx.flags!.boolean("new-search", false)
-    return { engine: beta ? "new" : "old" }
-  })
+  .use(flags(OpenFeature, {context: ({ctx}) => ({targetingKey: ctx.auth?.current?.user.id})}))
+  .get('/search', async ({ctx}) => {
+    const beta = await ctx.flags!.boolean('new-search', false);
+    return {engine: beta ? 'new' : 'old'};
+  });
 ```
 
 दूसरा argument default है। यह आपको तब मिलता है जब flag मौजूद नहीं है, उसका type कोई और है, या service तक पहुँचा नहीं जा सकता। `string()`, `number()` और `object()` भी इसी तरह काम करते हैं।
@@ -40,20 +40,20 @@ export default new Bunny()
 ### PostHog
 
 ```ts title="src/flags.ts"
-import { PostHogServerProvider } from "@posthog/openfeature-node-provider"
-import { PostHog } from "posthog-node"
+import {PostHogServerProvider} from '@posthog/openfeature-node-provider';
+import {PostHog} from 'posthog-node';
 
 export const provider = new PostHogServerProvider(
-  new PostHog(process.env.POSTHOG_API_KEY!, { host: process.env.POSTHOG_HOST }),
-)
+  new PostHog(process.env.POSTHOG_API_KEY!, {host: process.env.POSTHOG_HOST})
+);
 ```
 
 ### LaunchDarkly
 
 ```ts title="src/flags.ts"
-import { LaunchDarklyProvider } from "@launchdarkly/openfeature-node-server"
+import {LaunchDarklyProvider} from '@launchdarkly/openfeature-node-server';
 
-export const provider = new LaunchDarklyProvider(process.env.LAUNCHDARKLY_SDK_KEY!)
+export const provider = new LaunchDarklyProvider(process.env.LAUNCHDARKLY_SDK_KEY!);
 ```
 
 OpenFeature [बाक़ी providers](https://openfeature.dev/ecosystem) की सूची देता है।

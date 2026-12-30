@@ -1,5 +1,5 @@
 ---
-sourceHash: 263193d40f55
+sourceHash: 4a1626c73580
 ---
 
 किसी request का बुरा अंत दो तरह से होता है, और BunnyTS दोनों के साथ अलग बर्ताव करता है।
@@ -13,21 +13,21 @@ sourceHash: 263193d40f55
 अपेक्षित किस्म के लिए `BunnyError` throw करें। `createError()` उसे एक status, एक स्थिर `code`, एक message और वैकल्पिक `why` और `fix` text से बनाता है:
 
 ```ts title="src/routes/billing.ts"
-import { Bunny, createError, ok } from "@bunnyts/core"
+import {Bunny, createError, ok} from '@bunnyts/core';
 
-const customers = new Map<string, { id: string }>()
+const customers = new Map<string, {id: string}>();
 
-export const billing = new Bunny().post("/customers/:id/charges", ({ params }) => {
+export const billing = new Bunny().post('/customers/:id/charges', ({params}) => {
   if (!customers.has(params.id)) {
     throw createError({
       status: 404,
-      code: "customer_not_found",
-      message: "Customer record does not exist",
-      fix: "Create a customer via POST /customers before charging.",
-    })
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
   }
-  return ok({ charged: true })
-})
+  return ok({charged: true});
+});
 ```
 
 आप जो भी field set करते हैं, वह client को एक `error` object के अंदर भेजा जाता है:

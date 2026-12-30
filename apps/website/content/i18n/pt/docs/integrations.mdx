@@ -1,5 +1,5 @@
 ---
-sourceHash: 1c60098c0e10
+sourceHash: 7d1e3363fac7
 title: Integrações
 seoTitle: Stripe, Clerk, Sentry e mais para APIs BunnyTS
 description: Ligue uma API BunnyTS a Better Auth, Clerk, Stripe, Polar, Sentry, PostHog, LaunchDarkly e a qualquer serviço com webhooks.
@@ -43,19 +43,19 @@ Os componentes para a mesma tarefa funcionam da mesma maneira. A sessão está e
 Um serviço que apenas é chamado, como o Resend para email ou a OpenAI, não precisa de componente. Crie o respetivo cliente e use-o numa rota:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { Resend } from "resend"
+import {Bunny} from '@bunnyts/core';
+import {Resend} from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY!)
+const resend = new Resend(process.env.RESEND_API_KEY!);
 
-export default new Bunny().post("/invites", async () => {
-  const { error } = await resend.emails.send({
-    from: "Acme <hi@example.com>",
-    to: "ada@example.com",
+export default new Bunny().post('/invites', async () => {
+  const {error} = await resend.emails.send({
+    from: 'Acme <hi@example.com>',
+    to: 'ada@example.com',
     subject: "You're invited",
-    text: "Welcome!",
-  })
-  if (error) throw new Error(error.message)
-  return { sent: true }
-})
+    text: 'Welcome!'
+  });
+  if (error) throw new Error(error.message);
+  return {sent: true};
+});
 ```

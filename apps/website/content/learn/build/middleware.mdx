@@ -5,13 +5,13 @@ Handlers should not each parse the same header or repeat the same check. BunnyTS
 `.derive()` runs once per request and adds what it returns to `ctx`, typed, for every route registered after it:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .derive(({ req }) => ({
-    locale: req.headers.get("accept-language") ?? "en",
+  .derive(({req}) => ({
+    locale: req.headers.get('accept-language') ?? 'en'
   }))
-  .get("/greeting", ({ ctx }) => ok({ locale: ctx.locale }))
+  .get('/greeting', ({ctx}) => ok({locale: ctx.locale}));
 ```
 
 For something built once when the app starts, such as a database client, use `.decorate()`.
@@ -21,27 +21,27 @@ For something built once when the app starts, such as a database client, use `.d
 A middleware receives `{ ctx, input, req, path, params, next }`. Calling `next()` runs the rest of the chain and returns the response, which you can change before returning it:
 
 ```ts title="src/middleware/timing.ts"
-import { type Middleware } from "@bunnyts/core"
+import {type Middleware} from '@bunnyts/core';
 
-export const serverTiming: Middleware = async ({ next }) => {
-  const start = performance.now()
-  const res = await next()
+export const serverTiming: Middleware = async ({next}) => {
+  const start = performance.now();
+  const res = await next();
   if (res instanceof Response) {
-    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+    res.headers.set('server-timing', `app;dur=${(performance.now() - start).toFixed(2)}`);
   }
-  return res
-}
+  return res;
+};
 ```
 
 Returning a response without calling `next()` stops the request there. The handler never runs:
 
 ```ts title="src/middleware/reports-off.ts"
-import { type Middleware, forbidden } from "@bunnyts/core"
+import {type Middleware, forbidden} from '@bunnyts/core';
 
-export const reportsOff: Middleware = async ({ path, next }) => {
-  if (path.startsWith("/reports")) return forbidden({ code: "reports_disabled" })
-  return next()
-}
+export const reportsOff: Middleware = async ({path, next}) => {
+  if (path.startsWith('/reports')) return forbidden({code: 'reports_disabled'});
+  return next();
+};
 ```
 
 Attach middleware with `.use()`. It applies to the routes registered on that app, in the order it was added.

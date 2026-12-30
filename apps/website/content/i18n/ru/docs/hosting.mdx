@@ -1,5 +1,5 @@
 ---
-sourceHash: 3fdef5eca500
+sourceHash: 25bef5588d04
 title: Хостинг
 seoTitle: Хостинг с нативной поддержкой Bun для API на BunnyTS
 description: Разверните BunnyTS на платформах с нативной поддержкой Bun — Fly.io, Railway, Render, Unkey, Vercel Functions либо Docker и VPS — без адаптеров среды выполнения.
@@ -34,29 +34,29 @@ BunnyTS рассчитан на **нативную работу в Bun** (`Bun.s
 4. **Явно настройте доверие к прокси.** `clientIp()` в BunnyTS по умолчанию игнорирует `X-Forwarded-For`, чтобы вызывающая сторона не могла обойти ограничение частоты запросов или IP-фильтры подделкой адреса. Задайте `trustedProxies` или `trustedHeader` в соответствии с edge-прокси вашего хостинга.
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { createEnv, e, fly, bunnyEnv, secret } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
+import {Bunny, ok} from '@bunnyts/core';
+import {createEnv, e, fly, bunnyEnv, secret} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
 
 const env = createEnv({
   extends: [fly()],
   server: {
-    PORT: e.port({ default: 3000 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-  },
-})
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
   .use(health())
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () => ok({ ok: true, region: env.FLY_REGION ?? "local" }))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true, region: env.FLY_REGION ?? 'local'}));
 ```
 
 <Callout title="Проверка в CI">

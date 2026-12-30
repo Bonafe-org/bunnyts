@@ -1,6 +1,6 @@
 ---
-sourceHash: f68d8a13b4fb
-title: "@bunnyts/effect-otel"
+sourceHash: 374724fda864
+title: '@bunnyts/effect-otel'
 seoTitle: Effect OpenTelemetry Package
 description: Effect spans को अपने OpenTelemetry tracer के ज़रिए export करें, उस request span के नीचे nested जिसे @bunnyts/otel खोलता है।
 ---
@@ -21,27 +21,27 @@ bun add effect @opentelemetry/api
 `effectOtel()` को `otel()` के बाद, उसी tracer के साथ register करें:
 
 ```ts title="src/app.ts"
-import { ok } from "@bunnyts/core"
-import { bunnyEffect } from "@bunnyts/effect"
-import { effectOtel } from "@bunnyts/effect-otel"
-import { otel } from "@bunnyts/otel"
-import { trace } from "@opentelemetry/api"
-import { Effect } from "effect"
+import {ok} from '@bunnyts/core';
+import {bunnyEffect} from '@bunnyts/effect';
+import {effectOtel} from '@bunnyts/effect-otel';
+import {otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
 
-const tracer = trace.getTracer("billing-api")
+const tracer = trace.getTracer('billing-api');
 
 const loadInvoice = (id: string) =>
-  Effect.succeed({ id, total: 4200 }).pipe(
-    Effect.tap(() => Effect.annotateCurrentSpan("invoice.id", id)),
-    Effect.withSpan("db.loadInvoice"),
-  )
+  Effect.succeed({id, total: 4200}).pipe(
+    Effect.tap(() => Effect.annotateCurrentSpan('invoice.id', id)),
+    Effect.withSpan('db.loadInvoice')
+  );
 
 export default bunnyEffect()
-  .use(otel({ tracer }))
-  .use(effectOtel({ tracer }))
-  .get("/invoices/:id", function* ({ params }) {
-    return ok(yield* loadInvoice(params.id))
-  })
+  .use(otel({tracer}))
+  .use(effectOtel({tracer}))
+  .get('/invoices/:id', function* ({params}) {
+    return ok(yield* loadInvoice(params.id));
+  });
 ```
 
 `/invoices/inv_1` पर एक request एक ही trace में दो spans export करती है: `GET /invoices/:id`, और उसके child के रूप में `db.loadInvoice`, जिस पर `invoice.id` attribute होता है।
@@ -55,15 +55,15 @@ export default bunnyEffect()
 Background job के पास कोई request span नहीं होता जिससे वह जुड़ सके। Effect को tracer सीधे दें, `otelTracerLayer(tracer)` या `Effect.withTracer(otelTracer(tracer))` के साथ:
 
 ```ts title="src/jobs/reconcile.ts"
-import { otelTracerLayer } from "@bunnyts/effect-otel"
-import { trace } from "@opentelemetry/api"
-import { Effect } from "effect"
+import {otelTracerLayer} from '@bunnyts/effect-otel';
+import {trace} from '@opentelemetry/api';
+import {Effect} from 'effect';
 
-const reconcile = Effect.log("reconciling").pipe(Effect.withSpan("jobs.reconcile"))
+const reconcile = Effect.log('reconciling').pipe(Effect.withSpan('jobs.reconcile'));
 
 await Effect.runPromise(
-  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer("billing-jobs")))),
-)
+  reconcile.pipe(Effect.provide(otelTracerLayer(trace.getTracer('billing-jobs'))))
+);
 ```
 
 ## भरोसा

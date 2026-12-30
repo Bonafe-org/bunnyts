@@ -1,6 +1,6 @@
 ---
-sourceHash: 245ce282fc72
-title: "@bunnyts/oauth"
+sourceHash: fd81a499b2c7
+title: '@bunnyts/oauth'
 seoTitle: 适用于 BunnyTS API 的 OAuth 2.1 与 OIDC 登录流程
 description: 零依赖的 OAuth 2.1 和 OpenID Connect 登录流程，强制使用 PKCE S256，提供签名的事务 cookie、基于 JWKS 的 ID 令牌校验以及 ctx.auth 集成。
 ---
@@ -20,42 +20,42 @@ bunny add oauth
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { github, google, oauth, oidc, requireSession } from "@bunnyts/oauth"
-import { memorySessions, session } from "@bunnyts/session"
+import {Bunny} from '@bunnyts/core';
+import {github, google, oauth, oidc, requireSession} from '@bunnyts/oauth';
+import {memorySessions, session} from '@bunnyts/session';
 
 const auth = oauth({
   providers: [
     google({
       clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!
     }),
     github({
       clientId: process.env.GITHUB_CLIENT_ID!,
-      clientSecret: process.env.GITHUB_CLIENT_SECRET!,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET!
     }),
     oidc({
-      id: "okta",
-      issuer: "https://acme.okta.com/oauth2/default",
+      id: 'okta',
+      issuer: 'https://acme.okta.com/oauth2/default',
       clientId: process.env.OKTA_CLIENT_ID!,
-      clientSecret: process.env.OKTA_CLIENT_SECRET!,
-    }),
+      clientSecret: process.env.OKTA_CLIENT_SECRET!
+    })
   ],
-  redirectBase: "https://api.example.com",
+  redirectBase: 'https://api.example.com',
   cookieSecret: process.env.OAUTH_COOKIE_SECRET!, // >= 32 bytes
-  onSignIn: ({ provider, profile }) => ({
+  onSignIn: ({provider, profile}) => ({
     id: `${provider}:${profile.sub}`,
     email: profile.email ?? null,
-    name: profile.name ?? null,
-  }),
-})
+    name: profile.name ?? null
+  })
+});
 
 export default new Bunny()
-  .use(session({ secret: process.env.SESSION_SECRET!, store: memorySessions() }))
+  .use(session({secret: process.env.SESSION_SECRET!, store: memorySessions()}))
   .use(auth)
-  .get("/me", { use: [requireSession()] }, async ({ ctx }) => ({
-    user: await ctx.auth.require(),
-  }))
+  .get('/me', {use: [requireSession()]}, async ({ctx}) => ({
+    user: await ctx.auth.require()
+  }));
 ```
 
 这会在 `basePath`（默认为 `/auth`）下挂载三个路由：
@@ -69,36 +69,36 @@ export default new Bunny()
 在挂载的子应用上使用 `auth.withAuth`，可以为 `ctx.auth` 提供类型而无需重新挂载登录路由；或者使用 `auth.handlers(providerId)` 把某个提供商挂载到自定义路径上：
 
 ```ts title="src/routes.ts"
-import { Bunny } from "@bunnyts/core"
-import { github, oauth, requireSession } from "@bunnyts/oauth"
-import { memorySessions, session } from "@bunnyts/session"
+import {Bunny} from '@bunnyts/core';
+import {github, oauth, requireSession} from '@bunnyts/oauth';
+import {memorySessions, session} from '@bunnyts/session';
 
 const auth = oauth({
-  providers: [github({ clientId: "id", clientSecret: "secret" })],
-  redirectBase: "https://api.example.com",
-  cookieSecret: "replace-with-at-least-32-bytes-of-secret-material",
-  onSignIn: ({ profile }) => ({ id: profile.sub }),
-})
+  providers: [github({clientId: 'id', clientSecret: 'secret'})],
+  redirectBase: 'https://api.example.com',
+  cookieSecret: 'replace-with-at-least-32-bytes-of-secret-material',
+  onSignIn: ({profile}) => ({id: profile.sub})
+});
 
-const custom = auth.handlers("github", {
-  redirectUri: "https://api.example.com/login/github/cb",
-})
+const custom = auth.handlers('github', {
+  redirectUri: 'https://api.example.com/login/github/cb'
+});
 
 const account = new Bunny()
   .use(auth.withAuth)
   .use(requireSession())
-  .get("/profile", async ({ ctx }) => ({ user: await ctx.auth.require() }))
+  .get('/profile', async ({ctx}) => ({user: await ctx.auth.require()}));
 
 export default new Bunny()
   .use(
     session({
-      secret: "replace-with-at-least-32-bytes-of-secret-material",
-      store: memorySessions(),
-    }),
+      secret: 'replace-with-at-least-32-bytes-of-secret-material',
+      store: memorySessions()
+    })
   )
-  .get("/login/github", custom.login)
-  .get("/login/github/cb", custom.callback)
-  .use("/account", account)
+  .get('/login/github', custom.login)
+  .get('/login/github/cb', custom.callback)
+  .use('/account', account);
 ```
 
 ## 安全默认值

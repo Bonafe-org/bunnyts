@@ -1,5 +1,5 @@
 ---
-sourceHash: 0fe2badf088e
+sourceHash: 497e9f2e7852
 title: Webhooks
 seoTitle: 在 Bun 中接收带类型、经过验证的 Webhook
 description: 在 BunnyTS API 中接收来自 Resend、Clerk、Supabase、Svix 等服务的已签名 webhook，每种事件都有一个带类型的处理函数。
@@ -8,24 +8,24 @@ description: 在 BunnyTS API 中接收来自 Resend、Clerk、Supabase、Svix �
 [`@bunnyts/webhook`](/docs/packages/webhook) 中的 `webhookEvents()` 会添加一个路由，它验证每一次投递，并调用与其类型对应的处理函数：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { webhookEvents } from "@bunnyts/webhook"
+import {Bunny} from '@bunnyts/core';
+import {webhookEvents} from '@bunnyts/webhook';
 
 type MailEvent =
-  | { type: "email.delivered"; data: { email_id: string } }
-  | { type: "email.bounced"; data: { email_id: string; to: string[] } }
+  | {type: 'email.delivered'; data: {email_id: string}}
+  | {type: 'email.bounced'; data: {email_id: string; to: string[]}};
 
 export default new Bunny().use(
   webhookEvents<MailEvent>({
-    path: "/webhooks/resend",
+    path: '/webhooks/resend',
     secret: process.env.RESEND_WEBHOOK_SECRET!,
     on: {
-      "email.bounced": async (event) => {
-        await stopMailing(event.data.to)
-      },
-    },
-  }),
-)
+      'email.bounced': async (event) => {
+        await stopMailing(event.data.to);
+      }
+    }
+  })
+);
 ```
 
 ## 服务
@@ -46,13 +46,13 @@ export default new Bunny().use(
 
 ```ts
 webhookEvents<AcmeEvent>({
-  path: "/webhooks/acme",
+  path: '/webhooks/acme',
   verify: async (body, headers) => {
-    const event = await acme.webhooks.verify(body, headers.get("acme-signature"))
-    return { event, id: event.id }
+    const event = await acme.webhooks.verify(body, headers.get('acme-signature'));
+    return {event, id: event.id};
   },
-  on: {},
-})
+  on: {}
+});
 ```
 
 每个处理函数还会拿到 `{ id, req, ctx }`。同一次投递被重新发送时，`id` 保持不变，所以可以用它来[跳过重复的投递](/docs/integrations/billing#duplicates-and-order)。

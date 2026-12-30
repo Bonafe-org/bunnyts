@@ -1,5 +1,5 @@
 ---
-sourceHash: b848487cb24a
+sourceHash: e0fcb47c0512
 title: 认证与会话
 seoTitle: Bun 中的 JWT 认证与 Cookie 会话
 description: 验证 JWT，使用 SQLite 或内存存储管理 Cookie 会话，强制校验 CSRF 令牌，并对认证路由限流。
@@ -14,16 +14,16 @@ BunnyTS 提供可组合的认证、会话和限流模块，可以通过注册表
 验证 `Authorization: Bearer <token>` 请求头，并填充 `ctx.user`（或你自定义的 claim 类型）：
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
-      secret: process.env.JWT_SECRET!, // minimum 32 bytes
-    }),
+      secret: process.env.JWT_SECRET! // minimum 32 bytes
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 中间件保护的是在它**之后**注册的路由，所以要把登录等公开路由放在前面。如果想不论顺序保护所有路由，请使用 `authJwtPlugin({ secret })`，再用 `meta: { auth: false }` 逐个放开路由，包括 `/health` 这类静态文本路由。
@@ -39,18 +39,18 @@ export default new Bunny()
 Auth0、Clerk、Cognito、Entra ID 等服务使用私钥为令牌签名，并公开对应的公钥。传入它们的 JWKS 地址来代替密钥：
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authJwt } from "@bunnyts/auth-jwt"
+import {Bunny, ok} from '@bunnyts/core';
+import {authJwt} from '@bunnyts/auth-jwt';
 
 export default new Bunny()
   .use(
     authJwt({
-      jwksUrl: "https://acme.eu.auth0.com/.well-known/jwks.json",
-      issuer: "https://acme.eu.auth0.com/",
-      audience: "https://api.example.com",
-    }),
+      jwksUrl: 'https://acme.eu.auth0.com/.well-known/jwks.json',
+      issuer: 'https://acme.eu.auth0.com/',
+      audience: 'https://api.example.com'
+    })
   )
-  .get("/me", ({ ctx }) => ok({ user: ctx.user }))
+  .get('/me', ({ctx}) => ok({user: ctx.user}));
 ```
 
 务必设置 `issuer` 和 `audience`：缺少它们时，提供商为其他应用签发的令牌也会被接受。如果只有一个固定的密钥，请使用 `publicKey`，值为 PEM 字符串或 JWK。支持的算法见 [`@bunnyts/auth-jwt`](/docs/packages/auth-jwt)。
@@ -60,37 +60,37 @@ export default new Bunny()
 BunnyTS 没有角色组件，因为角色的含义取决于你的数据。一个守卫只需要几行中间件：
 
 ```ts title="src/middleware/roles.ts"
-import { type Middleware, createError } from "@bunnyts/core"
+import {type Middleware, createError} from '@bunnyts/core';
 
 export function requireRole(...allowed: readonly string[]): Middleware {
-  return ({ ctx, next }) => {
-    const role = (ctx.user as { role?: string } | undefined)?.role
+  return ({ctx, next}) => {
+    const role = (ctx.user as {role?: string} | undefined)?.role;
     if (!role || !allowed.includes(role)) {
       throw createError({
         status: 403,
-        code: "forbidden",
+        code: 'forbidden',
         message: "You don't have access to this.",
-        fix: `Use an account with one of these roles: ${allowed.join(", ")}.`,
-      })
+        fix: `Use an account with one of these roles: ${allowed.join(', ')}.`
+      });
     }
-    return next()
-  }
+    return next();
+  };
 }
 ```
 
 把它加在认证之后，可以加到单个路由上，也可以加到整个子应用上：
 
 ```ts title="src/app.ts"
-import { authJwt } from "@bunnyts/auth-jwt"
-import { Bunny, noContent, route } from "@bunnyts/core"
-import { requireRole } from "./middleware/roles"
+import {authJwt} from '@bunnyts/auth-jwt';
+import {Bunny, noContent, route} from '@bunnyts/core';
+import {requireRole} from './middleware/roles';
 
 const removeUser = route
-  .delete("/users/:id")
-  .use(requireRole("admin"))
-  .handle(() => noContent())
+  .delete('/users/:id')
+  .use(requireRole('admin'))
+  .handle(() => noContent());
 
-export default new Bunny().use(authJwt({ secret: process.env.JWT_SECRET! })).use(removeUser)
+export default new Bunny().use(authJwt({secret: process.env.JWT_SECRET!})).use(removeUser);
 ```
 
 令牌中的角色在令牌过期之前一直有效。如果移除角色必须立即生效，请用 `loadUser` 查询用户，而不要信任 claim。对单条记录的访问控制（例如“该项目的成员”）应该放在处理函数里，也就是加载这条记录的地方。[workspace-api 示例](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/workspace-api)两种做法都用到了。
@@ -100,31 +100,31 @@ export default new Bunny().use(authJwt({ secret: process.env.JWT_SECRET! })).use
 将 `session()` 与 `sqliteSessions({ path })`（基于 `bun:sqlite`）或 `memorySessions()` 搭配使用，并配合 `csrfGuard()` 保护通过 Cookie 认证的变更操作：
 
 ```ts title="src/app.ts"
-import { Bunny, noContent, ok } from "@bunnyts/core"
-import { csrfGuard, session } from "@bunnyts/session"
-import { sqliteSessions } from "@bunnyts/session/sqlite"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
 
 export default new Bunny()
   .use(
     session({
       secret: process.env.SESSION_SECRET!,
-      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
-      cookieName: "sid",
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
       ttlMs: 7 * 24 * 60 * 60 * 1000,
       rolling: true,
-      sameSite: "Lax",
-    }),
+      sameSite: 'Lax'
+    })
   )
   .use(csrfGuard())
-  .post("/login", async ({ ctx }) => {
-    await ctx.session.regenerate()
-    ctx.session.set("userId", "u_1")
-    return ok({ signedIn: true })
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
   })
-  .post("/logout", async ({ ctx }) => {
-    await ctx.session.destroy()
-    return noContent()
-  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
 ```
 
 | 会话选项     | 默认值                | 说明                                                         |
@@ -142,20 +142,20 @@ export default new Bunny()
 使用 `rateLimit()` 或 `authRateLimit()` 保护公开端点和登录路由：
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
-import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
+import {Bunny, ok} from '@bunnyts/core';
+import {authRateLimit, rateLimit} from '@bunnyts/rate-limit';
+import {sqliteRateLimit} from '@bunnyts/rate-limit/sqlite';
 
 export default new Bunny()
   .use(
     rateLimit({
-      window: "1m",
+      window: '1m',
       limit: 120,
-      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
-    }),
+      store: sqliteRateLimit({path: './.bunny/ratelimit.sqlite'})
+    })
   )
-  .use(authRateLimit({ window: "1m", limit: 5 }))
-  .post("/login", { meta: { authEndpoint: true } }, () => ok({ ok: true }))
+  .use(authRateLimit({window: '1m', limit: 5}))
+  .post('/login', {meta: {authEndpoint: true}}, () => ok({ok: true}));
 ```
 
 `authRateLimit()` 只覆盖标记了 `meta: { authEndpoint: true }` 的路由。
@@ -163,7 +163,7 @@ export default new Bunny()
 如果要按用户而不是按地址计数，请传入 `key`。`rateLimit()` 加在认证中间件之后时可以读到 `ctx.user`：
 
 ```ts
-rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
+rateLimit({window: '1m', limit: 600, key: (req, ctx) => String(ctx.user?.id)});
 ```
 
 `authRateLimit()` 在所有中间件之前运行，所以它的 `key` 能读到 `.derive()` 提供的值，但读不到 `ctx.user`。

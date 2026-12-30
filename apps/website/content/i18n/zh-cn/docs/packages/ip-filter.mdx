@@ -1,6 +1,6 @@
 ---
-sourceHash: 34d1c7c71e4e
-title: "@bunnyts/ip-filter"
+sourceHash: cc5815a6b675
+title: '@bunnyts/ip-filter'
 seoTitle: 适用于 Bun 的 IP 允许列表与拒绝列表
 description: 预编译的 IPv4 和 IPv6 CIDR 允许列表与拒绝列表插件和中间件，支持受信任代理。
 ---
@@ -16,18 +16,18 @@ bunny add ip-filter
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { ipFilterPlugin } from "@bunnyts/ip-filter"
+import {Bunny, ok} from '@bunnyts/core';
+import {ipFilterPlugin} from '@bunnyts/ip-filter';
 
 export default new Bunny()
   .use(
     ipFilterPlugin({
-      allow: ["127.0.0.1", "10.0.0.0/8", "::1", "2001:db8::/32"],
-      deny: ["10.0.0.99"],
-      trustedProxies: 1,
-    }),
+      allow: ['127.0.0.1', '10.0.0.0/8', '::1', '2001:db8::/32'],
+      deny: ['10.0.0.99'],
+      trustedProxies: 1
+    })
   )
-  .get("/internal", () => ok({ ok: true }))
+  .get('/internal', () => ok({ok: true}));
 ```
 
 `ipFilterPlugin()` 在路由之前检查每个请求，包括在它之前注册的路由和不存在的路径。如果只想限制某个子应用或单个路由，请使用 `ipFilter()` 中间件。用 `compileIpMatcher(rules)` 可以在任何地方复用编译好的 CIDR 匹配器。

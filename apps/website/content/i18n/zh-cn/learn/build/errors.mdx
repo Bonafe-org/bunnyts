@@ -1,5 +1,5 @@
 ---
-sourceHash: 263193d40f55
+sourceHash: 4a1626c73580
 ---
 
 请求出错的方式有两种，BunnyTS 对它们的处理也不同。
@@ -13,21 +13,21 @@ sourceHash: 263193d40f55
 对于预期内的失败，抛出 `BunnyError`。`createError()` 根据状态码、稳定的 `code`、消息以及可选的 `why` 和 `fix` 文本构建出这样一个错误：
 
 ```ts title="src/routes/billing.ts"
-import { Bunny, createError, ok } from "@bunnyts/core"
+import {Bunny, createError, ok} from '@bunnyts/core';
 
-const customers = new Map<string, { id: string }>()
+const customers = new Map<string, {id: string}>();
 
-export const billing = new Bunny().post("/customers/:id/charges", ({ params }) => {
+export const billing = new Bunny().post('/customers/:id/charges', ({params}) => {
   if (!customers.has(params.id)) {
     throw createError({
       status: 404,
-      code: "customer_not_found",
-      message: "Customer record does not exist",
-      fix: "Create a customer via POST /customers before charging.",
-    })
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
   }
-  return ok({ charged: true })
-})
+  return ok({charged: true});
+});
 ```
 
 你设置的每个字段都会放在一个 `error` 对象里发送给客户端：

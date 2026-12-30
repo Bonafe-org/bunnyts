@@ -1,6 +1,6 @@
 ---
-sourceHash: 4a1833a98180
-title: "@bunnyts/posthog"
+sourceHash: 3a1d70b67544
+title: '@bunnyts/posthog'
 seoTitle: 适用于 BunnyTS API 的 PostHog 分析
 description: 在 BunnyTS API 中捕获与已登录用户关联的 PostHog 事件，并上报意外错误。
 ---
@@ -16,18 +16,18 @@ bunny add posthog
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { posthog } from "@bunnyts/posthog"
-import { PostHog } from "posthog-node"
+import {Bunny} from '@bunnyts/core';
+import {posthog} from '@bunnyts/posthog';
+import {PostHog} from 'posthog-node';
 
-const client = new PostHog(process.env.POSTHOG_API_KEY!, { host: process.env.POSTHOG_HOST })
+const client = new PostHog(process.env.POSTHOG_API_KEY!, {host: process.env.POSTHOG_HOST});
 
 export default new Bunny()
-  .use(posthog(client, { distinctId: ({ ctx }) => ctx.auth?.current?.user.id }))
-  .post("/projects", ({ ctx }) => {
-    ctx.posthog?.capture("project created", { plan: "pro" })
-    return { ok: true }
-  })
+  .use(posthog(client, {distinctId: ({ctx}) => ctx.auth?.current?.user.id}))
+  .post('/projects', ({ctx}) => {
+    ctx.posthog?.capture('project created', {plan: 'pro'});
+    return {ok: true};
+  });
 ```
 
 请使用与前端传给 `posthog.identify()` 的相同的 ID。没有 ID 时，事件是匿名的。一旦请求中有某处读取了会话（例如 `requireSession()`），`ctx.auth.current` 就会被设置。

@@ -1,6 +1,6 @@
 ---
-sourceHash: cf9586ba1d10
-title: "@bunnyts/workos"
+sourceHash: 3e4f727b269b
+title: '@bunnyts/workos'
 seoTitle: BunnyTS APIs के लिए WorkOS AuthKit और Webhooks
 description: WorkOS AuthKit के sealed sessions को ctx.auth पर verify करें, optional token refresh के साथ, और साथ में signed WorkOS webhooks।
 ---
@@ -16,36 +16,36 @@ bunny add workos
 ## उपयोग
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { requireSession, workosAuth, workosWebhook } from "@bunnyts/workos"
-import { WorkOS } from "@workos-inc/node"
+import {Bunny} from '@bunnyts/core';
+import {requireSession, workosAuth, workosWebhook} from '@bunnyts/workos';
+import {WorkOS} from '@workos-inc/node';
 
 const workos = new WorkOS(process.env.WORKOS_API_KEY!, {
-  clientId: process.env.WORKOS_CLIENT_ID!,
-})
+  clientId: process.env.WORKOS_CLIENT_ID!
+});
 
 export default new Bunny()
   .use(
     workosAuth(workos, {
       cookiePassword: process.env.WORKOS_COOKIE_PASSWORD!,
-      autoRefresh: true,
-    }),
+      autoRefresh: true
+    })
   )
   .use(
     workosWebhook(workos, {
       secret: process.env.WORKOS_WEBHOOK_SECRET!,
       on: {
-        "user.created"(event) {
-          console.log(event.data.id, event.data.email)
-        },
-      },
-    }),
+        'user.created'(event) {
+          console.log(event.data.id, event.data.email);
+        }
+      }
+    })
   )
   .use(requireSession())
-  .get("/me", async ({ ctx }) => {
-    const { user, organizationId, role } = await ctx.auth.require()
-    return { id: user.id, organizationId, role }
-  })
+  .get('/me', async ({ctx}) => {
+    const {user, organizationId, role} = await ctx.auth.require();
+    return {id: user.id, organizationId, role};
+  });
 ```
 
 जब `autoRefresh: true` enable होता है, तो expire हो चुके access tokens अपने आप refresh हो जाते हैं और updated `HttpOnly; Secure; SameSite=Lax` cookie `Set-Cookie` के ज़रिए append की जाती है, response की दूसरी cookies को overwrite किए बिना।

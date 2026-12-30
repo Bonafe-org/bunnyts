@@ -1,6 +1,6 @@
 ---
-sourceHash: c37bdb8cc000
-title: "@bunnyts/session"
+sourceHash: 0358674fde66
+title: '@bunnyts/session'
 seoTitle: 适用于 Bun 的 Cookie 会话与 CSRF
 description: 带签名的 HttpOnly cookie 会话，支持 SQLite 持久化和双重提交 CSRF 防护。
 ---
@@ -18,30 +18,30 @@ bunny add session
 `bunny add` 还会向 `.env.local` 写入一个随机的 `SESSION_SECRET`。在生产环境中请另设一个。
 
 ```ts title="src/app.ts"
-import { Bunny, noContent, ok } from "@bunnyts/core"
-import { csrfGuard, session } from "@bunnyts/session"
-import { sqliteSessions } from "@bunnyts/session/sqlite"
+import {Bunny, noContent, ok} from '@bunnyts/core';
+import {csrfGuard, session} from '@bunnyts/session';
+import {sqliteSessions} from '@bunnyts/session/sqlite';
 
 export default new Bunny()
   .use(
     session({
       secret: process.env.SESSION_SECRET!, // >= 32 bytes
-      store: sqliteSessions({ path: "./.bunny/sessions.sqlite" }),
-      cookieName: "sid",
+      store: sqliteSessions({path: './.bunny/sessions.sqlite'}),
+      cookieName: 'sid',
       ttlMs: 7 * 24 * 60 * 60 * 1000,
-      rolling: true,
-    }),
+      rolling: true
+    })
   )
   .use(csrfGuard())
-  .post("/login", async ({ ctx }) => {
-    await ctx.session.regenerate()
-    ctx.session.set("userId", "u_1")
-    return ok({ signedIn: true })
+  .post('/login', async ({ctx}) => {
+    await ctx.session.regenerate();
+    ctx.session.set('userId', 'u_1');
+    return ok({signedIn: true});
   })
-  .post("/logout", async ({ ctx }) => {
-    await ctx.session.destroy()
-    return noContent()
-  })
+  .post('/logout', async ({ctx}) => {
+    await ctx.session.destroy();
+    return noContent();
+  });
 ```
 
 ## 多台服务器
@@ -49,13 +49,13 @@ export default new Bunny()
 内存存储和 SQLite 存储都只属于单台机器。在负载均衡器之后，请把会话放在 Redis 中：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { session } from "@bunnyts/session"
-import { redisSessions } from "@bunnyts/session/redis"
+import {Bunny} from '@bunnyts/core';
+import {session} from '@bunnyts/session';
+import {redisSessions} from '@bunnyts/session/redis';
 
 export default new Bunny().use(
-  session({ secret: process.env.SESSION_SECRET!, store: redisSessions() }),
-)
+  session({secret: process.env.SESSION_SECRET!, store: redisSessions()})
+);
 ```
 
 它使用 Bun 内置的客户端并读取 `REDIS_URL`。传入 `client` 可使用其他连接，传入 `prefix` 可更改键的前缀。如果 Redis 不可用，需要它的请求会以 `500` 失败。
@@ -65,8 +65,8 @@ export default new Bunny().use(
 只有你传给 `ctx.session.set()` 的内容会被保存，并叠加在当时已存储的内容之上，因此两个修改不同键的请求都能保留各自的修改。仅仅修改从会话中取出的对象是不够的；需要重新 set 一次：
 
 ```ts
-const cart = ctx.session.get<string[]>("cart") ?? []
-ctx.session.set("cart", [...cart, "sku_1"])
+const cart = ctx.session.get<string[]>('cart') ?? [];
+ctx.session.set('cart', [...cart, 'sku_1']);
 ```
 
 处理函数抛出错误时什么都不会保存，但 `destroy()` 仍然会让用户退出登录。

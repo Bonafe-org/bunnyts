@@ -1,5 +1,5 @@
 ---
-sourceHash: 771b869bd439
+sourceHash: 4cf574bfb982
 ---
 
 你的路由已经说明了 API 接受什么：路径、方法、schema。`@bunnyts/openapi` 把这些变成一份 OpenAPI 文档，所以描述不会与代码脱节。
@@ -9,17 +9,17 @@ sourceHash: 771b869bd439
 `meta` 存放 schema 无法表达的内容，例如一行摘要：
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const api = new Bunny().get(
-  "/users",
+  '/users',
   {
-    query: v.object({ limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20) }),
-    meta: { summary: "List users" },
+    query: v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}),
+    meta: {summary: 'List users'}
   },
-  ({ query }) => ok({ limit: query.limit, items: [] }),
-)
+  ({query}) => ok({limit: query.limit, items: []})
+);
 ```
 
 ## 构建文档
@@ -27,22 +27,22 @@ export const api = new Bunny().get(
 `openapiHandlers()` 读取构建好的应用。转换器告诉它如何把你的校验器的 schema 转成 JSON Schema：
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { valibotConverter } from "@bunnyts/openapi-valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
 
-const api = new Bunny().get("/health", () => ok({ ok: true }))
+const api = new Bunny().get('/health', () => ok({ok: true}));
 
 const oa = openapiHandlers(api.build(), {
-  title: "My API",
-  version: "1.0.0",
-  specUrl: "/openapi.json",
-  converters: [valibotConverter],
-})
+  title: 'My API',
+  version: '1.0.0',
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
 
-api.get("/openapi.json", ({ req }) => oa.spec(req))
+api.get('/openapi.json', ({req}) => oa.spec(req));
 
-export default api
+export default api;
 ```
 
 `oa.spec(req)` 以这份文档作为响应。[OpenAPI 指南](/docs/openapi)还讲解了可浏览的 `/docs` 页面、响应 schema，以及通过 CLI 写出文件。

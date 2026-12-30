@@ -1,5 +1,5 @@
 ---
-sourceHash: aa265ec3b258
+sourceHash: 6265c9408f2f
 title: Padrões de segurança
 seoTitle: Padrões e cabeçalhos de segurança da API
 description: Seis cabeçalhos de segurança padrão, limite de 1 MB para o corpo, proteção contra prototype pollution, rejeição de method override e verificações de auditoria.
@@ -39,14 +39,14 @@ O cabeçalho `server` é suprimido por padrão (`serverHeader: false`).
 Sobrescreva campos individuais com `.security(...)` ou com as opções do construtor:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   security: {
     bodyLimitBytes: 256 * 1024, // 256 KB
-    requestTimeoutMs: 60_000,
-  },
-}).get("/health", "ok")
+    requestTimeoutMs: 60_000
+  }
+}).get('/health', 'ok');
 ```
 
 ### Atrás de um proxy de borda confiável (`MINIMAL_SECURITY`)
@@ -54,16 +54,16 @@ export default new Bunny({
 Aumentar o limite para o app inteiro também o aumenta para o login e outras rotas públicas. Para uploads, defina-o na rota. Adicione `rawBody: true` para transmitir o corpo em stream em vez de mantê-lo na memória:
 
 ```ts title="src/videos.ts"
-import { Bunny, created } from "@bunnyts/core"
+import {Bunny, created} from '@bunnyts/core';
 
 export const videos = new Bunny().post(
-  "/videos",
-  { bodyLimitBytes: 50_000_000, rawBody: true },
-  async ({ req }) => {
-    await Bun.write("./video.mp4", new Response(req.body))
-    return created({ stored: true })
-  },
-)
+  '/videos',
+  {bodyLimitBytes: 50_000_000, rawBody: true},
+  async ({req}) => {
+    await Bun.write('./video.mp4', new Response(req.body));
+    return created({stored: true});
+  }
+);
 ```
 
 Com `rawBody`, `body` é `undefined`, um esquema `body` não é permitido e o limite se aplica enquanto você lê.
@@ -77,9 +77,9 @@ O limite conta os bytes que chegam, não o cabeçalho `Content-Length`: um corpo
 Se um proxy de borda (Cloudflare, Envoy, nginx) já define os cabeçalhos de resposta, impõe timeouts e bloqueia method overrides, passe `MINIMAL_SECURITY` para eliminar o custo de cabeçalhos por requisição, mantendo `bodyLimitBytes` e `rejectProtoKeys` ativos:
 
 ```ts title="src/app.ts"
-import { Bunny, MINIMAL_SECURITY } from "@bunnyts/core"
+import {Bunny, MINIMAL_SECURITY} from '@bunnyts/core';
 
-export default new Bunny({ security: MINIMAL_SECURITY }).get("/health", "ok")
+export default new Bunny({security: MINIMAL_SECURITY}).get('/health', 'ok');
 ```
 
 ## Auditoria estática de segurança

@@ -1,6 +1,6 @@
 ---
-sourceHash: 61595ec3f546
-title: "@bunnyts/cron"
+sourceHash: bf51a4751574
+title: '@bunnyts/cron'
 seoTitle: Agendador de tarefas cron para Bun
 description: Agendador de tarefas cron e plugin sem dependências, com correspondência por bitmask pré-compilada, prevenção de sobreposição e suporte para fusos horários.
 ---
@@ -16,28 +16,28 @@ bunny add cron
 ## Utilização
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { cron } from "@bunnyts/cron"
+import {Bunny, ok} from '@bunnyts/core';
+import {cron} from '@bunnyts/cron';
 
 export default new Bunny()
   .use(
     cron([
       {
-        name: "prune-sessions",
-        schedule: "*/15 * * * *",
-        timezone: "UTC",
+        name: 'prune-sessions',
+        schedule: '*/15 * * * *',
+        timezone: 'UTC',
         run: async () => {
-          await pruneExpiredSessions()
-        },
+          await pruneExpiredSessions();
+        }
       },
       {
-        name: "heartbeat",
-        schedule: "@every 30s",
-        run: () => console.log("tick"),
-      },
-    ]),
+        name: 'heartbeat',
+        schedule: '@every 30s',
+        run: () => console.log('tick')
+      }
+    ])
   )
-  .get("/jobs", ({ ctx }) => ok({ jobs: ctx.cron?.status() }))
+  .get('/jobs', ({ctx}) => ok({jobs: ctx.cron?.status()}));
 ```
 
 ## Exportações e opções

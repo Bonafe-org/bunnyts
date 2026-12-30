@@ -1,6 +1,6 @@
 ---
-sourceHash: 50151b6c7884
-title: "@bunnyts/rate-limit"
+sourceHash: e44e52e11a96
+title: '@bunnyts/rate-limit'
 seoTitle: Middleware de rate limiting para Bun
 description: Middleware de rate limiting de janela fixa, armazenamento SQLite e plugin de proteção automática dos endpoints de autenticação.
 ---
@@ -16,20 +16,20 @@ bunny add rate-limit
 ## Utilização
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
-import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
+import {Bunny, ok} from '@bunnyts/core';
+import {authRateLimit, rateLimit} from '@bunnyts/rate-limit';
+import {sqliteRateLimit} from '@bunnyts/rate-limit/sqlite';
 
 export default new Bunny()
   .use(
     rateLimit({
-      window: "1m",
+      window: '1m',
       limit: 120,
-      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
-    }),
+      store: sqliteRateLimit({path: './.bunny/ratelimit.sqlite'})
+    })
   )
-  .use(authRateLimit({ window: "1m", limit: 5 }))
-  .post("/login", { meta: { authEndpoint: true } }, () => ok({ ok: true }))
+  .use(authRateLimit({window: '1m', limit: 5}))
+  .post('/login', {meta: {authEndpoint: true}}, () => ok({ok: true}));
 ```
 
 ## Que endereço é limitado
@@ -37,14 +37,14 @@ export default new Bunny()
 A chave é o endereço do socket; os clientes IPv6 são agrupados pelo `/64` canónico, e os endereços IPv4 mapeados de pilha dupla (`::ffff:a.b.c.d`) são convertidos no respetivo endereço IPv4. `X-Forwarded-For` é ignorado, porque os clientes podem dar-lhe qualquer valor. Atrás de um proxy, defina `trustedProxies` com o número de proxies que gere, ou `trustedHeader` com um cabeçalho que o seu edge substitui sempre:
 
 ```ts
-rateLimit({ window: "1m", limit: 120, trustedProxies: 1 })
-authRateLimit({ trustedHeader: "cf-connecting-ip" })
+rateLimit({window: '1m', limit: 120, trustedProxies: 1});
+authRateLimit({trustedHeader: 'cf-connecting-ip'});
 ```
 
 Para contar outra coisa que não o endereço, passe `key`. Devolva a mesma string para os pedidos que partilham um limite:
 
 ```ts
-rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
+rateLimit({window: '1m', limit: 600, key: (req, ctx) => String(ctx.user?.id)});
 ```
 
 `authRateLimit()` é executado antes de todo o middleware, pelo que a sua `key` vê os valores de `.derive()` mas não `ctx.user`. Uma rota com o seu próprio `rateLimit()` fica sujeita aos dois limites.
@@ -54,11 +54,11 @@ rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
 Os armazenamentos em memória e em SQLite pertencem a uma só máquina. Com vários servidores, cada um permitiria o limite completo. Em alternativa, faça a contagem no Redis:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { redisRateLimit } from "@bunnyts/rate-limit/redis"
+import {Bunny} from '@bunnyts/core';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {redisRateLimit} from '@bunnyts/rate-limit/redis';
 
-export default new Bunny().use(rateLimit({ window: "1m", limit: 120, store: redisRateLimit() }))
+export default new Bunny().use(rateLimit({window: '1m', limit: 120, store: redisRateLimit()}));
 ```
 
 Usa o cliente incluído no Bun e lê `REDIS_URL`. Passe `client` para usar outra ligação e `prefix` para alterar o início das chaves. Se o Redis estiver em baixo, os pedidos que precisam dele falham com um `500`.

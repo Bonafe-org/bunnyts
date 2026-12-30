@@ -1,6 +1,6 @@
 ---
-sourceHash: 50151b6c7884
-title: "@bunnyts/rate-limit"
+sourceHash: e44e52e11a96
+title: '@bunnyts/rate-limit'
 seoTitle: 适用于 Bun 的限流中间件
 description: 固定窗口限流中间件、SQLite 存储，以及自动保护认证端点的插件。
 ---
@@ -16,20 +16,20 @@ bunny add rate-limit
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { authRateLimit, rateLimit } from "@bunnyts/rate-limit"
-import { sqliteRateLimit } from "@bunnyts/rate-limit/sqlite"
+import {Bunny, ok} from '@bunnyts/core';
+import {authRateLimit, rateLimit} from '@bunnyts/rate-limit';
+import {sqliteRateLimit} from '@bunnyts/rate-limit/sqlite';
 
 export default new Bunny()
   .use(
     rateLimit({
-      window: "1m",
+      window: '1m',
       limit: 120,
-      store: sqliteRateLimit({ path: "./.bunny/ratelimit.sqlite" }),
-    }),
+      store: sqliteRateLimit({path: './.bunny/ratelimit.sqlite'})
+    })
   )
-  .use(authRateLimit({ window: "1m", limit: 5 }))
-  .post("/login", { meta: { authEndpoint: true } }, () => ok({ ok: true }))
+  .use(authRateLimit({window: '1m', limit: 5}))
+  .post('/login', {meta: {authEndpoint: true}}, () => ok({ok: true}));
 ```
 
 ## 限流针对哪个地址
@@ -37,14 +37,14 @@ export default new Bunny()
 键是套接字的地址；IPv6 调用方按规范的 `/64` 分组，双栈的 IPv4 映射地址（`::ffff:a.b.c.d`）会被还原为对应的 IPv4 地址。`X-Forwarded-For` 会被忽略，因为客户端可以把它设置成任何值。在代理之后，请把 `trustedProxies` 设置为你运行的代理数量，或者把 `trustedHeader` 设置为你的边缘节点始终会覆盖的请求头：
 
 ```ts
-rateLimit({ window: "1m", limit: 120, trustedProxies: 1 })
-authRateLimit({ trustedHeader: "cf-connecting-ip" })
+rateLimit({window: '1m', limit: 120, trustedProxies: 1});
+authRateLimit({trustedHeader: 'cf-connecting-ip'});
 ```
 
 如果要按地址以外的东西计数，请传入 `key`。共享同一限额的请求应返回相同的字符串：
 
 ```ts
-rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
+rateLimit({window: '1m', limit: 600, key: (req, ctx) => String(ctx.user?.id)});
 ```
 
 `authRateLimit()` 在所有中间件之前运行，因此它的 `key` 能看到来自 `.derive()` 的值，但看不到 `ctx.user`。自带 `rateLimit()` 的路由会同时受到两个限额的约束。
@@ -54,11 +54,11 @@ rateLimit({ window: "1m", limit: 600, key: (req, ctx) => String(ctx.user?.id) })
 内存存储和 SQLite 存储都属于单台机器。有多台服务器时，每台都会放行完整的限额。请改为在 Redis 中计数：
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { redisRateLimit } from "@bunnyts/rate-limit/redis"
+import {Bunny} from '@bunnyts/core';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {redisRateLimit} from '@bunnyts/rate-limit/redis';
 
-export default new Bunny().use(rateLimit({ window: "1m", limit: 120, store: redisRateLimit() }))
+export default new Bunny().use(rateLimit({window: '1m', limit: 120, store: redisRateLimit()}));
 ```
 
 它使用 Bun 内置的客户端并读取 `REDIS_URL`。传入 `client` 可以使用另一个连接，传入 `prefix` 可以更改键的开头。如果 Redis 不可用，需要它的请求会以 `500` 失败。

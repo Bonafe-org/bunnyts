@@ -1,6 +1,6 @@
 ---
-sourceHash: 6774b355f05d
-title: "@bunnyts/timing"
+sourceHash: 429a3b1df828
+title: '@bunnyts/timing'
 seoTitle: Middleware de Server-Timing para Bun
 description: Plugin e middleware de cabeçalho Server-Timing de alta precisão, assentes em Bun.nanoseconds().
 ---
@@ -16,17 +16,17 @@ bunny add timing
 ## Utilização
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { timing } from "@bunnyts/timing"
+import {Bunny, ok} from '@bunnyts/core';
+import {timing} from '@bunnyts/timing';
 
-export default new Bunny().use(timing({ crossOrigin: true })).get("/users", async ({ ctx }) => {
-  ctx.timing?.start("auth", "Verify session")
+export default new Bunny().use(timing({crossOrigin: true})).get('/users', async ({ctx}) => {
+  ctx.timing?.start('auth', 'Verify session');
   // ...
-  ctx.timing?.end("auth")
+  ctx.timing?.end('auth');
 
-  const users = await ctx.timing?.measure("db", () => queryUsers(), "Postgres query")
-  return ok({ users })
-})
+  const users = await ctx.timing?.measure('db', () => queryUsers(), 'Postgres query');
+  return ok({users});
+});
 ```
 
 Registe `timing()` em primeiro lugar para que meça o middleware que vem depois. Também funciona numa subaplicação ou numa única rota.

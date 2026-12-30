@@ -1,5 +1,5 @@
 ---
-sourceHash: 08ad9301203e
+sourceHash: c94ebe272994
 title: Middleware और Lifecycle
 seoTitle: Middleware और Request Lifecycle
 description: Route middleware, static decoration, प्रति-request derivation, plugin hooks और resources का graceful disposal।
@@ -19,21 +19,21 @@ BunnyTS तीन ज़िम्मेदारियों को अलग �
 `.decorate()` और `.derive()` दोनों लौटाए गए `Bunny` instance पर `Ctx` type parameter को widen करते हैं:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { SQL } from "bun"
+import {Bunny, ok} from '@bunnyts/core';
+import {SQL} from 'bun';
 
 const api = new Bunny()
   .decorate(() => ({
-    db: new SQL(process.env.DATABASE_URL!),
+    db: new SQL(process.env.DATABASE_URL!)
   }))
-  .derive(({ req }) => ({
-    requestId: req.headers.get("x-request-id") ?? crypto.randomUUID(),
+  .derive(({req}) => ({
+    requestId: req.headers.get('x-request-id') ?? crypto.randomUUID()
   }))
-  .get("/users", async ({ ctx }) => {
+  .get('/users', async ({ctx}) => {
     // ctx.db is SQL; ctx.requestId is string
-    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`
-    return ok({ requestId: ctx.requestId, rows })
-  })
+    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`;
+    return ok({requestId: ctx.requestId, rows});
+  });
 ```
 
 ### `Symbol.asyncDispose` के साथ automatic shutdown
@@ -41,16 +41,16 @@ const api = new Bunny()
 `[Symbol.asyncDispose]()` या `[Symbol.dispose]()` implement करने वाला कोई भी decorated object अपने आप बंद हो जाता है, जब server `SIGTERM`/`SIGINT` पर drain होता है या जब आप `api.close()` call करते हैं।
 
 ```ts title="src/db.ts"
-import { SQL } from "bun"
+import {SQL} from 'bun';
 
 export function createDb(url: string) {
-  const sql = new SQL(url)
+  const sql = new SQL(url);
   return {
     sql,
     async [Symbol.asyncDispose]() {
-      await sql.close()
-    },
-  }
+      await sql.close();
+    }
+  };
 }
 ```
 
@@ -59,25 +59,25 @@ export function createDb(url: string) {
 Middleware का signature `({ ctx, input, req, path, params, next }) => Response | Promise<Response>` है। Chain का बाकी हिस्सा चलाने के लिए `next()` call करें, या short-circuit करने के लिए पहले ही response लौटा दें।
 
 ```ts title="src/middleware/timing.ts"
-import { type Middleware } from "@bunnyts/core"
+import {type Middleware} from '@bunnyts/core';
 
-export const serverTiming: Middleware = async ({ next }) => {
-  const start = performance.now()
-  const res = await next()
+export const serverTiming: Middleware = async ({next}) => {
+  const start = performance.now();
+  const res = await next();
   if (res instanceof Response) {
-    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+    res.headers.set('server-timing', `app;dur=${(performance.now() - start).toFixed(2)}`);
   }
-  return res
-}
+  return res;
+};
 ```
 
 Middleware को `.use(mw)` से globally या `route.get(...).use(mw)` से अलग-अलग routes पर लगाएँ:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { serverTiming } from "./middleware/timing"
+import {Bunny} from '@bunnyts/core';
+import {serverTiming} from './middleware/timing';
 
-export default new Bunny().use(serverTiming).get("/ping", () => ({ pong: true }))
+export default new Bunny().use(serverTiming).get('/ping', () => ({pong: true}));
 ```
 
 App और sub-app का middleware पहले चलता है, फिर route का अपना, चाहे जो भी पहले जोड़ा गया हो। इसलिए app पर लगा auth हमेशा, मान लीजिए, route पर लगे cache से पहले चलता है।
@@ -100,29 +100,29 @@ Wrap न करने वाले hooks के लिए, `@bunnyts/core` च�
 Plugins (`BunnyPlugin`) पूरे app के request stages में hook करते हैं, जिनमें route matching से पहले का `preRoute` भी शामिल है:
 
 ```ts title="src/plugins/cors-gate.ts"
-import type { BunnyPlugin } from "@bunnyts/core"
+import type {BunnyPlugin} from '@bunnyts/core';
 
 export const healthGate: BunnyPlugin = {
-  name: "health-gate",
+  name: 'health-gate',
   request: {
-    preRoute({ req }) {
-      if (req.method === "OPTIONS") {
-        return new Response(null, { status: 204 })
+    preRoute({req}) {
+      if (req.method === 'OPTIONS') {
+        return new Response(null, {status: 204});
       }
-      return undefined
+      return undefined;
     },
-    before({ ctx, req }) {
-      ctx.startedAt = performance.now()
+    before({ctx, req}) {
+      ctx.startedAt = performance.now();
     },
-    after({ res, ctx }) {
-      const ms = performance.now() - Number(ctx.startedAt ?? 0)
-      res.headers.set("x-response-time", `${ms.toFixed(2)}ms`)
+    after({res, ctx}) {
+      const ms = performance.now() - Number(ctx.startedAt ?? 0);
+      res.headers.set('x-response-time', `${ms.toFixed(2)}ms`);
     },
-    onError({ error, req }) {
-      console.error(`[${req.method} ${req.url}]`, error)
-    },
-  },
-}
+    onError({error, req}) {
+      console.error(`[${req.method} ${req.url}]`, error);
+    }
+  }
+};
 ```
 
 | Hook                                          | कब                                               | Short-circuit कर सकता है? |

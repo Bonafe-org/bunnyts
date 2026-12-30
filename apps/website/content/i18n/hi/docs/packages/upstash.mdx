@@ -1,6 +1,6 @@
 ---
-sourceHash: e157d3bee60b
-title: "@bunnyts/upstash"
+sourceHash: 1cec9e17f6ab
+title: '@bunnyts/upstash'
 seoTitle: BunnyTS APIs के लिए Upstash QStash और Redis Stores
 description: Signed Upstash QStash HTTP jobs verify करें और BunnyTS की rate limiting, caching और idempotency को Upstash Redis पर चलाएँ।
 ---
@@ -18,20 +18,20 @@ bunny add upstash
 `qstash()` ठीक उन्हीं raw bytes और आपके configure किए हुए public `origin` पर `Upstash-Signature` verify करता है (`Host` headers पर कभी भरोसा नहीं करता), `nextSigningKey` के ज़रिए बिना downtime के key rotation को support करता है, और `devMode` का default `false` रखता है, ताकि कोई भूला-भटका `QSTASH_DEV` environment variable production के signature checks को bypass न कर सके।
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { qstash } from "@bunnyts/upstash"
+import {Bunny} from '@bunnyts/core';
+import {qstash} from '@bunnyts/upstash';
 
 export default new Bunny().use(
-  qstash<{ readonly userId: string }>({
-    path: "/jobs/welcome",
-    origin: "https://api.example.com",
+  qstash<{readonly userId: string}>({
+    path: '/jobs/welcome',
+    origin: 'https://api.example.com',
     currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY!,
     nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
-    async handle({ body, messageId }) {
-      console.log("processing", messageId, body.userId)
-    },
-  }),
-)
+    async handle({body, messageId}) {
+      console.log('processing', messageId, body.userId);
+    }
+  })
+);
 ```
 
 ## Distributed Redis stores
@@ -39,25 +39,25 @@ export default new Bunny().use(
 Upstash को सीधे BunnyTS के built-in middleware में लगाएँ, ताकि rate limits, cache किए गए responses और idempotency keys सभी instances के बीच state साझा करें:
 
 ```ts title="src/stores.ts"
-import { cache } from "@bunnyts/cache"
-import { Bunny } from "@bunnyts/core"
-import { idempotency } from "@bunnyts/idempotency"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { upstashCacheStore, upstashIdempotencyStore, upstashRateLimitStore } from "@bunnyts/upstash"
-import { Ratelimit } from "@upstash/ratelimit"
-import { Redis } from "@upstash/redis"
+import {cache} from '@bunnyts/cache';
+import {Bunny} from '@bunnyts/core';
+import {idempotency} from '@bunnyts/idempotency';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {upstashCacheStore, upstashIdempotencyStore, upstashRateLimitStore} from '@bunnyts/upstash';
+import {Ratelimit} from '@upstash/ratelimit';
+import {Redis} from '@upstash/redis';
 
-const redis = Redis.fromEnv()
+const redis = Redis.fromEnv();
 const limiter = new Ratelimit({
   redis,
-  limiter: Ratelimit.slidingWindow(60, "1 m"),
-})
+  limiter: Ratelimit.slidingWindow(60, '1 m')
+});
 
 export default new Bunny()
-  .use(rateLimit({ limit: 60, window: "1m", store: upstashRateLimitStore(limiter) }))
-  .use(cache({ maxAge: 30, store: upstashCacheStore(redis) }))
-  .use(idempotency({ store: upstashIdempotencyStore(redis) }))
-  .post("/orders", () => ({ ok: true }))
+  .use(rateLimit({limit: 60, window: '1m', store: upstashRateLimitStore(limiter)}))
+  .use(cache({maxAge: 30, store: upstashCacheStore(redis)}))
+  .use(idempotency({store: upstashIdempotencyStore(redis)}))
+  .post('/orders', () => ({ok: true}));
 ```
 
 ## विकल्प

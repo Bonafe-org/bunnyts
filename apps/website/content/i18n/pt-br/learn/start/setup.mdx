@@ -1,5 +1,5 @@
 ---
-sourceHash: 1f75a47d5762
+sourceHash: 6a68db639c69
 ---
 
 Esta lição roda na sua máquina. Você precisa do [Bun](https://bun.sh) 1.5 ou mais recente; nada além disso.
@@ -48,11 +48,11 @@ O teste importa o mesmo `src/app.ts`. Como o arquivo apenas exporta o app, impor
 ## O que você tem
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .get("/health", () => ok({ ok: true }))
-  .get("/hello/:name", ({ params }) => ok({ hello: params.name }))
+  .get('/health', () => ok({ok: true}))
+  .get('/hello/:name', ({params}) => ok({hello: params.name}));
 ```
 
 A próxima lição constrói essa segunda rota do zero, no seu navegador.

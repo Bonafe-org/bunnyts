@@ -1,6 +1,6 @@
 ---
-sourceHash: f2914400002b
-title: "@bunnyts/health"
+sourceHash: 80e24cea4ca9
+title: '@bunnyts/health'
 seoTitle: Health checks de Kubernetes para Bun
 description: Probes /healthz, /livez e /readyz no nível do Kubernetes, com verificações de dependências em paralelo, timeouts, cache e modo de drenagem gracioso.
 ---
@@ -16,8 +16,8 @@ bunny add health
 ## Uso
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { health } from "@bunnyts/health"
+import {Bunny, ok} from '@bunnyts/core';
+import {health} from '@bunnyts/health';
 
 export default new Bunny()
   .use(
@@ -26,18 +26,18 @@ export default new Bunny()
       timeoutMs: 3_000,
       checks: {
         postgres: async () => {
-          await db`SELECT 1`
+          await db`SELECT 1`;
         },
         redis: async () => {
-          await redis.ping()
-        },
-      },
-    }),
+          await redis.ping();
+        }
+      }
+    })
   )
-  .post("/admin/drain", ({ ctx }) => {
-    ctx.health?.setDraining(true)
-    return ok({ draining: true })
-  })
+  .post('/admin/drain', ({ctx}) => {
+    ctx.health?.setDraining(true);
+    return ok({draining: true});
+  });
 ```
 
 Coloque autenticação na frente de uma rota como `/admin/drain`, já que qualquer um que consiga chamá-la tira a instância de rotação.
@@ -47,7 +47,7 @@ Quando `setDraining(true)` é chamado durante rolling deploys, `/readyz` passa i
 Uma verificação que não deve tirar a instância de rotação, como a de um cache, pode ser opcional. Ela é reportada, mas `/readyz` continua `200` quando ela falha:
 
 ```ts
-health({ checks: { redis: { check: () => redis.ping(), required: false } } })
+health({checks: {redis: {check: () => redis.ping(), required: false}}});
 ```
 
 ## Opções

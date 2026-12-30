@@ -1,5 +1,5 @@
 ---
-sourceHash: 263193d40f55
+sourceHash: 4a1626c73580
 ---
 
 Há duas formas de uma requisição terminar mal, e o BunnyTS trata cada uma de um jeito.
@@ -13,21 +13,21 @@ Uma falha **inesperada** é um bug ou uma indisponibilidade: o banco de dados ca
 Lance um `BunnyError` para o tipo esperado. `createError()` cria um a partir de um status, um `code` estável, uma mensagem e os textos opcionais `why` e `fix`:
 
 ```ts title="src/routes/billing.ts"
-import { Bunny, createError, ok } from "@bunnyts/core"
+import {Bunny, createError, ok} from '@bunnyts/core';
 
-const customers = new Map<string, { id: string }>()
+const customers = new Map<string, {id: string}>();
 
-export const billing = new Bunny().post("/customers/:id/charges", ({ params }) => {
+export const billing = new Bunny().post('/customers/:id/charges', ({params}) => {
   if (!customers.has(params.id)) {
     throw createError({
       status: 404,
-      code: "customer_not_found",
-      message: "Customer record does not exist",
-      fix: "Create a customer via POST /customers before charging.",
-    })
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
   }
-  return ok({ charged: true })
-})
+  return ok({charged: true});
+});
 ```
 
 Todo campo que você define é enviado ao cliente, dentro de um objeto `error`:

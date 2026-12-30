@@ -1,5 +1,5 @@
 ---
-sourceHash: 1f75a47d5762
+sourceHash: 6a68db639c69
 ---
 
 यह lesson आपकी machine पर चलता है। आपको [Bun](https://bun.sh) 1.5 या उससे नया version चाहिए; और कुछ नहीं।
@@ -48,11 +48,11 @@ Test वही `src/app.ts` import करता है। चूँकि file �
 ## आपके पास क्या है
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .get("/health", () => ok({ ok: true }))
-  .get("/hello/:name", ({ params }) => ok({ hello: params.name }))
+  .get('/health', () => ok({ok: true}))
+  .get('/hello/:name', ({params}) => ok({hello: params.name}));
 ```
 
 अगला lesson उस दूसरे route को शुरू से बनाता है, आपके browser में।

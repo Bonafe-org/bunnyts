@@ -1,6 +1,6 @@
 ---
-sourceHash: 71b81870fde3
-title: "@bunnyts/supabase"
+sourceHash: 02bfddc84f17
+title: '@bunnyts/supabase'
 seoTitle: 为 BunnyTS API 提供 Supabase 认证与 Webhook
 description: 用 getClaims() 验证 Supabase JWT 并放到 ctx.auth 上，同时处理带签名的 Supabase Database Webhooks 或 Auth Hooks。
 ---
@@ -16,13 +16,13 @@ bunny add supabase
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { requireSession, supabaseAuth, supabaseWebhook } from "@bunnyts/supabase"
-import { createClient } from "@supabase/supabase-js"
+import {Bunny} from '@bunnyts/core';
+import {requireSession, supabaseAuth, supabaseWebhook} from '@bunnyts/supabase';
+import {createClient} from '@supabase/supabase-js';
 
 const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-  auth: { persistSession: false, autoRefreshToken: false },
-})
+  auth: {persistSession: false, autoRefreshToken: false}
+});
 
 export default new Bunny()
   .use(supabaseAuth(supabase))
@@ -31,16 +31,16 @@ export default new Bunny()
       secret: process.env.SUPABASE_WEBHOOK_SECRET!,
       on: {
         INSERT(event) {
-          console.log(event.table, event.record)
-        },
-      },
-    }),
+          console.log(event.table, event.record);
+        }
+      }
+    })
   )
   .use(requireSession())
-  .get("/me", async ({ ctx }) => {
-    const { userId, email, role } = await ctx.auth.require()
-    return { userId, email, role }
-  })
+  .get('/me', async ({ctx}) => {
+    const {userId, email, role} = await ctx.auth.require();
+    return {userId, email, role};
+  });
 ```
 
 对于非对称签名密钥（ES256/RS256），`getClaims()` 会依据 Supabase 缓存的 JWKS（`/.well-known/jwks.json`）在本地验证令牌，无需每个请求都往返一次 Auth 服务。

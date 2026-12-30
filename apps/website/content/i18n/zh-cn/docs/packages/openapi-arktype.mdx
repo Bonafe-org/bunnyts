@@ -1,6 +1,6 @@
 ---
-sourceHash: 49c3d4075607
-title: "@bunnyts/openapi-arktype"
+sourceHash: 1292d6837bc4
+title: '@bunnyts/openapi-arktype'
 seoTitle: ArkType 到 OpenAPI 的转换器
 description: 用于 @bunnyts/openapi 的零依赖 ArkType v2 SchemaConverter 插件。
 ---
@@ -16,15 +16,15 @@ bunny add openapi-arktype
 ## 用法
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { arktypeConverter } from "@bunnyts/openapi-arktype"
-import { api } from "./app"
+import {openapiHandlers} from '@bunnyts/openapi';
+import {arktypeConverter} from '@bunnyts/openapi-arktype';
+import {api} from './app';
 
 export const oa = openapiHandlers(api.build(), {
-  title: "Inventory API",
-  version: "1.0.0",
-  converters: [arktypeConverter],
-})
+  title: 'Inventory API',
+  version: '1.0.0',
+  converters: [arktypeConverter]
+});
 ```
 
 | 导出               | 类型              | 说明                                                            |

@@ -1,6 +1,6 @@
 ---
-sourceHash: 5e17db4a065a
-title: "@bunnyts/polar"
+sourceHash: 59f4aadfc677
+title: '@bunnyts/polar'
 seoTitle: Checkout e webhooks da Polar para Bun
 description: Adicione o checkout da Polar, o portal do cliente e webhooks verificados e tipados a uma API BunnyTS.
 ---
@@ -16,34 +16,34 @@ bunny add polar
 ## Uso
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { polar } from "@bunnyts/polar"
-import { createPolar, webhooks } from "@polar-sh/sdk/2026-10"
+import {Bunny} from '@bunnyts/core';
+import {polar} from '@bunnyts/polar';
+import {createPolar, webhooks} from '@polar-sh/sdk/2026-10';
 
-const client = createPolar({ accessToken: process.env.POLAR_ACCESS_TOKEN! })
+const client = createPolar({accessToken: process.env.POLAR_ACCESS_TOKEN!});
 
 export default new Bunny()
   // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
   .use(
     polar(client, {
-      products: { pro: "<product id>" },
-      successUrl: "https://example.com/welcome",
-      customer: async ({ ctx }) => {
-        const session = await ctx.auth.session()
-        return session && { id: session.user.id, email: session.user.email }
+      products: {pro: '<product id>'},
+      successUrl: 'https://example.com/welcome',
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, email: session.user.email};
       },
       webhook: {
         secret: process.env.POLAR_WEBHOOK_SECRET!,
         validateEvent: webhooks.validateEvent,
         on: {
-          "customer.state_changed": async (event) => {
-            const { external_id: userId, active_subscriptions } = event.data
-            await setPlan(userId, active_subscriptions.length > 0)
-          },
-        },
-      },
-    }),
-  )
+          'customer.state_changed': async (event) => {
+            const {external_id: userId, active_subscriptions} = event.data;
+            await setPlan(userId, active_subscriptions.length > 0);
+          }
+        }
+      }
+    })
+  );
 ```
 
 Aponte links para `/checkout/pro` para vender o plano e para `/portal` para gerenciá-lo. Na Polar, adicione um endpoint de webhook em `/webhooks/polar`.

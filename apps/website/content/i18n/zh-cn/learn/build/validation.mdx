@@ -1,5 +1,5 @@
 ---
-sourceHash: 621622452d48
+sourceHash: b63a8f85a906
 ---
 
 路由可以为它的 `body`、`query`、`params` 和 `headers` 声明 schema。BunnyTS 会在你的处理函数之前运行它们，所以处理函数看到的永远只有通过校验的输入，并带有 schema 产生的类型。
@@ -7,17 +7,17 @@ sourceHash: 621622452d48
 任何 [Standard Schema](https://standardschema.dev) 校验器都可以使用。这些课程使用 Valibot。
 
 ```ts title="src/app.ts"
-import { Bunny, created } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, created} from '@bunnyts/core';
+import * as v from 'valibot';
 
 const createItemBody = v.object({
-  name: v.pipe(v.string(), v.minLength(1)),
-})
+  name: v.pipe(v.string(), v.minLength(1))
+});
 
-export default new Bunny().post("/items", { body: createItemBody }, ({ body }) => {
+export default new Bunny().post('/items', {body: createItemBody}, ({body}) => {
   // body.name is a non-empty string.
-  return created({ id: crypto.randomUUID(), name: body.name })
-})
+  return created({id: crypto.randomUUID(), name: body.name});
+});
 ```
 
 ## 查询字符串是文本
@@ -25,11 +25,11 @@ export default new Bunny().post("/items", { body: createItemBody }, ({ body }) =
 `?limit=5` 到达时是字符串 `"5"`。请在 schema 中转换它，这样处理函数拿到的是数字，而不是数字的值会被拒绝：
 
 ```ts title="src/schemas.ts"
-import * as v from "valibot"
+import * as v from 'valibot';
 
-const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100))
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100));
 
-export const listQuery = v.object({ limit: v.optional(limit, 20) })
+export const listQuery = v.object({limit: v.optional(limit, 20)});
 ```
 
 `v.optional(schema, fallback)` 会在值缺失时提供后备值。
@@ -44,7 +44,7 @@ export const listQuery = v.object({ limit: v.optional(limit, 20) })
     "status": 400,
     "message": "Request failed validation.",
     "code": "validation_failed",
-    "details": { "issues": [{ "path": ["email"], "message": "Invalid email" }] }
+    "details": {"issues": [{"path": ["email"], "message": "Invalid email"}]}
   }
 }
 ```

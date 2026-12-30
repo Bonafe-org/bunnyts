@@ -1,5 +1,5 @@
 ---
-sourceHash: 34f2988697b9
+sourceHash: e3e2c4064bc9
 ---
 
 Status आपकी API का हिस्सा है। BunnyTS में हर आम status के लिए एक helper है, ताकि handler वही कहे जो उसका मतलब है:
@@ -15,14 +15,14 @@ Status आपकी API का हिस्सा है। BunnyTS में �
 Error helpers को एक `code` दें: एक स्थिर string जिसके आधार पर client branch कर सके, जबकि message केवल लोगों के लिए होता है।
 
 ```ts title="src/app.ts"
-import { Bunny, notFound, ok } from "@bunnyts/core"
+import {Bunny, notFound, ok} from '@bunnyts/core';
 
-const items = new Map<string, { id: string; name: string }>()
+const items = new Map<string, {id: string; name: string}>();
 
-export default new Bunny().get("/items/:id", ({ params }) => {
-  const item = items.get(params.id)
-  return item ? ok(item) : notFound({ code: "item_not_found" })
-})
+export default new Bunny().get('/items/:id', ({params}) => {
+  const item = items.get(params.id);
+  return item ? ok(item) : notFound({code: 'item_not_found'});
+});
 ```
 
 ## 404 या 405

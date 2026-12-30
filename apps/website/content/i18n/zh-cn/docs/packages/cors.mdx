@@ -1,6 +1,6 @@
 ---
-sourceHash: 7b3d6025b242
-title: "@bunnyts/cors"
+sourceHash: b4d8c77921fe
+title: '@bunnyts/cors'
 seoTitle: 适用于 Bun 的 CORS 中间件
 description: 严格、零配置即安全的 CORS 插件，带预编译的 O(1) 允许列表和预检请求短路。
 ---
@@ -16,18 +16,18 @@ bunny add cors
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { cors } from "@bunnyts/cors"
+import {Bunny, ok} from '@bunnyts/core';
+import {cors} from '@bunnyts/cors';
 
 export default new Bunny()
   .use(
     cors({
-      origin: ["https://app.example.com", "https://admin.example.com"],
+      origin: ['https://app.example.com', 'https://admin.example.com'],
       credentials: true,
-      maxAge: 600,
-    }),
+      maxAge: 600
+    })
   )
-  .get("/health", () => ok({ ok: true }))
+  .get('/health', () => ok({ok: true}));
 ```
 
 ## 选项

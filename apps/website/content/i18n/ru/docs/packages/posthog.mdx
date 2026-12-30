@@ -1,6 +1,6 @@
 ---
-sourceHash: 4a1833a98180
-title: "@bunnyts/posthog"
+sourceHash: 3a1d70b67544
+title: '@bunnyts/posthog'
 seoTitle: Аналитика PostHog для API на BunnyTS
 description: Отправляйте события PostHog из API на BunnyTS с привязкой к вошедшему пользователю и сообщайте о непредвиденных ошибках.
 ---
@@ -16,18 +16,18 @@ bunny add posthog
 ## Использование
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { posthog } from "@bunnyts/posthog"
-import { PostHog } from "posthog-node"
+import {Bunny} from '@bunnyts/core';
+import {posthog} from '@bunnyts/posthog';
+import {PostHog} from 'posthog-node';
 
-const client = new PostHog(process.env.POSTHOG_API_KEY!, { host: process.env.POSTHOG_HOST })
+const client = new PostHog(process.env.POSTHOG_API_KEY!, {host: process.env.POSTHOG_HOST});
 
 export default new Bunny()
-  .use(posthog(client, { distinctId: ({ ctx }) => ctx.auth?.current?.user.id }))
-  .post("/projects", ({ ctx }) => {
-    ctx.posthog?.capture("project created", { plan: "pro" })
-    return { ok: true }
-  })
+  .use(posthog(client, {distinctId: ({ctx}) => ctx.auth?.current?.user.id}))
+  .post('/projects', ({ctx}) => {
+    ctx.posthog?.capture('project created', {plan: 'pro'});
+    return {ok: true};
+  });
 ```
 
 Используйте тот же ID, который ваш фронтенд передаёт в `posthog.identify()`. Без него события анонимны. `ctx.auth.current` задаётся, как только что-либо в запросе прочитало сессию, например `requireSession()`.

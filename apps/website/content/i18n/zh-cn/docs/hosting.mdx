@@ -1,5 +1,5 @@
 ---
-sourceHash: 3fdef5eca500
+sourceHash: 25bef5588d04
 title: 托管
 seoTitle: 面向 BunnyTS API 的 Bun 原生托管
 description: 将 BunnyTS 部署到 Bun 原生平台 — Fly.io、Railway、Render、Unkey、Vercel Functions，或 Docker 和 VPS — 无需任何运行时适配器。
@@ -34,29 +34,29 @@ BunnyTS 目前只专注于 Bun，不提供面向 Cloudflare Workers、Node.js �
 4. **显式配置代理信任。** BunnyTS 的 `clientIp()` 默认忽略 `X-Forwarded-For`，因此调用方无法通过伪造来绕过限流或 IP 过滤。请设置 `trustedProxies` 或 `trustedHeader`，使其与你所用平台的边缘代理相匹配。
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { createEnv, e, fly, bunnyEnv, secret } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
+import {Bunny, ok} from '@bunnyts/core';
+import {createEnv, e, fly, bunnyEnv, secret} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
 
 const env = createEnv({
   extends: [fly()],
   server: {
-    PORT: e.port({ default: 3000 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-  },
-})
+    PORT: e.port({default: 3000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
   .use(health())
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () => ok({ ok: true, region: env.FLY_REGION ?? "local" }))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () => ok({ok: true, region: env.FLY_REGION ?? 'local'}));
 ```
 
 <Callout title="CI 关卡">

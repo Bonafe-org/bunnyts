@@ -1,5 +1,5 @@
 ---
-sourceHash: 771b869bd439
+sourceHash: 4cf574bfb982
 ---
 
 आपके routes पहले से बताते हैं कि API क्या स्वीकार करता है: paths, methods, schemas। `@bunnyts/openapi` इसे एक OpenAPI document में बदल देता है, इसलिए वर्णन code से अलग नहीं हो सकता।
@@ -9,17 +9,17 @@ sourceHash: 771b869bd439
 `meta` में वह रहता है जो schema नहीं कह सकता, जैसे एक पंक्ति का summary:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const api = new Bunny().get(
-  "/users",
+  '/users',
   {
-    query: v.object({ limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20) }),
-    meta: { summary: "List users" },
+    query: v.object({limit: v.optional(v.pipe(v.unknown(), v.toNumber()), 20)}),
+    meta: {summary: 'List users'}
   },
-  ({ query }) => ok({ limit: query.limit, items: [] }),
-)
+  ({query}) => ok({limit: query.limit, items: []})
+);
 ```
 
 ## Document बनाएँ
@@ -27,22 +27,22 @@ export const api = new Bunny().get(
 `openapiHandlers()` build किए गए app को पढ़ता है। Converter उसे बताता है कि आपके validator के schemas को JSON Schema में कैसे बदलना है:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { valibotConverter } from "@bunnyts/openapi-valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
 
-const api = new Bunny().get("/health", () => ok({ ok: true }))
+const api = new Bunny().get('/health', () => ok({ok: true}));
 
 const oa = openapiHandlers(api.build(), {
-  title: "My API",
-  version: "1.0.0",
-  specUrl: "/openapi.json",
-  converters: [valibotConverter],
-})
+  title: 'My API',
+  version: '1.0.0',
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
 
-api.get("/openapi.json", ({ req }) => oa.spec(req))
+api.get('/openapi.json', ({req}) => oa.spec(req));
 
-export default api
+export default api;
 ```
 
 `oa.spec(req)` जवाब में document देता है। [OpenAPI guide](/docs/openapi) में browse किया जा सकने वाला `/docs` page, response schemas और CLI से file लिखना भी शामिल है।

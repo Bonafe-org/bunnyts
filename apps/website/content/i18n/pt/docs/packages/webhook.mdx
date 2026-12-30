@@ -1,6 +1,6 @@
 ---
-sourceHash: b943183db5e9
-title: "@bunnyts/webhook"
+sourceHash: c6e4a2647bda
+title: '@bunnyts/webhook'
 seoTitle: Verificação de assinaturas de webhooks para Bun
 description: Verificação de assinaturas HMAC de webhooks, sem dependências, para Stripe, GitHub, Slack, Standard Webhooks (Svix) e fornecedores personalizados.
 ---
@@ -16,22 +16,22 @@ bunny add webhook
 ## Utilização
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { webhook } from "@bunnyts/webhook"
+import {Bunny, ok} from '@bunnyts/core';
+import {webhook} from '@bunnyts/webhook';
 
 export default new Bunny()
   .use(
     webhook({
-      path: "/webhooks/stripe",
-      provider: "stripe",
+      path: '/webhooks/stripe',
+      provider: 'stripe',
       secret: [process.env.STRIPE_WEBHOOK_SECRET!, process.env.STRIPE_WEBHOOK_SECRET_PREV!],
-      toleranceSec: 300,
-    }),
+      toleranceSec: 300
+    })
   )
-  .post("/webhooks/stripe", ({ ctx }) => {
-    const event = ctx.webhook?.json<{ type: string }>()
-    return ok({ received: event?.type })
-  })
+  .post('/webhooks/stripe', ({ctx}) => {
+    const event = ctx.webhook?.json<{type: string}>();
+    return ok({received: event?.type});
+  });
 ```
 
 Para ter um handler tipado por tipo de evento, use `webhookEvents()`. Aceita qualquer emissor de Standard Webhooks, como Resend, Clerk ou Supabase. Consulte [Webhooks](/docs/integrations/webhooks).

@@ -1,6 +1,6 @@
 ---
-sourceHash: 69930bb0ccc5
-title: "@bunnyts/openapi-zod"
+sourceHash: df437ca122d4
+title: '@bunnyts/openapi-zod'
 seoTitle: Conversor de Zod para OpenAPI
 description: Plugin SchemaConverter para Zod v3 e v4, sem dependências, para o @bunnyts/openapi.
 ---
@@ -16,15 +16,15 @@ bunny add openapi-zod
 ## Uso
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { zodConverter } from "@bunnyts/openapi-zod"
-import { api } from "./app"
+import {openapiHandlers} from '@bunnyts/openapi';
+import {zodConverter} from '@bunnyts/openapi-zod';
+import {api} from './app';
 
 export const oa = openapiHandlers(api.build(), {
-  title: "Users API",
-  version: "1.0.0",
-  converters: [zodConverter],
-})
+  title: 'Users API',
+  version: '1.0.0',
+  converters: [zodConverter]
+});
 ```
 
 | Export         | Tipo              | Descrição                                                                                                                 |

@@ -1,6 +1,6 @@
 ---
-sourceHash: d05f7fee0606
-title: "@bunnyts/static"
+sourceHash: 2033947f9a6e
+title: '@bunnyts/static'
 seoTitle: 适用于 Bun 的静态文件服务器
 description: 零拷贝的静态文件与 SPA 服务器插件，基于 Bun.file()，支持 Range、ETag 304 和预压缩的 sidecar 文件。
 ---
@@ -16,20 +16,20 @@ bunny add static
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { staticFiles } from "@bunnyts/static"
+import {Bunny, ok} from '@bunnyts/core';
+import {staticFiles} from '@bunnyts/static';
 
 export default new Bunny()
   .use(
     staticFiles({
-      root: "./public",
-      prefix: "/assets",
+      root: './public',
+      prefix: '/assets',
       maxAge: 31536000,
       immutable: true,
-      precompressed: true,
-    }),
+      precompressed: true
+    })
   )
-  .get("/api/health", () => ok({ ok: true }))
+  .get('/api/health', () => ok({ok: true}));
 ```
 
 对于单页应用，启用 `spa: true`，这样既不匹配文件也不匹配路由、且不带文件扩展名的路径会得到 `index.html`：
@@ -37,10 +37,10 @@ export default new Bunny()
 ```ts title="src/app.ts"
 export default new Bunny().use(
   staticFiles({
-    root: "./dist",
-    spa: true,
-  }),
-)
+    root: './dist',
+    spa: true
+  })
+);
 ```
 
 `/api` 下的未知路径同样会得到 `index.html`。如果希望那里返回 `404`，请为 `/api/*` 添加一个路由。

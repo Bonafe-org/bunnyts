@@ -1,6 +1,6 @@
 ---
-sourceHash: 35fb5cdf9adb
-title: "@bunnyts/msgpack"
+sourceHash: 2709b741b0bd
+title: '@bunnyts/msgpack'
 seoTitle: Middleware de MessagePack para Bun
 description: Middleware de codificação/decodificação binária MessagePack com negociação de conteúdo e codec independente.
 ---
@@ -16,21 +16,21 @@ bunny add msgpack
 ## Uso
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { msgpack } from "@bunnyts/msgpack"
+import {Bunny, ok} from '@bunnyts/core';
+import {msgpack} from '@bunnyts/msgpack';
 
 export default new Bunny()
   .use(msgpack())
-  .get("/metrics", () => ok({ cpu: 0.42, memMb: 128, up: true }))
+  .get('/metrics', () => ok({cpu: 0.42, memMb: 128, up: true}));
 ```
 
 ## Exports diretos do codec
 
 ```ts title="src/codec.ts"
-import { CONTENT_TYPE, decode, encode } from "@bunnyts/msgpack"
+import {CONTENT_TYPE, decode, encode} from '@bunnyts/msgpack';
 
-const bytes = encode({ hello: "world", count: 42 })
-const value = decode(bytes)
+const bytes = encode({hello: 'world', count: 42});
+const value = decode(bytes);
 ```
 
 | Export                            | Finalidade                                                                                                                                  |

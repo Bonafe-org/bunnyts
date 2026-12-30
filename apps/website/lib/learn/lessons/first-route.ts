@@ -1,18 +1,18 @@
 /** Exercise: add a route with a path parameter. */
 import type { Exercise } from "../types"
 
-const starter = `import { Bunny, ok } from "@bunnyts/core"
+const starter = `import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .get("/health", () => ok({ ok: true }))
-// Add GET /hello/:name here. It answers { hello: <name> }.
+  // Add GET /hello/:name to this chain. It answers {hello: <name>}.
+  .get('/health', () => ok({ok: true}));
 `
 
-const solution = `import { Bunny, ok } from "@bunnyts/core"
+const solution = `import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .get("/health", () => ok({ ok: true }))
-  .get("/hello/:name", ({ params }) => ok({ hello: params.name }))
+  .get('/health', () => ok({ok: true}))
+  .get('/hello/:name', ({params}) => ok({hello: params.name}));
 `
 
 export const firstRoute: Exercise = {

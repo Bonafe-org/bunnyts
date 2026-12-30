@@ -1,6 +1,6 @@
 ---
-sourceHash: 8c0f3736e242
-title: "@bunnyts/client-effect"
+sourceHash: 421481468bd8
+title: '@bunnyts/client-effect'
 seoTitle: Effect 客户端包
 description: 由 typeof router 推导类型的 Effect 客户端，失败带类型，中断会中止请求，无需 codegen。
 ---
@@ -19,38 +19,38 @@ bun add effect
 客户端的类型来自一个 router 对象。这个示例把两端放在同一个文件里；在实际应用中，router 位于服务端，客户端只导入它的类型。
 
 ```ts title="src/api.ts"
-import { fetchTransport, toRouteTable } from "@bunnyts/client"
-import { createEffectClient } from "@bunnyts/client-effect"
-import { notFound, ok, route } from "@bunnyts/core"
-import { Effect } from "effect"
+import {fetchTransport, toRouteTable} from '@bunnyts/client';
+import {createEffectClient} from '@bunnyts/client-effect';
+import {notFound, ok, route} from '@bunnyts/core';
+import {Effect} from 'effect';
 
 // On the server: the router the app registers with `new Bunny().router(router)`.
 const router = {
   users: {
-    get: route.get("/users/:id").handle(({ params }) => {
-      if (params.id === "missing") return notFound({ code: "user_not_found", id: params.id })
-      return ok({ id: params.id, name: "Ada" })
-    }),
-  },
-}
+    get: route.get('/users/:id').handle(({params}) => {
+      if (params.id === 'missing') return notFound({code: 'user_not_found', id: params.id});
+      return ok({id: params.id, name: 'Ada'});
+    })
+  }
+};
 
 // On the client: only `typeof router` and the route table are needed.
 const api = createEffectClient<typeof router>(
-  fetchTransport({ baseUrl: "https://api.example.com" }),
-  toRouteTable(router),
-)
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
 
-const name = api.users.get({ params: { id: "u_1" } }).pipe(
+const name = api.users.get({params: {id: 'u_1'}}).pipe(
   Effect.map((user) => user.name),
-  Effect.catchTag("ApiError", (error) =>
+  Effect.catchTag('ApiError', (error) =>
     // `body` is `{ code: string; id: string }` here, from the handler's `notFound(...)`.
-    error.is(404) ? Effect.succeed(`no user ${error.body.id}`) : Effect.fail(error),
+    error.is(404) ? Effect.succeed(`no user ${error.body.id}`) : Effect.fail(error)
   ),
-  Effect.retry({ times: 2 }),
-  Effect.timeout("5 seconds"),
-)
+  Effect.retry({times: 2}),
+  Effect.timeout('5 seconds')
+);
 
-console.log(await Effect.runPromise(name))
+console.log(await Effect.runPromise(name));
 ```
 
 与推导式客户端一样，浏览器 bundle 应当只以类型的形式导入 router，并从构建时写出的文件中加载路由表。参见[不让服务端代码进入浏览器 bundle](/docs/packages/client#keeping-the-server-out-of-a-browser-bundle)。
@@ -69,41 +69,41 @@ console.log(await Effect.runPromise(name))
 使用 [`@bunnyts/effect`](/docs/packages/effect) 的 `effectRoute` 构建的路由，会把处理函数的结果以及 `.fails()` 中列出的类记录在它的类型里，因此失败的类型从服务端的错误类一直贯通到客户端的 `catchTag`：
 
 ```ts title="src/api.ts"
-import { fetchTransport, toRouteTable } from "@bunnyts/client"
-import { createEffectClient } from "@bunnyts/client-effect"
-import { ok } from "@bunnyts/core"
-import { TaggedHttpError, effectRoute } from "@bunnyts/effect"
-import { Effect } from "effect"
+import {fetchTransport, toRouteTable} from '@bunnyts/client';
+import {createEffectClient} from '@bunnyts/client-effect';
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, effectRoute} from '@bunnyts/effect';
+import {Effect} from 'effect';
 
-class UserNotFound extends TaggedHttpError("UserNotFound", {
+class UserNotFound extends TaggedHttpError('UserNotFound', {
   status: 404,
-  code: "user_not_found",
-})<{ readonly id: string }> {}
+  code: 'user_not_found'
+})<{readonly id: string}> {}
 
 const router = {
   users: {
     get: effectRoute
-      .get("/users/:id")
+      .get('/users/:id')
       .fails(UserNotFound)
-      .handle(function* ({ params }) {
-        if (params.id === "missing") return yield* new UserNotFound({ id: params.id })
-        return ok({ id: params.id, name: "Ada" })
-      }),
-  },
-}
+      .handle(function* ({params}) {
+        if (params.id === 'missing') return yield* new UserNotFound({id: params.id});
+        return ok({id: params.id, name: 'Ada'});
+      })
+  }
+};
 
 const api = createEffectClient<typeof router>(
-  fetchTransport({ baseUrl: "https://api.example.com" }),
-  toRouteTable(router),
-)
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
 
-const name = api.users.get({ params: { id: "u_1" } }).pipe(
+const name = api.users.get({params: {id: 'u_1'}}).pipe(
   Effect.map((user) => user.name),
-  Effect.catchTag("ApiError", (error) =>
+  Effect.catchTag('ApiError', (error) =>
     // `error.body.error.code` is the literal "user_not_found".
-    error.is(404) ? Effect.succeed(error.body.error.message) : Effect.fail(error),
-  ),
-)
+    error.is(404) ? Effect.succeed(error.body.error.message) : Effect.fail(error)
+  )
+);
 ```
 
 响应体就是 BunnyTS 为错误发送的那一个，即 `{ error: { status, code, message, ... } }`，其中 `status` 和 `code` 是该类声明的字面量。没有显式 `code` 的类会把它的类型定为 `string`，因为默认的 code 是在运行时根据 tag 计算出来的。

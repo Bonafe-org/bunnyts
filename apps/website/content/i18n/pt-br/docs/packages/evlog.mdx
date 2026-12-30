@@ -1,6 +1,6 @@
 ---
-sourceHash: a60cc64ec1fa
-title: "@bunnyts/evlog"
+sourceHash: 9335ce10b6fb
+title: '@bunnyts/evlog'
 seoTitle: Observabilidade com wide events do evlog para APIs BunnyTS
 description: Integração nativa do evlog com o BunnyTS, com configuração em uma linha, ctx.log tipado, useLogger() via AsyncLocalStorage, erros estruturados, adiamento em streaming e drains.
 ---
@@ -18,47 +18,47 @@ bunny add evlog
 Defina sua configuração uma única vez em `evlog.config.ts` e passe-a diretamente para `evlog()`. Não é necessário nenhum boilerplate de `initLogger()`, `toLoggerConfig()`, `toMiddlewareOptions()` ou de genérico de contexto:
 
 ```ts title="evlog.config.ts"
-import { defineEvlog } from "evlog"
-import { createAxiomDrain } from "evlog/axiom"
+import {defineEvlog} from 'evlog';
+import {createAxiomDrain} from 'evlog/axiom';
 
 export default defineEvlog({
-  service: "orders-api",
+  service: 'orders-api',
   drain: createAxiomDrain(),
   sampling: {
-    rates: { info: 10 },
-    keep: [{ status: 400 }, { duration: 1000 }],
-  },
-})
+    rates: {info: 10},
+    keep: [{status: 400}, {duration: 1000}]
+  }
+});
 ```
 
 ```ts title="src/app.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog, useLogger } from "@bunnyts/evlog"
-import config from "./evlog.config.ts"
+import {bunny} from '@bunnyts/core';
+import {evlog, useLogger} from '@bunnyts/evlog';
+import config from './evlog.config.ts';
 
 async function loadOrder(id: string) {
-  useLogger().set({ order: { id, status: "paid" } })
-  return { id, status: "paid" }
+  useLogger().set({order: {id, status: 'paid'}});
+  return {id, status: 'paid'};
 }
 
 export default bunny()
   .use(evlog(config))
-  .get("/orders/:id", async ({ params, ctx }) => {
-    ctx.log.set({ actor: { role: "member" } })
-    return loadOrder(params.id)
-  })
+  .get('/orders/:id', async ({params, ctx}) => {
+    ctx.log.set({actor: {role: 'member'}});
+    return loadOrder(params.id);
+  });
 ```
 
 Você também pode configurar inline, sem um arquivo de configuração:
 
 ```ts title="src/app.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog } from "@bunnyts/evlog"
-import { createFsDrain } from "evlog/fs"
+import {bunny} from '@bunnyts/core';
+import {evlog} from '@bunnyts/evlog';
+import {createFsDrain} from 'evlog/fs';
 
 export default bunny()
-  .use(evlog({ service: "orders-api", drain: createFsDrain() }))
-  .get("/health", "ok")
+  .use(evlog({service: 'orders-api', drain: createFsDrain()}))
+  .get('/health', 'ok');
 ```
 
 ## Acessando o logger
@@ -73,23 +73,23 @@ export default bunny()
 Tanto o `createError()` do `@bunnyts/core` (`BunnyError`) quanto o `createError()` do `evlog` (`EvlogError`) funcionam sem atrito. Ambos compartilham `status`, `code`, `message`, `why` e `fix`:
 
 ```ts title="src/routes/tickets.ts"
-import { bunny } from "@bunnyts/core"
-import { evlog } from "@bunnyts/evlog"
-import { createError } from "evlog"
+import {bunny} from '@bunnyts/core';
+import {evlog} from '@bunnyts/evlog';
+import {createError} from 'evlog';
 
 export default bunny()
-  .use(evlog({ service: "tickets" }))
-  .post("/tickets", ({ ctx }) => {
-    ctx.log.set({ actor: { id: "bot_7", role: "viewer" } })
+  .use(evlog({service: 'tickets'}))
+  .post('/tickets', ({ctx}) => {
+    ctx.log.set({actor: {id: 'bot_7', role: 'viewer'}});
     throw createError({
       status: 403,
-      code: "TICKET_DENIED",
-      message: "Ticket creation denied",
-      why: "Viewers cannot open tickets",
-      fix: "Ask a workspace admin to review the role",
-      internal: { policyVersion: "2026-q4" },
-    })
-  })
+      code: 'TICKET_DENIED',
+      message: 'Ticket creation denied',
+      why: 'Viewers cannot open tickets',
+      fix: 'Ask a workspace admin to review the role',
+      internal: {policyVersion: '2026-q4'}
+    });
+  });
 ```
 
 `EvlogError` é convertido em uma resposta `BunnyError` na rede (compatível com `formatError: problemJson()` para a RFC 9457), enquanto `internal` é removido da resposta HTTP e mantido apenas no wide event emitido. Exceções que não são `EvlogError` nem `BunnyError` continuam mascaradas como `500 Internal Server Error` na rede.

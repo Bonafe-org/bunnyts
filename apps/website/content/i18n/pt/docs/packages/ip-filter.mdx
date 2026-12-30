@@ -1,6 +1,6 @@
 ---
-sourceHash: 34d1c7c71e4e
-title: "@bunnyts/ip-filter"
+sourceHash: cc5815a6b675
+title: '@bunnyts/ip-filter'
 seoTitle: Lista de permissões e de bloqueio de IPs para Bun
 description: Plugin e middleware de lista de permissões e de bloqueio com CIDRs IPv4 e IPv6 pré-compilados e suporte para proxies de confiança.
 ---
@@ -16,18 +16,18 @@ bunny add ip-filter
 ## Utilização
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { ipFilterPlugin } from "@bunnyts/ip-filter"
+import {Bunny, ok} from '@bunnyts/core';
+import {ipFilterPlugin} from '@bunnyts/ip-filter';
 
 export default new Bunny()
   .use(
     ipFilterPlugin({
-      allow: ["127.0.0.1", "10.0.0.0/8", "::1", "2001:db8::/32"],
-      deny: ["10.0.0.99"],
-      trustedProxies: 1,
-    }),
+      allow: ['127.0.0.1', '10.0.0.0/8', '::1', '2001:db8::/32'],
+      deny: ['10.0.0.99'],
+      trustedProxies: 1
+    })
   )
-  .get("/internal", () => ok({ ok: true }))
+  .get('/internal', () => ok({ok: true}));
 ```
 
 `ipFilterPlugin()` verifica todos os pedidos antes do encaminhamento, incluindo as rotas registadas antes dele e os caminhos que não existem. Para restringir apenas uma subaplicação ou uma única rota, use o middleware `ipFilter()`. Use `compileIpMatcher(rules)` para reutilizar o matcher de CIDR compilado em qualquer lugar.

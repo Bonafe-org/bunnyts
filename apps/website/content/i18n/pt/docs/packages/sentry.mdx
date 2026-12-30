@@ -1,6 +1,6 @@
 ---
-sourceHash: 8cdce6055b98
-title: "@bunnyts/sentry"
+sourceHash: 5a09f34d85d3
+title: '@bunnyts/sentry'
 seoTitle: Monitorização de erros com Sentry para APIs BunnyTS
 description: Reporte ao Sentry os erros inesperados de uma API BunnyTS, agrupados por rota, sem o ruído dos 404 e das validações falhadas.
 ---
@@ -16,20 +16,20 @@ bunny add sentry
 ## Utilização
 
 ```ts title="src/app.ts"
-import "./instrument"
-import { Bunny } from "@bunnyts/core"
-import { sentry } from "@bunnyts/sentry"
-import * as Sentry from "@sentry/bun"
+import './instrument';
+import {Bunny} from '@bunnyts/core';
+import {sentry} from '@bunnyts/sentry';
+import * as Sentry from '@sentry/bun';
 
 export default new Bunny()
-  .use(sentry(Sentry, { user: ({ ctx }) => ctx.auth?.current && { id: ctx.auth.current.user.id } }))
-  .get("/", () => ({ ok: true }))
+  .use(sentry(Sentry, {user: ({ctx}) => ctx.auth?.current && {id: ctx.auth.current.user.id}}))
+  .get('/', () => ({ok: true}));
 ```
 
 ```ts title="src/instrument.ts"
-import * as Sentry from "@sentry/bun"
+import * as Sentry from '@sentry/bun';
 
-Sentry.init({ dsn: process.env.SENTRY_DSN })
+Sentry.init({dsn: process.env.SENTRY_DSN});
 ```
 
 Para fazer também o tracing dos pedidos, defina `tracesSampleRate` em `Sentry.init()` e carregue o ficheiro antes de tudo o resto, em `bunfig.toml`:

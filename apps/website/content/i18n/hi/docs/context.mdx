@@ -1,5 +1,5 @@
 ---
-sourceHash: 8a52517a57b2
+sourceHash: da8a075b2e81
 title: Context और Responses
 seoTitle: Request Context और Response Helpers
 description: Handler के arguments, return coercion, response helpers, cookies, streaming, SSE और zero-copy files।
@@ -11,10 +11,10 @@ related: [routing, validation, errors]
 हर handler को एक ही typed object मिलता है:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
-new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cookies, ctx }) => {
-  const session = cookies().get("sid")
+new Bunny().get('/inspect/:id', ({req, url, params, query, body, headers, cookies, ctx}) => {
+  const session = cookies().get('sid');
   return ok({
     method: req.method,
     pathname: url.pathname,
@@ -23,9 +23,9 @@ new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cooki
     query,
     body,
     headers,
-    requestId: ctx.requestId,
-  })
-})
+    requestId: ctx.requestId
+  });
+});
 ```
 
 | Property          | Type              | विवरण                                                                                                                               |
@@ -71,8 +71,8 @@ import {
   text,
   tooManyRequests,
   unauthorized,
-  unprocessable,
-} from "@bunnyts/core"
+  unprocessable
+} from '@bunnyts/core';
 ```
 
 | Helper                   | Status | Default Content-Type              |
@@ -95,28 +95,28 @@ import {
 ## Streaming, SSE और static files
 
 ```ts title="src/routes/media.ts"
-import { Bunny, file, sse, stream } from "@bunnyts/core"
+import {Bunny, file, sse, stream} from '@bunnyts/core';
 
 export const media = new Bunny()
-  .get("/events", () =>
+  .get('/events', () =>
     sse(
       (async function* () {
         for (let i = 0; i < 3; i++) {
-          yield { event: "tick", data: JSON.stringify({ step: i }) }
+          yield {event: 'tick', data: JSON.stringify({step: i})};
         }
-      })(),
-    ),
+      })()
+    )
   )
-  .get("/export", () =>
+  .get('/export', () =>
     stream(
       (async function* () {
-        yield "id,name\n"
-        yield "1,alice\n"
+        yield 'id,name\n';
+        yield '1,alice\n';
       })(),
-      { headers: { "content-type": "text/csv; charset=utf-8" } },
-    ),
+      {headers: {'content-type': 'text/csv; charset=utf-8'}}
+    )
   )
-  .get("/logo.png", () => file("./public/logo.png"))
+  .get('/logo.png', () => file('./public/logo.png'));
 ```
 
 जब `sse()` के पास भेजने को कुछ नहीं होता, तब वह हर 5 सेकंड में एक comment भेजता है, ताकि Bun और proxies connection को idle मानकर बंद न कर दें। `sse(events, { keepAliveMs })` इसे बदलता है, और `0` इसे बंद कर देता है। Event में एक `id` भी हो सकती है, जिसे browsers दोबारा connect होने पर `Last-Event-ID` के रूप में वापस भेजते हैं, और `retry` भी, यानी पहले कितने milliseconds रुकना है। [`@bunnyts/subscribe`](/docs/packages/subscribe) के साथ वह ID आपके handler को pass की जाती है।

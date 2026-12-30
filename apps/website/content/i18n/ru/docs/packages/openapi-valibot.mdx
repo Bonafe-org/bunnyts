@@ -1,6 +1,6 @@
 ---
-sourceHash: 35975d457da8
-title: "@bunnyts/openapi-valibot"
+sourceHash: 3a631ddf29b5
+title: '@bunnyts/openapi-valibot'
 seoTitle: Конвертер Valibot в OpenAPI
 description: Лёгкий плагин SchemaConverter для Valibot — для @bunnyts/openapi.
 ---
@@ -16,15 +16,15 @@ bunny add openapi-valibot
 ## Использование
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { valibotConverter } from "@bunnyts/openapi-valibot"
-import { api } from "./app"
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+import {api} from './app';
 
 export const oa = openapiHandlers(api.build(), {
-  title: "Orders API",
-  version: "1.0.0",
-  converters: [valibotConverter],
-})
+  title: 'Orders API',
+  version: '1.0.0',
+  converters: [valibotConverter]
+});
 ```
 
 | Экспорт            | Тип               | Описание                                                                  |

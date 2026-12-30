@@ -1,6 +1,6 @@
 ---
-sourceHash: 69930bb0ccc5
-title: "@bunnyts/openapi-zod"
+sourceHash: df437ca122d4
+title: '@bunnyts/openapi-zod'
 seoTitle: Zod 到 OpenAPI 的转换器
 description: 面向 @bunnyts/openapi 的零依赖 Zod v3 和 v4 SchemaConverter 插件。
 ---
@@ -16,15 +16,15 @@ bunny add openapi-zod
 ## 用法
 
 ```ts title="src/openapi.ts"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { zodConverter } from "@bunnyts/openapi-zod"
-import { api } from "./app"
+import {openapiHandlers} from '@bunnyts/openapi';
+import {zodConverter} from '@bunnyts/openapi-zod';
+import {api} from './app';
 
 export const oa = openapiHandlers(api.build(), {
-  title: "Users API",
-  version: "1.0.0",
-  converters: [zodConverter],
-})
+  title: 'Users API',
+  version: '1.0.0',
+  converters: [zodConverter]
+});
 ```
 
 | 导出           | 类型              | 说明                                                                                    |

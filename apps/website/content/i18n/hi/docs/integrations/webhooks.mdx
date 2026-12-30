@@ -1,5 +1,5 @@
 ---
-sourceHash: 0fe2badf088e
+sourceHash: 497e9f2e7852
 title: Webhooks
 seoTitle: Bun में Typed, Verified Webhooks
 description: BunnyTS API में Resend, Clerk, Supabase, Svix और अन्य services से signed webhooks पाएँ, हर event के लिए एक typed handler के साथ।
@@ -8,24 +8,24 @@ description: BunnyTS API में Resend, Clerk, Supabase, Svix और अन�
 [`@bunnyts/webhook`](/docs/packages/webhook) का `webhookEvents()` एक ऐसा route जोड़ता है जो हर delivery को verify करता है और उसके type का handler call करता है:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { webhookEvents } from "@bunnyts/webhook"
+import {Bunny} from '@bunnyts/core';
+import {webhookEvents} from '@bunnyts/webhook';
 
 type MailEvent =
-  | { type: "email.delivered"; data: { email_id: string } }
-  | { type: "email.bounced"; data: { email_id: string; to: string[] } }
+  | {type: 'email.delivered'; data: {email_id: string}}
+  | {type: 'email.bounced'; data: {email_id: string; to: string[]}};
 
 export default new Bunny().use(
   webhookEvents<MailEvent>({
-    path: "/webhooks/resend",
+    path: '/webhooks/resend',
     secret: process.env.RESEND_WEBHOOK_SECRET!,
     on: {
-      "email.bounced": async (event) => {
-        await stopMailing(event.data.to)
-      },
-    },
-  }),
-)
+      'email.bounced': async (event) => {
+        await stopMailing(event.data.to);
+      }
+    }
+  })
+);
 ```
 
 ## Services
@@ -46,13 +46,13 @@ export default new Bunny().use(
 
 ```ts
 webhookEvents<AcmeEvent>({
-  path: "/webhooks/acme",
+  path: '/webhooks/acme',
   verify: async (body, headers) => {
-    const event = await acme.webhooks.verify(body, headers.get("acme-signature"))
-    return { event, id: event.id }
+    const event = await acme.webhooks.verify(body, headers.get('acme-signature'));
+    return {event, id: event.id};
   },
-  on: {},
-})
+  on: {}
+});
 ```
 
 हर handler को `{ id, req, ctx }` भी मिलता है। जब कोई delivery दोबारा भेजी जाती है तब भी `id` वही रहता है, इसलिए [duplicates छोड़ने](/docs/integrations/billing#duplicates-and-order) के लिए उसका इस्तेमाल करें।

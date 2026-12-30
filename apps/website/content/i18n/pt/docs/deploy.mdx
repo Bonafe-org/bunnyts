@@ -1,5 +1,5 @@
 ---
-sourceHash: ffd16476fde2
+sourceHash: 96ea7e58e9e5
 title: Build e deploy
 seoTitle: Build e deploy de uma API BunnyTS com Docker
 description: Compile binários AOT de ficheiro único com o Bun 1.5, escale por todos os núcleos de CPU com reusePort e faça deploy em contentores mínimos.
@@ -30,29 +30,29 @@ bunny build src/app.ts --explain
 Em contentores Linux de produção, lance um worker Bun por núcleo de CPU, todos a partilhar a mesma porta através de `SO_REUSEPORT`:
 
 ```ts title="src/cluster.ts"
-import { availableParallelism } from "node:os"
+import {availableParallelism} from 'node:os';
 
-const workers = Math.max(1, availableParallelism())
+const workers = Math.max(1, availableParallelism());
 
 for (let i = 0; i < workers; i++) {
-  Bun.spawn(["bun", "run", "dist/app.js"], {
-    env: { ...process.env, BUNNY_REUSE_PORT: "1" },
-    stdout: "inherit",
-    stderr: "inherit",
-  })
+  Bun.spawn(['bun', 'run', 'dist/app.js'], {
+    env: {...process.env, BUNNY_REUSE_PORT: '1'},
+    stdout: 'inherit',
+    stderr: 'inherit'
+  });
 }
 ```
 
 Ative `reusePort` diretamente em `new Bunny({ ... })`:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
+import {Bunny} from '@bunnyts/core';
 
 export default new Bunny({
   port: Number(process.env.PORT ?? 3000),
-  hostname: "0.0.0.0",
-  reusePort: process.env.BUNNY_REUSE_PORT === "1",
-}).get("/health", "ok")
+  hostname: '0.0.0.0',
+  reusePort: process.env.BUNNY_REUSE_PORT === '1'
+}).get('/health', 'ok');
 ```
 
 ## Encerramento controlado
@@ -74,14 +74,14 @@ No Windows, um processo que é parado por outro processo (`taskkill`, um gestor 
 Para começar a escutar imediatamente enquanto espera por uma dependência que ainda pode estar a arrancar (como uma base de dados no `docker compose`), opte por `startup: "retry"`:
 
 ```ts title="src/app.ts"
-import { Bunny, defineEnv, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, defineEnv, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+const envSchema = v.object({STRIPE_KEY: v.pipe(v.string(), v.minLength(20))});
 
-export default new Bunny({ startup: "retry" })
-  .use(defineEnv({ schema: envSchema }))
-  .get("/health", () => ok({ up: true }))
+export default new Bunny({startup: 'retry'})
+  .use(defineEnv({schema: envSchema}))
+  .get('/health', () => ok({up: true}));
 ```
 
 | Modo                        | Comportamento                                                                                                                                                                                                                             | Indicado para                                                                        |
@@ -92,15 +92,15 @@ export default new Bunny({ startup: "retry" })
 Para aplicações servidas diretamente com o `export default` do Bun (sem chamar `.listen()`), chame `await app.ready()` antes de exportar, para rejeitar com o erro original antes de o Bun associar a porta:
 
 ```ts title="src/server.ts"
-import { Bunny, defineEnv, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, defineEnv, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
-const envSchema = v.object({ STRIPE_KEY: v.pipe(v.string(), v.minLength(20)) })
+const envSchema = v.object({STRIPE_KEY: v.pipe(v.string(), v.minLength(20))});
 
-const app = new Bunny().use(defineEnv({ schema: envSchema })).get("/health", () => ok({ up: true }))
+const app = new Bunny().use(defineEnv({schema: envSchema})).get('/health', () => ok({up: true}));
 
-await app.ready()
-export default app
+await app.ready();
+export default app;
 ```
 
 ## Dockerfile mínimo

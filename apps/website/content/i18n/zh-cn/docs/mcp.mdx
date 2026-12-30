@@ -1,5 +1,5 @@
 ---
-sourceHash: 24001859a47a
+sourceHash: fcbac587c59f
 title: MCP
 seoTitle: 将 API 路由暴露为 MCP 工具
 description: 通过显式启用和安全审计，将选定的 BunnyTS 路由暴露为 Model Context Protocol 工具。
@@ -11,23 +11,23 @@ related: [packages/mcp, packages/dev-mcp, packages/llms-txt]
 ## 显式启用的工具声明
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const api = new Bunny()
   .get(
-    "/orders/:id",
+    '/orders/:id',
     {
-      params: v.object({ id: v.string() }),
+      params: v.object({id: v.string()}),
       meta: {
-        name: "orders.get",
-        mcp: { description: "Fetch an order by ID" },
-      },
+        name: 'orders.get',
+        mcp: {description: 'Fetch an order by ID'}
+      }
     },
-    ({ params }) => ok({ id: params.id, status: "paid" }),
+    ({params}) => ok({id: params.id, status: 'paid'})
   )
   // Not annotated with meta.mcp -> HTTP only, invisible to MCP clients
-  .delete("/orders/:id", ({ params }) => ok({ deleted: params.id }))
+  .delete('/orders/:id', ({params}) => ok({deleted: params.id}));
 ```
 
 ## 挂载 MCP 服务器
@@ -35,15 +35,15 @@ export const api = new Bunny()
 通过 `bunny add mcp` 添加 `@bunnyts/mcp`，并用 `mcpServer(app).handle` 提供服务：
 
 ```ts title="src/mcp.ts"
-import { mcpServer } from "@bunnyts/mcp"
-import { api } from "./app"
+import {mcpServer} from '@bunnyts/mcp';
+import {api} from './app';
 
-const mcp = mcpServer(api.build())
+const mcp = mcpServer(api.build());
 
 Bun.serve({
   port: 5174,
-  fetch: mcp.handle,
-})
+  fetch: mcp.handle
+});
 ```
 
 ## 上线前审计 MCP 暴露面

@@ -1,6 +1,6 @@
 ---
-sourceHash: 61595ec3f546
-title: "@bunnyts/cron"
+sourceHash: bf51a4751574
+title: '@bunnyts/cron'
 seoTitle: 适用于 Bun 的 Cron 任务调度器
 description: 零依赖的 cron 任务调度器与插件，带预编译的位掩码匹配、防重叠执行和时区支持。
 ---
@@ -16,28 +16,28 @@ bunny add cron
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { cron } from "@bunnyts/cron"
+import {Bunny, ok} from '@bunnyts/core';
+import {cron} from '@bunnyts/cron';
 
 export default new Bunny()
   .use(
     cron([
       {
-        name: "prune-sessions",
-        schedule: "*/15 * * * *",
-        timezone: "UTC",
+        name: 'prune-sessions',
+        schedule: '*/15 * * * *',
+        timezone: 'UTC',
         run: async () => {
-          await pruneExpiredSessions()
-        },
+          await pruneExpiredSessions();
+        }
       },
       {
-        name: "heartbeat",
-        schedule: "@every 30s",
-        run: () => console.log("tick"),
-      },
-    ]),
+        name: 'heartbeat',
+        schedule: '@every 30s',
+        run: () => console.log('tick')
+      }
+    ])
   )
-  .get("/jobs", ({ ctx }) => ok({ jobs: ctx.cron?.status() }))
+  .get('/jobs', ({ctx}) => ok({jobs: ctx.cron?.status()}));
 ```
 
 ## 导出与选项

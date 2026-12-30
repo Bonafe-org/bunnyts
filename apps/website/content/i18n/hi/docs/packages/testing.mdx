@@ -1,6 +1,6 @@
 ---
-sourceHash: e7f2fdd8befe
-title: "@bunnyts/testing"
+sourceHash: 899c9087df7c
+title: '@bunnyts/testing'
 seoTitle: Bun के लिए API Test Helpers
 description: In-process HTTP test helpers, fluent response assertions, fake clocks, memory doubles, event capture और route fuzzing।
 ---
@@ -18,40 +18,40 @@ bun add -d @bunnyts/testing
 ## उपयोग
 
 ```ts title="test/users.test.ts"
-import { describe, expect, test } from "bun:test"
-import { testApp } from "@bunnyts/core"
+import {describe, expect, test} from 'bun:test';
+import {testApp} from '@bunnyts/core';
 import {
   assertResponse,
   call,
   memoryDb,
   snapshotManifest,
   testClock,
-  useTestClock,
-} from "@bunnyts/testing"
-import api from "../src/app"
+  useTestClock
+} from '@bunnyts/testing';
+import api from '../src/app';
 
-describe("users", () => {
-  test("creates a user and returns 201", async () => {
+describe('users', () => {
+  test('creates a user and returns 201', async () => {
     await using clone = testApp(api, {
-      decorate: [() => ({ db: memoryDb() })],
-    })
+      decorate: [() => ({db: memoryDb()})]
+    });
 
-    const res = await call(clone, "POST", "/users", {
-      json: { email: "ada@example.com" },
-    })
+    const res = await call(clone, 'POST', '/users', {
+      json: {email: 'ada@example.com'}
+    });
 
     await assertResponse(res)
       .hasStatus(201)
-      .hasHeader("x-content-type-options", "nosniff")
-      .hasJson({ email: "ada@example.com" })
-  })
+      .hasHeader('x-content-type-options', 'nosniff')
+      .hasJson({email: 'ada@example.com'});
+  });
 
-  test("advances test clock deterministically", () => {
-    const clock = useTestClock(testClock(0))
-    clock.advance(5_000)
-    expect(clock.now()).toBe(5_000)
-  })
-})
+  test('advances test clock deterministically', () => {
+    const clock = useTestClock(testClock(0));
+    clock.advance(5_000);
+    expect(clock.now()).toBe(5_000);
+  });
+});
 ```
 
 ## मुख्य exports

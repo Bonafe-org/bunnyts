@@ -1,6 +1,6 @@
 ---
-sourceHash: 71cc9178510c
-title: "@bunnyts/circuit-breaker"
+sourceHash: 2ccdf8cc3af4
+title: '@bunnyts/circuit-breaker'
 seoTitle: Middleware de circuit breaker para Bun
 description: Middleware de circuit breaker de 3 estados sem alocações e executor independente para evitar falhas em cascata.
 ---
@@ -16,32 +16,32 @@ bunny add circuit-breaker
 ## Uso
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { circuitBreaker } from "@bunnyts/circuit-breaker"
+import {Bunny, ok} from '@bunnyts/core';
+import {circuitBreaker} from '@bunnyts/circuit-breaker';
 
 export default new Bunny()
   .use(
     circuitBreaker({
       failureThreshold: 5,
       windowMs: 60_000,
-      resetTimeoutMs: 30_000,
-    }),
+      resetTimeoutMs: 30_000
+    })
   )
-  .get("/upstream", async () => ok(await fetchUpstream()))
+  .get('/upstream', async () => ok(await fetchUpstream()));
 ```
 
 Use `createCircuitBreaker()` diretamente para proteger chamadas arbitrárias a serviços ou para inspecionar `.state` e `.stats()`:
 
 ```ts title="src/billing.ts"
-import { createCircuitBreaker } from "@bunnyts/circuit-breaker"
+import {createCircuitBreaker} from '@bunnyts/circuit-breaker';
 
 export const stripeBreaker = createCircuitBreaker({
   failureThreshold: 3,
   resetTimeoutMs: 15_000,
-  onStateChange: (from, to) => console.warn(`stripe breaker: ${from} -> ${to}`),
-})
+  onStateChange: (from, to) => console.warn(`stripe breaker: ${from} -> ${to}`)
+});
 
-export const charge = () => stripeBreaker.execute(() => callStripe())
+export const charge = () => stripeBreaker.execute(() => callStripe());
 ```
 
 `BunnyError`s lançados abaixo de `500`, como um `404`, são erro do chamador e não contam como falhas.

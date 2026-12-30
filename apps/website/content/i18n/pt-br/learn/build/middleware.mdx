@@ -1,5 +1,5 @@
 ---
-sourceHash: ab3ef32e0f6f
+sourceHash: 710e44b34771
 ---
 
 Os handlers não devem, cada um, analisar o mesmo cabeçalho ou repetir a mesma verificação. O BunnyTS oferece duas ferramentas para o trabalho compartilhado entre rotas.
@@ -9,13 +9,13 @@ Os handlers não devem, cada um, analisar o mesmo cabeçalho ou repetir a mesma 
 `.derive()` executa uma vez por requisição e adiciona o que retorna a `ctx`, com tipos, para todas as rotas registradas depois dele:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .derive(({ req }) => ({
-    locale: req.headers.get("accept-language") ?? "en",
+  .derive(({req}) => ({
+    locale: req.headers.get('accept-language') ?? 'en'
   }))
-  .get("/greeting", ({ ctx }) => ok({ locale: ctx.locale }))
+  .get('/greeting', ({ctx}) => ok({locale: ctx.locale}));
 ```
 
 Para algo construído uma única vez quando o app inicia, como um cliente de banco de dados, use `.decorate()`.
@@ -25,27 +25,27 @@ Para algo construído uma única vez quando o app inicia, como um cliente de ban
 Um middleware recebe `{ ctx, input, req, path, params, next }`. Chamar `next()` executa o restante da cadeia e retorna a resposta, que você pode alterar antes de retorná-la:
 
 ```ts title="src/middleware/timing.ts"
-import { type Middleware } from "@bunnyts/core"
+import {type Middleware} from '@bunnyts/core';
 
-export const serverTiming: Middleware = async ({ next }) => {
-  const start = performance.now()
-  const res = await next()
+export const serverTiming: Middleware = async ({next}) => {
+  const start = performance.now();
+  const res = await next();
   if (res instanceof Response) {
-    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+    res.headers.set('server-timing', `app;dur=${(performance.now() - start).toFixed(2)}`);
   }
-  return res
-}
+  return res;
+};
 ```
 
 Retornar uma resposta sem chamar `next()` interrompe a requisição ali. O handler nunca executa:
 
 ```ts title="src/middleware/reports-off.ts"
-import { type Middleware, forbidden } from "@bunnyts/core"
+import {type Middleware, forbidden} from '@bunnyts/core';
 
-export const reportsOff: Middleware = async ({ path, next }) => {
-  if (path.startsWith("/reports")) return forbidden({ code: "reports_disabled" })
-  return next()
-}
+export const reportsOff: Middleware = async ({path, next}) => {
+  if (path.startsWith('/reports')) return forbidden({code: 'reports_disabled'});
+  return next();
+};
 ```
 
 Anexe middleware com `.use()`. Ele se aplica às rotas registradas naquele app, na ordem em que foi adicionado.

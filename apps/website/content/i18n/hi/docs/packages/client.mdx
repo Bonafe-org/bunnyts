@@ -1,6 +1,6 @@
 ---
-sourceHash: a992af42b9d9
-title: "@bunnyts/client"
+sourceHash: 5a63b7e49ddc
+title: '@bunnyts/client'
 seoTitle: Typed RPC Client Package
 description: Typed RPC client runtime, typeof router से infer किया गया client, fetchTransport, codegen, SSE subscriptions और TanStack Query adapters।
 ---
@@ -16,20 +16,20 @@ bunny add client
 ## उपयोग
 
 ```ts title="src/api-client.ts"
-import { createClient, fetchTransport, subscribe } from "@bunnyts/client"
+import {createClient, fetchTransport, subscribe} from '@bunnyts/client';
 
 const client = createClient(
   fetchTransport({
-    baseUrl: "https://api.example.com",
-    headers: { "x-api-version": "2026-01" },
-  }),
-)
+    baseUrl: 'https://api.example.com',
+    headers: {'x-api-version': '2026-01'}
+  })
+);
 
 const user = await client.call({
-  method: "GET",
-  path: "/users/:id",
-  params: { id: "u_1" },
-})
+  method: 'GET',
+  path: '/users/:id',
+  params: {id: 'u_1'}
+});
 ```
 
 ## Inferred client
@@ -37,37 +37,37 @@ const user = await client.call({
 `createTypedClient` हर call को एक router object से type करता है, बिना किसी generate की गई file के। Path params route के path से आते हैं, `query`, `body` और `headers` उसके schemas से, और नतीजा उससे जो handler लौटाता है।
 
 ```ts title="src/server/router.ts"
-import { created, notFound, ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+import {created, notFound, ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const router = {
   users: {
-    get: route.get("/users/:id").handle(({ params }) => {
-      if (params.id === "missing") return notFound({ code: "user_not_found" })
-      return ok({ id: params.id, createdAt: new Date() })
+    get: route.get('/users/:id').handle(({params}) => {
+      if (params.id === 'missing') return notFound({code: 'user_not_found'});
+      return ok({id: params.id, createdAt: new Date()});
     }),
     create: route
-      .post("/users")
-      .body(v.object({ name: v.string() }))
-      .handle(({ body }) => created({ id: "u_1", name: body.name })),
-  },
-}
+      .post('/users')
+      .body(v.object({name: v.string()}))
+      .handle(({body}) => created({id: 'u_1', name: body.name}))
+  }
+};
 ```
 
 इसे server पर `new Bunny().router(router)` से register करें। Client को router का type चाहिए, और हर route का method और path:
 
 ```ts title="src/web/api.ts"
-import { createTypedClient, fetchTransport, toRouteTable } from "@bunnyts/client"
-import { router } from "../server/router.ts"
+import {createTypedClient, fetchTransport, toRouteTable} from '@bunnyts/client';
+import {router} from '../server/router.ts';
 
 const api = createTypedClient<typeof router>(
-  fetchTransport({ baseUrl: "https://api.example.com" }),
-  toRouteTable(router),
-)
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
 
-const user = await api.users.get({ params: { id: "u_1" } })
+const user = await api.users.get({params: {id: 'u_1'}});
 //    ^? { id: string; createdAt: string }
-const made = await api.users.create({ body: { name: "Ada" } })
+const made = await api.users.create({body: {name: 'Ada'}});
 //    ^? { id: string; name: string }
 ```
 
@@ -80,21 +80,21 @@ const made = await api.users.create({ body: { name: "Ada" } })
 जब server 400 या उससे ऊपर के status के साथ जवाब देता है, तो call reject होती है। उसी method पर `.safe()` इसकी जगह resolve होता है, `{ ok: true, data }` या `{ ok: false, error }` में, इसलिए failure typed होता है:
 
 ```ts title="src/web/profile.ts"
-import { createTypedClient, fetchTransport, toRouteTable } from "@bunnyts/client"
-import { router } from "../server/router.ts"
+import {createTypedClient, fetchTransport, toRouteTable} from '@bunnyts/client';
+import {router} from '../server/router.ts';
 
 const api = createTypedClient<typeof router>(
-  fetchTransport({ baseUrl: "https://api.example.com" }),
-  toRouteTable(router),
-)
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
 
-const result = await api.users.get.safe({ params: { id: "u_1" } })
+const result = await api.users.get.safe({params: {id: 'u_1'}});
 if (result.ok) {
-  result.data.createdAt // string
+  result.data.createdAt; // string
 } else if (result.error.is(404)) {
-  result.error.body.code // string, from the handler's notFound({ code })
+  result.error.body.code; // string, from the handler's notFound({ code })
 } else {
-  result.error.status // any other status: validation, auth, a crash
+  result.error.status; // any other status: validation, auth, a crash
 }
 ```
 
@@ -108,18 +108,18 @@ if (result.ok) {
 ऊपर का उदाहरण `router` को value के रूप में import करता है, जो tests और server-to-server calls में ठीक है, लेकिन handlers को browser bundle में खींच लाता है। Browser के लिए, table को build के समय एक बार लिखें और केवल type import करें:
 
 ```ts title="scripts/routes.ts"
-import { toRouteTable } from "@bunnyts/client"
-import { router } from "../src/server/router.ts"
+import {toRouteTable} from '@bunnyts/client';
+import {router} from '../src/server/router.ts';
 
-await Bun.write("src/web/routes.json", JSON.stringify(toRouteTable(router)))
+await Bun.write('src/web/routes.json', JSON.stringify(toRouteTable(router)));
 ```
 
 ```ts title="src/web/api.ts" nocheck
-import { createTypedClient, fetchTransport } from "@bunnyts/client"
-import type { router } from "../server/router.ts"
-import routes from "./routes.json"
+import {createTypedClient, fetchTransport} from '@bunnyts/client';
+import type {router} from '../server/router.ts';
+import routes from './routes.json';
 
-export const api = createTypedClient<typeof router>(fetchTransport({ baseUrl: "/api" }), routes)
+export const api = createTypedClient<typeof router>(fetchTransport({baseUrl: '/api'}), routes);
 ```
 
 Table में हर route के लिए केवल `{ method, path }` होता है, और `meta({ internal: true })` से चिह्नित routes इसमें शामिल नहीं किए जाते।

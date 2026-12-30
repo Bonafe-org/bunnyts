@@ -1,13 +1,13 @@
 ---
-sourceHash: e1bafd4cb7ae
+sourceHash: 5bedc604ece7
 ---
 
 Um app BunnyTS é uma instância de `Bunny` com rotas encadeadas nela. Cada método de verbo recebe um caminho e um handler:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
-export default new Bunny().get("/health", () => ok({ ok: true }))
+export default new Bunny().get('/health', () => ok({ok: true}));
 ```
 
 `ok()` responde `200` com o argumento dele como JSON.
@@ -17,12 +17,12 @@ export default new Bunny().get("/health", () => ok({ ok: true }))
 Um segmento que começa com `:` é um parâmetro. O valor dele chega em `params`, já tipado a partir da string do caminho:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
-export default new Bunny().get("/users/:id", ({ params }) => {
+export default new Bunny().get('/users/:id', ({params}) => {
   // params.id is a string. params.name would be a type error.
-  return ok({ id: params.id })
-})
+  return ok({id: params.id});
+});
 ```
 
 ## Sua tarefa

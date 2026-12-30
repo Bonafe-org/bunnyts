@@ -1,5 +1,5 @@
 ---
-sourceHash: ab3ef32e0f6f
+sourceHash: 710e44b34771
 ---
 
 हर handler को वही header अलग से parse नहीं करना चाहिए, न ही वही जाँच दोहरानी चाहिए। Routes के बीच साझा काम के लिए BunnyTS आपको दो tools देता है।
@@ -9,13 +9,13 @@ sourceHash: ab3ef32e0f6f
 `.derive()` हर request पर एक बार चलता है और जो लौटाता है उसे `ctx` में जोड़ देता है, typed रूप में, उसके बाद register किए गए हर route के लिए:
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
+import {Bunny, ok} from '@bunnyts/core';
 
 export default new Bunny()
-  .derive(({ req }) => ({
-    locale: req.headers.get("accept-language") ?? "en",
+  .derive(({req}) => ({
+    locale: req.headers.get('accept-language') ?? 'en'
   }))
-  .get("/greeting", ({ ctx }) => ok({ locale: ctx.locale }))
+  .get('/greeting', ({ctx}) => ok({locale: ctx.locale}));
 ```
 
 जो चीज़ app शुरू होते समय एक ही बार बनती है, जैसे database client, उसके लिए `.decorate()` इस्तेमाल करें।
@@ -25,27 +25,27 @@ export default new Bunny()
 Middleware को `{ ctx, input, req, path, params, next }` मिलता है। `next()` call करने से chain का बाकी हिस्सा चलता है और response लौटता है, जिसे आप लौटाने से पहले बदल सकते हैं:
 
 ```ts title="src/middleware/timing.ts"
-import { type Middleware } from "@bunnyts/core"
+import {type Middleware} from '@bunnyts/core';
 
-export const serverTiming: Middleware = async ({ next }) => {
-  const start = performance.now()
-  const res = await next()
+export const serverTiming: Middleware = async ({next}) => {
+  const start = performance.now();
+  const res = await next();
   if (res instanceof Response) {
-    res.headers.set("server-timing", `app;dur=${(performance.now() - start).toFixed(2)}`)
+    res.headers.set('server-timing', `app;dur=${(performance.now() - start).toFixed(2)}`);
   }
-  return res
-}
+  return res;
+};
 ```
 
 `next()` call किए बिना response लौटाने से request वहीं रुक जाती है। Handler कभी नहीं चलता:
 
 ```ts title="src/middleware/reports-off.ts"
-import { type Middleware, forbidden } from "@bunnyts/core"
+import {type Middleware, forbidden} from '@bunnyts/core';
 
-export const reportsOff: Middleware = async ({ path, next }) => {
-  if (path.startsWith("/reports")) return forbidden({ code: "reports_disabled" })
-  return next()
-}
+export const reportsOff: Middleware = async ({path, next}) => {
+  if (path.startsWith('/reports')) return forbidden({code: 'reports_disabled'});
+  return next();
+};
 ```
 
 Middleware को `.use()` से लगाएँ। यह उस app पर register किए गए routes पर लागू होता है, उसी क्रम में जिसमें उसे जोड़ा गया था।

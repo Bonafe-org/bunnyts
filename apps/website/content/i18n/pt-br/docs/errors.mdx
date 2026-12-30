@@ -1,5 +1,5 @@
 ---
-sourceHash: 9d616cb4d32a
+sourceHash: 6c6339159144
 title: Tratamento de erros
 seoTitle: Tratamento estruturado de erros de API
 description: Payloads estruturados de BunnyError, campos why/fix acionáveis por agentes, contratos de erro declarados e hooks de erro personalizados.
@@ -13,21 +13,21 @@ O BunnyTS separa **erros de contrato** (retornados por helpers como `notFound()`
 Use `createError` (ou `new BunnyError(...)`) para anexar um status HTTP, um `code` legível por máquina e orientações opcionais em `why` / `fix`:
 
 ```ts title="src/routes/billing.ts"
-import { Bunny, createError, ok } from "@bunnyts/core"
+import {Bunny, createError, ok} from '@bunnyts/core';
 
-export const billing = new Bunny().post("/charges", async ({ ctx }) => {
-  const customer = await ctx.billing.findCustomer()
+export const billing = new Bunny().post('/charges', async ({ctx}) => {
+  const customer = await ctx.billing.findCustomer();
   if (!customer) {
     throw createError({
       status: 404,
-      code: "customer_not_found",
-      message: "Customer record does not exist",
-      why: "No billing profile is linked to the authenticated account.",
-      fix: "Create a customer via POST /customers before charging.",
-    })
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      why: 'No billing profile is linked to the authenticated account.',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
   }
-  return ok({ charged: true })
-})
+  return ok({charged: true});
+});
 ```
 
 Resposta enviada aos clientes:
@@ -62,15 +62,15 @@ Resposta enviada aos clientes:
 Nos builders `route.<verb>`, declare os status de erro esperados com `.throws()` para que as especificações OpenAPI e os clientes gerados incluam ramos de erro tipados:
 
 ```ts title="src/routes/users.ts"
-import { ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const getUser = route
-  .get("/users/:id")
+  .get('/users/:id')
   .throws({
-    404: v.object({ code: v.literal("user_not_found"), message: v.string() }),
+    404: v.object({code: v.literal('user_not_found'), message: v.string()})
   })
-  .handle(({ params }) => ok({ id: params.id }))
+  .handle(({params}) => ok({id: params.id}));
 ```
 
 ## Caminhos e métodos desconhecidos
@@ -82,20 +82,20 @@ Um caminho que nenhuma rota corresponde é um `404` com `code: "not_found"`. Um 
 Passe `formatError: problemJson()` para `new Bunny({ ... })` (ou `app({ ... })`) para emitir respostas `application/problem+json` da [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) em todos os caminhos de erro — `BunnyError`s lançados, falhas de validação, `404`, `405` (preservando `Allow`), limites de corpo e `500`s não tratados:
 
 ```ts title="src/app.ts"
-import { Bunny, problem, problemJson } from "@bunnyts/core"
+import {Bunny, problem, problemJson} from '@bunnyts/core';
 
 export default new Bunny({
-  formatError: problemJson({ typeBase: "https://api.example.com/errors/" }),
-}).get("/orders/:id", ({ params }) => {
-  if (params.id === "missing") {
+  formatError: problemJson({typeBase: 'https://api.example.com/errors/'})
+}).get('/orders/:id', ({params}) => {
+  if (params.id === 'missing') {
     return problem(404, {
-      code: "order_not_found",
-      title: "Order not found",
-      detail: "No order matches that ID.",
-    })
+      code: 'order_not_found',
+      title: 'Order not found',
+      detail: 'No order matches that ID.'
+    });
   }
-  return { id: params.id }
-})
+  return {id: params.id};
+});
 ```
 
 `problemJson()` define `Content-Type: application/problem+json; charset=utf-8`, remove as query strings de `instance` para que tokens nunca vazem nos corpos de erro e mantém os membros de extensão `code`, `fix`, `links` e `details` do BunnyTS. Você também pode passar qualquer função `(error: BunnyError, req?: Request) => Response` para `formatError` para envelopes de resposta personalizados — se o seu formatador lançar um erro, o BunnyTS registra o erro em log e recorre a uma resposta `500` segura.
@@ -105,20 +105,20 @@ export default new Bunny({
 Use o helper de middleware `onError` ou o hook `request.onError` de um plugin para reportar erros a logs, Sentry ou OpenTelemetry sem mudar a serialização da resposta:
 
 ```ts title="src/plugins/error-reporter.ts"
-import { asBunnyError, type BunnyPlugin } from "@bunnyts/core"
+import {asBunnyError, type BunnyPlugin} from '@bunnyts/core';
 
 export const errorReporter: BunnyPlugin = {
-  name: "error-reporter",
+  name: 'error-reporter',
   reportsErrors: true,
   request: {
-    onError({ error, req }) {
-      const err = asBunnyError(error)
+    onError({error, req}) {
+      const err = asBunnyError(error);
       if (err.status >= 500) {
-        console.error(req.method, new URL(req.url).pathname, err.status, err.cause ?? err)
+        console.error(req.method, new URL(req.url).pathname, err.status, err.cause ?? err);
       }
-    },
-  },
-}
+    }
+  }
+};
 ```
 
 <Callout title="Erros desconhecidos">

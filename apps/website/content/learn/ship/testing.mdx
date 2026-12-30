@@ -7,21 +7,21 @@ A BunnyTS app is a function from a `Request` to a `Response`. `app.fetch()` is t
 Create a file next to the one the scaffold wrote:
 
 ```ts title="test/hello.test.ts"
-import { describe, expect, test } from "bun:test"
-import app from "../src/app"
+import {describe, expect, test} from 'bun:test';
+import app from '../src/app';
 
-describe("hello", () => {
-  test("greets by name", async () => {
-    const res = await app.fetch(new Request("http://test/hello/ada"))
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ hello: "ada" })
-  })
+describe('hello', () => {
+  test('greets by name', async () => {
+    const res = await app.fetch(new Request('http://test/hello/ada'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({hello: 'ada'});
+  });
 
-  test("an unknown path is a 404", async () => {
-    const res = await app.fetch(new Request("http://test/nope"))
-    expect(res.status).toBe(404)
-  })
-})
+  test('an unknown path is a 404', async () => {
+    const res = await app.fetch(new Request('http://test/nope'));
+    expect(res.status).toBe(404);
+  });
+});
 ```
 
 The host in the URL is never contacted. Only the path and query are used to find the route.

@@ -1,6 +1,6 @@
 ---
-sourceHash: 35fb5cdf9adb
-title: "@bunnyts/msgpack"
+sourceHash: 2709b741b0bd
+title: '@bunnyts/msgpack'
 seoTitle: 适用于 Bun 的 MessagePack 中间件
 description: 按内容协商进行 MessagePack 二进制编码/解码的中间件与独立编解码器。
 ---
@@ -16,21 +16,21 @@ bunny add msgpack
 ## 用法
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { msgpack } from "@bunnyts/msgpack"
+import {Bunny, ok} from '@bunnyts/core';
+import {msgpack} from '@bunnyts/msgpack';
 
 export default new Bunny()
   .use(msgpack())
-  .get("/metrics", () => ok({ cpu: 0.42, memMb: 128, up: true }))
+  .get('/metrics', () => ok({cpu: 0.42, memMb: 128, up: true}));
 ```
 
 ## 直接导出的编解码器
 
 ```ts title="src/codec.ts"
-import { CONTENT_TYPE, decode, encode } from "@bunnyts/msgpack"
+import {CONTENT_TYPE, decode, encode} from '@bunnyts/msgpack';
 
-const bytes = encode({ hello: "world", count: 42 })
-const value = decode(bytes)
+const bytes = encode({hello: 'world', count: 42});
+const value = decode(bytes);
 ```
 
 | 导出                              | 用途                                                                                     |

@@ -1,5 +1,5 @@
 ---
-sourceHash: 677c6e5a4412
+sourceHash: 0c22945c4530
 title: 测试
 seoTitle: 在进程内测试 BunnyTS API
 description: 使用 app.fetch()、@bunnyts/testing 辅助函数、模拟时钟和作用域内的测试克隆，在进程内测试 BunnyTS 应用。
@@ -11,18 +11,18 @@ BunnyTS 路由通过 `bun test` 完全在进程内运行：不绑定 socket，�
 ## 直接使用 `app.fetch()` 测试
 
 ```ts title="test/app.test.ts"
-import { describe, expect, test } from "bun:test"
-import { Bunny, ok } from "@bunnyts/core"
+import {describe, expect, test} from 'bun:test';
+import {Bunny, ok} from '@bunnyts/core';
 
-const api = new Bunny().get("/users/:id", ({ params }) => ok({ id: params.id }))
+const api = new Bunny().get('/users/:id', ({params}) => ok({id: params.id}));
 
-describe("users", () => {
-  test("GET /users/:id returns 200", async () => {
-    const res = await api.fetch(new Request("http://test/users/42"))
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ id: "42" })
-  })
-})
+describe('users', () => {
+  test('GET /users/:id returns 200', async () => {
+    const res = await api.fetch(new Request('http://test/users/42'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({id: '42'});
+  });
+});
 ```
 
 ## `@bunnyts/testing` 辅助函数
@@ -30,26 +30,26 @@ describe("users", () => {
 把 `@bunnyts/testing` 安装为开发依赖（或通过 `bunny add testing` 添加）：
 
 ```ts title="test/orders.test.ts"
-import { describe, expect, test } from "bun:test"
-import { assertResponse, call, testClock, useTestClock } from "@bunnyts/testing"
-import api from "../src/app"
+import {describe, expect, test} from 'bun:test';
+import {assertResponse, call, testClock, useTestClock} from '@bunnyts/testing';
+import api from '../src/app';
 
-describe("orders", () => {
-  test("creates an order for an authenticated user", async () => {
-    const res = await call(api, "POST", "/orders", {
-      json: { sku: "pro-seat", qty: 2 },
-      auth: "Bearer test-token",
-    })
+describe('orders', () => {
+  test('creates an order for an authenticated user', async () => {
+    const res = await call(api, 'POST', '/orders', {
+      json: {sku: 'pro-seat', qty: 2},
+      auth: 'Bearer test-token'
+    });
 
-    await assertResponse(res).hasStatus(201).hasJson({ sku: "pro-seat", qty: 2 })
-  })
+    await assertResponse(res).hasStatus(201).hasJson({sku: 'pro-seat', qty: 2});
+  });
 
-  test("expires tokens deterministically", () => {
-    const clock = useTestClock(testClock(Date.parse("2026-01-01T00:00:00Z")))
-    clock.advance(60_000)
-    expect(clock.now()).toBe(Date.parse("2026-01-01T00:01:00Z"))
-  })
-})
+  test('expires tokens deterministically', () => {
+    const clock = useTestClock(testClock(Date.parse('2026-01-01T00:00:00Z')));
+    clock.advance(60_000);
+    expect(clock.now()).toBe(Date.parse('2026-01-01T00:01:00Z'));
+  });
+});
 ```
 
 | 辅助函数                                              | 用途                                                                                               |
@@ -69,21 +69,21 @@ describe("orders", () => {
 为你的应用创建一个隔离的克隆，可以覆盖环境变量、decorator 或替换插件，而不会修改生产环境的单例：
 
 ```ts title="test/billing.test.ts"
-import { test, expect } from "bun:test"
-import { testApp } from "@bunnyts/core"
-import { memoryDb } from "@bunnyts/testing"
-import api from "../src/app"
+import {test, expect} from 'bun:test';
+import {testApp} from '@bunnyts/core';
+import {memoryDb} from '@bunnyts/testing';
+import api from '../src/app';
 
-test("uses in-memory db override", async () => {
+test('uses in-memory db override', async () => {
   await using clone = testApp(api, {
-    env: { NODE_ENV: "test" },
-    decorate: [() => ({ db: memoryDb() })],
-    plugins: { skip: ["otel"] },
-  })
+    env: {NODE_ENV: 'test'},
+    decorate: [() => ({db: memoryDb()})],
+    plugins: {skip: ['otel']}
+  });
 
-  const res = await clone.fetch(new Request("http://test/health"))
-  expect(res.status).toBe(200)
-})
+  const res = await clone.fetch(new Request('http://test/health'));
+  expect(res.status).toBe(200);
+});
 ```
 
 ## CLI 测试模式

@@ -1,5 +1,5 @@
 ---
-sourceHash: 24001859a47a
+sourceHash: fcbac587c59f
 title: MCP
 seoTitle: API Routes को MCP Tools के रूप में Expose करें
 description: चुने हुए BunnyTS routes को स्पष्ट opt-in और security auditing के साथ Model Context Protocol tools के रूप में expose करें।
@@ -11,23 +11,23 @@ Routes default रूप से MCP पर **कभी** expose नहीं ह
 ## Opt-in tool declaration
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import * as v from "valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const api = new Bunny()
   .get(
-    "/orders/:id",
+    '/orders/:id',
     {
-      params: v.object({ id: v.string() }),
+      params: v.object({id: v.string()}),
       meta: {
-        name: "orders.get",
-        mcp: { description: "Fetch an order by ID" },
-      },
+        name: 'orders.get',
+        mcp: {description: 'Fetch an order by ID'}
+      }
     },
-    ({ params }) => ok({ id: params.id, status: "paid" }),
+    ({params}) => ok({id: params.id, status: 'paid'})
   )
   // Not annotated with meta.mcp -> HTTP only, invisible to MCP clients
-  .delete("/orders/:id", ({ params }) => ok({ deleted: params.id }))
+  .delete('/orders/:id', ({params}) => ok({deleted: params.id}));
 ```
 
 ## MCP server mount करें
@@ -35,15 +35,15 @@ export const api = new Bunny()
 `bunny add mcp` से `@bunnyts/mcp` जोड़ें और `mcpServer(app).handle` serve करें:
 
 ```ts title="src/mcp.ts"
-import { mcpServer } from "@bunnyts/mcp"
-import { api } from "./app"
+import {mcpServer} from '@bunnyts/mcp';
+import {api} from './app';
 
-const mcp = mcpServer(api.build())
+const mcp = mcpServer(api.build());
 
 Bun.serve({
   port: 5174,
-  fetch: mcp.handle,
-})
+  fetch: mcp.handle
+});
 ```
 
 ## Ship करने से पहले MCP surface का audit करें

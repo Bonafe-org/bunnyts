@@ -1,5 +1,5 @@
 ---
-sourceHash: 9d616cb4d32a
+sourceHash: 6c6339159144
 title: Error Handling
 seoTitle: Structured API Error Handling
 description: Structured BunnyError payloads, agent के काम आने वाले why/fix fields, घोषित error contracts और custom error hooks।
@@ -13,21 +13,21 @@ BunnyTS **contract errors** (जो `notFound()` जैसे helpers से ल
 HTTP status, machine-readable `code` और वैकल्पिक `why` / `fix` मार्गदर्शन जोड़ने के लिए `createError` (या `new BunnyError(...)`) इस्तेमाल करें:
 
 ```ts title="src/routes/billing.ts"
-import { Bunny, createError, ok } from "@bunnyts/core"
+import {Bunny, createError, ok} from '@bunnyts/core';
 
-export const billing = new Bunny().post("/charges", async ({ ctx }) => {
-  const customer = await ctx.billing.findCustomer()
+export const billing = new Bunny().post('/charges', async ({ctx}) => {
+  const customer = await ctx.billing.findCustomer();
   if (!customer) {
     throw createError({
       status: 404,
-      code: "customer_not_found",
-      message: "Customer record does not exist",
-      why: "No billing profile is linked to the authenticated account.",
-      fix: "Create a customer via POST /customers before charging.",
-    })
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      why: 'No billing profile is linked to the authenticated account.',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
   }
-  return ok({ charged: true })
-})
+  return ok({charged: true});
+});
 ```
 
 Clients को भेजा जाने वाला wire response:
@@ -62,15 +62,15 @@ Clients को भेजा जाने वाला wire response:
 `route.<verb>` builders पर अपेक्षित error statuses को `.throws()` से घोषित करें, ताकि OpenAPI specs और generated clients में typed error branches शामिल हों:
 
 ```ts title="src/routes/users.ts"
-import { ok, route } from "@bunnyts/core"
-import * as v from "valibot"
+import {ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
 
 export const getUser = route
-  .get("/users/:id")
+  .get('/users/:id')
   .throws({
-    404: v.object({ code: v.literal("user_not_found"), message: v.string() }),
+    404: v.object({code: v.literal('user_not_found'), message: v.string()})
   })
-  .handle(({ params }) => ok({ id: params.id }))
+  .handle(({params}) => ok({id: params.id}));
 ```
 
 ## अज्ञात paths और methods
@@ -82,20 +82,20 @@ export const getUser = route
 हर error path के लिए [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) `application/problem+json` responses भेजने के लिए `new Bunny({ ... })` (या `app({ ... })`) को `formatError: problemJson()` दें — thrown `BunnyError`s, validation failures, `404`, `405` (`Allow` को बनाए रखते हुए), body limits और unhandled `500`s:
 
 ```ts title="src/app.ts"
-import { Bunny, problem, problemJson } from "@bunnyts/core"
+import {Bunny, problem, problemJson} from '@bunnyts/core';
 
 export default new Bunny({
-  formatError: problemJson({ typeBase: "https://api.example.com/errors/" }),
-}).get("/orders/:id", ({ params }) => {
-  if (params.id === "missing") {
+  formatError: problemJson({typeBase: 'https://api.example.com/errors/'})
+}).get('/orders/:id', ({params}) => {
+  if (params.id === 'missing') {
     return problem(404, {
-      code: "order_not_found",
-      title: "Order not found",
-      detail: "No order matches that ID.",
-    })
+      code: 'order_not_found',
+      title: 'Order not found',
+      detail: 'No order matches that ID.'
+    });
   }
-  return { id: params.id }
-})
+  return {id: params.id};
+});
 ```
 
 `problemJson()` `Content-Type: application/problem+json; charset=utf-8` set करता है, `instance` से query strings हटा देता है ताकि tokens कभी error bodies में leak न हों, और BunnyTS के `code`, `fix`, `links` और `details` extension members को बनाए रखता है। Custom wire envelopes के लिए आप `formatError` को कोई भी `(error: BunnyError, req?: Request) => Response` function दे सकते हैं — अगर आपका formatter throw करता है, तो BunnyTS उस error को log करता है और एक सुरक्षित `500` response पर लौट आता है।
@@ -105,20 +105,20 @@ export default new Bunny({
 Wire serialization बदले बिना errors को logs, Sentry या OpenTelemetry में report करने के लिए `onError` middleware helper या किसी plugin का `request.onError` hook इस्तेमाल करें:
 
 ```ts title="src/plugins/error-reporter.ts"
-import { asBunnyError, type BunnyPlugin } from "@bunnyts/core"
+import {asBunnyError, type BunnyPlugin} from '@bunnyts/core';
 
 export const errorReporter: BunnyPlugin = {
-  name: "error-reporter",
+  name: 'error-reporter',
   reportsErrors: true,
   request: {
-    onError({ error, req }) {
-      const err = asBunnyError(error)
+    onError({error, req}) {
+      const err = asBunnyError(error);
       if (err.status >= 500) {
-        console.error(req.method, new URL(req.url).pathname, err.status, err.cause ?? err)
+        console.error(req.method, new URL(req.url).pathname, err.status, err.cause ?? err);
       }
-    },
-  },
-}
+    }
+  }
+};
 ```
 
 <Callout title="अज्ञात errors">

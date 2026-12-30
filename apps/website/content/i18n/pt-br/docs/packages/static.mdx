@@ -1,6 +1,6 @@
 ---
-sourceHash: d05f7fee0606
-title: "@bunnyts/static"
+sourceHash: 2033947f9a6e
+title: '@bunnyts/static'
 seoTitle: Servidor de arquivos estáticos para Bun
 description: Plugin de servidor de arquivos estáticos e SPA zero-copy, baseado em Bun.file(), com suporte a Range, ETag 304 e sidecars pré-comprimidos.
 ---
@@ -16,20 +16,20 @@ bunny add static
 ## Uso
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { staticFiles } from "@bunnyts/static"
+import {Bunny, ok} from '@bunnyts/core';
+import {staticFiles} from '@bunnyts/static';
 
 export default new Bunny()
   .use(
     staticFiles({
-      root: "./public",
-      prefix: "/assets",
+      root: './public',
+      prefix: '/assets',
       maxAge: 31536000,
       immutable: true,
-      precompressed: true,
-    }),
+      precompressed: true
+    })
   )
-  .get("/api/health", () => ok({ ok: true }))
+  .get('/api/health', () => ok({ok: true}));
 ```
 
 Para single-page applications, ative `spa: true` para que caminhos sem extensão de arquivo que não correspondem nem a um arquivo nem a uma rota recebam `index.html`:
@@ -37,10 +37,10 @@ Para single-page applications, ative `spa: true` para que caminhos sem extensão
 ```ts title="src/app.ts"
 export default new Bunny().use(
   staticFiles({
-    root: "./dist",
-    spa: true,
-  }),
-)
+    root: './dist',
+    spa: true
+  })
+);
 ```
 
 Um caminho desconhecido abaixo de `/api` também recebe `index.html`. Para ter um `404` ali, adicione uma rota para `/api/*`.
