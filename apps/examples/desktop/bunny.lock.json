@@ -4,9 +4,13 @@
   "components": {
     "client": {
       "version": "0.1.0",
-      "installedAt": "2026-12-30T18:51:34.318Z",
+      "installedAt": "2026-12-30T23:52:24.103Z",
       "alias": "@bunnyts",
       "files": [
+        {
+          "path": "src/bunny/client/auth.ts",
+          "sha256": "0611e32dc4c284dfdcf0f17880f1ffe4e125011f96ed55d8c4477a522ca4b45b"
+        },
         {
           "path": "src/bunny/client/client.ts",
           "sha256": "29f902e63abd214951a84f526e7e73e8881da1cb9b57c8da3fcc85f7e8151fb1"
@@ -21,7 +25,7 @@
         },
         {
           "path": "src/bunny/client/index.ts",
-          "sha256": "e627040b713f2994cb8db771d10257dde22c6a76e2d119681f8f9fdb2e6a4a6f"
+          "sha256": "5b09e3dbe2922d5e40d6ff4dd0128e94a7dcbf2ba1a1037f29d4eec7a7fe8ede"
         },
         {
           "path": "src/bunny/client/schema-to-ts.ts",
@@ -29,7 +33,7 @@
         },
         {
           "path": "src/bunny/client/sse.ts",
-          "sha256": "dc934f06831ef2a7354b650c196415578df1400fcaa5d5264ddca42478fd591b"
+          "sha256": "8a4619f9c398fc0dbb42e952599bfe7d8e0e6ed43e59b2673b0de60842257179"
         },
         {
           "path": "src/bunny/client/tanstack-query.ts",
@@ -37,7 +41,7 @@
         },
         {
           "path": "src/bunny/client/transport.ts",
-          "sha256": "e2adf74ed7d42e5948091a414112a301a0dd50d3b07dfc2d5b9f58ac40dcae86"
+          "sha256": "ce9098f059c496e6b3275262cfd37d7e10743d1e860bf68907e9b3ab2f2566ae"
         },
         {
           "path": "src/bunny/client/typed.ts",
@@ -51,7 +55,7 @@
     },
     "core": {
       "version": "0.1.0",
-      "installedAt": "2026-12-30T18:51:34.315Z",
+      "installedAt": "2026-12-30T23:52:24.098Z",
       "alias": "@bunnyts",
       "files": [
         {
@@ -226,7 +230,7 @@
     },
     "cors": {
       "version": "0.1.0",
-      "installedAt": "2026-12-30T18:51:34.318Z",
+      "installedAt": "2026-12-30T23:52:24.103Z",
       "alias": "@bunnyts",
       "files": [
         {
@@ -237,7 +241,7 @@
     },
     "lint": {
       "version": "0.1.0",
-      "installedAt": "2026-12-30T18:51:34.320Z",
+      "installedAt": "2026-12-30T23:52:24.106Z",
       "alias": "@bunnyts",
       "files": [
         {
@@ -276,7 +280,7 @@
     },
     "log": {
       "version": "0.1.0",
-      "installedAt": "2026-12-30T18:51:34.324Z",
+      "installedAt": "2026-12-30T23:52:24.110Z",
       "alias": "@bunnyts",
       "files": [
         {
