@@ -1,0 +1,33 @@
+---
+sourceHash: be0898fe9cc9
+title: '@bunnyts/cli'
+seoTitle: 'Пакет @bunnyts/cli'
+description: CLI для создания проектов, запуска dev-серверов с горячей перезагрузкой, AOT-сборок, генерации кода, аудитов и управления компонентами реестра, исходный код которых принадлежит вам.
+---
+
+`@bunnyts/cli` предоставляет исполняемый файл `bunny` для локальной разработки, продакшен-сборок AOT, генерации OpenAPI, клиента и MCP и операций с реестром.
+
+## Установка
+
+```bash title="Terminal"
+bun add -d @bunnyts/cli
+# or run without installing:
+bunx @bunnyts/cli --help
+```
+
+## Основные команды
+
+```bash title="Terminal"
+bunny init api
+bunny dev src/app.ts
+bunny build src/app.ts --bundle --minify --strict
+bunny routes src/app.ts
+bunny security --check
+bunny env --check
+bunny client ./src/client src/app.ts --result-types
+bunny openapi ./openapi.json
+bunny mcp src/app.ts --audit
+bunny add auth-jwt rate-limit log
+```
+
+Все команды и флаги описаны в полном [справочнике по CLI](/docs/cli).

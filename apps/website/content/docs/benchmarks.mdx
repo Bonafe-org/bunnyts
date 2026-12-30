@@ -4,15 +4,27 @@ seoTitle: BunnyTS vs Hono, Elysia, Fastify Benchmarks
 description: Throughput, memory, and bundle size for BunnyTS, Elysia, Hono, h3, Fastify, Express, Koa, Nest, Gin, Echo, and Laravel, with the full method.
 ---
 
-BunnyTS had the highest throughput of the 12 framework builds in Plain text, JSON, Params + query, and the Params + POST average (Elysia v2 RC edged out JSON POST by 1.4%, while BunnyTS keeps body size limits, JSON depth caps, and prototype-pollution guards enabled even in minimal mode). BunnyTS also had the lowest memory use of the JavaScript/TypeScript frameworks — only Go's Echo and Gin used less — while h3 and Hono ship smaller hello-world bundles.
+Two sets of measurements, from two machines. They can't be compared with each other.
+
+## BunnyTS today
+
+Measured on 2026-12-30 on an Intel Core Ultra 9 185H with Windows 11 and Bun 1.5.0, all servers on Bun. Each comparison runs in random order and repeats, and gives a 95% interval. When the interval includes zero, we say there is no visible difference.
+
+- **CPU per request, next to other frameworks:** over [seven kinds of route](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0011.md), BunnyTS in minimal mode and Elysia can't be told apart on six, and Elysia uses less on errors. Hono uses a little more on six routes, and Fastify more on all seven.
+- **Mixed traffic:** with routes, connections, and answer sizes [drawn at random](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0013.md), Elysia used 3% to 12% more CPU than BunnyTS, Hono 10% to 24%, and Fastify 33% to 64%.
+- **Cost over `Bun.serve()`:** with mixed traffic, no visible CPU cost, and the slowest 1% of answers take 2% to 11% longer. On one simple route, [from 1 to 1024 connections](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0012.md), that difference isn't visible.
+- **Default security settings:** they cost 1% to 15% more CPU with mixed traffic.
+- **Compiled app:** it [starts in 20 ms and uses 21 MB](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0014.md) after 5,000 requests, 1.7 MB more than `Bun.serve()` and 2.2 MB less than Hono.
+
+These handlers do almost no work. A database query costs far more than any difference here, so don't choose a framework from these numbers alone. Every record is in the [experiments folder](https://github.com/Bonafe-org/bunnyts/tree/main/docs/experiments), with the script that made it.
+
+## Before the fork
 
 <Callout>
-  These results were measured on Hyper, the project BunnyTS is forked from, at the commit of the
-  fork. The runtime code is unchanged, but the numbers have not been re-run under the BunnyTS name.
-  Run `bun run bench:tfb` to reproduce them.
+  This table was measured on Hyper, the project BunnyTS is forked from. The runtime code has changed
+  since, so the row named BunnyTS doesn't describe today's version. Each number is from a single
+  run, without an interval, and close rows can't be ranked.
 </Callout>
-
-## Results
 
 <BenchmarkTable />
 
@@ -31,7 +43,7 @@ The **Params + POST** tab on the homepage is the average of the `Params + query`
 
 ## Security setting
 
-The BunnyTS build in this table runs in minimal mode (turning off response security headers, method-override checks, HSTS, and request timeouts while keeping body size limits, JSON nesting depth caps, and prototype-pollution guards on). That matches the baseline of frameworks that don't add security headers out of the box (and is the preset used behind an edge proxy like Cloudflare or Nginx).
+The BunnyTS build in both sets runs in minimal mode, unless it says otherwise (turning off response security headers, method-override checks, HSTS, and request timeouts while keeping body size limits, JSON nesting depth caps, and prototype-pollution guards on). That matches the baseline of frameworks that don't add security headers out of the box (and is the preset used behind an edge proxy like Cloudflare or Nginx).
 
 Running `bun run bench:tfb` locally also benchmarks BunnyTS with all out-of-the-box protections enabled (`bunny-default`).
 

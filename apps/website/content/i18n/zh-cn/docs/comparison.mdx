@@ -1,0 +1,49 @@
+---
+sourceHash: ca938670d66b
+title: 对比
+seoTitle: BunnyTS vs Hono vs Elysia vs Fastify vs Express
+description: BunnyTS 与 Hono、Elysia、Fastify 和 Express 在运行时、校验、类型安全的客户端、OpenAPI 和代码所有权方面的对比，以及各自适用的场景。
+---
+
+如果你部署在 Bun 上，希望框架的源代码放在自己的仓库里，并且希望用一份路由定义同时生成类型安全的客户端、OpenAPI 规范和 MCP 工具，请选择 BunnyTS。如果你需要部署到 Bun 之外的环境，请选择 Hono 或 Elysia。如果你打算继续使用 Node.js，请选择 Fastify 或 Express。
+
+## 一览
+
+|                  | BunnyTS                                               | Hono                                                                | Elysia                                                     | Fastify                                                          | Express      |
+| ---------------- | ----------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- | ------------ |
+| 运行时           | Bun                                                   | Bun、Node.js、Deno、Cloudflare Workers 等                           | 针对 Bun 优化；也支持 Node.js、Deno 和 Workers             | Node.js                                                          | Node.js      |
+| 校验             | 任何 [Standard Schema](https://standardschema.dev) 库 | 小型内置校验器，或 Standard Schema 中间件                           | 内置 TypeBox schema，或 Standard Schema                    | JSON Schema                                                      | 自行选择     |
+| 类型安全的客户端 | [根据路由生成](/docs/client)                          | [从应用类型推断](https://hono.dev/docs/guides/rpc)                  | [通过 Eden 推断](https://elysiajs.com/eden/overview.html)  | 核心中不包含                                                     | 核心中不包含 |
+| OpenAPI          | [`@bunnyts/openapi`](/docs/packages/openapi)          | [Zod OpenAPI](https://hono.dev/examples/zod-openapi) 及其他附加组件 | [OpenAPI 插件](https://elysiajs.com/patterns/openapi.html) | [`@fastify/swagger`](https://github.com/fastify/fastify-swagger) | 第三方包     |
+| 安装形式         | `src/bunny/` 中的 TypeScript 源码                     | npm 包                                                              | npm 包                                                     | npm 包                                                           | npm 包       |
+
+## BunnyTS vs Hono
+
+[Hono](https://hono.dev/docs/) 基于 Web 标准构建，同一份代码可以运行在 Cloudflare Workers、Deno、Bun、Node.js 和 AWS Lambda 上。BunnyTS 只运行在 Bun 上，并直接使用 Bun 的原生路由器。
+
+- **选择 Hono**：如果你部署到边缘，或者以后可能更换运行时。
+- **选择 BunnyTS**：如果你已经确定使用 Bun，并且希望校验、OpenAPI、类型安全的客户端和 MCP 都来自同一份路由定义。
+
+## BunnyTS vs Elysia
+
+[Elysia](https://elysiajs.com/at-glance.html) 是最接近的替代方案：两者都是围绕 Bun 设计的 TypeScript 框架。Elysia 通过 Eden 推断客户端类型，不需要代码生成。BunnyTS 则根据路由图[生成客户端](/docs/client)。
+
+- **选择 Elysia**：如果你想要不经过生成步骤的客户端类型，或者想要内置的 TypeBox schema。
+- **选择 BunnyTS**：如果你想拥有并编辑框架代码，或者想把选定的路由作为 [MCP 工具](/docs/mcp)暴露给智能体。
+
+## BunnyTS vs Fastify 和 Express
+
+[Fastify](https://fastify.dev/) 和 [Express](https://expressjs.com/) 是成熟的 Node.js 框架，插件生态远比 BunnyTS 庞大。
+
+- **选择 Fastify 或 Express**：如果你运行在 Node.js 上，或者依赖它们现有的插件。
+- **选择 BunnyTS**：用于在 Bun 上构建新的 API，[路由](/docs/routing)、[校验](/docs/validation)和[安全默认值](/docs/security)都来自同一个框架。
+
+## 什么时候不该选 BunnyTS
+
+- 你现在就需要运行在 Node.js、Deno 或 Cloudflare Workers 上。BunnyTS 目前专注于 Bun；等核心稳定之后，计划再提供标准的运行时适配器接口。
+- 你希望框架更新只通过 npm 送达。BunnyTS 的组件是源文件，你通过 [`bunny update`](/docs/registry) 来更新它们。
+- 你现在就需要一个庞大的第三方插件目录。
+
+## 性能
+
+[基准测试](/docs/benchmarks)中有所有这些框架的吞吐量、内存占用和打包体积，以及测试方法和它的局限。

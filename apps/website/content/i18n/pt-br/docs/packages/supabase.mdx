@@ -1,0 +1,65 @@
+---
+sourceHash: 02bfddc84f17
+title: '@bunnyts/supabase'
+seoTitle: Supabase Auth e webhooks para APIs BunnyTS
+description: Verifique JWTs do Supabase em ctx.auth com getClaims() e trate Database Webhooks ou Auth Hooks assinados do Supabase.
+---
+
+`@bunnyts/supabase` verifica tokens de acesso do [Supabase](https://supabase.com) via `supabase.auth.getClaims()` e coloca as claims verificadas em `ctx.auth`, além de montar endpoints assinados de Standard Webhooks para os Database Webhooks e os Auth Hooks do Supabase.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add supabase
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {requireSession, supabaseAuth, supabaseWebhook} from '@bunnyts/supabase';
+import {createClient} from '@supabase/supabase-js';
+
+const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+  auth: {persistSession: false, autoRefreshToken: false}
+});
+
+export default new Bunny()
+  .use(supabaseAuth(supabase))
+  .use(
+    supabaseWebhook({
+      secret: process.env.SUPABASE_WEBHOOK_SECRET!,
+      on: {
+        INSERT(event) {
+          console.log(event.table, event.record);
+        }
+      }
+    })
+  )
+  .use(requireSession())
+  .get('/me', async ({ctx}) => {
+    const {userId, email, role} = await ctx.auth.require();
+    return {userId, email, role};
+  });
+```
+
+Para chaves de assinatura assimétricas (ES256/RS256), `getClaims()` verifica os tokens localmente contra o JWKS do Supabase em cache (`/.well-known/jwks.json`), sem uma ida e volta ao Auth a cada requisição.
+
+## Opções
+
+### `supabaseAuth(client, config?)`
+
+| Opção      | Padrão                                   | Descrição                                                                       |
+| ---------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
+| `getToken` | `Authorization: Bearer <token>`          | Extrator de token personalizado. Retorne `null` quando não houver token.        |
+| `jwks`     | Buscado e mantido em cache pelo Supabase | JSON Web Key Set estático para verificar tokens sem nenhuma requisição de rede. |
+
+### `supabaseWebhook(config)`
+
+| Opção          | Padrão                 | Descrição                                                                                                 |
+| -------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `secret`       | Obrigatório            | Segredo de assinatura do Supabase (`v1,whsec_…` ou `whsec_…`), ou um array durante a rotação de chaves.   |
+| `path`         | `"/webhooks/supabase"` | Caminho da rota montada como `POST`.                                                                      |
+| `on`           | Obrigatório            | Handlers tipados, indexados pelo `type` do evento (`INSERT`, `UPDATE`, `DELETE` ou hooks personalizados). |
+| `toleranceSec` | `300`                  | Idade máxima da entrega, em segundos, antes de rejeitar tentativas de replay.                             |
+| `maxBytes`     | `1048576`              | Maior corpo lido antes da verificação da assinatura.                                                      |

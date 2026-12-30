@@ -13,11 +13,12 @@
     "apps/examples/next/web"
   ],
   "scripts": {
-    "typecheck": "bun run --filter='*' typecheck",
+    "typecheck": "bun run --filter='*' typecheck && bun check --no-script -p tools",
     "lint": "bun lint --no-script",
     "lint:fix": "bun lint --no-script --fix",
-    "fmt": "bun fmt --no-script",
-    "fmt:check": "bun fmt --no-script --check",
+    "fmt": "bun fmt --no-script && bun run fmt:content",
+    "fmt:content": "bun fmt --no-script --cwd apps/website/content .",
+    "fmt:check": "bun fmt --no-script --check && bun run fmt:content --check",
     "check": "bun run lint && bun run fmt:check && bun run typecheck && bun run native-only && bun run docs:check",
     "docs:check": "bun run ./tools/check-docs.ts",
     "test:next": "bun run ./tools/integration-next.ts",
@@ -27,6 +28,7 @@
     "test:aot": "bun test --aot",
     "test:fuzz": "bun run --filter='packages/*' test:fuzz 2>/dev/null || true",
     "bench": "bun run ./tools/bench.ts",
+    "bench:regression": "bun run ./tools/lab/regression.ts",
     "bench:full": "bun run ./tools/bench-suite.ts",
     "bench:tfb": "bun run ./tools/bench-techempower.ts",
     "bench:packages": "bun run ./tools/bench-packages.ts",
@@ -37,7 +39,7 @@
     "release:smoke": "bun run ./tools/smoke-release.ts",
     "bootstrap:examples": "bun run ./tools/bootstrap-examples.ts",
     "hooks:install": "git config core.hooksPath .githooks",
-    "postinstall": "bun run ./tools/build-snapshots.ts && bun run ./tools/bootstrap-examples.ts && (test -d .git && git config core.hooksPath .githooks || true)"
+    "postinstall": "bun run ./tools/build-snapshots.ts && bun run ./tools/build-playground-runtime.ts && bun run ./tools/bootstrap-examples.ts && (test -d .git && git config core.hooksPath .githooks || true)"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

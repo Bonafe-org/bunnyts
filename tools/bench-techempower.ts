@@ -36,6 +36,7 @@
 import { chmod, mkdir, stat, writeFile } from "node:fs/promises"
 import { availableParallelism, cpus, tmpdir } from "node:os"
 import { join, resolve } from "node:path"
+import { residentBytes } from "./resident-memory.ts"
 
 // Load-generator child worker mode (self-invoked with TFB_LOAD_WORKER=1).
 
@@ -407,18 +408,8 @@ async function measureBundleKb(
 }
 
 async function measureRssMb(procs: readonly ReturnType<typeof Bun.spawn>[]): Promise<number> {
-  let totalKb = 0
-  for (const p of procs) {
-    const out = Bun.spawn(["ps", "-o", "rss=", "-p", String(p.pid)], {
-      stdout: "pipe",
-      stderr: "pipe",
-    })
-    const text = (await new Response(out.stdout).text()).trim()
-    await out.exited
-    const kb = Number.parseInt(text, 10)
-    if (Number.isFinite(kb) && kb > 0) totalKb += kb
-  }
-  return Math.round((totalKb / 1024) * 10) / 10
+  const each = await Promise.all(procs.map((p) => residentBytes(p.pid)))
+  return Math.round((each.reduce((sum, bytes) => sum + bytes, 0) / 2 ** 20) * 10) / 10
 }
 
 async function whichBin(name: string): Promise<string | null> {

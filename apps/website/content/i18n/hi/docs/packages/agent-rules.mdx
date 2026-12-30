@@ -1,0 +1,40 @@
+---
+sourceHash: d5e2affabce8
+title: agent-rules
+seoTitle: Coding agents के लिए AGENTS.md नियम
+description: अपनी repository में एक AGENTS.md रखें ताकि coding agents BunnyTS का idiomatic code लिखें।
+---
+
+`agent-rules` एक registry module है जो AI coding agents के लिए project-स्तर के निर्देश install करता है, आप चाहे कोई भी tool इस्तेमाल करते हों। यह agents को BunnyTS के chain और route-builder APIs, Standard Schema validation, typed `.decorate()` context, response helpers और secure-by-default headers सिखाता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunx bunny add agent-rules
+```
+
+यह आपके project root में एक file, `AGENTS.md`, लिखता है।
+
+## यह agents को क्या सिखाता है
+
+- **Route लिखना** — Top-level apps के लिए chain API (`new Bunny().get(...)`) को प्राथमिकता दें, और दोबारा इस्तेमाल होने वाले route modules बनाते समय `route.<verb>().handle(...)` को।
+- **Default export की auto-serving** — `new Bunny()` को default-export करें ताकि `bun src/app.ts` और `bunny build` बिना हाथ से लिखे `.listen()` boilerplate के अपने आप serve करें।
+- **Typed context और plugins** — साझा dependencies को `.decorate()` से जोड़ें और `declare module "@bunnyts/core"` के ज़रिए `AppContext` को augment करें।
+- **Response helpers** — `ok()`, `created()`, `notFound()` और `createError()` लौटाएँ ताकि responses OpenAPI, MCP और typed clients में साफ़ तरीके से project हों।
+- **Registry workflow** — Vendored components को हाथ से edit करने या `@bunnyts/*` को सीधे import करने के बजाय `bunny add`, `bunny diff` और `bunny update` इस्तेमाल करें।
+- **Testing** — Sockets bind किए बिना routes को सीधे `app.fetch(new Request(...))` या `@bunnyts/testing` के साथ test करें।
+
+## नियमों को अप-टू-डेट रखें
+
+`AGENTS.md` को git में commit करें ताकि टीम का हर सदस्य और हर cloud agent एक ही नियम इस्तेमाल करे। जब आप BunnyTS upgrade करें, तो इन्हें इस तरह refresh करें:
+
+```bash title="Terminal"
+bunx bunny diff agent-rules
+bunx bunny update agent-rules
+```
+
+<Callout title="@bunnyts/dev-mcp के साथ इस्तेमाल करें">
+  `agent-rules` को [`@bunnyts/dev-mcp`](/docs/packages/dev-mcp) के साथ मिलाएँ ताकि coding agents
+  BunnyTS की conventions का पालन भी करें और development के दौरान routes और हाल के requests को
+  inspect कर सकें और calls को live replay कर सकें।
+</Callout>

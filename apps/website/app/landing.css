@@ -1,0 +1,1431 @@
+/* The landing page's scroll narrative and the site chrome it shares with the docs. */
+
+/* ---------- Stage ---------- */
+
+.landing {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  background: #000;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+}
+
+.landing-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* The docs chrome keeps its own gutters; the landing page uses the wider container below. */
+.landing-shell {
+  width: 100%;
+  padding-inline: clamp(1.25rem, 3.1vw, 3.5rem);
+}
+
+.landing-container {
+  width: 100%;
+  max-width: 93.75vw;
+  margin-inline: auto;
+}
+
+.landing-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #000;
+}
+
+.landing-scene-canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.4s ease-out;
+}
+
+.landing-scene-canvas[data-ready] {
+  opacity: 1;
+}
+
+.landing-scene-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.2s ease-in-out;
+}
+
+.landing-scene-still[data-active] {
+  opacity: 0.72;
+}
+
+/* A chapter is several viewports tall; its stage stays pinned while the scroll plays its steps. */
+.landing-chapter {
+  position: relative;
+  height: calc(var(--chapter-screens, 2) * 100svh);
+}
+
+.landing-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+
+/* ---------- Type ---------- */
+
+.landing-st1,
+.landing-hero-title,
+.landing-sphere-title {
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.landing-st1 {
+  font-size: clamp(100px, 5.5svh + 6svw, 200px);
+}
+
+.landing-hero-title {
+  display: grid;
+  font-size: clamp(80px, 7.35svw, 160px);
+}
+
+.landing-sphere-title {
+  font-size: clamp(70px, 5.5svw, 110px);
+}
+
+.landing-st2 {
+  font-size: clamp(40px, 2.4svh + 1.75svw, 85px);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.landing-st3 {
+  display: block;
+  font-size: clamp(20px, 1.35svw, 30px);
+  font-weight: 300;
+  line-height: 1.154;
+}
+
+.landing-st4 {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: clamp(16px, 0.95svw, 20px);
+  font-weight: 400;
+  line-height: 1.22;
+}
+
+.landing-footnote {
+  margin-top: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  opacity: 0.6;
+}
+
+/* Each word rises from below its own line, which clips it until it arrives. */
+[data-split] .split-word {
+  display: inline-block;
+  clip-path: inset(-0.12em -0.5em -0.1em -0.12em);
+}
+
+.split-word,
+.split-piece {
+  display: inline-block;
+}
+
+.split-piece {
+  transform-origin: left center;
+}
+
+/*
+ * Until the scripts take over, text that will be animated in waits out of sight.
+ * `data-motion` is set by the head script, so without scripts nothing is hidden.
+ */
+html[data-motion="full"] .landing :is([data-split], [data-fade], [data-scrub]):not([data-ready]) {
+  opacity: 0;
+  /* If the scripts never arrive, the text shows itself rather than staying hidden. */
+  animation: landing-unhide 0.6s 4s forwards;
+}
+
+@keyframes landing-unhide {
+  to {
+    opacity: 1;
+  }
+}
+
+/* A line of a headline that is swapped by React: it rises in the same way, in CSS. */
+.landing-line {
+  display: block;
+  overflow: clip;
+}
+
+.landing-line > span {
+  display: inline-block;
+  transform-origin: left center;
+  animation: landing-line-in 1.1s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.landing-line + .landing-line > span {
+  animation-delay: 0.08s;
+}
+
+@keyframes landing-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(110%) rotate(3deg);
+  }
+}
+
+/* ---------- Controls ---------- */
+
+.landing-pill {
+  position: relative;
+  height: 2.25rem;
+  padding-inline: 1.125rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* The outline is its own layer, so it can swell on hover without moving the label. */
+.landing-pill::before {
+  position: absolute;
+  inset: 0;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  content: "";
+  transition: transform 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.landing-pill:is(:hover, :focus-visible)::before {
+  transform: scale(1.1);
+}
+
+.landing-pill:active::before {
+  transform: scale(0.94);
+}
+
+.landing-pill[data-variant="primary"]::before {
+  border-color: var(--color-blood);
+  background: var(--color-blood);
+  z-index: -1;
+}
+
+.landing-pill[data-variant="primary"] {
+  isolation: isolate;
+  color: #fff;
+}
+
+.landing-pill-dot,
+.landing-pill-label,
+.landing-pill-plus {
+  transition:
+    transform 0.6s cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 0.3s linear;
+}
+
+.landing-pill-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* With a dot: on hover the dot slides out to the left and a plus slides in on the right. */
+.landing-pill-plus {
+  position: absolute;
+  right: 1rem;
+  font-size: 1rem;
+  font-weight: 300;
+  line-height: 1;
+  opacity: 0;
+  transform: translateX(30px) scale(0);
+}
+
+.landing-pill:is(:hover, :focus-visible) .landing-pill-dot {
+  opacity: 0;
+  transform: translateX(-30px) scale(0);
+}
+
+.landing-pill:is(:hover, :focus-visible) .landing-pill-dot ~ .landing-pill-label {
+  transform: translateX(-0.875rem);
+}
+
+.landing-pill:is(:hover, :focus-visible) .landing-pill-plus {
+  opacity: 1;
+  transform: none;
+}
+
+.landing-command {
+  max-width: 22rem;
+  height: 2.75rem;
+}
+
+/* The underlined link that leads to the next section. */
+.landing-discover {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.landing-discover-label {
+  position: relative;
+  display: block;
+  height: calc(1em + 20px);
+  overflow: hidden;
+  line-height: 1;
+}
+
+.landing-discover-label > span,
+.landing-discover-label::after {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  white-space: nowrap;
+  transition: transform 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.landing-discover-label::after {
+  content: attr(data-label);
+  transform: translateY(-30px);
+}
+
+.landing-discover:is(:hover, :focus-visible) .landing-discover-label > span {
+  transform: translateY(30px);
+}
+
+.landing-discover:is(:hover, :focus-visible) .landing-discover-label::after {
+  transform: none;
+}
+
+.landing-discover-border {
+  position: absolute;
+  right: 30px;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+}
+
+.landing-discover-arrow {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 15px;
+  height: 25px;
+}
+
+/* ---------- Section header (and the hero, which shares its layout) ---------- */
+
+.landing-header {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 30px;
+}
+
+.landing-header-content,
+.landing-header-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.landing-header-footer {
+  min-height: 2.75rem;
+  margin-top: 7svh;
+}
+
+.landing-header-title,
+.landing-header-actions {
+  width: 58.0078vw;
+}
+
+.landing-header-additional,
+.landing-header-discover {
+  width: 34.1797vw;
+}
+
+/* Both beats of the hero headline sit in one cell, so they trade places without moving the layout. */
+.landing-hero-beat {
+  grid-area: 1 / 1;
+  align-self: end;
+}
+
+.landing-scroll-cue {
+  position: absolute;
+  right: 0;
+  bottom: 3.125vw;
+  display: grid;
+  width: 100px;
+  height: 100px;
+  place-items: center;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  text-transform: uppercase;
+  transition: transform 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.landing-scroll-cue:hover {
+  transform: scale(1.1);
+}
+
+/* ---------- Manifesto ---------- */
+
+.landing-manifesto {
+  display: flex;
+  height: 100%;
+  align-items: center;
+}
+
+.landing-manifesto-content {
+  width: 37.5%;
+  margin-left: 62.5%;
+}
+
+[data-scrub] .split-piece {
+  opacity: 0.4;
+  filter: blur(15px);
+  transform: scale(0.85);
+  transition:
+    opacity 0.2s linear,
+    filter 0.3s linear,
+    transform 0.6s cubic-bezier(0.075, 0.82, 0.165, 1);
+}
+
+[data-scrub] .split-piece[data-active] {
+  opacity: 1;
+  /* `none`, not `blur(0)`: a lit word should not keep a filter layer of its own. */
+  filter: none;
+  transform: scale(1);
+}
+
+/* ---------- Performance: one headline per step, the steps listed underneath ---------- */
+
+.landing-recognition {
+  display: flex;
+  width: 93.75vw;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  margin-inline: auto;
+  padding-bottom: 60px;
+}
+
+.landing-recognition-title {
+  min-height: 3.9em;
+  line-height: 1.3;
+}
+
+.landing-recognition-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5625vw;
+  margin-top: 60px;
+}
+
+.landing-recognition-item {
+  flex: 1;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.5;
+  text-align: left;
+  text-transform: uppercase;
+  transition: opacity 0.3s;
+}
+
+.landing-recognition-item:is(:hover, :focus-visible, [data-active]) {
+  opacity: 1;
+}
+
+.landing-recognition-num,
+.landing-recognition-label {
+  display: block;
+  transition: transform 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.landing-recognition-label {
+  letter-spacing: 0.05em;
+  transition-delay: 0.15s;
+}
+
+.landing-recognition-item[data-active] :is(.landing-recognition-num, .landing-recognition-label) {
+  transform: translateX(15px);
+}
+
+.landing-recognition-item[data-active] .landing-recognition-label {
+  font-weight: 700;
+}
+
+.landing-recognition-progress {
+  position: relative;
+  display: block;
+  height: 1px;
+  margin: 20px 0;
+  background: currentColor;
+}
+
+.landing-recognition-bar {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: currentColor;
+  opacity: 0;
+  transform: scaleX(var(--step-progress, 0));
+  transform-origin: left center;
+}
+
+.landing-recognition-item[data-active] .landing-recognition-bar {
+  opacity: 1;
+}
+
+/* ---------- Blur panel: half the screen, wiped in from its own edge ---------- */
+
+.landing-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44.043vw;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(20px);
+}
+
+.landing-panel-right {
+  right: 0;
+}
+
+.landing-panel-left {
+  left: 0;
+}
+
+/* ---------- Title on one side, the numbered list on the other ---------- */
+
+.landing-sphere {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 4vh;
+}
+
+.landing-sphere > .landing-sphere-title {
+  width: 50%;
+  margin-bottom: 7svh;
+}
+
+.landing-sphere-list {
+  width: 37.5%;
+}
+
+.landing-sphere-aside {
+  display: flex;
+  width: 37.5%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2rem;
+  margin-bottom: 7svh;
+}
+
+.landing-collapses {
+  --collapse-row: 60px;
+  --collapse-indent: max(4.39453vw, 2.75rem);
+
+  display: flex;
+  height: calc(100svh - 110px - 4vh);
+  flex-direction: column;
+}
+
+.landing-collapses[data-variant="media"] {
+  --collapse-row: 44px;
+}
+
+.landing-collapse {
+  position: relative;
+  height: var(--collapse-row);
+  flex: 0 0 auto;
+  overflow: hidden;
+  transition: flex 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.landing-collapse[data-active] {
+  flex: 1 1 0%;
+}
+
+.landing-collapse:not(:first-child)::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: #fff;
+  content: "";
+}
+
+.landing-collapse-title {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: var(--collapse-row);
+  align-items: center;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.landing-collapse[data-active] .landing-collapse-title {
+  cursor: default;
+}
+
+.landing-collapse-num {
+  position: absolute;
+  left: 0;
+  font-size: 0.75rem;
+}
+
+.landing-collapse-label {
+  padding-left: var(--collapse-indent);
+  font-size: 1.125rem;
+  line-height: 1.11;
+  transition: opacity 0.3s linear;
+}
+
+.landing-collapse[data-active] .landing-collapse-label {
+  opacity: 0;
+}
+
+.landing-collapse-content {
+  position: absolute;
+  inset: calc(var(--collapse-row) / 2 - 0.5rem) 0 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s linear;
+}
+
+.landing-collapse[data-active] .landing-collapse-content {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.5s linear 0.3s;
+}
+
+.landing-collapse-heading {
+  margin-left: var(--collapse-indent);
+  overflow: clip;
+}
+
+/* Opening an item replays the headline reveal on its title, and its body follows it up. */
+.landing-collapse[data-active] .landing-collapse-heading > span {
+  display: inline-block;
+  transform-origin: left center;
+  animation: landing-line-in 0.9s cubic-bezier(0.19, 1, 0.22, 1) 0.25s both;
+}
+
+.landing-collapse[data-active] .landing-collapse-body {
+  animation: landing-rise-in 0.9s cubic-bezier(0.19, 1, 0.22, 1) 0.4s both;
+}
+
+@keyframes landing-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+.landing-collapse-num {
+  transition: transform 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+/* The rules between items draw themselves in when the list arrives. */
+.landing-collapse:not(:first-child)::before {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+  transition-delay: calc(var(--collapse-index) * 0.06s);
+}
+
+.landing-collapses[data-inview] .landing-collapse::before {
+  transform: scaleX(1);
+}
+
+.landing-collapse-title {
+  opacity: 0;
+  transition: opacity 0.4s linear;
+  transition-delay: calc(var(--collapse-index) * 0.06s);
+}
+
+.landing-collapses[data-inview] .landing-collapse-title {
+  opacity: 1;
+}
+
+.landing-collapse-body {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  margin-top: 4vh;
+  padding-left: var(--collapse-indent);
+}
+
+.landing-collapses[data-variant="media"] .landing-collapse-body {
+  margin-top: 3vh;
+  margin-bottom: 20px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+.landing-packages {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem 1.5rem;
+}
+
+.landing-package {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.landing-package-title {
+  font-size: 1rem;
+}
+
+.landing-package:is(:hover, :focus-visible) .landing-package-title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.landing-package-summary {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  opacity: 0.65;
+}
+
+/* ---------- Closing link ---------- */
+
+.landing-contact {
+  padding-top: 40svh;
+  padding-bottom: 25svh;
+}
+
+.landing-contact-link {
+  position: relative;
+  display: inline-block;
+  font-size: clamp(100px, 4svh + 6.5svw, 200px);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.landing-contact-link {
+  overflow: clip;
+}
+
+.landing-contact-label {
+  display: inline-block;
+  padding-bottom: 0.15em;
+  transition: transform 0.8s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+/* On hover the label rolls up out of its line and a copy rises into its place. */
+.landing-contact-label::after {
+  position: absolute;
+  top: 120%;
+  left: 0;
+  content: attr(data-label);
+}
+
+.landing-contact-link:is(:hover, :focus-visible) .landing-contact-label {
+  transform: translateY(-120%);
+}
+
+.landing-contact-link:focus-visible {
+  outline: none;
+}
+
+.landing-contact-border {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 5px;
+  background: currentColor;
+}
+
+/* ---------- Code ---------- */
+
+/*
+ * Code on the landing page uses GitHub's default dark colors (the github-dark-default theme),
+ * not a brand palette. The highlighting font draws each token kind from one palette slot:
+ * 0 comment, 1 string, 2 constant, 3 and 4 keyword, 5 function, 6 property, 7 text.
+ */
+@font-palette-values --github-dark {
+  font-family: GeistMonoHighlight;
+  base-palette: 1;
+  override-colors:
+    0 #9198a1,
+    1 #a5d6ff,
+    2 #79c0ff,
+    3 #ff7b72,
+    4 #ff7b72,
+    5 #d2a8ff,
+    6 #79c0ff,
+    7 #f0f6fc;
+}
+
+.landing-chapter .code-highlight {
+  color: #f0f6fc;
+  font-palette: --github-dark;
+}
+
+/* ---------- Site chrome ---------- */
+
+.site-nav.navbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  background: transparent;
+  color: var(--color-fg);
+  font-family: var(--font-display);
+}
+
+.site-nav.navbar[data-bordered] {
+  border-bottom: 0.5px solid var(--color-line-strong);
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.site-nav .site-nav-header {
+  max-width: none;
+  gap: 0;
+  padding-inline: clamp(1.25rem, 3.1vw, 3.5rem);
+}
+
+.site-nav-progress {
+  --nav-pad: clamp(1.25rem, 3.1vw, 3.5rem);
+  position: absolute;
+  /* Ends at the last section link when there is one, at the page margin otherwise. */
+  inset: 0.625rem max(var(--nav-pad), calc(100% - var(--nav-line-end, 100%))) auto var(--nav-pad);
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.site-nav-progress-fill {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: 0 50%;
+}
+
+.site-nav .site-nav-links {
+  gap: clamp(1rem, 2.4vw, 2.5rem);
+  margin-left: clamp(1.5rem, 4vw, 4.5rem);
+}
+
+/*
+ * On the landing page the section links spread out under the progress line, one column each.
+ * A column is never narrower than its label, so a long word in another language cannot run
+ * into the next link.
+ */
+@media (min-width: 1100px) {
+  .site-nav.navbar:not([data-bordered]) .site-nav-links {
+    display: grid;
+    flex: 0 1 46vw;
+    grid-template-columns: repeat(3, minmax(max-content, 1fr));
+    gap: 0 1rem;
+    margin-left: clamp(2rem, 7vw, 9rem);
+  }
+
+  .site-nav.navbar:not([data-bordered]) .site-nav-link {
+    justify-self: start;
+    font-size: clamp(0.8125rem, 0.95vw, 1.125rem);
+  }
+}
+
+/* The header keeps its proportion to the type on wide screens instead of shrinking into a corner. */
+@media (min-width: 1680px) {
+  .site-nav.navbar:not([data-bordered]) .navbar__brand,
+  .site-nav.navbar:not([data-bordered]) .site-nav-actions {
+    zoom: 1.3;
+  }
+}
+
+.site-footer-motion {
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.site-footer-motion:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+
+.site-nav .site-nav-link {
+  padding: 0.375rem 0;
+  border-radius: 0;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  opacity: 0.45;
+  text-transform: uppercase;
+  transition: opacity 0.3s;
+}
+
+.site-nav .site-nav-link:is(:hover, [data-hovered="true"], [data-current="true"]) {
+  color: inherit;
+  opacity: 1;
+}
+
+.site-nav .site-nav-actions {
+  gap: 0.5rem;
+}
+
+.site-nav .site-nav-toggle {
+  display: none;
+  color: inherit;
+}
+
+.site-nav .site-nav-menu {
+  gap: 0.25rem;
+  padding: 1.5rem clamp(1.25rem, 3.1vw, 3.5rem) 3rem;
+  background: color-mix(in srgb, var(--color-bg) 86%, transparent);
+  backdrop-filter: blur(20px);
+}
+
+.site-nav .site-nav-menu-item {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--color-line-strong);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: clamp(2rem, 9vw, 3rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.site-footer {
+  position: relative;
+  z-index: 1;
+  padding: 12svh 0 0;
+  border-top: 0.5px solid var(--color-line-strong);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.site-footer:not([data-immersive]) {
+  margin-top: 5rem;
+}
+
+.site-footer[data-immersive] {
+  border-top: 0;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(20px);
+}
+
+.site-footer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 3rem 0;
+}
+
+.site-footer-brand {
+  display: flex;
+  width: 37.5%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.site-footer-tagline {
+  max-width: 16rem;
+  opacity: 0.6;
+}
+
+.site-footer-nav {
+  display: grid;
+  width: 37.5%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5625vw;
+}
+
+.site-footer-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.site-footer-heading {
+  margin-bottom: 20px;
+  font-weight: 700;
+  line-height: 1.14;
+  text-transform: uppercase;
+}
+
+.site-footer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.site-footer-link:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 8svh 2rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.site-footer-mark-link {
+  display: inline-flex;
+  vertical-align: -0.15em;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.site-footer-mark-link:hover,
+.site-footer-mark-link:focus-visible {
+  opacity: 1;
+}
+
+.site-footer-mark {
+  width: 1em;
+  height: 1em;
+}
+
+/* ---------- Narrower screens ---------- */
+
+@media (max-width: 1199px) {
+  .landing-st1 {
+    font-size: 75px;
+  }
+
+  .landing-hero-title,
+  .landing-sphere-title {
+    font-size: 58px;
+  }
+
+  .landing-st2 {
+    font-size: 36px;
+    line-height: 1.11;
+  }
+
+  .landing-st3 {
+    font-size: 18px;
+  }
+
+  .landing-panel {
+    width: 55.957vw;
+  }
+
+  .landing-sphere-list {
+    width: 50%;
+  }
+
+  .site-footer-nav {
+    width: 62.5%;
+  }
+}
+
+@media (max-width: 979px) {
+  .landing-manifesto-content {
+    width: 50%;
+    margin-left: 50%;
+  }
+
+  .landing-sphere > .landing-sphere-title {
+    display: none;
+  }
+
+  .landing-sphere:not(.landing-sphere-mirrored) .landing-sphere-list {
+    width: 100%;
+  }
+
+  .landing-chapter:has(.landing-sphere:not(.landing-sphere-mirrored)) .landing-panel {
+    width: 100%;
+  }
+}
+
+@media (max-width: 899px) {
+  .site-nav .site-nav-links,
+  .site-nav .site-nav-actions {
+    display: none;
+  }
+
+  .site-nav .site-nav-toggle {
+    display: flex;
+  }
+}
+
+/* The landing header also carries the section links and the language button, so it needs more room. */
+@media (max-width: 1099px) {
+  .site-nav.navbar:not([data-bordered]) :is(.site-nav-links, .site-nav-actions) {
+    display: none;
+  }
+
+  .site-nav.navbar:not([data-bordered]) .site-nav-toggle {
+    display: flex;
+  }
+}
+
+@media (max-width: 767px) {
+  .landing-container {
+    max-width: calc(100vw - 60px);
+  }
+
+  .landing-st1,
+  .landing-hero-title,
+  .landing-sphere-title {
+    font-size: 40px;
+  }
+
+  .landing-st2 {
+    font-size: 32px;
+    line-height: 1.125;
+  }
+
+  .landing-st3 {
+    font-size: 16px;
+  }
+
+  .landing-st4 {
+    font-size: 14px;
+  }
+
+  .landing-header-content {
+    display: block;
+  }
+
+  .landing-header-title,
+  .landing-header-additional {
+    width: 100%;
+  }
+
+  .landing-header-additional {
+    margin-top: 30px;
+  }
+
+  .landing-header-footer {
+    margin-top: 30px;
+  }
+
+  .landing-header-actions {
+    width: auto;
+    flex: 1;
+  }
+
+  /* The "Discover" link shrinks to a round arrow button. */
+  .landing-header-discover {
+    width: 36px;
+    margin-left: 1rem;
+  }
+
+  .landing-discover {
+    width: 36px;
+    height: 36px;
+    border: 1px solid;
+    border-radius: 50%;
+  }
+
+  .landing-discover-label,
+  .landing-discover-border {
+    display: none;
+  }
+
+  .landing-discover-arrow {
+    right: 10px;
+    bottom: 5px;
+  }
+
+  .landing-scroll-cue {
+    right: -10px;
+    bottom: 20px;
+    width: 60px;
+    height: 60px;
+    font-size: 0.6875rem;
+  }
+
+  .landing-manifesto {
+    align-items: flex-end;
+    padding-bottom: 12svh;
+  }
+
+  .landing-manifesto-content {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .landing-recognition {
+    width: calc(100vw - 60px);
+    padding-bottom: 30px;
+  }
+
+  .landing-recognition-title {
+    min-height: 5.2em;
+  }
+
+  .landing-recognition-nav {
+    gap: 8px;
+    margin-top: 30px;
+  }
+
+  .landing-recognition-num {
+    display: none;
+  }
+
+  .landing-recognition-progress {
+    margin: 0 0 12px;
+  }
+
+  .landing-recognition-label {
+    font-size: 0.625rem;
+    letter-spacing: 0;
+  }
+
+  .landing-recognition-item[data-active] .landing-recognition-label {
+    transform: none;
+  }
+
+  .landing-panel {
+    width: 100%;
+  }
+
+  .landing-sphere {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 1rem;
+  }
+
+  .landing-sphere-list {
+    width: 100%;
+  }
+
+  .landing-sphere-aside {
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  .landing-sphere-aside .landing-sphere-title {
+    display: none;
+  }
+
+  .landing-sphere-mirrored .landing-collapses {
+    height: calc(100svh - 110px - 4vh - 3.25rem);
+  }
+
+  .landing-package-summary {
+    font-size: 0.75rem;
+  }
+
+  .landing-contact {
+    padding-top: 25svh;
+    padding-bottom: 20svh;
+  }
+
+  .landing-contact-link {
+    font-size: 32px;
+  }
+
+  .landing-contact-border {
+    height: 2px;
+  }
+
+  .site-footer {
+    padding-top: 8svh;
+  }
+
+  .site-footer-brand,
+  .site-footer-nav {
+    width: 100%;
+  }
+
+  .site-footer-nav {
+    gap: 1.5rem;
+  }
+}
+
+/* ---------- Reduced motion: no pinning, every chapter is an ordinary section ---------- */
+
+html[data-motion="reduce"] .landing-chapter {
+  height: auto;
+  min-height: 100svh;
+}
+
+html[data-motion="reduce"] .landing-stage {
+  position: relative;
+  height: auto;
+  min-height: 100svh;
+}
+
+html[data-motion="reduce"]
+  :is(.landing-header, .landing-manifesto, .landing-recognition, .landing-sphere) {
+  height: auto;
+  min-height: 100svh;
+  padding-top: 110px;
+}
+
+html[data-motion="reduce"] .landing-line > span {
+  animation: none;
+}
+
+html[data-motion="reduce"] .landing-collapse::before {
+  transform: none;
+}
+
+html[data-motion="reduce"] .landing-collapse-title {
+  opacity: 1;
+}
+
+html[data-motion="reduce"] .landing-scroll-cue {
+  display: none;
+}
+
+/* ---------- Languages ---------- */
+
+.site-nav .site-nav-language {
+  gap: 0.375rem;
+  cursor: pointer;
+}
+
+.site-language-popover {
+  min-width: 13rem;
+  font-family: var(--font-display);
+}
+
+.site-language-item {
+  cursor: pointer;
+}
+
+/* In the full-screen menu the languages are a row of plain links under the pages. */
+.site-nav .site-nav-languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-line-strong);
+  font-size: 0.9375rem;
+}
+
+.site-nav .site-nav-language-link {
+  opacity: 0.55;
+  transition: opacity 0.3s;
+}
+
+.site-nav .site-nav-language-link:is(:hover, :focus-visible, [aria-current="page"]) {
+  opacity: 1;
+}
+
+/*
+ * Scripts with tall letterforms: Devanagari's headline and vowel signs, and Han characters,
+ * need more room than the Latin line height the display sizes were tuned for.
+ */
+.landing:is(:lang(hi), :lang(zh))
+  :is(.landing-st1, .landing-st2, .landing-hero-title, .landing-sphere-title) {
+  line-height: 1.25;
+}
+
+.landing:is(:lang(hi), :lang(zh)) [data-split] .split-word {
+  clip-path: inset(-0.3em -0.5em -0.3em -0.12em);
+}
+
+/* ---------- GitHub in the header: the mark alone, and its name on hover ---------- */
+
+.site-nav .site-nav-github {
+  gap: 0;
+  min-width: 2.25rem;
+  justify-content: center;
+  padding-inline: 0.625rem;
+  transition: padding 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.site-nav-github-mark {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+/* The name is clipped to nothing until the pointer or the keyboard reaches the pill. */
+.site-nav .site-nav-github .landing-pill-label {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  transition:
+    max-width 0.6s cubic-bezier(0.19, 1, 0.22, 1),
+    margin 0.6s cubic-bezier(0.19, 1, 0.22, 1),
+    opacity 0.3s linear;
+}
+
+.site-nav .site-nav-github:is(:hover, :focus-visible) {
+  padding-inline: 0.875rem 1rem;
+}
+
+.site-nav .site-nav-github:is(:hover, :focus-visible) .landing-pill-label {
+  max-width: 5rem;
+  margin-left: 0.5rem;
+  opacity: 1;
+}
+
+/* ---------- Flags beside the languages ---------- */
+
+.site-flag {
+  width: 1.125rem;
+  height: 0.7875rem;
+  flex: none;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+
+.site-language-item .site-flag {
+  margin-right: 0.625rem;
+}
+
+.site-nav .site-nav-language-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}

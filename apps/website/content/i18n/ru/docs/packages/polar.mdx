@@ -1,0 +1,64 @@
+---
+sourceHash: 59f4aadfc677
+title: '@bunnyts/polar'
+seoTitle: Оплата и вебхуки Polar для Bun
+description: Добавьте в API на BunnyTS оформление оплаты Polar, клиентский портал и проверенные типизированные вебхуки.
+---
+
+`@bunnyts/polar` добавляет оформление оплаты [Polar](https://polar.sh), клиентский портал и вебхуки с одним типизированным обработчиком на каждое событие. Polar выступает официальным продавцом (merchant of record), поэтому налог с продаж и НДС он берёт на себя.
+
+## Установка
+
+```bash title="Terminal"
+bunny add polar
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {polar} from '@bunnyts/polar';
+import {createPolar, webhooks} from '@polar-sh/sdk/2026-10';
+
+const client = createPolar({accessToken: process.env.POLAR_ACCESS_TOKEN!});
+
+export default new Bunny()
+  // .use(betterAuth(auth)) or another provider goes first, so `ctx.auth` is there.
+  .use(
+    polar(client, {
+      products: {pro: '<product id>'},
+      successUrl: 'https://example.com/welcome',
+      customer: async ({ctx}) => {
+        const session = await ctx.auth.session();
+        return session && {id: session.user.id, email: session.user.email};
+      },
+      webhook: {
+        secret: process.env.POLAR_WEBHOOK_SECRET!,
+        validateEvent: webhooks.validateEvent,
+        on: {
+          'customer.state_changed': async (event) => {
+            const {external_id: userId, active_subscriptions} = event.data;
+            await setPlan(userId, active_subscriptions.length > 0);
+          }
+        }
+      }
+    })
+  );
+```
+
+Ставьте ссылку на `/checkout/pro`, чтобы продавать тариф, и на `/portal`, чтобы им управлять. В Polar добавьте endpoint вебхука по адресу `/webhooks/polar`.
+
+Дата в импорте — это версия API Polar. Polar удаляет старые версии, поэтому время от времени заглядывайте в его changelog. Чтобы перейти на более новую, измените импорт: этот компонент работает с любой из них.
+
+Выдавайте доступ из вебхука, а не со страницы успешной оплаты, которую может открыть кто угодно. О повторных попытках и дубликатах см. [Биллинг](/docs/integrations/billing).
+
+## Параметры
+
+| Параметр     | По умолчанию   | Описание                                                                                                                         |
+| ------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `products`   | Нет            | Идентификаторы продуктов по имени, которое используется в URL.                                                                   |
+| `customer`   | Нет            | Вошедший в систему пользователь в виде `{ id, email?, name? }`. Берите его из сессии.                                            |
+| `successUrl` | Страница Polar | Куда перейти после оплаты. `{CHECKOUT_ID}` заменяется.                                                                           |
+| `returnUrl`  | Нет            | Куда ведут кнопки «Назад».                                                                                                       |
+| `webhook`    | Нет            | `secret` (или массив на время ротации), `validateEvent` из той же версии, что и клиент, и `on` с обработчиком на каждое событие. |
+| `paths`      | См. выше       | Пути `checkout`, `portal` и `webhook`.                                                                                           |

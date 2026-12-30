@@ -1,0 +1,102 @@
+---
+sourceHash: 5aa9d0ebe4f8
+title: Типизированный клиент
+seoTitle: Генерация типизированного TypeScript-клиента для API
+description: Генерируйте типизированные TypeScript-клиенты без лишнего рантайм-кода из графа маршрутов BunnyTS или используйте fetchTransport напрямую.
+related: [openapi, nextjs, packages/client]
+---
+
+BunnyTS превращает ваши маршруты в небольшой типизированный клиент (`client.js` + `client.d.ts`), который работает в браузерах, Node, Bun и edge-воркерах.
+
+## Генерация типизированного клиента
+
+Установите компонент клиента, затем сгенерируйте клиент из точки входа приложения:
+
+```bash title="Terminal"
+bunny add client
+bunny client ./src/generated src/app.ts --baseUrl https://api.example.com
+```
+
+Первый аргумент — каталог. Используйте `api` как есть или `build`, чтобы задать базовый URL и заголовки:
+
+```ts title="src/api.ts"
+import {build} from './generated/client.js';
+
+export const api = build({
+  baseUrl: 'https://api.example.com',
+  headers: () => ({authorization: `Bearer ${getToken()}`})
+});
+
+const user = await api.users.get<User>({params: {id: 'u_1'}});
+```
+
+`headers` может быть функцией — она вызывается при каждом запросе.
+
+### Входные и выходные данные
+
+Входные данные типизируются по схемам `params`, `query` и `body` каждого маршрута. Результаты типизируются по `responses` маршрута:
+
+```ts
+new Bunny().get('/users/:id', {responses: {200: User}}, ({params}) => ok(find(params.id)));
+```
+
+Без `responses` результат имеет тип `unknown`, пока вы не укажете его тип, как в `get<User>` выше, потому что тип возвращаемого значения обработчика нельзя прочитать из работающего приложения.
+
+### Имена методов
+
+Дайте маршруту имя, чтобы выбрать, где он окажется в клиенте. Точки создают группы:
+
+```ts
+new Bunny().get('/users/:id', {meta: {name: 'users.get'}}, ({params}) => ok({id: params.id}));
+```
+
+Маршрут из объекта роутера получает имя по своим ключам, так что `.router({ users: { get } })` даёт `api.users.get`. Если нет ни того, ни другого, используются метод и путь: `GET /users/:id` превращается в `api.getUsersById`. Два маршрута, получившие одинаковое имя, — это ошибка.
+
+## Ошибки в типе результата (`--result-types`)
+
+По умолчанию неудачный запрос выбрасывает исключение. Передайте `--result-types`, чтобы вместо этого получать `{ ok: true, data }` или `{ ok: false, error }`:
+
+```bash title="Terminal"
+bunny client ./src/generated src/app.ts --result-types
+```
+
+```ts title="src/users.ts"
+const result = await api.users.create<User>({body: {email: 'ada@example.com'}});
+
+if (!result.ok) {
+  console.error(result.error.status, result.error.code, result.error.fix);
+} else {
+  console.log(result.data.id);
+}
+```
+
+## Низкоуровневые `createClient` и `fetchTransport`
+
+Используйте `createClient` с `fetchTransport`, когда нужны собственные повторные попытки, заголовки или подставленная реализация `fetch` (например, `app.fetch` в тестах):
+
+```ts title="src/client.ts"
+import {createClient, fetchTransport} from '@bunnyts/client';
+
+const client = createClient(
+  fetchTransport({
+    baseUrl: 'http://localhost:3000',
+    headers: {'x-api-version': '2026-01'}
+  })
+);
+
+const res = await client.call({
+  method: 'GET',
+  path: '/users/:id',
+  params: {id: '42'}
+});
+```
+
+## Что отправляется
+
+- **Query:** список повторяет свой ключ, так что `{ tag: ["a", "b"] }` превращается в `?tag=a&tag=b`. Даты отправляются в формате ISO.
+- **Тело:** объекты и строки отправляются как JSON. `FormData`, `URLSearchParams`, `Blob`, байты и потоки отправляются как есть. Чтобы отправить строку как есть, задайте для неё заголовок `content-type`.
+
+## Подписки SSE и TanStack Query
+
+- **Server-Sent Events**: `import { subscribe } from "@bunnyts/client"` читает события через `fetch`, поэтому может отправлять заголовки. Функция выбрасывает исключение, когда сервер отвечает ошибкой, и отключается, когда вы выходите из цикла.
+- **TanStack Query**: `import { queryOptions, mutationOptions } from "@bunnyts/client/tanstack-query"` строит ключи и параметры запросов из сгенерированного метода: `useQuery(queryOptions(api.users.get, { params: { id } }))`.

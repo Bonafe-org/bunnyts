@@ -1,0 +1,65 @@
+---
+sourceHash: c6e4a2647bda
+title: '@bunnyts/webhook'
+seoTitle: Проверка подписей вебхуков для Bun
+description: Проверка HMAC-подписей вебхуков без зависимостей для Stripe, GitHub, Slack, Standard Webhooks (Svix) и собственных провайдеров.
+---
+
+`@bunnyts/webhook` проверяет подписи входящих вебхуков по точным исходным байтам тела запроса с помощью `timingSafeEqual` за постоянное время, поддерживает ротацию с несколькими секретами, применяет временные окна для защиты от атак повторного воспроизведения и предоставляет `ctx.webhook`.
+
+## Установка
+
+```bash title="Terminal"
+bunny add webhook
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {webhook} from '@bunnyts/webhook';
+
+export default new Bunny()
+  .use(
+    webhook({
+      path: '/webhooks/stripe',
+      provider: 'stripe',
+      secret: [process.env.STRIPE_WEBHOOK_SECRET!, process.env.STRIPE_WEBHOOK_SECRET_PREV!],
+      toleranceSec: 300
+    })
+  )
+  .post('/webhooks/stripe', ({ctx}) => {
+    const event = ctx.webhook?.json<{type: string}>();
+    return ok({received: event?.type});
+  });
+```
+
+Если нужен один типизированный обработчик на каждый тип события, используйте `webhookEvents()`. Он принимает любого отправителя Standard Webhooks, например Resend, Clerk или Supabase. См. [Вебхуки](/docs/integrations/webhooks).
+
+Без `path` функция `webhook()` — это middleware для одного маршрута. К этому моменту JSON-тела уже разобраны, поэтому он проверяет заново сериализованную копию, из-за чего корректная подпись может быть отклонена.
+
+`path` — это точный путь, а не шаблон маршрута. Путь с `:` или `*` вызывает ошибку при запуске; для нескольких путей передайте список или функцию.
+
+## Встроенные провайдеры
+
+| Провайдер    | Проверяемые заголовки                                                       | Защита от повторного воспроизведения |
+| ------------ | --------------------------------------------------------------------------- | ------------------------------------ |
+| `"stripe"`   | `stripe-signature` (`t=...,v1=...`, HMAC-SHA256 hex)                        | Да (`toleranceSec`)                  |
+| `"github"`   | `x-hub-signature-256` (`sha256=...`, HMAC-SHA256 hex)                       | —                                    |
+| `"slack"`    | `x-slack-signature` (`v0=...`) + `x-slack-request-timestamp`                | Да (`toleranceSec`)                  |
+| `"standard"` | `webhook-id`/`timestamp`/`signature` (Standard Webhooks / Svix)             | Да (`toleranceSec`)                  |
+| `"hmac"`     | Собственные `header`, `prefix`, `algorithm` (`sha256`/`sha512`), `encoding` | —                                    |
+
+## Параметры
+
+| Параметр       | По умолчанию        | Описание                                                                                                        |
+| -------------- | ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `path`         | `undefined`         | Путь, список путей или `(pathname, req) => boolean` для проверки до разбора тела. Рекомендуется.                |
+| `provider`     | `"hmac"`            | Пресет провайдера (`"stripe"`, `"github"`, `"slack"`, `"standard"`, `"hmac"`).                                  |
+| `secret`       | Обязательный        | Один секрет подписи или массив секретов для ротации ключей без простоя.                                         |
+| `maxBytes`     | `1_048_576`         | Наибольший размер данных, которые читаются до проверки подписи. Для данных большего размера возвращается `413`. |
+| `toleranceSec` | `300`               | Максимально допустимое расхождение часов / окно повторного воспроизведения в секундах (`0` отключает).          |
+| `header`       | `"x-signature-256"` | Имя заголовка с подписью (для `provider: "hmac"`).                                                              |
+| `prefix`       | `""`                | Необязательный префикс, который удаляется перед декодированием (для `provider: "hmac"`).                        |
+| `algorithm`    | `"sha256"`          | `"sha256"` или `"sha512"` (для `provider: "hmac"`).                                                             |
+| `encoding`     | `"hex"`             | `"hex"` или `"base64"` (для `provider: "hmac"`).                                                                |

@@ -4,7 +4,7 @@
 import { Download } from "lucide-react"
 import Link from "next/link"
 import type { MouseEvent } from "react"
-import { ICON_PATH, ICON_SIZE } from "./hero-mark"
+import { ICON_EYE_PATH, ICON_PATH, ICON_SIZE } from "./hero-mark"
 
 const menuId = "brand-assets"
 const assets = [
@@ -31,10 +31,10 @@ function openAssets(event: MouseEvent<HTMLElement>) {
   menu.querySelector("a")?.focus({ preventScroll: true })
 }
 
-export function BunnyLogo() {
+export function BunnyLogo({ href = "/" }: { readonly href?: string } = {}) {
   return (
     <Link
-      href="/"
+      href={href}
       aria-label="BunnyTS home"
       aria-controls={menuId}
       title="BunnyTS — Right-click for brand assets"
@@ -42,16 +42,17 @@ export function BunnyLogo() {
       onContextMenu={openAssets}
     >
       <svg viewBox={`0 0 ${ICON_SIZE} ${ICON_SIZE}`} aria-hidden="true" className="size-5">
-        <path d={ICON_PATH} className="fill-clover" />
+        <path d={ICON_PATH} className="fill-fg" />
+        <path d={ICON_EYE_PATH} className="fill-blood" />
       </svg>
       <span>
-        BUNNY<span className="text-clover">TS</span>
+        BUNNY<span className="text-blood">TS</span>
       </span>
     </Link>
   )
 }
 
-export function BrandAssetsButton() {
+export function BrandAssetsButton({ label = "Brand assets" }: { readonly label?: string } = {}) {
   return (
     <button
       type="button"
@@ -60,7 +61,7 @@ export function BrandAssetsButton() {
       className="cursor-pointer text-left text-zinc-400 transition-colors hover:text-white"
       onClick={openAssets}
     >
-      Brand assets
+      {label}
     </button>
   )
 }

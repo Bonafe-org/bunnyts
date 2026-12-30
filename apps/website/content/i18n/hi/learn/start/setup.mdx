@@ -1,0 +1,58 @@
+---
+sourceHash: 6a68db639c69
+---
+
+यह lesson आपकी machine पर चलता है। आपको [Bun](https://bun.sh) 1.5 या उससे नया version चाहिए; और कुछ नहीं।
+
+<LearnSetupNote />
+
+<LearnWhen is="bun-missing" note="अगर Bun अभी install नहीं है, तो पहले उसे install करें:">
+
+<LearnCommand id="install-bun" />
+
+इसके बाद एक नया terminal खोलें, ताकि उसे `bun` command मिल जाए, और `bun --version` से जाँच लें।
+
+</LearnWhen>
+
+## Project scaffold करें
+
+<LearnCommand id="create" />
+
+यह command `minimal` template से एक <LearnProject /> folder बनाता है, उसकी dependencies install करता है, और `@bunnyts/core` को `src/bunny/` में ऐसे source के रूप में रखता है जिसके मालिक आप हैं। `--template` के बिना यह पूछता है कि आपको कौन-सा template चाहिए; ये lessons `minimal` मानकर चलते हैं।
+
+फ़िलहाल दो files मायने रखती हैं:
+
+| File               | यह क्या है                                                                    |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `src/app.ts`       | App। यह एक `Bunny` instance export करता है और कभी `.listen()` call नहीं करता। |
+| `test/app.test.ts` | एक test जो app को in-process call करता है, बिना server और बिना port के।       |
+
+## इसे चलाएँ
+
+<LearnCommand id="dev" />
+
+`bun run dev` `src/app.ts` को serve करता है और आपके save करने पर उसे reload करता है। Bun default-export किए गए `Bunny` app को `PORT` पर serve करता है, या 3000 पर।
+
+दूसरे terminal में इसे call करें:
+
+<LearnCommand id="call-health" />
+
+## Test चलाएँ
+
+```bash title="Terminal"
+bun test
+```
+
+Test वही `src/app.ts` import करता है। चूँकि file केवल app को export करती है, उसे import करने से कोई port bind नहीं होता, इसलिए tests और dev server कभी आपस में नहीं टकराते।
+
+## आपके पास क्या है
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+
+export default new Bunny()
+  .get('/health', () => ok({ok: true}))
+  .get('/hello/:name', ({params}) => ok({hello: params.name}));
+```
+
+अगला lesson उस दूसरे route को शुरू से बनाता है, आपके browser में।
