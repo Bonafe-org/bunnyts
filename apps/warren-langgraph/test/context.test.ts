@@ -1,6 +1,6 @@
 /** Context selection over an index held in memory: ranking, reasons and the budget. */
 import { describe, expect, test } from "bun:test"
-import { estimateTokens, queryTerms, selectContext } from "../src/context.ts"
+import { estimateTokens, pathWords, queryTerms, selectContext } from "../src/context.ts"
 import {
   type IndexedEdge,
   type IndexedSymbol,
@@ -51,7 +51,16 @@ function index(files: Record<string, File>, calls: string[] = []): IndexReader {
       truncated: false,
     }),
     impact: async () => ({ files: [], truncated: false }),
-    files: async () => ({ files: [], next: null }),
+    files: async (_prefix, limit = 100, contains = "") => {
+      calls.push(`files ${contains}`)
+      const found = Object.keys(files)
+        .filter((path) => path.toLowerCase().includes(contains.toLowerCase()))
+        .sort()
+      return {
+        files: found.slice(0, limit).map((path) => ({ path })),
+        next: found.length > limit ? found[limit - 1]! : null,
+      }
+    },
   }
 }
 
@@ -186,6 +195,64 @@ describe("selectContext", () => {
     expect(selection.files[0]!.path).toBe("rare.ts")
   })
 
+  test("a word of the question in a file's path finds the file", async () => {
+    // Nothing these files declare is in the question; only their paths are.
+    const repo: Record<string, File> = {
+      "src/runtime/sub-app.ts": { symbols: [["mount"]] },
+      "src/db/migrate.ts": { symbols: [["apply"]] },
+      "src/other.ts": { symbols: [["helper"]] },
+    }
+    const mounting = await selectContext(index(repo), {
+      query: "How does a sub-app keep its guards?",
+      budget: roomy,
+    })
+    expect(mounting.files.map((f) => f.path)).toEqual(["src/runtime/sub-app.ts"])
+    expect(mounting.files[0]!.reasons).toEqual(["path contains sub-app"])
+    // Each word, and the word without a plural or verb ending.
+    expect(pathWords("applying database migrations")).toEqual([
+      "migrations",
+      "migration",
+      "applying",
+      "database",
+      "apply",
+    ])
+  })
+
+  test("a file's own name counts for more than a directory or a part of a name", async () => {
+    const repo: Record<string, File> = {
+      "src/relay.ts": {},
+      "src/relay/helpers.ts": {},
+      "src/relaying-notes.ts": {},
+    }
+    const selection = await selectContext(index(repo), { query: "the relay", budget: roomy })
+    expect(selection.files.map((f) => f.path)).toEqual([
+      "src/relay.ts",
+      "src/relay/helpers.ts",
+      "src/relaying-notes.ts",
+    ])
+  })
+
+  test("a word in more paths than one page holds is not used", async () => {
+    const repo: Record<string, File> = { "src/quorum.ts": {} }
+    for (let i = 0; i < 60; i++) repo[`src/index/part${i}.ts`] = {}
+    const selection = await selectContext(index(repo), {
+      query: "index quorum",
+      budget: roomy,
+      maxFiles: 50,
+    })
+    expect(selection.files.map((f) => f.path)).toEqual(["src/quorum.ts"])
+  })
+
+  test("two forms of one word count once for a file", async () => {
+    const repo: Record<string, File> = { "src/leases.ts": {}, "src/budget.ts": {} }
+    const selection = await selectContext(index(repo), { query: "leases budget", budget: roomy })
+    // `leases` and `lease` both match src/leases.ts; it must not outrank on that alone.
+    expect(selection.files.map((f) => f.score)).toEqual([
+      selection.files[0]!.score,
+      selection.files[0]!.score,
+    ])
+  })
+
   test("nothing matching gives an empty selection", async () => {
     const selection = await selectContext(index(REPO), { query: "zzzz qqqq", budget: roomy })
     expect(selection).toMatchObject({ text: "", files: [], candidates: 0, tokensAvoided: 0 })
@@ -198,6 +265,7 @@ describe("selectContext", () => {
       big[`f${i}.ts`] = { symbols: [[`handler${i}`]], imports: [`f${(i + 1) % 300}.ts`] }
     await selectContext(index(big, calls), { query: "handler ".repeat(40), budget: roomy })
     expect(calls.filter((c) => c.startsWith("symbols")).length).toBeLessThanOrEqual(10)
+    expect(calls.filter((c) => c.startsWith("files")).length).toBeLessThanOrEqual(20)
     expect(calls.filter((c) => c.startsWith("outline")).length).toBeLessThanOrEqual(12)
   })
 

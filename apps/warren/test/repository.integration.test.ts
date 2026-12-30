@@ -546,6 +546,20 @@ describe.skipIf(DB_URL === undefined)("repository index", () => {
       expect(await under("a%")).toEqual(["a%b/c.ts"])
       expect(await under("%")).toEqual([])
       expect((await p.get(`/files?prefix=${"p".repeat(1025)}`)).status).toBe(422)
+
+      const containing = async (text: string, more = "") =>
+        (
+          (await p.get(`/files?contains=${encodeURIComponent(text)}${more}`)).json.files as any[]
+        ).map((f) => f.path)
+      // Anywhere in the path, whatever the case.
+      expect(await containing("zed")).toEqual(["Zed.ts"])
+      expect(await containing("OLD/")).toEqual(["srcXold/a.ts", "src_old/a.ts"])
+      expect(await containing("a.ts", "&prefix=src/")).toEqual(["src/a.ts"])
+      // Text, not a pattern.
+      expect(await containing("%")).toEqual(["a%b/c.ts"])
+      expect(await containing("_")).toEqual(["src_old/a.ts"])
+      expect(await containing("s%a")).toEqual([])
+      expect((await p.get(`/files?contains=${"c".repeat(201)}`)).status).toBe(422)
       // The page size has a maximum.
       expect((await p.get("/files?limit=100000")).status).toBe(200)
       expect((await p.get("/files?limit=1&prefix=src/")).json.next).toBe("src/a.ts")

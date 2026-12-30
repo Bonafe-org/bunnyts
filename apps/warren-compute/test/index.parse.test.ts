@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test"
 import { IndexClient } from "../src/index/client.ts"
 import { isSensitive, isSource, languageOf } from "../src/index/languages.ts"
 import { parseSource } from "../src/index/parse.ts"
-import { readManifest, Resolver } from "../src/index/resolve.ts"
+import { readAliases, readManifest, Resolver } from "../src/index/resolve.ts"
 
 describe("parseSource", () => {
   const parsed = parseSource(
@@ -184,6 +184,88 @@ describe("Resolver", () => {
     expect(readManifest("package.json", "{}")).toBeNull()
     expect(readManifest("package.json", "not json")).toBeNull()
     expect(readManifest("package.json", "[1]")).toBeNull()
+  })
+})
+
+describe("path aliases", () => {
+  const files = new Set([
+    "tsconfig.json",
+    "src/app.ts",
+    "src/lib/util.ts",
+    "src/lib/deep/thing.ts",
+    "src/components/button.tsx",
+    "web/tsconfig.json",
+    "web/pages/home.tsx",
+    "web/ui/card.tsx",
+    "packages/kit/package.json",
+    "packages/kit/src/index.ts",
+  ])
+  const root = readAliases(
+    "tsconfig.json",
+    `{
+      // comments and a trailing comma are allowed in these files
+      "compilerOptions": {
+        "paths": {
+          "@/*": ["./src/*"],
+          "@/lib/*": ["./src/lib/deep/*", "./src/lib/*"],
+          "kit": ["./src/lib/util.ts"],
+          "bad/*/*": ["./src/*"],
+        },
+      },
+    }`,
+  )!
+  const web = readAliases(
+    "web/tsconfig.json",
+    `{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["ui/*"] } } }`,
+  )!
+  const kit = readManifest("packages/kit/package.json", `{"name":"kit","main":"src/index.ts"}`)!
+  const resolver = new Resolver(files, [kit], [root, web])
+
+  test("a pattern leads to the file it names", () => {
+    expect(resolver.resolve("src/app.ts", "@/components/button")).toBe("src/components/button.tsx")
+    expect(resolver.resolve("src/app.ts", "@/missing")).toBeUndefined()
+  })
+
+  test("the longest matching pattern wins, and its targets are tried in order", () => {
+    expect(resolver.resolve("src/app.ts", "@/lib/thing")).toBe("src/lib/deep/thing.ts")
+    expect(resolver.resolve("src/app.ts", "@/lib/util")).toBe("src/lib/util.ts")
+  })
+
+  test("an alias comes before a package of the same name", () => {
+    expect(resolver.resolve("src/app.ts", "kit")).toBe("src/lib/util.ts")
+    expect(new Resolver(files, [kit]).resolve("src/app.ts", "kit")).toBe(
+      "packages/kit/src/index.ts",
+    )
+  })
+
+  test("the nearest config applies, and baseUrl lets bare specifiers name files", () => {
+    expect(resolver.resolve("web/pages/home.tsx", "@/card")).toBe("web/ui/card.tsx")
+    expect(resolver.resolve("web/pages/home.tsx", "ui/card")).toBe("web/ui/card.tsx")
+    // The root config sets no baseUrl, so a bare specifier there is not a file.
+    expect(resolver.resolve("src/app.ts", "src/lib/util")).toBeUndefined()
+  })
+
+  test("an alias cannot lead outside the repository", () => {
+    const escaping = readAliases(
+      "tsconfig.json",
+      `{"compilerOptions":{"baseUrl":"../..","paths":{"up/*":["../../*"]}}}`,
+    )!
+    const outside = new Resolver(files, [], [escaping])
+    expect(outside.resolve("src/app.ts", "up/src/app")).toBeUndefined()
+    expect(outside.resolve("src/app.ts", "src/app")).toBeUndefined()
+  })
+
+  test("a config without aliases, or that is not an object, is ignored", () => {
+    expect(readAliases("tsconfig.json", `{"compilerOptions":{"strict":true}}`)).toBeNull()
+    expect(readAliases("tsconfig.json", `[]`)).toBeNull()
+    expect(readAliases("tsconfig.json", `not json`)).toBeNull()
+    expect(root.patterns.map(([pattern]) => pattern)).toEqual(["@/*", "@/lib/*", "kit"])
+  })
+
+  test("the same aliases apply over another set of files", () => {
+    const fewer = resolver.over(new Set(["src/app.ts", "src/components/button.tsx"]))
+    expect(fewer.resolve("src/app.ts", "@/components/button")).toBe("src/components/button.tsx")
+    expect(fewer.resolve("src/app.ts", "@/lib/util")).toBeUndefined()
   })
 })
 

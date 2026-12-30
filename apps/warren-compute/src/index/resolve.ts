@@ -1,5 +1,6 @@
 /** Turns an import specifier into the file of the repository it names, when there is one. */
 import { posix } from "node:path"
+import ts from "typescript"
 
 const SOURCE_EXTENSIONS = ["ts", "tsx", "d.ts", "mts", "cts", "js", "jsx", "mjs", "cjs", "json"]
 const INDEX_EXTENSIONS = ["ts", "tsx", "js", "jsx", "mts", "mjs"]
@@ -42,6 +43,73 @@ export function readManifest(path: string, text: string): PackageManifest | null
     ...(fields["exports"] !== undefined && { exports: fields["exports"] }),
     ...(typeof main === "string" && { main }),
   }
+}
+
+/** The path aliases one `tsconfig.json` or `jsconfig.json` declares for the files below it. */
+export interface AliasConfig {
+  /** Directory of the config, relative to the root. Empty for the root itself. */
+  readonly directory: string
+  /** Directory the targets are relative to, relative to the root. */
+  readonly base: string
+  /** True when the config sets `baseUrl`, which also lets bare specifiers name files there. */
+  readonly bareFromBase: boolean
+  /** `paths`, as written: a pattern with at most one `*`, and where it may lead. */
+  readonly patterns: readonly (readonly [pattern: string, targets: readonly string[]])[]
+}
+
+/**
+ * Reads `baseUrl` and `paths` from a config's text, comments and trailing commas
+ * allowed. Null when it declares neither. `extends` is not followed: aliases inherited
+ * from another config are not seen.
+ */
+export function readAliases(path: string, text: string): AliasConfig | null {
+  const { config } = ts.parseConfigFileTextToJson(path, text) as { config?: unknown }
+  if (typeof config !== "object" || config === null) return null
+  const options = (config as Record<string, unknown>)["compilerOptions"]
+  if (typeof options !== "object" || options === null) return null
+  const { baseUrl, paths } = options as Record<string, unknown>
+  const patterns: [string, string[]][] = []
+  if (typeof paths === "object" && paths !== null && !Array.isArray(paths)) {
+    for (const [pattern, targets] of Object.entries(paths)) {
+      if (pattern.split("*").length > 2 || !Array.isArray(targets)) continue
+      const usable = targets.filter(
+        (target): target is string => typeof target === "string" && target.split("*").length <= 2,
+      )
+      if (usable.length > 0) patterns.push([pattern, usable])
+    }
+  }
+  const bareFromBase = typeof baseUrl === "string"
+  if (!bareFromBase && patterns.length === 0) return null
+  const own = posix.dirname(path)
+  const directory = own === "." ? "" : own
+  const base = posix.normalize(posix.join(directory, bareFromBase ? (baseUrl as string) : "."))
+  return { directory, base: base === "." ? "" : base, bareFromBase, patterns }
+}
+
+/** What `specifier` leads to under one config's `paths`, most specific pattern first. */
+function aliased(config: AliasConfig, specifier: string): string[] {
+  let best: { middle: string; targets: readonly string[]; fixed: number } | undefined
+  for (const [pattern, targets] of config.patterns) {
+    const star = pattern.indexOf("*")
+    if (star === -1) {
+      if (pattern === specifier) return targets.map((target) => posix.join(config.base, target))
+      continue
+    }
+    const before = pattern.slice(0, star)
+    const after = pattern.slice(star + 1)
+    if (
+      specifier.length >= before.length + after.length &&
+      specifier.startsWith(before) &&
+      specifier.endsWith(after) &&
+      before.length > (best?.fixed ?? -1)
+    ) {
+      const middle = specifier.slice(before.length, specifier.length - after.length)
+      best = { middle, targets, fixed: before.length }
+    }
+  }
+  if (best === undefined) return []
+  const { middle } = best
+  return best.targets.map((target) => posix.join(config.base, target.replace("*", middle)))
 }
 
 export const isRelative = (specifier: string): boolean =>
@@ -104,9 +172,18 @@ function exported(manifest: PackageManifest, subpath: string): string | undefine
 export class Resolver {
   readonly #paths: ReadonlySet<string>
   readonly #packages: ReadonlyMap<string, PackageManifest>
+  /** Deepest directory first, so the config nearest a file is the one that applies. */
+  readonly #configs: readonly AliasConfig[]
 
-  constructor(paths: ReadonlySet<string>, manifests: readonly PackageManifest[]) {
+  constructor(
+    paths: ReadonlySet<string>,
+    manifests: readonly PackageManifest[],
+    configs: readonly AliasConfig[] = [],
+  ) {
     this.#paths = paths
+    this.#configs = [...configs].sort(
+      (a, b) => b.directory.length - a.directory.length || (a.directory < b.directory ? -1 : 1),
+    )
     const packages = new Map<string, PackageManifest>()
     // In path order, so two manifests claiming one name always resolve the same way.
     for (const manifest of [...manifests].sort((a, b) =>
@@ -119,7 +196,7 @@ export class Resolver {
 
   /** The same packages over another set of files. */
   over(paths: ReadonlySet<string>): Resolver {
-    return new Resolver(paths, [...this.#packages.values()])
+    return new Resolver(paths, [...this.#packages.values()], this.#configs)
   }
 
   /** The file `specifier` names when written in `from`, or undefined for anything else. */
@@ -128,6 +205,20 @@ export class Resolver {
       return this.#file(posix.join(posix.dirname(from), specifier))
     }
     if (specifier.startsWith("/") || specifier.includes(":")) return undefined
+    // As TypeScript does: the nearest config's aliases come before packages.
+    const config = this.#configs.find(
+      ({ directory }) => directory === "" || from.startsWith(`${directory}/`),
+    )
+    if (config !== undefined) {
+      for (const candidate of aliased(config, specifier)) {
+        const found = this.#file(candidate)
+        if (found !== undefined) return found
+      }
+      if (config.bareFromBase) {
+        const found = this.#file(posix.join(config.base, specifier))
+        if (found !== undefined) return found
+      }
+    }
     const parts = specifier.split("/")
     const name = specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0]!
     const manifest = this.#packages.get(name)

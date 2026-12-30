@@ -22,9 +22,16 @@ import { findSecret } from "bunny-warren/secrets"
 import type { ComputeRegistry } from "../backend.ts"
 import { resolveInside } from "../paths.ts"
 import type { IndexClient, SnapshotCounts, StoredFile } from "./client.ts"
-import { isPackageManifest, isSensitive, isSource, languageOf } from "./languages.ts"
+import { isAliasConfig, isPackageManifest, isSensitive, isSource, languageOf } from "./languages.ts"
 import { type ParsedFile, parseSource } from "./parse.ts"
-import { isRelative, type PackageManifest, readManifest, Resolver } from "./resolve.ts"
+import {
+  type AliasConfig,
+  isRelative,
+  type PackageManifest,
+  readAliases,
+  readManifest,
+  Resolver,
+} from "./resolve.ts"
 
 /** A source file larger than this is stored without symbols or imports. */
 export const MAX_PARSED_BYTES = 2 * 1024 * 1024
@@ -142,13 +149,22 @@ export async function indexRepository(options: IndexOptions): Promise<IndexRepor
   const decoder = new TextDecoder()
 
   const manifests: PackageManifest[] = []
+  const configs: AliasConfig[] = []
   for (const path of current.keys()) {
-    if (!isPackageManifest(path)) continue
+    const manifest = isPackageManifest(path)
+    if (!manifest && !isAliasConfig(path)) continue
     const bytes = await read(path, MAX_MANIFEST_BYTES)
-    const manifest = bytes === null ? null : readManifest(path, decoder.decode(bytes))
-    if (manifest !== null) manifests.push(manifest)
+    if (bytes === null) continue
+    const text = decoder.decode(bytes)
+    if (manifest) {
+      const declared = readManifest(path, text)
+      if (declared !== null) manifests.push(declared)
+    } else {
+      const aliases = readAliases(path, text)
+      if (aliases !== null) configs.push(aliases)
+    }
   }
-  const now = new Resolver(new Set(current.keys()), manifests)
+  const now = new Resolver(new Set(current.keys()), manifests, configs)
 
   let parsedCount = 0
   let truncated = 0
@@ -182,8 +198,8 @@ export async function indexRepository(options: IndexOptions): Promise<IndexRepor
     current: new Set(current.keys()),
     before: previousPaths(stored, snapshot.startedAt),
     manifestsChanged:
-      changed.some((file) => isPackageManifest(file.path)) ||
-      [...stored.keys()].some((path) => isPackageManifest(path) && !current.has(path)),
+      changed.some((file) => decidesImports(file.path)) ||
+      [...stored.keys()].some((path) => decidesImports(path) && !current.has(path)),
     open,
     signal,
   })
@@ -388,6 +404,9 @@ async function hashAll(
  * The paths the index held before this run began. A resumed run has already stored some
  * files, and counting those as "before" would hide the imports they changed.
  */
+/** Files that say where a non-relative import leads: a change to one can move any of them. */
+const decidesImports = (path: string): boolean => isPackageManifest(path) || isAliasConfig(path)
+
 function previousPaths(stored: ReadonlyMap<string, StoredFile>, runStartedAt: string): Set<string> {
   const start = Date.parse(runStartedAt)
   const paths = new Set<string>()

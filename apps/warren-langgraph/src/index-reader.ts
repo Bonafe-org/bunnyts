@@ -63,9 +63,11 @@ export interface IndexReader {
     path: string,
     options?: { depth?: number; limit?: number },
   ): Promise<{ files: { path: string; distance: number }[]; truncated: boolean }>
+  /** `contains` keeps paths with that text anywhere in them, ignoring case. */
   files(
     prefix?: string,
     limit?: number,
+    contains?: string,
   ): Promise<{ files: { path: string }[]; next: string | null }>
 }
 
@@ -142,6 +144,6 @@ export function indexReader(options: IndexReaderOptions): IndexReader {
     dependents: (path, limit) => ask("/dependents", { path, limit: count(limit) }),
     impact: (path, o = {}) =>
       ask("/impact", { path, depth: count(o.depth), limit: count(o.limit) }),
-    files: (prefix, limit) => ask("/files", { prefix, limit: count(limit) }),
+    files: (prefix, limit, contains) => ask("/files", { prefix, contains, limit: count(limit) }),
   }
 }
