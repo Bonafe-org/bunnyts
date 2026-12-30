@@ -1,0 +1,46 @@
+---
+sourceHash: 01df90497fd9
+title: '@bunnyts/csp'
+seoTitle: Middleware de Content-Security-Policy para Bun
+description: Plugin de Content-Security-Policy estrita com predefinições para APIs JSON, nonces por resposta e suporte para implementação gradual em modo report-only.
+---
+
+`@bunnyts/csp` usa por omissão uma política de bloqueio total pensada para APIs JSON (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests`) e suporta nonces por pedido para respostas HTML.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add csp
+```
+
+## Utilização
+
+```ts title="src/app.ts"
+import {Bunny, html} from '@bunnyts/core';
+import {csp} from '@bunnyts/csp';
+
+export default new Bunny()
+  .use(
+    csp({
+      nonce: true,
+      directives: {
+        'default-src': ["'self'"],
+        'script-src': ["'self'"]
+      },
+      reportUri: '/csp-report'
+    })
+  )
+  .get('/', ({ctx}) => html(`<script nonce="${ctx.cspNonce}">console.log("ok")</script>`));
+```
+
+Os cabeçalhos estão em todas as respostas, incluindo erros e `404`s.
+
+## Opções
+
+| Opção        | Predefinição               | Descrição                                                                                             |
+| ------------ | -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `directives` | Bloqueio estrito para APIs | Mapa de diretivas fundido sobre as predefinições.                                                     |
+| `nonce`      | `false`                    | Gera um nonce criptográfico por resposta em `ctx.cspNonce` e acrescenta `'nonce-...'` a `script-src`. |
+| `reportOnly` | `false`                    | Emite `Content-Security-Policy-Report-Only` em vez de impor a política.                               |
+| `reportUri`  | `undefined`                | Adiciona a diretiva `report-uri` e o cabeçalho de endpoint `Report-To`.                               |
+| `headers`    | `undefined`                | Substituições opcionais para `permissionsPolicy`, `referrerPolicy`, `COEP`, `COOP` e `CORP`.          |

@@ -1,0 +1,121 @@
+---
+sourceHash: 54a28948114f
+title: Migrar a partir do Hyper
+seoTitle: Migrar uma aplicação Hyper para o BunnyTS
+description: Todos os nomes que mudaram entre o Hyper e o BunnyTS — pacotes, CLI, ficheiros de configuração, identificadores, variáveis de ambiente e predefinições armazenadas — e como migrar uma aplicação existente.
+---
+
+O BunnyTS é um fork do [Hyper](https://github.com/pontusab/hyper). O runtime, o modelo de rotas, o desenho do registry e as predefinições de segurança são o mesmo código. O que mudou foram todos os nomes e a infraestrutura para a qual esses nomes apontam. Nada num projeto BunnyTS instala, chama ou obtém seja o que for do Hyper.
+
+Não existe uma camada de compatibilidade: o BunnyTS não reexporta os nomes do Hyper. Migrar é uma mudança de nomes, e [um codemod](#migrating-an-app) faz a maior parte.
+
+## O que mudou
+
+### Pacotes e CLI
+
+| Hyper                        | BunnyTS                        |
+| ---------------------------- | ------------------------------ |
+| `bun create hyper my-api`    | `bun create bunnyts my-api`    |
+| `create-hyper` (npm)         | `create-bunnyts` (npm)         |
+| `@usehyper/cli` (npm)        | `@bunnyts/cli` (npm)           |
+| `hyper` (binário)            | `bunny` (binário)              |
+| `@hyper/<component>` (alias) | `@bunnyts/<component>` (alias) |
+| `https://hyperjs.ai`         | `https://bunnyts.bonafe.org`   |
+
+O Hyper usava dois scopes: `@usehyper` no npm e `@hyper` como alias de importação local. O BunnyTS usa um. `@bunnyts/cli` é o único pacote instalado a partir do npm; todas as outras importações `@bunnyts/*` são resolvidas para código-fonte no seu repositório através dos paths do `tsconfig.json`.
+
+### Ficheiros do projeto
+
+| Hyper               | BunnyTS             |
+| ------------------- | ------------------- |
+| `hyper.config.json` | `bunny.config.json` |
+| `hyper.lock.json`   | `bunny.lock.json`   |
+| `src/hyper/`        | `src/bunny/`        |
+| `.hyper/`           | `.bunny/`           |
+
+`baseDir` e `alias` continuam a ser configuráveis, pelo que um projeto pode manter `src/hyper` em disco se tiver de ser. O que mudou foram as predefinições.
+
+### Identificadores
+
+Todos os nomes exportados que continham `Hyper` contêm agora `Bunny`. As formas e as assinaturas não mudaram.
+
+| Hyper                          | BunnyTS                        |
+| ------------------------------ | ------------------------------ |
+| `new Hyper()`                  | `new Bunny()`                  |
+| `HyperError`, `HyperErrorInit` | `BunnyError`, `BunnyErrorInit` |
+| `HyperApp`, `HyperPlugin`      | `BunnyApp`, `BunnyPlugin`      |
+| `HyperContext`, `HyperRequest` | `BunnyContext`, `BunnyRequest` |
+| `HyperServer`, `HyperOptions`  | `BunnyServer`, `BunnyOptions`  |
+| `asHyperError`, `toHyperError` | `asBunnyError`, `toBunnyError` |
+| `HYPER_PLUGIN_EXTEND`          | `BUNNY_PLUGIN_EXTEND`          |
+| `hyperEffect`, `EffectHyper`   | `bunnyEffect`, `EffectBunny`   |
+| `hyperEnv`                     | `bunnyEnv`                     |
+| `trpcToHyper`                  | `trpcToBunny`                  |
+
+### Variáveis de ambiente
+
+| Hyper                | BunnyTS              |
+| -------------------- | -------------------- |
+| `HYPER_REGISTRY_URL` | `BUNNY_REGISTRY_URL` |
+| `HYPER_NO_BANNER`    | `BUNNY_NO_BANNER`    |
+| `HYPER_SKIP_LISTEN`  | `BUNNY_SKIP_LISTEN`  |
+
+### Predefinições que chegam aos clientes ou ao armazenamento
+
+Estas predefinições são visíveis fora do seu processo, pelo que uma atualização as altera. Os nomes dos cookies, os caminhos dos ficheiros e o caminho de montagem do MCP são opções que pode repor no valor antigo. Os nomes das tabelas são constantes no ficheiro de armazenamento que `bunny add` copia para o seu repositório: mude o nome da tabela na base de dados (`ALTER TABLE hyper_sessions RENAME TO bunny_sessions`) ou edite o nome na sua cópia.
+
+| Componente    | Predefinição                          | Hyper                     | BunnyTS                   |
+| ------------- | ------------------------------------- | ------------------------- | ------------------------- |
+| `session`     | Nome do cookie                        | `hyper.sid`               | `bunny.sid`               |
+| `session`     | Tabela SQLite / Postgres              | `hyper_sessions`          | `bunny_sessions`          |
+| `oauth`       | Cookie de transação                   | `hyper.oauth`             | `bunny.oauth`             |
+| `cache`       | Tabela, caminho SQLite                | `hyper_cache`, `.hyper/…` | `bunny_cache`, `.bunny/…` |
+| `rate-limit`  | Tabela, caminho SQLite                | `hyper_rl`, `.hyper/…`    | `bunny_rl`, `.bunny/…`    |
+| `idempotency` | Tabelas, caminho SQLite               | `hyper_idempotency*`      | `bunny_idempotency*`      |
+| `dev-mcp`     | Caminho de montagem                   | `/.hyper/mcp`             | `/.bunny/mcp`             |
+| `auth-jwt`    | Realm de `WWW-Authenticate`           | `hyper`                   | `bunny`                   |
+| `client`      | Raiz das query keys do TanStack Query | `"hyper"`                 | `"bunny"`                 |
+
+## Alterações incompatíveis
+
+Tudo o que está acima é incompatível para uma aplicação Hyper existente. Três dessas alterações mudam o comportamento em runtime e não em tempo de compilação, pelo que o verificador de tipos não as vai assinalar:
+
+- **Sessões.** Um cookie de sessão com outro nome termina a sessão de todos os utilizadores uma vez. Para o evitar, passe `cookieName: "hyper.sid"` a `session()` e mude o nome da tabela de sessões em vez de deixar que seja criada uma nova.
+- **Estado armazenado.** Os armazenamentos de cache, rate-limit e idempotência começam vazios com os novos nomes de tabela e caminhos de ficheiro. Para caches e rate limits, isso é inofensivo. Para a idempotência, significa que as chaves registadas antes da atualização deixam de ser reconhecidas depois dela; em vez disso, mude o nome da tabela existente se um pedido repetido ainda tiver de ser desduplicado entre um lado e o outro do deploy.
+- **Clientes MCP.** Tudo o que estiver configurado para aceder a `/.hyper/mcp` precisa do novo caminho.
+
+## Migrar uma aplicação
+
+Faça commit do seu trabalho e, depois, pré-visualize as alterações e aplique-as:
+
+```bash
+bunx @bunnyts/cli codemod hyper-to-bunny --dry-run
+bunx @bunnyts/cli codemod hyper-to-bunny
+```
+
+Altera o seu próprio código-fonte, `package.json`, `tsconfig.json`, `.gitignore` e os ficheiros do projeto das tabelas acima:
+
+- Os nomes são seguidos desde cada importação até onde são usados. As strings, os comentários e os nomes que são apenas parecidos (`HyperDX`, o seu próprio `HyperError`) ficam como estão.
+- O que os seus ficheiros exportam mantém o nome. `export { Hyper }` passa a `export { Bunny as Hyper }`.
+- Um projeto com o seu próprio alias ou a sua própria pasta de componentes mantém-nos.
+- Um ficheiro que não consiga analisar é listado e deixado intacto.
+
+Executá-lo de novo não altera nada. Termina com o que fica por fazer da sua parte:
+
+1. Substitua os componentes copiados. Isto substitui `src/bunny/`, por isso volte a aplicar as edições locais a partir do diff. O codemod imprime este comando com os seus componentes já preenchidos:
+
+   ```bash
+   bun install
+   bunx bunny add core log --force
+   ```
+
+2. Mude o nome das variáveis de ambiente onde quer que estejam definidas. O codemod não abre ficheiros `.env`.
+
+3. Decida o que fazer com cada predefinição em [Predefinições que chegam aos clientes ou ao armazenamento](#defaults-that-reach-clients-or-storage) e, depois, execute `bunx bunny check` e `bun test`.
+
+## Compatibilidade
+
+- **Bun.** Sem alterações: o BunnyTS requer o Bun 1.5 ou posterior.
+- **Versões.** O BunnyTS recomeçou em `0.1.0`. Os seus números de versão não dizem nada sobre os do Hyper.
+- **Registries.** Os dois registries são separados. Os checksums de um lockfile do Hyper não vão corresponder aos componentes do BunnyTS, porque a mudança de nomes altera o conteúdo dos ficheiros.
+- **Licença.** Ambos os projetos são MIT. O aviso de copyright do Hyper é mantido em `LICENSE`.

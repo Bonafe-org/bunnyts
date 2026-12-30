@@ -1,4 +1,4 @@
-import { buildLlmsTxt } from "@/lib/docs-raw"
+import { buildLlmsTxt } from "@/lib/llms"
 
 export const dynamic = "force-static"
 

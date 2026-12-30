@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/otel"
+title: '@bunnyts/otel'
 seoTitle: OpenTelemetry Tracing for BunnyTS APIs
 description: OpenTelemetry request tracing middleware and built-in per-route SLO latency histograms.
 ---
@@ -15,20 +15,20 @@ bunny add otel
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { SloRecorder, otel } from "@bunnyts/otel"
-import { trace } from "@opentelemetry/api"
+import {Bunny, ok} from '@bunnyts/core';
+import {SloRecorder, otel} from '@bunnyts/otel';
+import {trace} from '@opentelemetry/api';
 
-const recorder = new SloRecorder()
+const recorder = new SloRecorder();
 
 export default new Bunny()
   .use(
     otel({
-      tracer: trace.getTracer("billing-api"),
-      recorder,
-    }),
+      tracer: trace.getTracer('billing-api'),
+      recorder
+    })
   )
-  .get("/health", () => ok({ ok: true }))
+  .get('/health', () => ok({ok: true}));
 ```
 
 ## Traces across services
@@ -36,10 +36,10 @@ export default new Bunny()
 By default `otel()` starts a new trace on every request (`acceptTraceparent: false`), so untrusted public callers cannot spoof trace IDs, suppress tracing with `-00`, or force 100% sampling with `-01`. To pass your active span on to internal services you call, add `traceHeaders(c)`:
 
 ```ts
-app.get("/orders", async (c) => {
-  const res = await fetch("https://orders.internal/list", { headers: traceHeaders(c) })
-  return ok(await res.json())
-})
+app.get('/orders', async (c) => {
+  const res = await fetch('https://orders.internal/list', {headers: traceHeaders(c)});
+  return ok(await res.json());
+});
 ```
 
 Behind a trusted internal gateway or service mesh that sanitizes incoming `traceparent` headers, opt in with `otel({ acceptTraceparent: true })` to continue the caller's trace (or pass `traceHeaders(c, { trustIncoming: true })` when forwarding without a tracer).

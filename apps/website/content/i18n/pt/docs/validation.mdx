@@ -1,0 +1,159 @@
+---
+sourceHash: 1c54d338d676
+title: Validação
+seoTitle: Validação de pedidos com Valibot, Zod e ArkType
+description: Valide params, query, body e headers com qualquer biblioteca Standard Schema v1.
+related: [routing, errors, openapi, packages/env]
+---
+
+O BunnyTS aceita diretamente qualquer validador [Standard Schema v1](https://standardschema.dev) — Valibot, Zod, ArkType ou esquemas personalizados — sem nenhum código de adaptação. A documentação usa o [Valibot](https://valibot.dev); consulte [Escolher um validador](#choosing-a-validator) para saber porquê.
+
+## Validar as entradas das rotas
+
+Passe os esquemas através do objeto de opções da rota em `.get()` / `.post()` ou dos métodos encadeados em `route.<verb>()`:
+
+```ts title="src/routes/users.ts"
+import {Bunny, created, ok} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const createUserBody = v.object({
+  email: v.pipe(v.string(), v.email()),
+  role: v.optional(v.picklist(['member', 'admin']), 'member')
+});
+
+const limit = v.pipe(v.unknown(), v.toNumber(), v.integer(), v.minValue(1), v.maxValue(100));
+
+const listQuery = v.object({
+  limit: v.optional(limit, 20),
+  cursor: v.optional(v.string())
+});
+
+export const users = new Bunny()
+  .get('/users', {query: listQuery}, ({query}) => {
+    // query: { limit: number; cursor?: string }
+    return ok({limit: query.limit, cursor: query.cursor, items: []});
+  })
+  .post('/users', {body: createUserBody}, ({body}) => {
+    // body: { email: string; role: "member" | "admin" }
+    return created({id: crypto.randomUUID(), ...body});
+  });
+```
+
+São suportadas as quatro superfícies de entrada:
+
+| Opção     | Origem                               | Notas                                                                                                |
+| --------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `params`  | Parâmetros do caminho do URL (`:id`) | Substitui o tipo inferido `Record<string, string>` pelo resultado do esquema.                        |
+| `query`   | Parâmetros de pesquisa do URL        | Strings; converta números com `v.pipe(v.unknown(), v.toNumber())`. Uma chave repetida é uma lista.   |
+| `body`    | Corpo JSON do pedido, já analisado   | Impõe `bodyLimitBytes` e rejeita as chaves `__proto__`/`constructor`/`prototype` antes da validação. |
+| `headers` | Cabeçalhos do pedido em minúsculas   | Útil para tokens obrigatórios, versões da API ou chaves de idempotência.                             |
+
+`?tag=a&tag=b` chega como `["a", "b"]`. Para `?tag=a`, `v.array(v.string())` recebe `["a"]`: um valor único que o esquema recuse é tentado de novo como lista. Uma chave repetida onde o esquema quer um só valor é um `400`.
+
+## Corpos de formulário
+
+Um esquema `body` também valida formulários. Tanto `application/x-www-form-urlencoded` como `multipart/form-data` chegam-lhe como um objeto simples: um campo enviado uma vez é o seu valor (uma string, ou um `File` num corpo multipart), e um campo enviado mais do que uma vez é um array pela ordem de envio.
+
+```ts
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const Upload = v.object({
+  title: v.string(),
+  file: v.instance(File)
+});
+
+export default new Bunny().post('/upload', {body: Upload}, ({body}) => ({
+  title: body.title,
+  size: body.file.size
+}));
+```
+
+Sem um esquema `body`, um corpo multipart continua a ser um `FormData`; `formDataToObject(form)` transforma-o no mesmo objeto.
+
+Um formulário com mais de 1 000 campos recebe `400 too_many_form_fields`, e um que tenha um campo `__proto__`, `constructor` ou `prototype` recebe `400 prototype_pollution_rejected`. `bodyLimitBytes` aplica-se ao formulário inteiro, ficheiros incluídos.
+
+## Escolher um validador
+
+O BunnyTS não depende de nenhum validador, por isso pode usar qualquer um deles, ou vários numa mesma aplicação. Medimos a mesma pequena aplicação com cada um, compilada com `bun compile --production --trim` num Mac com Apple silicon:
+
+| Validador | Binário | Memória após o carregamento | Pedidos/s |
+| --------- | ------- | --------------------------- | --------- |
+| Valibot   | 40.2 MB | 28.0 MB                     | 180k      |
+| Zod       | 51.9 MB | 31.0 MB                     | 170k      |
+| ArkType   | 63.0 MB | 36.6 MB                     | 178k      |
+
+- O **Valibot** dá o build mais pequeno e usa menos memória. O OpenAPI precisa de um passo adicional: passe o [`valibotConverter`](/docs/packages/openapi-valibot).
+- O **Zod** v4 converte para OpenAPI sem nenhuma configuração.
+- O **ArkType** é o mais rápido a validar por chamada, mas é o que mais acrescenta ao tamanho do binário e à memória.
+
+Trocar de biblioteca não altera nenhum código BunnyTS:
+
+```ts title="src/routes/zod.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {z} from 'zod';
+
+const paramsSchema = z.object({id: z.uuid()});
+
+export const orders = new Bunny().get('/orders/:id', {params: paramsSchema}, ({params}) =>
+  ok({orderId: params.id})
+);
+```
+
+```ts title="src/routes/arktype.ts"
+import {Bunny, created} from '@bunnyts/core';
+import {type} from 'arktype';
+
+const payload = type({
+  sku: 'string > 0',
+  qty: 'number.integer > 0'
+});
+
+export const cart = new Bunny().post('/cart', {body: payload}, ({body}) => created(body));
+```
+
+## Payload do erro de validação
+
+Quando a validação falha, o BunnyTS lança um `SchemaValidationError` (subclasse de `BunnyError`) e devolve `400 Bad Request`:
+
+```json title="400 response"
+{
+  "error": {
+    "status": 400,
+    "message": "Request failed validation.",
+    "code": "validation_failed",
+    "why": "One or more inputs did not match the declared schema.",
+    "fix": "Check the `details` field for per-field issues and correct the payload.",
+    "details": {
+      "issues": [
+        {
+          "path": ["email"],
+          "message": "Invalid email: Received \"nope\""
+        }
+      ]
+    }
+  }
+}
+```
+
+## Validação do ambiente
+
+Valide as variáveis de ambiente uma única vez no arranque com `.env(...)` e marque os segredos para que os logs estruturados os ocultem automaticamente:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export default new Bunny()
+  .env({
+    schema: v.object({
+      DATABASE_URL: v.pipe(v.string(), v.url()),
+      JWT_SECRET: v.pipe(v.string(), v.minLength(32)),
+      PORT: v.optional(v.pipe(v.unknown(), v.toNumber()), 3000)
+    }),
+    secrets: ['DATABASE_URL', 'JWT_SECRET']
+  })
+  .get('/health', 'ok');
+```
+
+Execute `bunny env --check` na CI ou no arranque do contentor para verificar as variáveis de ambiente obrigatórias antes de inicializar.

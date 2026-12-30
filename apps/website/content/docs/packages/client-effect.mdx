@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/client-effect"
+title: '@bunnyts/client-effect'
 seoTitle: Effect Client Package
 description: An Effect client typed from typeof router, with typed failures, interruption that aborts the request, and no codegen.
 ---
@@ -18,38 +18,38 @@ bun add effect
 The client is typed from a router object. This example keeps both sides in one file; in an app the router lives on the server and the client imports only its type.
 
 ```ts title="src/api.ts"
-import { fetchTransport, toRouteTable } from "@bunnyts/client"
-import { createEffectClient } from "@bunnyts/client-effect"
-import { notFound, ok, route } from "@bunnyts/core"
-import { Effect } from "effect"
+import {fetchTransport, toRouteTable} from '@bunnyts/client';
+import {createEffectClient} from '@bunnyts/client-effect';
+import {notFound, ok, route} from '@bunnyts/core';
+import {Effect} from 'effect';
 
 // On the server: the router the app registers with `new Bunny().router(router)`.
 const router = {
   users: {
-    get: route.get("/users/:id").handle(({ params }) => {
-      if (params.id === "missing") return notFound({ code: "user_not_found", id: params.id })
-      return ok({ id: params.id, name: "Ada" })
-    }),
-  },
-}
+    get: route.get('/users/:id').handle(({params}) => {
+      if (params.id === 'missing') return notFound({code: 'user_not_found', id: params.id});
+      return ok({id: params.id, name: 'Ada'});
+    })
+  }
+};
 
 // On the client: only `typeof router` and the route table are needed.
 const api = createEffectClient<typeof router>(
-  fetchTransport({ baseUrl: "https://api.example.com" }),
-  toRouteTable(router),
-)
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
 
-const name = api.users.get({ params: { id: "u_1" } }).pipe(
+const name = api.users.get({params: {id: 'u_1'}}).pipe(
   Effect.map((user) => user.name),
-  Effect.catchTag("ApiError", (error) =>
+  Effect.catchTag('ApiError', (error) =>
     // `body` is `{ code: string; id: string }` here, from the handler's `notFound(...)`.
-    error.is(404) ? Effect.succeed(`no user ${error.body.id}`) : Effect.fail(error),
+    error.is(404) ? Effect.succeed(`no user ${error.body.id}`) : Effect.fail(error)
   ),
-  Effect.retry({ times: 2 }),
-  Effect.timeout("5 seconds"),
-)
+  Effect.retry({times: 2}),
+  Effect.timeout('5 seconds')
+);
 
-console.log(await Effect.runPromise(name))
+console.log(await Effect.runPromise(name));
 ```
 
 As with the inferred client, a browser bundle should import the router as a type only and load the table from a file written at build time. See [keeping the server out of a browser bundle](/docs/packages/client#keeping-the-server-out-of-a-browser-bundle).
@@ -68,41 +68,41 @@ Every method returns `Effect<Result, ApiError | TransportError>`.
 A route built with `effectRoute` from [`@bunnyts/effect`](/docs/packages/effect) records its handler's result and the classes named in `.fails()` in its type, so a failure is typed from the server's error class to the client's `catchTag`:
 
 ```ts title="src/api.ts"
-import { fetchTransport, toRouteTable } from "@bunnyts/client"
-import { createEffectClient } from "@bunnyts/client-effect"
-import { ok } from "@bunnyts/core"
-import { TaggedHttpError, effectRoute } from "@bunnyts/effect"
-import { Effect } from "effect"
+import {fetchTransport, toRouteTable} from '@bunnyts/client';
+import {createEffectClient} from '@bunnyts/client-effect';
+import {ok} from '@bunnyts/core';
+import {TaggedHttpError, effectRoute} from '@bunnyts/effect';
+import {Effect} from 'effect';
 
-class UserNotFound extends TaggedHttpError("UserNotFound", {
+class UserNotFound extends TaggedHttpError('UserNotFound', {
   status: 404,
-  code: "user_not_found",
-})<{ readonly id: string }> {}
+  code: 'user_not_found'
+})<{readonly id: string}> {}
 
 const router = {
   users: {
     get: effectRoute
-      .get("/users/:id")
+      .get('/users/:id')
       .fails(UserNotFound)
-      .handle(function* ({ params }) {
-        if (params.id === "missing") return yield* new UserNotFound({ id: params.id })
-        return ok({ id: params.id, name: "Ada" })
-      }),
-  },
-}
+      .handle(function* ({params}) {
+        if (params.id === 'missing') return yield* new UserNotFound({id: params.id});
+        return ok({id: params.id, name: 'Ada'});
+      })
+  }
+};
 
 const api = createEffectClient<typeof router>(
-  fetchTransport({ baseUrl: "https://api.example.com" }),
-  toRouteTable(router),
-)
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
 
-const name = api.users.get({ params: { id: "u_1" } }).pipe(
+const name = api.users.get({params: {id: 'u_1'}}).pipe(
   Effect.map((user) => user.name),
-  Effect.catchTag("ApiError", (error) =>
+  Effect.catchTag('ApiError', (error) =>
     // `error.body.error.code` is the literal "user_not_found".
-    error.is(404) ? Effect.succeed(error.body.error.message) : Effect.fail(error),
-  ),
-)
+    error.is(404) ? Effect.succeed(error.body.error.message) : Effect.fail(error)
+  )
+);
 ```
 
 The body is the one BunnyTS sends for an error, `{ error: { status, code, message, ... } }`, with `status` and `code` as the literals the class declares. A class without an explicit `code` types it as `string`, because the default code is computed from the tag at runtime.

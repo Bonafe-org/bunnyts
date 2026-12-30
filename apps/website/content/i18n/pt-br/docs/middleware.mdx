@@ -1,0 +1,144 @@
+---
+sourceHash: 4b67455202d5
+title: Middleware e ciclo de vida
+seoTitle: Middleware e ciclo de vida da requisição
+description: Middleware de rota, decoração estática, derivação por requisição, hooks de plugins e descarte correto de recursos.
+related: [routing, errors, security, packages/core]
+---
+
+O BunnyTS separa três responsabilidades para que os hot paths continuem rápidos e os tipos continuem exatos:
+
+1. **`.decorate()`** — Construído uma única vez no boot (pools de banco de dados, caches, loggers).
+2. **`.derive()`** — Executa uma vez por requisição para calcular o contexto tipado de cada requisição (usuário autenticado, ID da requisição).
+3. **`.use(middleware | plugin)`** — Envolve a execução da rota ou se conecta ao ciclo de vida completo da requisição.
+
+O [Explorador de Arquitetura](/explorer?view=lifecycle) desenha esse ciclo de vida etapa por etapa, cada uma com link para a função do core que a implementa.
+
+## Decoração estática e derivação por requisição
+
+Tanto `.decorate()` quanto `.derive()` ampliam o parâmetro de tipo `Ctx` na instância de `Bunny` retornada:
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {SQL} from 'bun';
+
+const api = new Bunny()
+  .decorate(() => ({
+    db: new SQL(process.env.DATABASE_URL!)
+  }))
+  .derive(({req}) => ({
+    requestId: req.headers.get('x-request-id') ?? crypto.randomUUID()
+  }))
+  .get('/users', async ({ctx}) => {
+    // ctx.db is SQL; ctx.requestId is string
+    const rows = await ctx.db`SELECT id, email FROM users LIMIT 50`;
+    return ok({requestId: ctx.requestId, rows});
+  });
+```
+
+### Encerramento automático com `Symbol.asyncDispose`
+
+Qualquer objeto decorado que implemente `[Symbol.asyncDispose]()` ou `[Symbol.dispose]()` é fechado automaticamente quando o servidor drena em `SIGTERM`/`SIGINT` ou quando você chama `api.close()`.
+
+```ts title="src/db.ts"
+import {SQL} from 'bun';
+
+export function createDb(url: string) {
+  const sql = new SQL(url);
+  return {
+    sql,
+    async [Symbol.asyncDispose]() {
+      await sql.close();
+    }
+  };
+}
+```
+
+## Middleware de rota
+
+Um middleware tem a assinatura `({ ctx, input, req, path, params, next }) => Response | Promise<Response>`. Chame `next()` para executar o restante da cadeia, ou retorne uma resposta antes para interrompê-la.
+
+```ts title="src/middleware/timing.ts"
+import {type Middleware} from '@bunnyts/core';
+
+export const serverTiming: Middleware = async ({next}) => {
+  const start = performance.now();
+  const res = await next();
+  if (res instanceof Response) {
+    res.headers.set('server-timing', `app;dur=${(performance.now() - start).toFixed(2)}`);
+  }
+  return res;
+};
+```
+
+Anexe middleware globalmente com `.use(mw)` ou em rotas individuais com `route.get(...).use(mw)`:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {serverTiming} from './middleware/timing';
+
+export default new Bunny().use(serverTiming).get('/ping', () => ({pong: true}));
+```
+
+O middleware do app e dos sub-apps executa primeiro, depois o da própria rota, independentemente de qual foi adicionado primeiro. Por isso, a autenticação no app sempre executa antes de, digamos, um cache em uma rota.
+
+O middleware executa depois que o corpo é analisado. Leia-o em `input.body`; o stream de `req` já foi consumido.
+
+### Helpers de middleware de ciclo de vida
+
+Para hooks que não envolvem a execução, o `@bunnyts/core` exporta quatro helpers leves:
+
+| Helper          | Dispara                                                | Argumentos                          |
+| --------------- | ------------------------------------------------------ | ----------------------------------- |
+| `onStart(fn)`   | Antes de `next()`                                      | `{ ctx, input, req, path, params }` |
+| `onSuccess(fn)` | Depois que `next()` resolve                            | `{ ctx, output, req }`              |
+| `onError(fn)`   | Quando `next()` lança um erro (relança depois de `fn`) | `{ ctx, error, req }`               |
+| `onFinish(fn)`  | Sempre depois que `next()` termina                     | `{ ctx, output?, error?, req }`     |
+
+## Plugins
+
+Os plugins (`BunnyPlugin`) se conectam às etapas da requisição no app inteiro, incluindo `preRoute`, antes da correspondência de rotas:
+
+```ts title="src/plugins/cors-gate.ts"
+import type {BunnyPlugin} from '@bunnyts/core';
+
+export const healthGate: BunnyPlugin = {
+  name: 'health-gate',
+  request: {
+    preRoute({req}) {
+      if (req.method === 'OPTIONS') {
+        return new Response(null, {status: 204});
+      }
+      return undefined;
+    },
+    before({ctx, req}) {
+      ctx.startedAt = performance.now();
+    },
+    after({res, ctx}) {
+      const ms = performance.now() - Number(ctx.startedAt ?? 0);
+      res.headers.set('x-response-time', `${ms.toFixed(2)}ms`);
+    },
+    onError({error, req}) {
+      console.error(`[${req.method} ${req.url}]`, error);
+    }
+  }
+};
+```
+
+| Hook                                          | Momento                                             | Pode interromper?            |
+| --------------------------------------------- | --------------------------------------------------- | ---------------------------- |
+| `build(app)`                                  | Uma vez, quando `app()` finaliza                    | Não                          |
+| `context(env)`                                | Uma vez no boot, para estender `ctx`                | Não                          |
+| `request.preRoute({ req })`                   | Antes da busca de rota                              | Sim — retorne uma `Response` |
+| `request.before({ req, ctx, route, params })` | Depois da correspondência de rota, antes do handler | Sim — retorne uma `Response` |
+| `request.after({ req, ctx, res, route })`     | Depois que o handler produz a `Response`            | Alterar cabeçalhos           |
+| `request.onError({ req, ctx, error, route })` | Quando uma rota ou um middleware lança um erro      | Observar/registrar em log    |
+| `request.onNotFound({ req })`                 | Nenhuma rota responde, antes do `404` ou `405`      | Sim — retorne uma `Response` |
+| `request.onResponse({ req, res })`            | Por último, em toda resposta                        | Alterar cabeçalhos           |
+| `dispose()`                                   | Quando o app fecha                                  | Não                          |
+
+`request.before` executa depois de `derive()` e antes de o corpo ser lido ou de qualquer esquema ser verificado, com os parâmetros de caminho correspondidos como texto em `params`. Retorne uma `Response` para responder ali mesmo: o handler, os hooks `before` seguintes e os hooks `after` não executam, e a resposta ainda recebe os `meta.headers` da rota, os cabeçalhos de segurança e o `request.onResponse`. Lançar um `BunnyError` funciona como antes.
+
+`dispose()` executa uma vez quando o app fecha, inclusive quando o app nunca atendeu uma requisição ou o boot falhou. Um boot que falha desfaz apenas o que ele iniciou: um plugin sem `loadEnv`, `context` ou `build` mantém o que é dele para a próxima tentativa.
+
+`after` só executa quando uma rota tem sucesso. Use `onResponse` para cabeçalhos de que toda resposta precisa: ele também cobre erros, `404`, `405` e respostas de `preRoute`. Se ele ou `onError` lançar um erro, o erro é registrado em log e a resposta é enviada mesmo assim.

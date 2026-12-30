@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/openapi"
+title: '@bunnyts/openapi'
 seoTitle: OpenAPI 3.1 and 3.2 Generator Package
 description: OpenAPI 3.1 / 3.2 document serializer with built-in Standard JSON Schema v1 support, pluggable converters, and Scalar API Reference handlers.
 ---
@@ -19,29 +19,29 @@ bunny add openapi openapi-valibot
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { openapiHandlers } from "@bunnyts/openapi"
-import { valibotConverter } from "@bunnyts/openapi-valibot"
-import * as v from "valibot"
+import {Bunny, ok} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+import * as v from 'valibot';
 
 const api = new Bunny().post(
-  "/users",
-  { body: v.object({ email: v.pipe(v.string(), v.email()) }), meta: { summary: "Create user" } },
-  ({ body }) => ok({ email: body.email }),
-)
+  '/users',
+  {body: v.object({email: v.pipe(v.string(), v.email())}), meta: {summary: 'Create user'}},
+  ({body}) => ok({email: body.email})
+);
 
 const oa = openapiHandlers(api.build(), {
-  title: "Acme API",
-  version: "1.0.0",
-  openapiVersion: "3.2.0", // or "3.1.0" (default) / "3.1.1"
-  specUrl: "/openapi.json",
-  converters: [valibotConverter],
-})
+  title: 'Acme API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0', // or "3.1.0" (default) / "3.1.1"
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
 
-api.get("/openapi.json", ({ req }) => oa.spec(req))
-api.get("/docs", ({ req }) => oa.docs(req))
+api.get('/openapi.json', ({req}) => oa.spec(req));
+api.get('/docs', ({req}) => oa.docs(req));
 
-export default api
+export default api;
 ```
 
 Declare what a route sends with [`responses`](/docs/openapi#describe-responses). Without it, the spec has an untyped `200`.

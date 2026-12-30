@@ -1,0 +1,82 @@
+---
+sourceHash: 03e0b9b08e3e
+title: Benchmarks
+seoTitle: Benchmarks do BunnyTS face a Hono, Elysia e Fastify
+description: Débito, memória e tamanho do bundle de BunnyTS, Elysia, Hono, h3, Fastify, Express, Koa, Nest, Gin, Echo e Laravel, com o método completo.
+---
+
+Dois conjuntos de medições, de duas máquinas. Não podem ser comparados um com o outro.
+
+## O BunnyTS hoje
+
+Medido a 2026-12-30 num Intel Core Ultra 9 185H com Windows 11 e Bun 1.5.0, com todos os servidores em Bun. Cada comparação é executada por ordem aleatória e repetida, e dá um intervalo de 95%. Quando o intervalo inclui o zero, dizemos que não há diferença visível.
+
+- **CPU por pedido, ao lado de outras frameworks:** em [sete tipos de rota](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0011.md), o BunnyTS em modo mínimo e o Elysia não se distinguem em seis, e o Elysia usa menos nos erros. O Hono usa um pouco mais em seis rotas, e o Fastify mais em todas as sete.
+- **Tráfego misto:** com rotas, ligações e tamanhos de resposta [sorteados ao acaso](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0013.md), o Elysia usou 3% a 12% mais CPU do que o BunnyTS, o Hono 10% a 24% e o Fastify 33% a 64%.
+- **Custo sobre `Bun.serve()`:** com tráfego misto, nenhum custo de CPU visível, e o 1% de respostas mais lentas demora 2% a 11% mais. Numa única rota simples, [de 1 a 1024 ligações](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0012.md), essa diferença não é visível.
+- **Definições de segurança predefinidas:** custam 1% a 15% mais CPU com tráfego misto.
+- **Aplicação compilada:** [arranca em 20 ms e usa 21 MB](https://github.com/Bonafe-org/bunnyts/blob/main/docs/experiments/EXP-0014.md) depois de 5000 pedidos, 1,7 MB mais do que `Bun.serve()` e 2,2 MB menos do que o Hono.
+
+Estes handlers quase não fazem trabalho. Uma consulta a uma base de dados custa muito mais do que qualquer diferença aqui, por isso não escolha uma framework apenas com base nestes números. Todos os registos estão na [pasta de experiências](https://github.com/Bonafe-org/bunnyts/tree/main/docs/experiments), com o script que os produziu.
+
+## Antes do fork
+
+<Callout>
+  Esta tabela foi medida no Hyper, o projeto de que o BunnyTS é um fork. O código do runtime mudou
+  entretanto, pelo que a linha com o nome BunnyTS não descreve a versão de hoje. Cada número vem de
+  uma única execução, sem intervalo, e as linhas próximas não podem ser ordenadas.
+</Callout>
+
+<BenchmarkTable />
+
+## O que mede cada coluna
+
+| Coluna         | Pedido                                                                               |
+| -------------- | ------------------------------------------------------------------------------------ |
+| Plain text     | `GET /plaintext` a devolver `Hello, World!`, com 16 pedidos em pipeline por lote     |
+| JSON           | `GET /json` a devolver um objeto acabado de serializar, sem pipelining               |
+| Params + query | `GET /users/:id` com uma query string, sem pipelining                                |
+| JSON POST      | `POST /users` com um corpo JSON, sem pipelining                                      |
+| Memory         | Memória residente do processo do servidor depois de terminadas as execuções de carga |
+| Bundle         | Bundle JavaScript minificado de uma aplicação hello-world                            |
+
+O separador **Params + POST** na página inicial é a média das colunas `Params + query` e `JSON POST`.
+
+## Configuração de segurança
+
+O build do BunnyTS em ambos os conjuntos é executado em modo mínimo, salvo indicação em contrário (desativa os cabeçalhos de segurança da resposta, as verificações de method override, o HSTS e os timeouts de pedido, mantendo ativos os limites de tamanho do corpo, os limites de profundidade de aninhamento de JSON e as proteções contra prototype pollution). Isto corresponde à base das frameworks que não adicionam cabeçalhos de segurança de origem (e é o preset usado atrás de um proxy de edge como o Cloudflare ou o Nginx).
+
+Executar `bun run bench:tfb` localmente também mede o BunnyTS com todas as proteções de origem ativadas (`bunny-default`).
+
+## Como ler estes números
+
+- **O gerador de carga partilha a máquina com o servidor.** Os números absolutos serão diferentes no seu hardware. Compare linhas, não totais.
+- **Os runtimes são diferentes.** BunnyTS, Elysia, Hono e h3 são executados como builds AOT do Bun. Fastify, Koa, Express e Nest são executados em Node.js. Parte da diferença entre estes grupos vem do runtime, não da framework.
+- **Os handlers quase não fazem trabalho.** Assim que uma rota consulta uma base de dados ou executa a validação de um esquema, esse trabalho domina o tempo de resposta e a diferença entre frameworks diminui.
+
+## Execute os testes
+
+A suite está no repositório do BunnyTS em [`tools/bench-techempower.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-techempower.ts). Estas definições correspondem à execução publicada:
+
+```bash title="Terminal"
+git clone https://github.com/Bonafe-org/bunnyts && cd bunny
+bun install
+TFB_SERVER_WORKERS=1 TFB_LOAD_WORKERS=2 TFB_CONNS=64 TFB_DURATION_MS=2000 bun run bench:tfb
+```
+
+Os resultados são escritos em `bench-reports/techempower.json`.
+
+## Impacto dos pacotes
+
+Cada página de documentação de pacote, cada manifesto do registry (`/r/<name>.json`, `/r/index.json`), cada resposta de `/mcp` e cada resultado de `bunny add <pkg> --info` inclui o acréscimo ao bundle e o impacto em runtime medidos por [`tools/bench-packages.ts`](https://github.com/Bonafe-org/bunnyts/blob/main/tools/bench-packages.ts):
+
+- **Acréscimo ao bundle** — KB minificados (`Bun.build({ minify: true, target: "bun" })`) e comprimidos com gzip de nível 9 adicionados ao `@bunnyts/core`, com os SDK peer do npm obrigatórios marcados como externos e contabilizados à parte (`core`, `client`, `cli` e `create-bunnyts` indicam totais autónomos; `agent-rules` distribui `0 B` de JS de runtime).
+- **Latência no hot path** — sobrecarga mediana por pedido (`+µs/req`) ao longo de 7 rondas intercaladas de 50 000 chamadas `app.fetch()` no mesmo processo, face ao `@bunnyts/core` simples, com asserções prévias a verificar que cada middleware foi realmente executado.
+- **Âmbito de execução** — os pacotes que só são executados no arranque, no build ou em desenvolvimento indicam `0 µs/req`; os handlers com âmbito de rota indicam `route`; os wrappers de SDK externos indicam `Network I/O` em vez de valores sintéticos de req/s.
+
+```bash title="Terminal"
+bun run bench:packages               # full bundle + hot-path latency snapshot
+bun run bench:packages --bundle-only # deterministic bundle sizes only
+```
+
+Consulte a [Comparação](/docs/comparison) para ver as diferenças além da velocidade.

@@ -1,0 +1,121 @@
+---
+sourceHash: 54a28948114f
+title: Hyper से migrate करना
+seoTitle: Hyper app को BunnyTS में migrate करें
+description: Hyper और BunnyTS के बीच बदला हुआ हर नाम — packages, CLI, config files, identifiers, environment variables और store किए गए defaults — और किसी मौजूदा app को BunnyTS पर कैसे लाएँ।
+---
+
+BunnyTS, [Hyper](https://github.com/pontusab/hyper) का एक fork है। Runtime, route model, registry का design और security defaults वही code हैं। जो बदला है वह है हर नाम, और वह infrastructure जिसकी ओर वे नाम इशारा करते हैं। BunnyTS project में कुछ भी Hyper से install, call या fetch नहीं करता।
+
+कोई compatibility layer नहीं है: BunnyTS, Hyper के नामों को re-export नहीं करता। Migrate करना एक rename है, और उसका ज़्यादातर हिस्सा [एक codemod](#migrating-an-app) कर देता है।
+
+## क्या बदला
+
+### Packages और CLI
+
+| Hyper                        | BunnyTS                        |
+| ---------------------------- | ------------------------------ |
+| `bun create hyper my-api`    | `bun create bunnyts my-api`    |
+| `create-hyper` (npm)         | `create-bunnyts` (npm)         |
+| `@usehyper/cli` (npm)        | `@bunnyts/cli` (npm)           |
+| `hyper` (binary)             | `bunny` (binary)               |
+| `@hyper/<component>` (alias) | `@bunnyts/<component>` (alias) |
+| `https://hyperjs.ai`         | `https://bunnyts.bonafe.org`   |
+
+Hyper दो scopes इस्तेमाल करता था: npm पर `@usehyper` और local import alias के रूप में `@hyper`। BunnyTS एक ही इस्तेमाल करता है। npm से install होने वाला एकमात्र package `@bunnyts/cli` है; बाकी हर `@bunnyts/*` import, `tsconfig.json` के paths के ज़रिए आपकी repository में मौजूद source पर resolve होता है।
+
+### Project files
+
+| Hyper               | BunnyTS             |
+| ------------------- | ------------------- |
+| `hyper.config.json` | `bunny.config.json` |
+| `hyper.lock.json`   | `bunny.lock.json`   |
+| `src/hyper/`        | `src/bunny/`        |
+| `.hyper/`           | `.bunny/`           |
+
+`baseDir` और `alias` अब भी configure किए जा सकते हैं, इसलिए ज़रूरत हो तो कोई project disk पर `src/hyper` रख सकता है। बदले हैं तो defaults।
+
+### Identifiers
+
+हर export किया गया नाम जिसमें `Hyper` था, उसमें अब `Bunny` है। Shapes और signatures नहीं बदले हैं।
+
+| Hyper                          | BunnyTS                        |
+| ------------------------------ | ------------------------------ |
+| `new Hyper()`                  | `new Bunny()`                  |
+| `HyperError`, `HyperErrorInit` | `BunnyError`, `BunnyErrorInit` |
+| `HyperApp`, `HyperPlugin`      | `BunnyApp`, `BunnyPlugin`      |
+| `HyperContext`, `HyperRequest` | `BunnyContext`, `BunnyRequest` |
+| `HyperServer`, `HyperOptions`  | `BunnyServer`, `BunnyOptions`  |
+| `asHyperError`, `toHyperError` | `asBunnyError`, `toBunnyError` |
+| `HYPER_PLUGIN_EXTEND`          | `BUNNY_PLUGIN_EXTEND`          |
+| `hyperEffect`, `EffectHyper`   | `bunnyEffect`, `EffectBunny`   |
+| `hyperEnv`                     | `bunnyEnv`                     |
+| `trpcToHyper`                  | `trpcToBunny`                  |
+
+### Environment variables
+
+| Hyper                | BunnyTS              |
+| -------------------- | -------------------- |
+| `HYPER_REGISTRY_URL` | `BUNNY_REGISTRY_URL` |
+| `HYPER_NO_BANNER`    | `BUNNY_NO_BANNER`    |
+| `HYPER_SKIP_LISTEN`  | `BUNNY_SKIP_LISTEN`  |
+
+### Defaults जो clients या storage तक पहुँचते हैं
+
+ये defaults आपके process के बाहर दिखते हैं, इसलिए upgrade इन्हें बदल देता है। Cookie के नाम, file paths और MCP mount path ऐसे options हैं जिन्हें आप वापस पुराने value पर set कर सकते हैं। Table के नाम उस store file में constants हैं जिसे `bunny add` आपकी repository में copy करता है: या तो अपने database में table का नाम बदलें (`ALTER TABLE hyper_sessions RENAME TO bunny_sessions`) या अपनी copy में नाम edit करें।
+
+| Component     | Default                  | Hyper                     | BunnyTS                   |
+| ------------- | ------------------------ | ------------------------- | ------------------------- |
+| `session`     | Cookie का नाम            | `hyper.sid`               | `bunny.sid`               |
+| `session`     | SQLite / Postgres table  | `hyper_sessions`          | `bunny_sessions`          |
+| `oauth`       | Transaction cookie       | `hyper.oauth`             | `bunny.oauth`             |
+| `cache`       | Table, SQLite path       | `hyper_cache`, `.hyper/…` | `bunny_cache`, `.bunny/…` |
+| `rate-limit`  | Table, SQLite path       | `hyper_rl`, `.hyper/…`    | `bunny_rl`, `.bunny/…`    |
+| `idempotency` | Tables, SQLite path      | `hyper_idempotency*`      | `bunny_idempotency*`      |
+| `dev-mcp`     | Mount path               | `/.hyper/mcp`             | `/.bunny/mcp`             |
+| `auth-jwt`    | `WWW-Authenticate` realm | `hyper`                   | `bunny`                   |
+| `client`      | TanStack Query key root  | `"hyper"`                 | `"bunny"`                 |
+
+## Breaking changes
+
+ऊपर की सभी चीज़ें किसी मौजूदा Hyper app के लिए breaking हैं। इनमें से तीन compile time की बजाय runtime पर व्यवहार बदलती हैं, इसलिए type checker इन्हें नहीं पकड़ेगा:
+
+- **Sessions.** Session cookie का नाम बदलने से हर user एक बार sign out हो जाता है। इससे बचने के लिए `session()` को `cookieName: "hyper.sid"` दें और नई table बनने देने की बजाय sessions table का नाम बदलें।
+- **Store किया गया state.** Cache, rate-limit और idempotency stores अपने नए table नामों और file paths के तहत खाली शुरू होते हैं। Caches और rate limits के लिए इससे कोई नुकसान नहीं। Idempotency के लिए इसका मतलब है कि upgrade से पहले दर्ज की गई keys बाद में पहचानी नहीं जातीं; अगर दोबारा भेजे गए request को deploy के आर-पार भी deduplicate होना ज़रूरी है, तो इसकी जगह मौजूदा table का नाम बदलें।
+- **MCP clients.** जो कुछ भी `/.hyper/mcp` तक पहुँचने के लिए configure है, उसे नया path चाहिए।
+
+## App को migrate करना
+
+अपना काम commit करें, फिर बदलावों का preview देखें और उन्हें लागू करें:
+
+```bash
+bunx @bunnyts/cli codemod hyper-to-bunny --dry-run
+bunx @bunnyts/cli codemod hyper-to-bunny
+```
+
+यह आपके अपने source, `package.json`, `tsconfig.json`, `.gitignore` और ऊपर की tables में दी गई project files को बदलता है:
+
+- नामों को हर import से वहाँ तक follow किया जाता है जहाँ वे इस्तेमाल होते हैं। Strings, comments और वे नाम जो केवल मिलते-जुलते दिखते हैं (`HyperDX`, आपका अपना `HyperError`) वैसे ही रहते हैं।
+- आपकी files जो export करती हैं, उसका नाम बना रहता है। `export { Hyper }` बन जाता है `export { Bunny as Hyper }`।
+- जिस project का अपना alias या component folder है, वह उन्हें बनाए रखता है।
+- जिस file को यह parse नहीं कर पाता, उसे सूची में दिखाकर वैसे ही छोड़ दिया जाता है।
+
+इसे दोबारा चलाने पर कुछ नहीं बदलता। अंत में यह बताता है कि आपके लिए क्या बचा है:
+
+1. Copy किए गए components बदलें। यह `src/bunny/` को overwrite करता है, इसलिए diff देखकर अपने local edits दोबारा लागू करें। Codemod यह command आपके components भरकर print करता है:
+
+   ```bash
+   bun install
+   bunx bunny add core log --force
+   ```
+
+2. Environment variables जहाँ भी set हैं, वहाँ उनका नाम बदलें। Codemod `.env` files नहीं खोलता।
+
+3. [Defaults जो clients या storage तक पहुँचते हैं](#defaults-that-reach-clients-or-storage) में दिए हर default पर फ़ैसला करें, फिर `bunx bunny check` और `bun test` चलाएँ।
+
+## Compatibility
+
+- **Bun.** कोई बदलाव नहीं: BunnyTS को Bun 1.5 या उसके बाद का version चाहिए।
+- **Versions.** BunnyTS `0.1.0` से दोबारा शुरू हुआ। इसके version numbers, Hyper के version numbers के बारे में कुछ नहीं बताते।
+- **Registries.** दोनों registries अलग हैं। Hyper lockfile के checksums, BunnyTS components से मेल नहीं खाएँगे, क्योंकि rename से files की सामग्री बदल जाती है।
+- **Licence.** दोनों projects MIT हैं। Hyper का copyright notice `LICENSE` में रखा गया है।

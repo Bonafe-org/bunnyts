@@ -1,0 +1,78 @@
+---
+sourceHash: 8f0cc7efac98
+title: परिचय
+seoTitle: BunnyTS API Framework का परिचय
+description: एक Bun-native TypeScript framework। केवल वही components जोड़ें जिनकी आपको ज़रूरत है, source को customize करें, और अपनी API को native binary में compile करें।
+---
+
+BunnyTS, [Bun](https://bun.sh) पर APIs बनाने के लिए एक open-source TypeScript framework है। `bunny add` से अपनी ज़रूरत के components को `src/bunny/` में ऐसी TypeScript files के रूप में copy करें जिन्हें आप पढ़, edit और commit कर सकते हैं।
+
+BunnyTS routes को सीधे Bun के native HTTP router में compile करता है। उन्हीं route definitions से आप typed clients और OpenAPI specs generate कर सकते हैं, और चुने हुए routes को AI agents के लिए MCP tools के रूप में expose कर सकते हैं।
+
+<AgentOnly>
+<AgentToolSetup />
+
+- **Docs index:** [`/llms.txt`](/llms.txt) और पूरा bundle [`/llms-full.txt`](/llms-full.txt) पर
+- **Machine-readable index:** [`/docs/index.json`](/docs/index.json) हर page और lesson को उसकी headings, Markdown URL और उस `@bunnyts/core` version के साथ सूचीबद्ध करता है जिसका वह वर्णन करता है
+- **MCP:** `https://bunnyts.bonafe.org/mcp` ये docs (`searchDocs`, `getDoc`, `listDocs`) और registry (`listComponents`, `searchComponent`, `getComponent`) serve करता है
+- **Raw Markdown:** किसी भी docs या lesson URL के अंत में `.md` जोड़ें (जैसे [`/docs/quick-start.md`](/docs/quick-start.md), [`/learn/build/validation.md`](/learn/build/validation.md))
+
+</AgentOnly>
+
+<HumanOnly>
+```ts title="src/app.ts"
+import { Bunny, ok } from "@bunnyts/core"
+import * as v from "valibot"
+
+const CreateUser = v.object({ email: v.pipe(v.string(), v.email()) })
+
+export default new Bunny()
+  .get("/health", "ok")
+  .get("/users/:id", ({ params }) => ok({ id: params.id }))
+  .post("/users", { body: CreateUser }, ({ body }) => ({
+    id: crypto.randomUUID(),
+    email: body.email,
+  }))
+```
+</HumanOnly>
+
+## Architecture
+
+- **Native Bun routing** — Static और dynamic routes `Bun.serve({ routes })` पर mount होते हैं, हर request पर JavaScript regex trie चलाने की जगह।
+- **Zero-allocation response templates** — Built-in response helpers (`ok`, `created`, `noContent`, `text`, `html`) पहले से तैयार native `Headers` instances दोबारा इस्तेमाल करते हैं।
+- **Standard Schema native** — `params`, `query`, `body` और `headers` के लिए कोई भी [Standard Schema v1](https://standardschema.dev) validator (`valibot`, `zod`, `arktype`) दें।
+- **Single source of truth** — घोषित routes से typed RPC clients, OpenAPI 3.1 specs, `/llms.txt` और opt-in MCP tools बनते हैं, duplicate definitions संभाले बिना।
+- **Source-owned components** — `bunny add <component>` साफ़ TypeScript को `src/bunny/` में लिखता है, ताकि इंसान और coding agents दोनों हर line पढ़, debug और customize कर सकें।
+
+## ज़रूरतें
+
+- **Bun 1.5+** (AOT single-file builds, native `Bun.serve({ routes })` और `reusePort` के लिए recommended)।
+- **TypeScript 5.8+**, `strict: true` के साथ।
+
+## आम सवाल
+
+### क्या BunnyTS Node.js, Deno या Cloudflare Workers पर चलता है?
+
+अभी नहीं। BunnyTS जान-बूझकर Bun पर केंद्रित है, ताकि वह cross-runtime shims के बिना सीधे `Bun.serve({ routes })`, `bun:sqlite`, `Bun.redis` और AOT builds पर टिक सके। Bun-native core के स्थिर हो जाने के बाद एक standard runtime adapter interface की योजना है। तब तक, अगर आपको आज ही multi-runtime support चाहिए तो [Comparison](/docs/comparison) देखें।
+
+### क्या BunnyTS एक npm package है?
+
+Framework नहीं है। Scaffolder (`create-bunnyts`) और CLI (`@bunnyts/cli`) npm पर हैं। CLI framework components को `src/bunny/` में ऐसी TypeScript files के रूप में copy करता है जिन्हें आप edit कर सकते हैं।
+
+### BunnyTS के साथ कौन-सी validation libraries काम करती हैं?
+
+कोई भी library जो Standard Schema v1 implement करती है, जिनमें Valibot, Zod और ArkType शामिल हैं। Docs और examples में Valibot इस्तेमाल होता है। [Validation](/docs/validation) देखें।
+
+### क्या मेरे routes अपने आप AI agents के लिए expose हो जाते हैं?
+
+नहीं। कोई route तभी MCP tool बनता है जब आप उसमें `meta.mcp` जोड़ते हैं। [MCP](/docs/mcp) देखें।
+
+## अगले कदम
+
+- [Quick Start](/docs/quick-start) — एक app scaffold करें और अपने पहले endpoint को hit करें (या यह काम अपने coding agent को सौंप दें)।
+- [Routing](/docs/routing) — Verb chains, `:param` inference, `route.<verb>` और sub-apps।
+- [Validation](/docs/validation) — Typed `body`, `query`, `params` और `headers` schemas।
+- [Packages](/docs/packages) — हर official package को Human और Agent install instructions के साथ देखें।
+- [Learning Center](/learn) — खाली folder से लेकर tested, documented API तक नौ lessons। छह आपके browser में चलते हैं और असली requests से आपका code जाँचते हैं।
+- [Playground](/playground) — अपने browser में, असली `@bunnyts/core` के साथ, एक app edit करें और उसे requests भेजें।
+- [Architecture Explorer](/explorer) — Package graph और request lifecycle, source से जुड़े हुए।

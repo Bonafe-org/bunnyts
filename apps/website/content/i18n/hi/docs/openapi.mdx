@@ -1,0 +1,112 @@
+---
+sourceHash: adad3a2cf147
+title: OpenAPI
+seoTitle: TypeScript Routes से OpenAPI Specs generate करें
+description: Declare किए गए routes और Standard Schema validators से सीधे OpenAPI 3.1 / 3.2 JSON specs बनाएँ और Scalar API Reference serve करें।
+related: [validation, client, packages/openapi]
+---
+
+`@bunnyts/openapi` आपकी BunnyTS route table और Standard Schema inputs को OpenAPI 3.1 (`3.1.0` / `3.1.1`) या OpenAPI `3.2.0` document में बदल देता है, और आपको अलग से YAML files या decorators नहीं संभालने पड़ते।
+
+जो schemas **Standard JSON Schema v1** implement करते हैं (`~standard.jsonSchema`, जिसे Zod v4+, `@bunnyts/effect` v4 और ArkType v2.1+ natively support करते हैं), वे बिना किसी अतिरिक्त configuration के अपने आप convert हो जाते हैं।
+
+Valibot, Standard JSON Schema implement नहीं करता, इसलिए Valibot schemas को [`valibotConverter`](/docs/packages/openapi-valibot) चाहिए। इसके बिना वे spec में सादे `{ "type": "object" }` के रूप में दिखते हैं।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add openapi openapi-valibot
+# Zod v4 and ArkType v2.1+ only need `openapi`.
+# For older versions, add openapi-zod or openapi-arktype.
+```
+
+## `/openapi.json` और `/docs` serve करें
+
+JSON specification और interactive [Scalar](https://github.com/scalar/scalar) API Reference mount करने के लिए `openapiHandlers(app, config)` इस्तेमाल करें (Scalar default है; इसकी जगह Swagger UI इस्तेमाल करने के लिए `ui: "swagger"` दें):
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {openapiHandlers} from '@bunnyts/openapi';
+import {valibotConverter} from '@bunnyts/openapi-valibot';
+import * as v from 'valibot';
+
+const api = new Bunny().post(
+  '/users',
+  {
+    body: v.object({email: v.pipe(v.string(), v.email())}),
+    meta: {summary: 'Create user', tags: ['users']}
+  },
+  ({body}) => ok({id: crypto.randomUUID(), email: body.email})
+);
+
+const oa = openapiHandlers(api.build(), {
+  title: 'Acme API',
+  version: '1.0.0',
+  openapiVersion: '3.2.0', // or "3.1.0" (default) / "3.1.1"
+  specUrl: '/openapi.json',
+  converters: [valibotConverter]
+});
+
+api.get('/openapi.json', ({req}) => oa.spec(req));
+api.get('/docs', ({req}) => oa.docs(req));
+
+export default api;
+```
+
+## Responses का वर्णन करें
+
+Handler का return type runtime पर पता नहीं होता, इसलिए वह क्या भेजता है, यह `responses` से declare करें:
+
+```ts title="src/users.ts"
+import {Bunny, created} from '@bunnyts/core';
+import * as v from 'valibot';
+
+const User = v.object({id: v.string(), email: v.string()});
+const CreateUser = v.object({email: v.pipe(v.string(), v.email())});
+
+export const users = new Bunny().post(
+  '/users',
+  {body: CreateUser, responses: {201: User}},
+  ({body}) => created({id: crypto.randomUUID(), email: body.email})
+);
+```
+
+ये spec में default `200` की जगह ले लेते हैं, और [generate किए गए clients](/docs/client) इन्हें result type के रूप में इस्तेमाल करते हैं। `route.<verb>` builders पर method `.responses({ 201: User })` है। ये schemas documentation हैं: responses को इनके विरुद्ध जाँचा नहीं जाता, जब तक आप `@bunnyts/core` का `validateResponses()` plugin नहीं जोड़ते।
+
+`204` या `304` को बिना content के describe किया जाता है, उसका schema चाहे जो हो। OpenAPI में paths के अंदर `*` नहीं होता, इसलिए `/files/*`, `wildcard` path parameter के साथ `/files/{wildcard}` के रूप में दिखता है।
+
+## CLI से static spec generation
+
+Server चलाए बिना CI या release builds के दौरान `openapi.json` export करें:
+
+```bash title="Terminal"
+bunny openapi ./openapi.json --openapi-version 3.2.0
+```
+
+यह command `openapi-valibot`, `openapi-zod` और `openapi-arktype` में से जो भी converters install हैं, उन्हें इस्तेमाल करता है।
+
+## Schema converters
+
+| Schema library               | Converter package             | Export                                  |
+| ---------------------------- | ----------------------------- | --------------------------------------- |
+| Zod v4 / Effect v4 / ArkType | Built-in (`@bunnyts/openapi`) | `standardJsonSchemaConverter` (अपने आप) |
+| Zod v3 और v4                 | `@bunnyts/openapi-zod`        | `zodConverter`                          |
+| Valibot                      | `@bunnyts/openapi-valibot`    | `valibotConverter`                      |
+| ArkType                      | `@bunnyts/openapi-arktype`    | `arktypeConverter`                      |
+| Effect Schema                | `@bunnyts/effect`             | `effectSchemaConverter`                 |
+
+अगर आपका app अलग-अलग sub-apps में अलग schema libraries इस्तेमाल करता है, तो `converters` array में कई converters दें; `@bunnyts/openapi` पहले explicit converters जाँचता है और फिर अपने आप `standardJsonSchemaConverter` पर fall back करता है।
+
+Zod के साथ `z.date()` और `z.coerce.date()` को `date-time` strings के रूप में document किया जाता है, और जिन types का कोई JSON Schema रूप नहीं है, जैसे `z.bigint()`, उन्हें `{}` के रूप में।
+
+## Route metadata fields
+
+Generate होने वाले spec को समृद्ध करने के लिए routes को `meta` से annotate करें:
+
+| `meta` field  | OpenAPI mapping                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `name`        | `operationId`                                                                            |
+| `summary`     | `summary`                                                                                |
+| `description` | `description`                                                                            |
+| `tags`        | `tags`                                                                                   |
+| `deprecated`  | `deprecated: true` + `.deprecated({ sunset })` इस्तेमाल करने पर `Sunset` response header |
