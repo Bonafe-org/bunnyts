@@ -2,6 +2,7 @@
 import { stat } from "node:fs/promises"
 import { ComputeFailure, MAX_SEARCH_PREVIEW_CHARS } from "bunny-warren/compute"
 import { resolveInside } from "../paths.ts"
+import { FILES_AT_ONCE, loadAhead } from "./ahead.ts"
 import {
   type FileFacts,
   FileInspector,
@@ -135,21 +136,28 @@ export const codeSearch: Run = async (request, signal, context) => {
   let filesSkipped = 0
   let truncated = false
 
-  files: for (const path of candidates) {
-    if (pace.due()) await breathe()
+  /** The bytes of a file worth searching, or null for one that is skipped. */
+  const read = async (path: string): Promise<{ path: string; bytes: Uint8Array | null }> => {
+    signal.throwIfAborted()
     const file = named === undefined ? await inspector.inspect(path) : await namedFile(root, path)
     if (file === null || file.bytes > MAX_SEARCH_FILE_BYTES || hasBinaryExtension(path)) {
-      filesSkipped++
-      continue
+      return { path, bytes: null }
     }
-    let bytes: Uint8Array
     try {
-      bytes = await Bun.file(file.absolute).bytes()
+      const bytes = await Bun.file(file.absolute).bytes()
+      const searchable = bytes.byteLength <= MAX_SEARCH_FILE_BYTES && !looksBinary(bytes)
+      return { path, bytes: searchable ? bytes : null }
     } catch {
-      filesSkipped++
-      continue
+      return { path, bytes: null }
     }
-    if (bytes.byteLength > MAX_SEARCH_FILE_BYTES || looksBinary(bytes)) {
+  }
+
+  // Files are read a few at a time, ahead of the one being searched, and searched in
+  // order: matches, counts and the point where the search stops are those of reading
+  // one file at a time. At most `FILES_AT_ONCE` files of up to 1 MiB are held at once.
+  files: for await (const { path, bytes } of loadAhead(candidates, FILES_AT_ONCE, read)) {
+    if (pace.due()) await breathe()
+    if (bytes === null) {
       filesSkipped++
       continue
     }

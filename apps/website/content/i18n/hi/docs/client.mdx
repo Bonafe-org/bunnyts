@@ -1,12 +1,19 @@
 ---
-sourceHash: 5aa9d0ebe4f8
+sourceHash: 740f9477e739
 title: Typed Client
 seoTitle: Typed TypeScript API Client generate करें
-description: अपने BunnyTS route graph से बिना अतिरिक्त runtime बोझ वाले typed TypeScript clients generate करें, या fetchTransport को सीधे इस्तेमाल करें।
+description: BunnyTS API के लिए दो typed TypeScript clients, एक router से infer किया गया और एक generate किया गया, और हर एक कहाँ test किया गया है।
 related: [openapi, nextjs, packages/client]
 ---
 
-BunnyTS आपके routes को एक छोटे typed client (`client.js` + `client.d.ts`) में बदल देता है, जो browsers, Node, Bun और edge workers में चलता है।
+BunnyTS API के दो typed clients होते हैं। दोनों एक जैसी requests भेजते हैं और एक जैसा data लौटाते हैं, और repository का एक test उन्हें इसी पर क़ायम रखता है।
+
+| Client                                                                                  | Types कहाँ से आते हैं                       | इसे कब इस्तेमाल करें                                                                                                                             |
+| --------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Inferred](/docs/packages/client#inferred-client): `createTypedClient<typeof router>()` | Server के router से, `import type` के ज़रिए | Client को server का source दिखता है: एक ही repository, जैसे [Next.js](/docs/nextjs) और [desktop](/docs/desktop) templates में। यहीं से शुरू करें |
+| Generated: `bunny client`                                                               | चलते हुए app से लिखी गई files               | Client एक अलग project है, या routes app पर `new Bunny().get(...)` से chain किए गए हैं                                                            |
+
+जहाँ ये चलते हैं वहाँ दोनों में से किसी को Bun की ज़रूरत नहीं। Client `fetch`, `Headers`, `FormData`, `AbortSignal` और, server-sent events के लिए, ऐसी response body इस्तेमाल करता है जिसे stream के रूप में पढ़ा जा सके। यह Bun में, Chrome और Edge में, Tauri webview में, और Node.js 22 और 24 में test किया गया है, जहाँ test इसे npm से ऐसे project में install करता है जिसमें न Bun है और न server का code।
 
 ## Typed client generate करें
 
@@ -30,7 +37,9 @@ export const api = build({
 const user = await api.users.get<User>({params: {id: 'u_1'}});
 ```
 
-`headers` एक function भी हो सकता है, जो हर request के लिए चलता है।
+`headers` एक function भी हो सकता है, जो हर request के लिए चलता है। यह async हो सकता है, ऐसे token के लिए जिसे पहले पढ़ना या renew करना पड़ता है।
+
+Request रोकने के लिए `signal` दें: `api.users.get({ params, signal: controller.signal })`।
 
 ### Inputs और outputs
 
@@ -95,6 +104,14 @@ const res = await client.call({
 
 - **Query:** list अपनी key दोहराती है, इसलिए `{ tag: ["a", "b"] }` बन जाता है `?tag=a&tag=b`। Dates ISO format में भेजी जाती हैं।
 - **Body:** objects और strings JSON के रूप में भेजे जाते हैं। `FormData`, `URLSearchParams`, `Blob`, bytes और streams जैसे हैं वैसे भेजे जाते हैं। किसी string को जैसा है वैसा भेजने के लिए उसका `content-type` header set करें।
+
+## क्या वापस आता है
+
+JSON response parse होता है, `text/*` response एक string होता है, और बाक़ी सब कुछ, जैसे file download, एक `ArrayBuffer` होता है। ख़ाली response `undefined` होता है। Responses को किसी और तरह से पढ़ने के लिए `fetchTransport()` को `decode` दें।
+
+## Renew होने वाले Bearer tokens
+
+`authTransport(transport, { getToken, refresh, onSignOut })` एक transport को wrap करता है। यह हर request में access token जोड़ता है, और `401` के बाद एक साथ अस्वीकार हुई requests के लिए `refresh` को एक बार call करता है और उन्हें दोबारा भेजता है। यह कुछ भी store नहीं करता, इसलिए आपके tokens जहाँ भी रहते हों, यह वहाँ काम करता है। [Expo guide](/docs/expo#renewing-an-expired-token) में पूरा उदाहरण है।
 
 ## SSE subscriptions और TanStack Query
 

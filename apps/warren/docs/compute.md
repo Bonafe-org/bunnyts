@@ -7,15 +7,15 @@ whichever backend is available. Design and limits are in
 
 ## Status
 
-| Part                                                         | State                                                                                                                                                                          |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Contract, capability discovery through labels                | Implemented, tested                                                                                                                                                            |
-| TypeScript backend                                           | Implemented, tested                                                                                                                                                            |
-| Native backend runner (process per request)                  | Implemented, tested against a stand-in                                                                                                                                         |
-| Blood backend (`apps/warren-compute/blood`)                  | `content.hash`. Same output as TypeScript in tests                                                                                                                             |
-| Capabilities                                                 | `content.hash`, `filesystem.scan`, `code.search`, `repository.diff`. The last three in TypeScript only                                                                         |
-| Performance comparison between backends                      | `content.hash` only: Blood about a third faster at 1000 files, slower below about 100 ([E9](experiments/E9-compute-backends.md), [E11](experiments/E11-native-integration.md)) |
-| OS-level limits on a native program (files, network, memory) | None. Use a container                                                                                                                                                          |
+| Part                                                         | State                                                                                                                                                                    |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Contract, capability discovery through labels                | Implemented, tested                                                                                                                                                      |
+| TypeScript backend                                           | Implemented, tested                                                                                                                                                      |
+| Native backend runner (process per request)                  | Implemented, tested against a stand-in                                                                                                                                   |
+| Blood backend (`apps/warren-compute/blood`)                  | `content.hash`. Same output as TypeScript in tests                                                                                                                       |
+| Capabilities                                                 | `content.hash`, `filesystem.scan`, `code.search`, `repository.diff`. The last three in TypeScript only                                                                   |
+| Performance comparison between backends                      | `content.hash` only: TypeScript is faster, since it reads several files at once ([E9](experiments/E9-compute-backends.md), [E11](experiments/E11-native-integration.md)) |
+| OS-level limits on a native program (files, network, memory) | None. Use a container                                                                                                                                                    |
 
 ## Asking for work
 
@@ -84,6 +84,9 @@ SHA-256 of files below a root.
   (1 to 10 000, relative to the root, forward slashes, no `.` or `..` segment).
 - Output: for each path either `sha256` and `bytes`, or `error`: `not_found` or
   `not_a_file`. Order follows the request. At most `maxResults` paths are answered.
+- The TypeScript backend has up to 16 files open at once. A file of up to 256 KiB is
+  read in one piece and a larger one is streamed, so hashing holds at most 4 MiB of
+  file contents whatever the files' sizes.
 
 ### `filesystem.scan`
 
@@ -134,6 +137,9 @@ Lines that contain a string or match a regular expression.
 - Files are searched in path order (`paths`: in the order given), lines top to bottom.
   Every occurrence on a line is a match. An empty match of a regular expression is not
   reported.
+- Up to 16 files are read ahead of the one being searched, so at most 16 MiB of file
+  contents are held. The result is that of reading one file at a time: a file read ahead
+  and never reached, because the search stopped first, is not counted.
 - Skipped and counted in `filesSkipped`: files over 1 MiB, binary files (as above), and
   named paths that are missing or not files. A named path that leaves the root is
   `invalid_input`.
@@ -177,7 +183,9 @@ What differs between a commit and the work tree. Names only, no contents.
 argument array (never a shell), the root as working directory, at most 32 MiB of
 output, and killed when the request is cancelled or late. Its environment is `PATH`
 (and `SystemRoot` on Windows) plus settings that turn off the system and user
-configuration, prompts, index locks and pathspec magic. Consequences worth knowing:
+configuration, prompts, index locks and pathspec magic. Questions that do not depend on
+each other are asked at once: a listing starts two git processes together, and
+`repository.diff` up to five, then one more. Consequences worth knowing:
 
 - No user configuration means no `safe.directory`. A repository owned by another user
   (a volume mounted into a container, for example) is refused by git: `filesystem.scan`
@@ -185,6 +193,10 @@ configuration, prompts, index locks and pathspec magic. Consequences worth knowi
 - The repository's own `.git/config` is still read. `core.fsmonitor` is forced off, but
   a clean filter configured there can run when git compares files. Authorise only
   roots whose repository configuration you trust, or run the worker in a container.
+- A root that is not a work tree still costs the listing two git processes, and a
+  `repository.diff` that is refused (not a work tree, or an unknown `base`) five: the
+  answer is the same as before, and a status still running when the request is refused
+  is stopped.
 
 ## Native programs
 

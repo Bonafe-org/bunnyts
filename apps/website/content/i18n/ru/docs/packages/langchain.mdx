@@ -1,0 +1,232 @@
+---
+sourceHash: 5fc5dbc42176
+title: '@bunnyts/langchain'
+seoTitle: Агенты LangChain в API на BunnyTS
+description: Обслуживайте агента LangChain через маршрут с JSON и потоковый маршрут — с отменой, бюджетами токенов на пользователя и маршрутами API в роли инструментов агента.
+---
+
+`@bunnyts/langchain` обслуживает агента, граф или цепочку [LangChain](https://docs.langchain.com/oss/javascript/langchain/overview) через два маршрута: один отвечает JSON, другой передаёт поток. Модели, повторные попытки, запасные модели, память и вызов инструментов остаются за LangChain.
+
+Пакет протестирован на Bun 1.5 с `langchain` 1.6 и `@langchain/core` 1.5 на фейковых моделях LangChain. В примере агента есть ещё один тест с настоящей моделью на локальном сервере Ollama; он не запускается в CI. Ни один тест не вызывает облачного провайдера.
+
+## Установка
+
+```bash title="Terminal"
+bunny add langchain
+bun add langchain @langchain/core
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes, tokenBudget} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
+
+export default new Bunny().router({
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string().max(4_000)}),
+    input: ({body}) => ({messages: [{role: 'user', content: body.message}]}),
+    budget: tokenBudget({
+      limit: 200_000,
+      windowMs: 24 * 60 * 60 * 1000,
+      key: ({ctx}) => ctx.auth?.current?.user.id ?? ''
+    })
+  })
+});
+```
+
+`agentRoutes()` возвращает два маршрута:
+
+| Маршрут             | Чем отвечает                                          |
+| ------------------- | ----------------------------------------------------- |
+| `POST /chat`        | Результат запуска в виде JSON.                        |
+| `POST /chat/stream` | Запуск в виде server-sent events, по мере выполнения. |
+
+`body` обязателен, поэтому ничто из отправленного клиентом не доходит до агента без валидации. Первый аргумент после пути — что угодно с методами `invoke` и `stream` из LangChain.
+
+## Отмена и тайм-ауты
+
+Вызов модели останавливается, когда клиент отключается или истекает `timeoutMs` (по умолчанию 120 секунд), так что брошенный запрос перестаёт расходовать токены. JSON-запрос, превысивший тайм-аут, получает ответ `504` с кодом `run_timeout`.
+
+Это работает, если модель учитывает `signal` из LangChain. Чат-модели из пакетов провайдеров LangChain его учитывают.
+
+## Формат потока
+
+Каждое событие названо по своему [режиму потока](https://docs.langchain.com/oss/javascript/langgraph/streaming), по умолчанию `updates` и `messages`, а его данные — фрагмент в виде JSON. Последнее событие — `end` или `error`:
+
+```text
+event: messages
+data: [{"type":"ai","content":"Hel"},{"langgraph_node":"model"}]
+
+event: updates
+data: {"model":{"messages":[{"type":"ai","content":"Hello"}]}}
+
+event: end
+data: {"usage":{"total":{"inputTokens":12,"outputTokens":3,"totalTokens":15,"cacheReadTokens":0},"byModel":{},"calls":1,"callsWithoutUsage":0}}
+```
+
+Сообщения отправляются в виде `{ type, content, tool_calls, ... }`. Событие `error` содержит `code` и `message`. Отправляется только сообщение ошибки `BunnyError`; любой другой сбой сообщается как `run_failed`.
+
+Это собственный формат пакета. Он не тестировался с `useStream` из LangGraph и с его SDK.
+
+Читайте его с помощью [`subscribe()`](/docs/client):
+
+```ts title="client.ts"
+import {subscribe} from '@bunnyts/client';
+
+for await (const event of subscribe('/chat/stream', {
+  baseUrl: 'https://api.example.com',
+  body: {message: 'Where is my order?'}
+})) {
+  if (event.type === 'messages') console.log(JSON.parse(event.data));
+}
+```
+
+## Бюджеты токенов
+
+`tokenBudget()` ограничивает, сколько пользователь, агент или рабочий процесс может потратить за окно времени. Вызывающий, у которого ничего не осталось, получает `429` с кодом `budget_exceeded`.
+
+Запуск списывается, когда он завершается, — в том объёме, о котором сообщили его модели. Поэтому запуск, который пересекает лимит, завершается, а следующий отклоняется. Задайте `reserve`, чтобы удерживать некоторую сумму, пока запуск выполняется: тогда запуски, стартовавшие одновременно, не пройдут проверку все разом.
+
+Передайте несколько бюджетов, чтобы применить их вместе:
+
+```ts
+import {tokenBudget} from '@bunnyts/langchain';
+
+const perUser = tokenBudget({
+  limit: 200_000,
+  windowMs: 24 * 60 * 60 * 1000,
+  key: ({ctx}) => `user:${ctx.auth?.current?.user.id ?? ''}`
+});
+const perAgent = tokenBudget({
+  limit: 5_000_000,
+  windowMs: 60 * 60 * 1000,
+  key: () => 'agent:support'
+});
+```
+
+Берите `key` из того, что аутентификация поместила в `ctx`, а не из того, что отправляет клиент.
+
+По умолчанию бюджеты хранятся в памяти: её держит один процесс, а перезапуск очищает. `sqliteBudget()` из `@bunnyts/langchain/sqlite` хранит их в файле — для одного сервера. Для нескольких серверов напишите `BudgetStore` поверх своей базы данных: это один метод, `add(key, amount, windowMs)`.
+
+### Бюджеты в деньгах
+
+BunnyTS не поставляет цен, потому что они меняются. Укажите свои, за миллион токенов:
+
+```ts
+import {priceTable, tokenBudget} from '@bunnyts/langchain';
+
+const budget = tokenBudget({
+  limit: 5, // in the currency of your prices
+  windowMs: 24 * 60 * 60 * 1000,
+  key: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+  cost: priceTable({'claude-sonnet-5-6': {input: 3, output: 15}})
+});
+```
+
+Модель, которой нет в таблице, списывается по самым высоким ценам из неё. Результат — оценка по числу токенов, а точные данные — в счёте вашего провайдера.
+
+## Расход
+
+`onFinish` вызывается один раз за запуск с его расходом токенов, длительностью и исходом (`done`, `cancelled`, `timeout` или `error`). Ни промпта, ни ответа в нём нет.
+
+```ts
+import {agentRoutes} from '@bunnyts/langchain';
+import {RunnableLambda} from '@langchain/core/runnables';
+import * as z from 'zod';
+
+const chain = RunnableLambda.from(async (input: {message: string}) => input.message);
+
+export const chat = agentRoutes('/chat', chain, {
+  body: z.object({message: z.string()}),
+  onFinish: (run, {ctx}) => {
+    ctx.log.info('agent run', {outcome: run.outcome, tokens: run.usage.total.totalTokens});
+  }
+});
+```
+
+С `tracer` каждый вызов модели становится ещё и спаном OpenTelemetry с атрибутами `gen_ai.*` и без содержимого сообщений. Передайте трассировщик, который у вас уже есть, например `trace.getTracer("agents")` из `@opentelemetry/api`. Чтобы видеть промпты и ответы, используйте [`@bunnyts/langsmith`](/docs/packages/langsmith).
+
+### Сервер трассировки на вашем хостинге
+
+Спаны уходят туда, куда их отправляет ваш экспортёр OpenTelemetry, поэтому сервер, который вы запускаете сами, работает без дополнительного пакета. Этот код отправляет их в самостоятельно развёрнутый [Langfuse](https://langfuse.com), который читает спаны `gen_ai.*` как вызовы модели с их числом токенов:
+
+```ts
+import {OTLPTraceExporter} from '@opentelemetry/exporter-trace-otlp-http';
+import {BasicTracerProvider, BatchSpanProcessor} from '@opentelemetry/sdk-trace-base';
+
+const provider = new BasicTracerProvider({
+  spanProcessors: [
+    new BatchSpanProcessor(
+      new OTLPTraceExporter({
+        url: `${env.LANGFUSE_BASE_URL}/api/public/otel/v1/traces`,
+        headers: {
+          authorization: `Basic ${btoa(`${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`)}`
+        }
+      })
+    )
+  ]
+});
+const tracer = provider.getTracer('agents');
+```
+
+Чтобы отправлять туда ещё и промпты с ответами, передайте в `config` собственный обработчик Langfuse для LangChain: `callbacks: [new CallbackHandler()]` из `@langfuse/langchain`. Этот обработчик отправляет содержимое сообщений как есть: маскирование — его задача, а не этого пакета.
+
+Оба способа протестированы в [примере агента](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/agent) с Langfuse 4 в Docker Compose и локальной моделью. Тест запускается только по запросу, не в CI.
+
+## Маршруты API как инструменты
+
+`routeTools()` превращает маршруты, у которых есть [`meta.mcp`](/docs/mcp), в инструменты LangChain. Вызов инструмента проходит через валидацию и аутентификацию маршрута от имени пользователя, чей запрос начал запуск: передаются его заголовки `Authorization` и `Cookie` и больше ничего.
+
+```ts
+import {Bunny, ok} from '@bunnyts/core';
+import {routeTools} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
+
+const api = new Bunny()
+  .get(
+    '/orders/:id',
+    {meta: {name: 'orders_get', mcp: {description: 'Read an order by its id.'}}},
+    ({params}) => ok({id: params.id, status: 'paid'})
+  )
+  .build();
+
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: routeTools(api)});
+```
+
+Так агент может сделать не больше, чем мог бы его пользователь, вызывая API.
+
+## Что LangChain уже умеет
+
+Для этого используйте собственные возможности LangChain, а не второй слой здесь:
+
+| Для чего                                        | Что использовать                                      |
+| ----------------------------------------------- | ----------------------------------------------------- |
+| Выбор модели по имени                           | `initChatModel()`                                     |
+| Повторные попытки                               | `maxRetries` у модели, `modelRetryMiddleware`         |
+| Переход на запасную модель                      | `modelFallbackMiddleware`                             |
+| Сокращение длинного диалога                     | `summarizationMiddleware`, `contextEditingMiddleware` |
+| Лимит вызовов модели или инструментов за запуск | `modelCallLimitMiddleware`, `toolCallLimitMiddleware` |
+| Кеширование ответов                             | `cache` у модели                                      |
+| Подтверждение перед запуском инструмента        | `humanInTheLoopMiddleware`, `interrupt()`             |
+| Треды и возобновление                           | [`@bunnyts/langgraph`](/docs/packages/langgraph)      |
+| Поиск по вашим документам (RAG)                 | Ретривер LangChain, вызываемый из `tool()`            |
+| Одновременные запуски, на модель                | `maxConcurrency` у модели                             |
+
+## Параметры
+
+| Параметр     | По умолчанию              | Описание                                                                  |
+| ------------ | ------------------------- | ------------------------------------------------------------------------- |
+| `body`       | Обязателен                | Схема тела запроса.                                                       |
+| `input`      | Тело запроса              | Входные данные runnable.                                                  |
+| `config`     | Нет                       | Дополнительный `RunnableConfig`, например `context` или `recursionLimit`. |
+| `streamMode` | `["updates", "messages"]` | Что отправляет потоковый маршрут.                                         |
+| `timeoutMs`  | `120000`                  | Сколько может длиться запуск.                                             |
+| `budget`     | Нет                       | Один `tokenBudget()` или несколько.                                       |
+| `tracer`     | Нет                       | Трассировщик OpenTelemetry, для спана на каждый вызов модели.             |
+| `onFinish`   | Нет                       | Вызывается один раз за запуск с его расходом и исходом.                   |
+| `meta`       | Нет                       | Метаданные маршрута для обоих маршрутов.                                  |

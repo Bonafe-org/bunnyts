@@ -135,8 +135,10 @@ replaced with a fixed text before it leaves the worker.
 
 ## What was measured afterwards
 
-- **Blood for `content.hash`** is about a third faster than TypeScript at 1000 files
-  and slower below about 100 (E9). It stays preferred where it is built.
+- **Blood for `content.hash`** was about a third faster than TypeScript at 1000 files
+  until the TypeScript backend read several files at once; it is now the slower of the
+  two (E9). The registry still prefers a native program where one is configured, so
+  leave `WARREN_COMPUTE_NATIVE` unset unless a measurement of your own favours it.
 - **The other capabilities stay in TypeScript.** Two of them depend on `git`, and
   regular-expression search depends on JavaScript's semantics; a second implementation
   would not give the same answers, or not for a gain worth its upkeep (E9).

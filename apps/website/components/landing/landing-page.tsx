@@ -41,13 +41,13 @@ export function LandingPage({ locale }: { readonly locale: LocaleCode }) {
         <Hero copy={copy.hero} description={copy.meta.description} labels={copy.labels} />
         <Mission copy={copy.mission} />
         <Manifesto copy={copy.manifesto} />
-        <Benchmark copy={copy.performance} localeTag={tag} />
+        <Benchmark copy={copy.performance} localeTag={tag} locale={locale} />
         <GettingStarted copy={copy.gettingStarted} labels={copy.labels} />
         <StarterExamples copy={copy.examples} labels={copy.labels} />
-        <ModuleGrid copy={copy.ecosystem} />
-        <DeveloperExperience copy={copy.developerExperience} />
+        <ModuleGrid copy={copy.ecosystem} locale={locale} />
+        <DeveloperExperience copy={copy.developerExperience} locale={locale} />
         <Community copy={copy.community} />
-        <GetStarted label={copy.contact} />
+        <GetStarted label={copy.contact} locale={locale} />
         <Footer immersive copy={copy.footer} motion={copy.motion} locale={locale} />
       </div>
     </main>
