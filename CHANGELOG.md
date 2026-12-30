@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`bunny update`:** reports the peer packages an update needs that `package.json` doesn't list and offers to install them (`--install` does it without asking), lists components pulled in or bumped as dependencies, and adds new keys to `.env.local`. `--json` carries the same as `added`, `missingPeerDeps` and `envVars`.
 - **`@bunnyts/core`:** `.mount(prefix, handler)` serves a Fetch handler — a function or an object with `fetch`, such as a Hono app or GraphQL Yoga — under a prefix, behind the app's middleware, `.derive()`, body limit, timeout, error handling and security headers. The handler gets `X-Forwarded-For` rewritten to the address `clientIp()` found, unless you set `trustForwardedHeaders`. `.all(path, handler)` registers one handler on every method.
 - **`bunny init`:** `--offline` installs the template's components from the copy bundled with the CLI and does not ask the registry, as `bunny add --offline` does.
 - **`bunny init` (BREAKING):** refuses a second argument, as in `bunny init my-app --template api`, which used to ignore the name and write into the current folder. Use `--dir my-app`.
@@ -39,6 +40,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **`bunny update` (BREAKING for scripts):** exits with `2` when every component named isn't installed, and with `1` when one couldn't be fetched. Both used to exit with `0`.
+- **`bunny add`:** asks to install only the peer packages `package.json` doesn't list yet.
 - **`bunny routes --json` (BREAKING):** prints an object with a `schema` number and the app's `routes`, and no longer a bare array. Each route also says what it validates, which statuses and errors it declares, and its keys in a typed client. The shape is now covered by the support policy, with a [JSON Schema](https://bunnyts.bonafe.org/schema/routes.json).
 - **Generated client (BREAKING):** a route registered with `.router({ notes: { get } })` is now `api.notes.get`, as in the inferred client, and no longer `api.getNotesById`. Set `meta.name` to choose another name.
 - **BunnyTS (BREAKING):** the project is now BunnyTS, an independent fork of [Hyper](https://github.com/pontusab/hyper). What came from Hyper is listed apart below, and with the versions before this one, under Hyper's names. Every public name changed: `@hyper/*` → `@bunnyts/*`, `@usehyper/cli` → `@bunnyts/cli`, `create-hyper` → `create-bunnyts`, the `hyper` binary → `bunny`, `hyper.config.json` / `hyper.lock.json` → `bunny.config.json` / `bunny.lock.json`, `src/hyper` → `src/bunny`, `.hyper/` → `.bunny/`, `Hyper*` identifiers → `Bunny*`, `HYPER_*` environment variables → `BUNNY_*`, and the registry and docs moved from `hyperjs.ai` to `bunnyts.bonafe.org`. Default cookie names (`bunny.sid`, `bunny.oauth`), store table names (`bunny_sessions`, `bunny_cache`, `bunny_rl`, `bunny_idempotency`), and the dev MCP path (`/.bunny/mcp`) changed with them. See `apps/website/content/docs/migrating-from-hyper.mdx`.
