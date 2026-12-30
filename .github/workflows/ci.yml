@@ -128,6 +128,14 @@ jobs:
           set -o pipefail
           bun --env-file=../warren/.env test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      # The sandbox worker never pulls an image, so the one its tests run is pulled here.
+      - name: warren-sandbox tests
+        working-directory: apps/warren-sandbox
+        run: |
+          set -o pipefail
+          docker pull "$(sed -n 's/^ *"\(alpine@sha256:[0-9a-f]*\)"$/\1/p' test/image.ts)"
+          bun --env-file=../warren/.env test 2>&1 | tee test.log
+          if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
       - name: service logs
         if: failure()
         working-directory: apps/warren
