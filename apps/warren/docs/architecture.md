@@ -76,6 +76,8 @@ Every such change is written to the identity audit trail in the same transaction
   connections.
 - Rate limits (failed authentication, and all requests) are per address, per process
   and in memory (ADR 0015).
+- Browser pages can call the API only from origins listed at start (ADR 0025). The
+  worker WebSocket is not open to them.
 - The relay polls (500 ms) and is woken by local appends. A second API process would
   rely on the poll.
 - Events are kept 30 days by default, in PostgreSQL and on the broker (ADR 0019).

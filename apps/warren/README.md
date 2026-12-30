@@ -84,6 +84,10 @@ experiments in [knowledge.md](docs/knowledge.md).
 
 Being an admin gives no access to projects. Access comes from membership only.
 
+A page in a browser can call these routes only when its origin is listed in
+`WARREN_CORS_ORIGINS`, which is empty by default
+([ADR 0025](docs/adr/0025-browser-clients.md)).
+
 ## Test
 
 ```sh

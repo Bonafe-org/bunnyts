@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test"
 import { executionAllows, generateToken, hashToken } from "../src/auth.ts"
 import { isLoopback, loadConfig } from "../src/config.ts"
+import { createCors } from "../src/http/cors.ts"
 import { FailedAuthLimiter, RateLimiter } from "../src/http/throttle.ts"
 import { Redacted, reveal } from "../src/redacted.ts"
 import { containsSecret, findSecret, scrub, scrubDeep } from "../src/secrets.ts"
@@ -189,6 +190,105 @@ describe("transport rules", () => {
     const w = new Worker({ url: "ws://127.0.0.1:1/v1/worker/connect", token, handlers: {} })
     expect(Bun.inspect(w, { depth: 10 })).not.toContain(token)
     expect(JSON.stringify(w)).not.toContain(token)
+  })
+})
+
+describe("cross-origin access", () => {
+  const DOCS = "https://docs.example"
+  const ask = (origin: string | null, init: RequestInit = {}) =>
+    new Request("http://127.0.0.1:7500/v1/projects", {
+      ...init,
+      headers: { ...(origin !== null && { origin }), ...(init.headers as Record<string, string>) },
+    })
+  const preflightFrom = (origin: string, extra: Record<string, string> = {}) =>
+    ask(origin, {
+      method: "OPTIONS",
+      headers: { "access-control-request-method": "POST", ...extra },
+    })
+
+  test("no origin is allowed unless it is listed", () => {
+    expect(loadConfig(env).http.corsOrigins).toEqual([])
+    const cors = createCors([])
+    const res = cors.apply(ask(DOCS), new Response("{}"))
+    expect([...res.headers.keys()].filter((k) => k.startsWith("access-control"))).toEqual([])
+    expect(res.headers.get("vary")).toBeNull()
+    expect(cors.preflight(preflightFrom(DOCS))).toBeNull()
+  })
+
+  test("every origin, a path, another case or plain http off this machine does not start", () => {
+    for (const bad of [
+      "*",
+      "null",
+      "docs.example",
+      "https://docs.example/",
+      "https://docs.example/panel",
+      "https://DOCS.example",
+      "https://*.example",
+      "http://docs.example",
+      "http://192.168.1.10:2999",
+      `https://user:${SECRET}@docs.example`,
+    ]) {
+      let message = ""
+      try {
+        loadConfig({ ...env, WARREN_CORS_ORIGINS: `http://127.0.0.1:2999,${bad}` })
+      } catch (err) {
+        message = (err as Error).message
+      }
+      expect(message).toContain("WARREN_CORS_ORIGINS: entry 2")
+      expect(message).not.toContain(SECRET)
+    }
+    const many = Array.from({ length: 17 }, (_, i) => `https://p${i}.example`).join(",")
+    expect(() => loadConfig({ ...env, WARREN_CORS_ORIGINS: many })).toThrow(/at most 16/)
+  })
+
+  test("listed origins are read as written, loopback http included", () => {
+    const c = loadConfig({
+      ...env,
+      WARREN_CORS_ORIGINS: " https://docs.example , http://127.0.0.1:2999,http://localhost:3001,",
+    })
+    expect(c.http.corsOrigins).toEqual([
+      "https://docs.example",
+      "http://127.0.0.1:2999",
+      "http://localhost:3001",
+    ])
+  })
+
+  test("only the listed origin that asked is named, never a wildcard or credentials", () => {
+    const cors = createCors([DOCS, "http://127.0.0.1:2999"])
+    const ok = cors.apply(ask(DOCS), new Response("{}"))
+    expect(ok.headers.get("access-control-allow-origin")).toBe(DOCS)
+    expect(ok.headers.get("access-control-allow-credentials")).toBeNull()
+    expect(ok.headers.get("vary")).toBe("Origin")
+
+    for (const other of ["https://evil.example", "https://docs.example.evil.example", "null"]) {
+      const res = cors.apply(ask(other), new Response("{}"))
+      expect(res.headers.get("access-control-allow-origin")).toBeNull()
+      // A cache must not hand the listed origin's answer to this one, or the reverse.
+      expect(res.headers.get("vary")).toBe("Origin")
+      expect(cors.preflight(preflightFrom(other))).toBeNull()
+    }
+    expect(
+      cors.apply(ask(null), new Response("{}")).headers.has("access-control-allow-origin"),
+    ).toBe(false)
+  })
+
+  test("a preflight is answered the same for every path and offers no more than the API uses", () => {
+    const cors = createCors([DOCS])
+    const res = cors.preflight(preflightFrom(DOCS))!
+    expect(res.status).toBe(204)
+    expect(res.headers.get("access-control-allow-origin")).toBe(DOCS)
+    expect(res.headers.get("access-control-allow-methods")).toBe("GET, POST, PUT")
+    expect(res.headers.get("access-control-allow-headers")).toBe(
+      "authorization, content-type, x-correlation-id",
+    )
+    expect(res.headers.get("access-control-allow-private-network")).toBeNull()
+    const local = cors.preflight(
+      preflightFrom(DOCS, { "access-control-request-private-network": "true" }),
+    )!
+    expect(local.headers.get("access-control-allow-private-network")).toBe("true")
+    // An OPTIONS request that is not a preflight goes to the API like any other.
+    expect(cors.preflight(ask(DOCS, { method: "OPTIONS" }))).toBeNull()
+    expect(cors.preflight(ask(DOCS))).toBeNull()
   })
 })
 

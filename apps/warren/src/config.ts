@@ -43,6 +43,12 @@ const Env = z.object({
   WARREN_TRUSTED_PROXY: Flag,
   /** Requests accepted from one client address per minute, authenticated or not. */
   WARREN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(1200),
+  /**
+   * Origins of browser pages allowed to call the API, separated by commas. Empty by
+   * default: no page on another origin can read a response. A listed page can do
+   * whatever the token typed into it can, so list only pages you would give that token to.
+   */
+  WARREN_CORS_ORIGINS: z.string().default(""),
   /** Base URL of the node that owns the budgets of this node's federated projects. */
   WARREN_UPSTREAM_URL: z
     .string()
@@ -71,6 +77,30 @@ export function isLoopback(host: string): boolean {
   return h === "localhost" || h === "::1" || /^127(\.\d{1,3}){3}$/.test(h)
 }
 
+/** Origins one deployment may list. A panel or two, not a directory. */
+export const MAX_CORS_ORIGINS = 16
+
+/**
+ * Why `value` cannot be listed as an origin, or null when it can. An origin is listed
+ * exactly as the browser sends it: scheme, host and port, nothing after.
+ */
+export function corsOriginProblem(value: string): string | null {
+  if (value === "*") return "every origin cannot be allowed; list each one"
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return "not an origin such as https://docs.example"
+  }
+  if (url.origin !== value) return "must be scheme, host and port only, in lower case"
+  // A browser never sends a pattern as its origin, so one would only look like a rule.
+  if (url.hostname.includes("*")) return "must name one host; patterns are not supported"
+  if (url.protocol === "https:") return null
+  // A page served without TLS can be rewritten on the way, and would then hold the token.
+  if (url.protocol === "http:" && isLoopback(url.hostname)) return null
+  return "must be https unless it is this machine"
+}
+
 export interface Config {
   /** Contains the database password. */
   readonly databaseUrl: Redacted<string>
@@ -90,6 +120,8 @@ export interface Config {
     readonly tls: { readonly certFile: string; readonly keyFile: string } | undefined
     readonly trustedProxy: boolean
     readonly ratePerMinute: number
+    /** Origins of browser pages that may read responses. Empty: none. */
+    readonly corsOrigins: readonly string[]
   }
   /** Present when this node defers budgets to another one. */
   readonly upstream: { readonly url: string; readonly token: Redacted<string> } | undefined
@@ -161,6 +193,21 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   ) {
     problems.push("WARREN_UPSTREAM_URL: a non-loopback host needs https")
   }
+  const corsOrigins = [
+    ...new Set(
+      e.WARREN_CORS_ORIGINS.split(",")
+        .map((o) => o.trim())
+        .filter((o) => o !== ""),
+    ),
+  ]
+  if (corsOrigins.length > MAX_CORS_ORIGINS) {
+    problems.push(`WARREN_CORS_ORIGINS: at most ${MAX_CORS_ORIGINS} origins`)
+  }
+  // The position, not the value: an origin could have been pasted with credentials in it.
+  corsOrigins.forEach((origin, i) => {
+    const problem = corsOriginProblem(origin)
+    if (problem !== null) problems.push(`WARREN_CORS_ORIGINS: entry ${i + 1} ${problem}`)
+  })
   if (problems.length > 0) {
     throw new Error(`invalid Bunny Warren configuration:\n  ${problems.join("\n  ")}`)
   }
@@ -181,6 +228,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       tls,
       trustedProxy: e.WARREN_TRUSTED_PROXY,
       ratePerMinute: e.WARREN_RATE_LIMIT_PER_MINUTE,
+      corsOrigins,
     },
     upstream:
       e.WARREN_UPSTREAM_URL !== undefined && e.WARREN_UPSTREAM_TOKEN !== undefined

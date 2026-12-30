@@ -54,6 +54,11 @@ Create the first admin with the bootstrap hash, then use that token to create ac
   Warren requires verified TLS to it: `WARREN_DATABASE_CA_FILE` (or
   `sslmode=verify-full`), and `WARREN_NATS_TLS=true` with `WARREN_NATS_CA_FILE` for a
   private authority.
+- **Browser pages are refused by default.** A page on another origin can read nothing
+  until its origin is in `WARREN_CORS_ORIGINS` (comma-separated, exact, `https` unless
+  it is this machine; ADR 0025). List only pages you would hand a token to: the page's
+  script can do whatever that token can. Give people who only watch a reader's token
+  with an expiry.
 - **Tokens.** Give each machine and agent its own actor. Issue tokens with an expiry
   where you can (`POST /v1/actors/:id/tokens` with `expiresInSeconds`). After a leak,
   issue a new one with `revokeOthers: true`, or disable the actor
