@@ -306,22 +306,22 @@ export function app(config: AppConfig = {}): BunnyApp {
 
   let disposed = false
   const dispose = async (): Promise<void> => {
-          if (disposed) return
-          disposed = true
-          onDisposeHook?.()
-          retryStatus = "idle"
-          // Before the plugins go: a deferred task may still use what they own.
-          await drainDeferred()
-          if (!hasDispose && !needsBoot) return
-          const booted = (await bootedPromise?.catch(() => null)) ?? bootedCache
-          if (booted !== null) {
-            await disposePlugins(plugins)
-            await booted.disposeContext?.()
-          } else if (hasDispose) {
-            // Never booted, or the boot failed and rolled back what it had started.
-            await disposePlugins(plugins.filter(isBootlessPlugin))
-          }
-        }
+    if (disposed) return
+    disposed = true
+    onDisposeHook?.()
+    retryStatus = "idle"
+    // Before the plugins go: a deferred task may still use what they own.
+    await drainDeferred()
+    if (!hasDispose && !needsBoot) return
+    const booted = (await bootedPromise?.catch(() => null)) ?? bootedCache
+    if (booted !== null) {
+      await disposePlugins(plugins)
+      await booted.disposeContext?.()
+    } else if (hasDispose) {
+      // Never booted, or the boot failed and rolled back what it had started.
+      await disposePlugins(plugins.filter(isBootlessPlugin))
+    }
+  }
 
   const instance: BunnyApp = {
     fetch,
