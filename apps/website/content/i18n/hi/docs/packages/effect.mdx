@@ -1,5 +1,5 @@
 ---
-sourceHash: 597e86307e4e
+sourceHash: c471405b44b6
 title: "@bunnyts/effect"
 seoTitle: Bun पर Effect v4 HTTP APIs
 description: BunnyTS के लिए opt-in Effect v4 plugin — सीधे function* handlers, bottom-up service और error inference, zero-generic effectProvide middleware, Effect Schema से OpenAPI 3.2 projection, streaming और fiber interruption।
@@ -103,6 +103,8 @@ export const requireAuth = effectProvide(CurrentUser, function* ({ req }) {
   return yield* auth.verify(req.headers.get("authorization"))
 })
 ```
+
+`evlog()` जैसा context extension, सादे app की तरह ही `.use()` से होकर जाता है, और अपने fields `ctx` में जोड़ता है।
 
 `.use(requireAuth)` को किसी `EffectBunny` builder पर mount करें ताकि वह उसके बाद register हुए सभी routes पर scope हो (और `CurrentUser` modular sub-apps से बाहर leak न हो), या किसी एक route पर `{ use: [requireAuth] }` पास करें। `next()` को एक ही fiber में wrap करने वाले पूरे before/after middleware (जैसे tracing, timing, transactions) के लिए `effectMiddleware(function* ({ req, next }) { ... })` इस्तेमाल करें।
 

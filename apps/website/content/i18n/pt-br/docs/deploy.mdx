@@ -1,5 +1,5 @@
 ---
-sourceHash: ffd16476fde2
+sourceHash: e91cdbe47e2f
 title: Build e deploy
 seoTitle: Faça o build e o deploy de uma API BunnyTS com Docker
 description: Compile binários AOT de arquivo único com o Bun 1.5, escale entre os núcleos da CPU com reusePort e faça deploy em contêineres mínimos.
@@ -64,6 +64,8 @@ Os binários compilados (`bunny build`) e as chamadas programáticas a `.listen(
 3. Libera todo recurso decorado que implementa `[Symbol.asyncDispose]()` ou `[Symbol.dispose]()` e, em seguida, os plugins: os cron jobs param e os drains de log enviam o que ainda guardam.
 
 O Docker mata um contêiner depois de 10 segundos, e o Kubernetes, depois de 30. Para requisições mais longas, aumente tanto esse limite quanto `.listen({ drainTimeoutMs: 25_000 })`. Um segundo sinal encerra o processo na hora.
+
+`close()` descarta o app junto com o servidor, então um `.listen()` depois dele constrói e inicializa o app de novo. Chamar `.listen()` em um servidor que já está escutando lança um erro: chame `close()` antes. Um `close()` feito enquanto outro está em andamento espera pelo mesmo encerramento.
 
 No Windows, um processo que é parado por outro processo (`taskkill`, um gerenciador de serviços, `process.kill()`) é encerrado na hora e nenhuma dessas etapas roda, porque o Windows não entrega `SIGTERM` a ele. Chame `app.close()` você mesmo a partir do que quer que avise o seu serviço para encerrar.
 

@@ -1,5 +1,5 @@
 ---
-sourceHash: 08ad9301203e
+sourceHash: 48836aac5d48
 title: Middleware e ciclo de vida
 seoTitle: Middleware e ciclo de vida do pedido
 description: Middleware de rota, decoração estática, derivação por pedido, hooks de plugins e libertação ordenada de recursos.
@@ -130,11 +130,15 @@ export const healthGate: BunnyPlugin = {
 | `build(app)`                                  | Uma vez, quando `app()` finaliza                    | Não                          |
 | `context(env)`                                | Uma vez no arranque, para estender `ctx`            | Não                          |
 | `request.preRoute({ req })`                   | Antes da procura da rota                            | Sim — devolva uma `Response` |
-| `request.before({ req, ctx, route })`         | Depois da correspondência da rota, antes do handler | Lance um `BunnyError`        |
+| `request.before({ req, ctx, route, params })` | Depois da correspondência da rota, antes do handler | Sim — devolva uma `Response` |
 | `request.after({ req, ctx, res, route })`     | Depois de o handler produzir a `Response`           | Alterar cabeçalhos           |
 | `request.onError({ req, ctx, error, route })` | Quando uma rota ou um middleware lança um erro      | Observar/registar em log     |
 | `request.onNotFound({ req })`                 | Nenhuma rota responde, antes do `404` ou do `405`   | Sim — devolva uma `Response` |
 | `request.onResponse({ req, res })`            | Por último, para todas as respostas                 | Alterar cabeçalhos           |
 | `dispose()`                                   | Quando a aplicação fecha                            | Não                          |
+
+`request.before` é executado depois de `derive()` e antes de o corpo ser lido ou de qualquer esquema ser verificado, com os parâmetros de caminho correspondidos como texto em `params`. Devolva uma `Response` para responder nesse ponto: o handler, os hooks `before` que se seguem e os hooks `after` não são executados, e a resposta recebe na mesma os `meta.headers` da rota, os cabeçalhos de segurança e o `request.onResponse`. Lançar um `BunnyError` funciona como antes.
+
+`dispose()` é executado uma vez quando a aplicação fecha, também quando a aplicação nunca serviu um pedido ou o seu arranque falhou. Um arranque que falha desfaz apenas o que iniciou: um plugin sem `loadEnv`, `context` ou `build` mantém o que lhe pertence para a tentativa seguinte.
 
 `after` só é executado quando uma rota tem sucesso. Use `onResponse` para os cabeçalhos de que todas as respostas precisam: abrange também os erros, o `404`, o `405` e as respostas de `preRoute`. Se este ou `onError` lançar um erro, o erro é registado em log e a resposta é enviada na mesma.

@@ -1,5 +1,5 @@
 ---
-sourceHash: ffd16476fde2
+sourceHash: e91cdbe47e2f
 title: 构建与部署
 seoTitle: 使用 Docker 构建并部署 BunnyTS API
 description: 使用 Bun 1.5 编译单文件 AOT 二进制，通过 reusePort 扩展到多个 CPU 核心，并部署到精简的容器中。
@@ -64,6 +64,8 @@ export default new Bunny({
 3. 释放每个实现了 `[Symbol.asyncDispose]()` 或 `[Symbol.dispose]()` 的 decorate 资源，然后释放插件：cron 任务停止，日志 drain 发送它们持有的内容。
 
 Docker 会在 10 秒后杀掉容器，Kubernetes 是 30 秒。对于耗时更长的请求，请同时调高这个限制和 `.listen({ drainTimeoutMs: 25_000 })`。收到第二个信号会立即退出。
+
+`close()` 会连同服务器一起销毁应用，所以在它之后调用 `.listen()` 会重新构建并启动应用。在已经处于监听状态的服务器上调用 `.listen()` 会抛出异常：请先调用 `close()`。在另一次关闭进行期间发起的 `close()` 会等待同一次关闭完成。
 
 在 Windows 上，被另一个进程（`taskkill`、服务管理器、`process.kill()`）停止的进程会立即终止，上述步骤都不会执行，因为 Windows 不会向它发送 `SIGTERM`。请在通知你的服务关闭的地方自行调用 `app.close()`。
 

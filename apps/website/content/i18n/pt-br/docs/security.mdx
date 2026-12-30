@@ -1,5 +1,5 @@
 ---
-sourceHash: aa265ec3b258
+sourceHash: 137eb18547ab
 title: Padrões de segurança
 seoTitle: Padrões e cabeçalhos de segurança da API
 description: Seis cabeçalhos de segurança padrão, limite de 1 MB para o corpo, proteção contra prototype pollution, rejeição de method override e verificações de auditoria.
@@ -66,7 +66,7 @@ export const videos = new Bunny().post(
 )
 ```
 
-Com `rawBody`, `body` é `undefined`, um esquema `body` não é permitido e o limite se aplica enquanto você lê.
+Com `rawBody`, `body` é `undefined`, um esquema `body` não é permitido e o limite se aplica enquanto você lê. Nada é lido do cliente até que o seu handler leia `req.body`, então uma rota que responde `401` antes não recebe nenhuma parte do upload.
 
 Em `GET`, `HEAD` e `OPTIONS`, declare uma rota `rawBody` no app, como em `app.options(path, { rawBody: true }, handler)`, para que ela receba o limite. `route.options(path).rawBody()` e o `meta` de um grupo não têm um leitor de corpo para contar os bytes, então o app se recusa a iniciar.
 

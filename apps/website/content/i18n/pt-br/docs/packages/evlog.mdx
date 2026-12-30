@@ -1,5 +1,5 @@
 ---
-sourceHash: a60cc64ec1fa
+sourceHash: 02d46fafe4ab
 title: "@bunnyts/evlog"
 seoTitle: Observabilidade com wide events do evlog para APIs BunnyTS
 description: Integração nativa do evlog com o BunnyTS, com configuração em uma linha, ctx.log tipado, useLogger() via AsyncLocalStorage, erros estruturados, adiamento em streaming e drains.
@@ -92,7 +92,7 @@ export default bunny()
   })
 ```
 
-`EvlogError` é convertido em uma resposta `BunnyError` na rede (compatível com `formatError: problemJson()` para a RFC 9457), enquanto `internal` é removido da resposta HTTP e mantido apenas no wide event emitido. Exceções que não são `EvlogError` nem `BunnyError` continuam mascaradas como `500 Internal Server Error` na rede.
+`EvlogError` é convertido em uma resposta `BunnyError` na rede (compatível com `formatError: problemJson()` para a RFC 9457), enquanto `internal` é removido da resposta HTTP e mantido apenas no wide event emitido. Um `EvlogError` que chega encapsulado como a causa de um `500 internal_error`, como acontece com um Effect que falha, é desencapsulado e responde com o seu próprio status. Exceções que não são `EvlogError` nem `BunnyError` continuam mascaradas como `500 Internal Server Error` na rede.
 
 ## Respostas em streaming
 

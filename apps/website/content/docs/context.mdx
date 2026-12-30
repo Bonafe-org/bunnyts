@@ -67,6 +67,8 @@ export default new Bunny().post("/orders", async ({ body, defer }) => {
 - A request can queue 64 tasks. The 65th `defer()` throws, as does a call after the response.
 - `close()` and `dispose()` wait up to 10 seconds for tasks still running, then go on. A process that is killed loses them: put work that must not be lost on a job queue.
 
+## Return value coercion
+
 Handlers return values rather than calling `res.send()`. BunnyTS coerces return values automatically:
 
 | Returned value                          | HTTP response                                                            |

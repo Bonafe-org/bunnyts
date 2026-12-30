@@ -1,5 +1,5 @@
 ---
-sourceHash: c98b4bd3c8a7
+sourceHash: 959814e4793d
 title: OpenAPI
 seoTitle: Gerar especificações OpenAPI a partir de rotas TypeScript
 description: Emita especificações JSON OpenAPI 3.1 / 3.2 e sirva a Scalar API Reference diretamente a partir das rotas declaradas e dos validadores Standard Schema.
@@ -71,7 +71,9 @@ export const users = new Bunny().post(
 )
 ```
 
-Substituem o `200` predefinido na especificação, e os [clientes gerados](/docs/client) usam-nas como tipo do resultado. Nos builders `route.<verb>`, o método é `.responses({ 201: User })`. Os esquemas são documentação: as respostas não são verificadas contra eles.
+Substituem o `200` predefinido na especificação, e os [clientes gerados](/docs/client) usam-nas como tipo do resultado. Nos builders `route.<verb>`, o método é `.responses({ 201: User })`. Os esquemas são documentação: as respostas não são verificadas contra eles, a não ser que adicione o plugin `validateResponses()` de `@bunnyts/core`.
+
+Um `204` ou um `304` é descrito sem conteúdo, seja qual for o seu esquema. O OpenAPI não tem `*` nos caminhos, pelo que `/files/*` aparece como `/files/{wildcard}` com um parâmetro de caminho `wildcard`.
 
 ## Geração estática da especificação através da CLI
 

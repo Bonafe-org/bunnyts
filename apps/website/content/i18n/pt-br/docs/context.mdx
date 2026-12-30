@@ -1,5 +1,5 @@
 ---
-sourceHash: 8a52517a57b2
+sourceHash: 08f027544c33
 title: Contexto e respostas
 seoTitle: Contexto da requisição e helpers de resposta
 description: Argumentos do handler, coerção do retorno, helpers de resposta, cookies, streaming, SSE e arquivos zero-copy.
@@ -39,6 +39,34 @@ new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cooki
 | `cookies`         | `() => CookieMap` | Acesso sob demanda ao `CookieMap` nativo do Bun; as mutações (`set`, `delete`) são gravadas em `Set-Cookie` automaticamente.         |
 | `responseHeaders` | `Headers`         | Cabeçalhos de saída, criados sob demanda e aplicados à `Response` retornada (`server` removido, múltiplos `Set-Cookie` preservados). |
 | `ctx`             | `AppContext`      | Valores de contexto decorados e derivados (db, logger, user etc.).                                                                   |
+| `defer`           | `(task) => void`  | Executa `task` depois que a resposta é produzida. Veja [Depois da resposta](#after-the-response).                                    |
+
+Um cabeçalho que a rota declara em `meta.headers` prevalece sobre o mesmo cabeçalho definido por `responseHeaders` e também é enviado nas respostas de erro da rota. Use `meta.headers` para o que precisa valer independentemente do que o handler fizer, como `cache-control: no-store`.
+
+## Depois da resposta
+
+`defer(task)` enfileira trabalho pelo qual o cliente não deveria esperar, como um log de auditoria, um webhook ou uma métrica:
+
+```ts
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny().post("/orders", async ({ body, defer }) => {
+  const order = { id: crypto.randomUUID(), items: body }
+  defer(async () => {
+    await fetch("https://hooks.example.com/orders", {
+      method: "POST",
+      body: JSON.stringify(order),
+    })
+  })
+  return order
+})
+```
+
+- As tarefas começam assim que a resposta é produzida e executam uma após a outra, na ordem em que foram enfileiradas.
+- Uma tarefa que lança um erro é registrada em log com `bunny: deferred task failed`; as seguintes executam mesmo assim.
+- Elas também executam quando o handler lança um erro ou atinge o timeout. Se a tarefa não deve executar nesse caso, enfileire-a depois da etapa da qual ela depende.
+- Uma requisição pode enfileirar 64 tarefas. O 65º `defer()` lança um erro, assim como uma chamada feita depois da resposta.
+- `close()` e `dispose()` esperam até 10 segundos pelas tarefas ainda em execução e depois seguem em frente. Um processo que é morto as perde: coloque em uma fila de jobs o trabalho que não pode ser perdido.
 
 ## Coerção do valor de retorno
 

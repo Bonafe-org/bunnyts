@@ -1,5 +1,5 @@
 ---
-sourceHash: 8a52517a57b2
+sourceHash: 08f027544c33
 title: Context और Responses
 seoTitle: Request Context और Response Helpers
 description: Handler के arguments, return coercion, response helpers, cookies, streaming, SSE और zero-copy files।
@@ -39,6 +39,34 @@ new Bunny().get("/inspect/:id", ({ req, url, params, query, body, headers, cooki
 | `cookies`         | `() => CookieMap` | Bun के native `CookieMap` का lazy accessor; mutations (`set`, `delete`) अपने आप `Set-Cookie` में flush हो जाते हैं।                 |
 | `responseHeaders` | `Headers`         | Lazy outgoing response headers, जो लौटाए गए `Response` पर flush होते हैं (`server` हटा दिया जाता है, कई `Set-Cookie` बने रहते हैं)। |
 | `ctx`             | `AppContext`      | Decorate और derive किए गए context values (db, logger, user आदि)।                                                                    |
+| `defer`           | `(task) => void`  | Response बन जाने के बाद `task` चलाता है। देखें [Response के बाद](#after-the-response)।                                              |
+
+जो header route `meta.headers` में declare करता है, वह `responseHeaders` से set किए गए उसी header पर भारी पड़ता है, और route के error responses पर भी भेजा जाता है। `meta.headers` उन चीज़ों के लिए इस्तेमाल करें जो handler कुछ भी करे, बनी रहनी चाहिए, जैसे `cache-control: no-store`।
+
+## Response के बाद
+
+`defer(task)` ऐसे काम को queue करता है जिसका इंतज़ार client को नहीं करना चाहिए, जैसे कोई audit log, webhook या metric:
+
+```ts
+import { Bunny } from "@bunnyts/core"
+
+export default new Bunny().post("/orders", async ({ body, defer }) => {
+  const order = { id: crypto.randomUUID(), items: body }
+  defer(async () => {
+    await fetch("https://hooks.example.com/orders", {
+      method: "POST",
+      body: JSON.stringify(order),
+    })
+  })
+  return order
+})
+```
+
+- Tasks response बन जाने के बाद शुरू होते हैं और एक के बाद एक, queue किए गए क्रम में चलते हैं।
+- जो task throw करता है, वह `bunny: deferred task failed` के साथ log किया जाता है; उसके बाद वाले फिर भी चलते हैं।
+- ये तब भी चलते हैं जब handler throw करता है या time out हो जाता है। अगर किसी task को तब नहीं चलना चाहिए, तो उसे उस step के बाद queue करें जिस पर वह निर्भर है।
+- एक request 64 tasks queue कर सकता है। 65वाँ `defer()` throw करता है, और response के बाद किया गया call भी।
+- `close()` और `dispose()` अभी चल रहे tasks के लिए 10 सेकंड तक इंतज़ार करते हैं, फिर आगे बढ़ जाते हैं। Kill किया गया process उन्हें खो देता है: जो काम खोना नहीं चाहिए, उसे किसी job queue पर डालें।
 
 ## Return value का coercion
 

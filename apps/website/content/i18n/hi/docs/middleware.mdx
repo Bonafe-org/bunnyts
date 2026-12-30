@@ -1,5 +1,5 @@
 ---
-sourceHash: 08ad9301203e
+sourceHash: 48836aac5d48
 title: Middleware और Lifecycle
 seoTitle: Middleware और Request Lifecycle
 description: Route middleware, static decoration, प्रति-request derivation, plugin hooks और resources का graceful disposal।
@@ -130,11 +130,15 @@ export const healthGate: BunnyPlugin = {
 | `build(app)`                                  | एक बार, जब `app()` finalize होता है              | नहीं                      |
 | `context(env)`                                | एक बार boot पर, `ctx` को extend करने के लिए      | नहीं                      |
 | `request.preRoute({ req })`                   | Route lookup से पहले                             | हाँ — `Response` लौटाएँ   |
-| `request.before({ req, ctx, route })`         | Route match के बाद, handler से पहले              | `BunnyError` throw करें   |
+| `request.before({ req, ctx, route, params })` | Route match के बाद, handler से पहले              | हाँ — `Response` लौटाएँ   |
 | `request.after({ req, ctx, res, route })`     | Handler के `Response` बनाने के बाद               | Headers बदलें             |
 | `request.onError({ req, ctx, error, route })` | जब कोई route या middleware throw करता है         | देखें/log करें            |
 | `request.onNotFound({ req })`                 | कोई route जवाब नहीं देता, `404` या `405` से पहले | हाँ — `Response` लौटाएँ   |
 | `request.onResponse({ req, res })`            | सबसे अंत में, हर response के लिए                 | Headers बदलें             |
 | `dispose()`                                   | जब app बंद होता है                               | नहीं                      |
+
+`request.before`, `derive()` के बाद और body पढ़े जाने या किसी schema की जाँच होने से पहले चलता है, और match हुए path parameters उसे `params` में text के रूप में मिलते हैं। वहीं जवाब देने के लिए `Response` लौटाएँ: handler, उसके बाद के `before` hooks और `after` hooks नहीं चलते, और response को फिर भी route के `meta.headers`, security headers और `request.onResponse` मिलते हैं। `BunnyError` throw करना पहले की तरह काम करता है।
+
+`dispose()` app बंद होने पर एक बार चलता है, तब भी जब app ने कभी कोई request serve नहीं किया या उसका boot विफल हुआ। विफल होने वाला boot केवल वही undo करता है जो उसने शुरू किया था: जिस plugin में `loadEnv`, `context` या `build` नहीं है, वह अगले प्रयास के लिए अपनी चीज़ें अपने पास रखता है।
 
 `after` केवल तब चलता है जब route सफल होता है। जिन headers की ज़रूरत हर response को है उनके लिए `onResponse` इस्तेमाल करें: यह errors, `404`, `405` और `preRoute` से आए responses को भी cover करता है। अगर यह या `onError` throw करता है, तो error log किया जाता है और response फिर भी भेजा जाता है।

@@ -1,5 +1,5 @@
 ---
-sourceHash: 2d49d29ae885
+sourceHash: e79754512847
 title: CLI
 seoTitle: CLI Command Reference
 description: Scaffolding, development, AOT builds, code generation, auditing और registry management के लिए command reference।
@@ -48,6 +48,8 @@ Terminal में `bunny init` और `bunny add` एक compact picker इस�
 | `bunny doctor`             | Toolchain, config, types, peers, lint setup, env schema और drift की जाँच करता है।         |
 
 `bunny add`, `bunny update` और `bunny remove` disk को छूने से पहले files का `bunny.lock.json` से मिलान करते हैं। जिन unmodified files को component का नया version अब ship नहीं करता, वे अपने आप हटा दी जाती हैं (और `baseDir` के नीचे की खाली subdirectories हटा दी जाती हैं)। अगर आपकी local में edit की हुई कोई भी file overwrite होने या हटने वाली हो, तो command files या `bunny.lock.json` को बदले बिना रुक जाता है, conflict वाले paths की सूची देता है, और बताता है कि उन्हें `bunny diff` से कैसे जाँचें या `--force` के साथ कैसे आगे बढ़ें। `--dry-run` (`--dry-run --json` सहित) वही preflight चलाता है और planned writes, removals और conflicts का preview दिखाता है।
+
+जब कोई update नया dependency component, peer package या environment variable लाता है, तो `bunny update` यह बताता है। वह dependencies के रूप में खींचे गए या bump किए गए components की सूची देता है, आपके मौजूदा values को छुए बिना `.env.local` में नई keys जोड़ता है, और उन peer packages को install करने की पेशकश करता है जो `package.json` में अभी सूचीबद्ध नहीं हैं। `--install` उन्हें बिना पूछे install कर देता है; terminal न होने पर वह `bun add` command print करता है। `bunny add` भी इसी तरह उन peers को छोड़ देता है जो आपके पास पहले से हैं। जो component install नहीं है, उसके लिए `bunny update <name>` `2` के साथ exit होता है।
 
 अगर किसी पुराने upgrade ने `src/bunny/<component>/` के अंदर ऐसी untracked files छोड़ दी हों जो अब `bunny.lock.json` में सूचीबद्ध नहीं हैं, तो `bunny doctor` उन्हें एक non-fatal warning के रूप में दिखाता है ताकि आप उन्हें देखकर सुरक्षित रूप से delete कर सकें।
 
