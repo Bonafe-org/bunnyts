@@ -108,6 +108,19 @@ complete, needed no migration, accepted existing tokens and refilled an empty br
 It has not been rehearsed with a database of realistic size, with writes in progress
 during the dump, or with workers reconnecting afterwards.
 
+## Sharing budgets with another node
+
+Set `WARREN_UPSTREAM_URL` and `WARREN_UPSTREAM_TOKEN` on a node whose projects defer
+their budgets to another node, then attach each project (governor.md, ADR 0020).
+
+- `GET /v1/projects/:id/upstream`: `usagePending` and `closingsPending` should return
+  to zero within seconds. If they keep growing, the other node is unreachable or
+  refuses this node's token; reservations on the project are refused meanwhile.
+- `usageRejected` above zero is spending the other node does not know about. The
+  control plane logs `upstream refused a usage record` with the status.
+- Back up each node's database separately. Restoring a peer from an old backup can
+  resend usage the other node already has; it is deduplicated by id.
+
 ## Retention
 
 Events and identity audit records are removed after 30 days. Change that with
