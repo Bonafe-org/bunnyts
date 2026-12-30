@@ -65,7 +65,8 @@ export interface TaskView {
 }
 
 export type Tone = "info" | "good" | "bad" | "warn" | "dim"
-export type Topic = "task" | "worker" | "pacing" | "usage" | "budget" | "knowledge" | "other"
+export type Topic =
+  "task" | "worker" | "pacing" | "usage" | "budget" | "knowledge" | "person" | "other"
 
 export interface FeedLine {
   readonly seq: string
@@ -77,6 +78,8 @@ export interface FeedLine {
   /** Who caused it: `worker 3fa9c1`. */
   readonly actor: string
   readonly taskId: string | null
+  /** A person stepped in: a message, a decision on a proposed task, or a cancellation. */
+  readonly byPerson: boolean
   /** The whole event as Warren stored it. */
   readonly envelope: Envelope
 }
@@ -161,6 +164,7 @@ export function printable(text: string, max = 200): string {
 
 function topicOf(type: string): Topic {
   if (type.startsWith("warren.task.")) return "task"
+  if (type.startsWith("warren.intervention.")) return "person"
   if (type.startsWith("warren.worker.")) return "worker"
   if (type.startsWith("warren.admission.")) return "pacing"
   if (type.startsWith("warren.usage.")) return "usage"
@@ -169,6 +173,22 @@ function topicOf(type: string): Topic {
     return "knowledge"
   }
   return "other"
+}
+
+/** Decisions are a person's by rule (ADR 0017); a cancellation only when a person asked. */
+function isByPerson(type: string, actorKind: string): boolean {
+  if (type.startsWith("warren.intervention.")) return true
+  if (type === "warren.task.approved" || type === "warren.task.rejected") return true
+  return (
+    actorKind === "human" &&
+    (type === "warren.task.cancel_requested" || type === "warren.task.cancelled")
+  )
+}
+
+function recipient(to: Record<string, unknown>): string {
+  if (to["kind"] === "actor") return `member ${short(str(to["actorId"]) ?? undefined)}`
+  if (to["kind"] === "task") return `task ${short(str(to["taskId"]) ?? undefined)}`
+  return "everyone"
 }
 
 const call = (payload: Record<string, unknown>): string =>
@@ -281,6 +301,10 @@ function line(e: StoredEvent): FeedLine {
       text = `budget refused ${short(payload["reservationId"])}`
       tone = "bad"
       break
+    case "warren.intervention.message":
+      text = `message to ${recipient(obj(payload["to"]))}: ${str(payload["text"]) ?? ""}`
+      tone = "warn"
+      break
     case "warren.reservation.settled":
     case "warren.reservation.released":
       text = `budget ${type.split(".").at(-1)} ${short(obj(payload["reservation"])["id"])}`
@@ -301,6 +325,7 @@ function line(e: StoredEvent): FeedLine {
     text: printable(text),
     actor: printable(`${actor.kind} ${short(actor.id)}`, 30),
     taskId: task ?? null,
+    byPerson: isByPerson(type, actor.kind),
     envelope: e.envelope,
   }
 }

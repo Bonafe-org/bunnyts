@@ -42,6 +42,9 @@ bun run demo
 - **Approval**: open a task an agent proposed, read the input a worker would be given,
   then `a` to approve or `r` to reject, confirmed with `y`. Warren accepts this only
   from a person's token with write access; everything else in the viewer is read-only.
+- **A person stepping in**: messages a person sent to the project, a member or a task,
+  decisions on proposed tasks, and cancellations a person asked for carry their own
+  mark in the event list, and `f` can show only those.
 - **Events**: time, sequence number, who caused it, a one-line summary and the type.
 - **Task details** (`tab` to the task panel, `enter`): every attempt with its worker,
   lease, times, outcome and reason, and the task's whole timeline.

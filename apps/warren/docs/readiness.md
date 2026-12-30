@@ -16,6 +16,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                |
 | Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                 |
 | Browser access from listed origins (ADR 0025)                              | Implemented, tested without a browser              |
+| Messages from a person, as events (ADR 0026)                               | Implemented, tested; not delivered into executions |
 | Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                |
 | Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                |
 | Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                |

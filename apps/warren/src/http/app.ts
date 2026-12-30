@@ -7,6 +7,8 @@ import { Decision, NewTask } from "../domain/task.ts"
 import { WarrenError } from "../errors.ts"
 import { governorProjectRoute, governorRoute } from "../governor/routes.ts"
 import { appendEvent, listEvents } from "../events/publish.ts"
+import { NewIntervention } from "../interventions/domain.ts"
+import { sendIntervention } from "../interventions/store.ts"
 import { createTask, decideTask, getTask, listWorkers, requestCancel } from "../tasks/store.ts"
 import { knowledgeRoute } from "../knowledge/routes.ts"
 import { log, scrub, withSpan } from "../telemetry.ts"
@@ -356,6 +358,23 @@ async function decide(
   return json(200, { task: r.task }, c.correlationId)
 }
 
+async function intervene(c: Ctx, projectId: string): Promise<Response> {
+  const role = await requireRole(c.deps.sql, c.actor, projectId)
+  if (!canWrite(role)) throw new WarrenError(403, "forbidden", "read-only membership")
+  // Before the body is read: who may speak is not a property of what is said.
+  if (c.actor.kind !== "human") {
+    throw new WarrenError(403, "forbidden", "only a person can intervene")
+  }
+  const input = await body(c.req, NewIntervention)
+  const sent = await sendIntervention(c.deps.sql, projectId, c.actor, input, c.correlationId)
+  if (!sent.duplicate) c.deps.onEventAppended?.()
+  return json(
+    sent.duplicate ? 200 : 201,
+    { intervention: sent.intervention, seq: sent.seq, duplicate: sent.duplicate },
+    c.correlationId,
+  )
+}
+
 async function getWorkers(c: Ctx, projectId: string): Promise<Response> {
   await requireRole(c.deps.sql, c.actor, projectId)
   return json(200, { workers: await listWorkers(c.deps.sql, projectId) }, c.correlationId)
@@ -393,6 +412,7 @@ async function route(c: Ctx): Promise<Response> {
       if (d === undefined && m === "GET") return getProject(c, projectId)
       if (d === "events" && e === undefined && m === "POST") return postEvent(c, projectId)
       if (d === "events" && e === undefined && m === "GET") return getEvents(c, projectId)
+      if (d === "interventions" && e === undefined && m === "POST") return intervene(c, projectId)
       if (d === "members" && e !== undefined && m === "PUT") {
         return setMember(c, projectId, uuidParam(e, "actor"))
       }

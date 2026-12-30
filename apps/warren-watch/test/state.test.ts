@@ -337,4 +337,57 @@ describe("the feed", () => {
     expect(shown).not.toMatch(/[\u0000-\u001f\u007f-\u009f]/)
     expect(printable("a\u001b[0mb")).toBe("a [0mb")
   })
+
+  describe("a person stepping in", () => {
+    const person = (e: StoredEvent): StoredEvent => ({
+      ...e,
+      envelope: {
+        ...e.envelope,
+        actor: { id: "0198f3a2-1111-7000-8000-0000000000aa", kind: "human" },
+      },
+    })
+
+    test("a message is shown with who it is for, and marked", () => {
+      const state = apply(EMPTY, [
+        person(
+          ev("warren.intervention.message", { to: { kind: "project" }, text: "stop here" }, {}),
+        ),
+        person(
+          ev("warren.intervention.message", {
+            to: { kind: "task", taskId: TASK },
+            text: "skip e2e",
+          }),
+        ),
+      ])
+      expect(state.feed.map((l) => [l.topic, l.byPerson, l.text])).toEqual([
+        ["person", true, "message to everyone: stop here"],
+        ["person", true, `message to task ${TASK.slice(-6)}: skip e2e`],
+      ])
+      expect(state.feed[1]!.taskId).toBe(TASK)
+    })
+
+    test("message text cannot move the cursor", () => {
+      const state = apply(EMPTY, [
+        person(
+          ev(
+            "warren.intervention.message",
+            { to: { kind: "project" }, text: "a\u001b[2Jb\nc" },
+            {},
+          ),
+        ),
+      ])
+      expect(state.feed[0]!.text).toBe("message to everyone: a [2Jb c")
+    })
+
+    test("decisions are marked; a cancellation only when a person asked for it", () => {
+      const state = apply(EMPTY, [
+        ev("warren.task.created", { kind: "echo", proposed: true }),
+        person(ev("warren.task.approved", { note: null })),
+        ev("warren.task.cancel_requested", { reason: "task_budget_exhausted" }),
+        person(ev("warren.task.cancel_requested", {})),
+        ev("warren.task.progress", { attempt: 1, message: "x", percent: 1 }),
+      ])
+      expect(state.feed.map((l) => l.byPerson)).toEqual([false, true, false, true, false])
+    })
+  })
 })
