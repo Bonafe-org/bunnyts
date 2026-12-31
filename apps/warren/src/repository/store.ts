@@ -491,18 +491,23 @@ export async function repositoryStatus(
   }
 }
 
-/** Files in path order, after the cursor, optionally below a prefix. */
+/**
+ * Files in path order, after the cursor, optionally below a prefix and with `contains`
+ * somewhere in the path. `contains` ignores case and is text, not a pattern.
+ */
 export async function listFiles(
   sql: SQL,
   repositoryId: string,
-  filter: { prefix?: string; after?: string; limit: number },
+  filter: { prefix?: string; contains?: string; after?: string; limit: number },
 ): Promise<{ files: IndexedFile[]; next: string | null }> {
   const pattern = filter.prefix === undefined ? null : `${escapeLike(filter.prefix)}%`
+  const inside = filter.contains === undefined ? null : `%${escapeLike(filter.contains)}%`
   const rows = (await sql`
     SELECT path, content_hash, bytes, language, indexed_at FROM repo_file
     WHERE repository_id = ${repositoryId}
       AND (${filter.after ?? null}::text IS NULL OR path > ${filter.after ?? null})
       AND (${pattern}::text IS NULL OR path LIKE ${pattern} ESCAPE '\\')
+      AND (${inside}::text IS NULL OR path ILIKE ${inside} ESCAPE '\\')
     ORDER BY path LIMIT ${filter.limit + 1}`) as Row[]
   const files = rows.slice(0, filter.limit).map(toFile)
   return {

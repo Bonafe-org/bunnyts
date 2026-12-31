@@ -1,9 +1,9 @@
 /**
  * Chooses what to show a model about a codebase for one question, inside a token budget.
  *
- * It ranks files by how well their declarations match the words of the question, by how
- * close they sit in the import graph to the best matches, and by whether they changed
- * recently. It returns outlines with `path:line` references, not file contents: Warren's
+ * It ranks files by how well their declarations and their paths match the words of the
+ * question, by how close they sit in the import graph to the best matches, and by
+ * whether they changed recently. It returns outlines with `path:line` references, not file contents: Warren's
  * index holds none. Nothing here calls a model; token counts are estimates.
  */
 import { metrics } from "@opentelemetry/api"
@@ -62,6 +62,8 @@ const SEARCH_LIMIT = 25
 const GRAPH_SOURCES = 8
 const DEPENDENTS_LIMIT = 30
 const SEED_SCORE = 10
+/** A word found in more paths than this says too little about any one of them. */
+const PATH_LIMIT = 40
 const STOP_WORDS = new Set(
   "about after again against also another because before being between both cannot could does doing done each every from have having here into itself just like make many more most much must need only other over same should some such than that their them then there these they this those through under used uses using very want what when where which while will with within without would your code file files function functions class method work works does how why".split(
     " ",
@@ -85,6 +87,34 @@ export function queryTerms(query: string): Term[] {
   return [...seen.values()]
     .sort((a, b) => Number(b.identifier) - Number(a.identifier) || b.text.length - a.text.length)
     .slice(0, MAX_TERMS)
+}
+
+/**
+ * The words of the question to look for in file paths: plain words and hyphenated
+ * compounds such as `sub-app`, each also without a plural or verb ending, since a file
+ * is rarely named `migrations.ts` or `scheduling.ts`.
+ */
+export function pathWords(query: string): string[] {
+  const words = new Set<string>()
+  for (const [found] of query.matchAll(/[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*/g)) {
+    const word = found.toLowerCase()
+    if (word.length < 4 || STOP_WORDS.has(word)) continue
+    words.add(word)
+    const stem = word.replace(/(?:ing|ed|er|es|s)$/, "")
+    if (stem.length >= 4 && stem !== word) words.add(stem)
+  }
+  return [...words].sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).slice(0, MAX_TERMS * 2)
+}
+
+/** How much of a path a word accounts for: the file's own name counts most. */
+function pathMatch(path: string, word: string): number {
+  const segments = path.toLowerCase().split("/")
+  const file = segments.pop()!
+  const base = file.replace(/(?:\.(?:test|spec|integration|d))*\.[a-z0-9]+$/, "")
+  if (base === word) return 5
+  if (segments.includes(word)) return 3
+  if (base.includes(word)) return 2
+  return 1
 }
 
 /** Paths the question names outright, such as `src/tasks/store.ts`. */
@@ -157,6 +187,29 @@ export async function selectContext(
       if (points > (best.get(hit.path)?.points ?? 0)) best.set(hit.path, { points, name: hit.name })
     }
     for (const [path, { points, name }] of best) add(path, points, `declares ${name}`)
+  }
+
+  // Files whose path holds a word of the question. A word in many paths says little,
+  // and one in more paths than a page holds is skipped. A file is counted once per
+  // word of the question, whichever form of the word matched best.
+  const byPath = new Map<string, Map<string, number>>()
+  for (const word of pathWords(request.query)) {
+    const page = await reader.files(undefined, PATH_LIMIT, word)
+    if (page.next !== null) continue
+    const rarity = 1 / Math.log2(2 + page.files.length)
+    for (const { path } of page.files) {
+      const points = pathMatch(path, word) * rarity
+      const words = byPath.get(path) ?? new Map<string, number>()
+      const root = [...words.keys()].find(
+        (other) => other.startsWith(word) || word.startsWith(other),
+      )
+      if (root === undefined) words.set(word, points)
+      else if (points > words.get(root)!) words.set(root, points)
+      byPath.set(path, words)
+    }
+  }
+  for (const [path, words] of byPath) {
+    for (const [word, points] of words) add(path, points, `path contains ${word}`)
   }
 
   // Neighbours in the import graph of the strongest matches.

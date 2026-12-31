@@ -1,9 +1,12 @@
 # E10 — Context selection from the repository index
 
 - **Date**: 2026-12-29
-- **Status**: Run once. The hypothesis held for questions that name something in the
-  code and **failed for questions in plain words**. No model was called, so this
-  measures whether the right file is found, not whether a task is done better.
+- **Status**: Run twice. The hypothesis held for questions that name something in the
+  code and **failed for questions in plain words**, 6 of 10. After the selector was
+  changed to match words against file paths it found 7 of 10
+  ([Second run](#second-run-with-path-matching)), still short of the 80% asked for. No
+  model was called, so this measures whether the right file is found, not whether a
+  task is done better.
 
 ## Hypothesis
 
@@ -100,13 +103,61 @@ Where plain questions did succeed the labelled file was often far down the list 
 - **This is not the measurement the Governor's stage D asks for.** That needs cost and
   result quality on a real workload with a model. Stage D stays planned.
 
-What the result suggests trying next, none of it done:
+What the result suggests trying next:
 
-1. Match the question's words against file paths, which would have found three of the
-   four misses. The index has no route for it yet.
+1. Match the question's words against file paths. Done afterwards: see the second run.
+   The estimate made here, that it would find three of the four misses, was wrong; it
+   found two.
 2. Search file contents with `code.search` for words that match no name.
 3. Run the same questions through a real agent, with and without the tools, and compare
    tokens spent and answers given.
+
+## Second run, with path matching
+
+2026-12-30. `selectContext` now also asks the index for files whose path contains a
+word of the question (the word as written, and without a plural or verb ending), and
+scores a file's own name above a directory name above a part of a name. A word found in
+more than 40 paths is not used. The questions and labels are the ones of the first run.
+
+**This run is not a clean test.** The selector was changed after its misses on these
+same questions had been read, which the first run's method ruled out. The scoring was
+written once and not adjusted after this run, but an improvement on the questions that
+motivated the change proves little about other questions.
+
+Subject: the work tree at `3ae1c68` plus this change, 1289 files, 5301 symbols, 2854
+import edges. Same machine.
+
+| Budget | Answered | Named | Plain | Mean tokens selected | First run, answered |
+| ------ | -------- | ----- | ----- | -------------------- | ------------------- |
+| 500    | 16       | 10    | 6     | 485                  | 14                  |
+| 1000   | 16       | 10    | 6     | 949                  | 15                  |
+| 2000   | 17       | 10    | 7     | 1410                 | 16                  |
+| 4000   | 17       | 10    | 7     | 1435                 | 16                  |
+
+At 2000 tokens, the plain questions that changed:
+
+| Question                                                   | First run | Second run                   |
+| ---------------------------------------------------------- | --------- | ---------------------------- |
+| How does mounting a sub-app keep its scoped guards?        | Missed    | Found, ranked first          |
+| How does the indexer turn an import specifier into a file? | Missed    | Found, ranked eighth         |
+| How do worker heartbeats and lease expiry work?            | Found     | **Missed**: one of two files |
+| How are model calls paced against provider rate limits?    | Missed    | Missed                       |
+| How are credentials masked before they are logged?         | Missed    | Missed                       |
+
+- **Two found, one lost.** The lost question needs two files. Files with `worker` or
+  `lease` in their path now take places among the twelve, and `tasks/store.ts`, which
+  holds lease expiry and has neither word in its path, no longer fits.
+- **Ranks improved where the file was already found**: the labelled file is first in
+  five of the seven answered plain questions, against one of six before.
+- **The two still missed share no word with their file's path or names**
+  (`scheduler.ts` for pacing, `secrets.ts` for masking). Only a search of contents or
+  of meaning would find them.
+- A selection took about 108 ms, against about 80 ms: up to 20 more requests.
+- The mean cost of reading the required files whole is 2275 tokens here against 2217 in
+  the first run, because the files themselves changed between the runs.
+
+The conclusion above stands: named questions hold, plain questions do not reach 80%,
+and stage D stays planned.
 
 ## Reproduce
 

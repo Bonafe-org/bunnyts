@@ -123,12 +123,15 @@ export async function repositoryRoute(
   if (area === "files") {
     const prefix = query.get("prefix") ?? undefined
     const after = query.get("after") ?? undefined
+    const contains = query.get("contains") ?? undefined
     if ((prefix?.length ?? 0) > 1024 || (after?.length ?? 0) > 1024) {
       invalidQuery("prefix and after are at most 1024 characters")
     }
+    if ((contains?.length ?? 0) > 200) invalidQuery("contains is at most 200 characters")
     const page = await listFiles(sql, repositoryId, {
       limit,
       ...(prefix !== undefined && prefix !== "" && { prefix }),
+      ...(contains !== undefined && contains !== "" && { contains }),
       ...(after !== undefined && after !== "" && { after }),
     })
     return json(200, page, c.correlationId)

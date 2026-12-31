@@ -177,7 +177,10 @@ Things to know:
 - Symbol names and import specifiers that look like a credential make the indexer store
   that file without symbols or imports, and count it as `withheld`. Otherwise Warren
   would refuse the whole batch.
-- Path aliases from `tsconfig.json` (`paths`, `baseUrl`) are not resolved.
+- Path aliases come from the nearest `tsconfig.json` or `jsconfig.json` above the
+  importing file (`paths`, `baseUrl`). `extends` is not followed, so aliases inherited
+  from another config are not resolved, and neither are configs under another name
+  such as `tsconfig.app.json`.
 - Declarations inside functions, namespaces and object literals are not listed.
 - Nothing watches the file system. Run the command again after changes; a run with
   nothing to do takes well under a second on this repository.
@@ -191,24 +194,25 @@ changes about 0.6 s. These are single readings, not a benchmark.
 Any member of the project, readers and agents included. Every list has a `limit`
 (default 100, maximum 500) and a fixed order.
 
-| Route                                                   | Answer                                                                                                   |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `GET .../repositories`                                  | The project's repositories, by name                                                                      |
-| `GET .../repositories/:rid`                             | `{ repository, lastComplete, building }`: the last finished snapshot and the one in progress, if any     |
-| `GET .../repositories/:rid/files?prefix=&after=&limit=` | `{ files, next }` in path order. Pass `next` as `after` for the following page; `null` means the end     |
-| `GET .../repositories/:rid/symbols?q=&kind=&exported=`  | Symbols whose name contains `q`, ignoring case                                                           |
-| `GET .../repositories/:rid/outline?path=`               | `{ file, symbols }`: the file's hash and when it was indexed, and its symbols in line order              |
-| `GET .../repositories/:rid/dependencies?path=`          | `{ edges }`: what the file imports, in the order written                                                 |
-| `GET .../repositories/:rid/dependents?path=&limit=`     | `{ edges, truncated }`: imports that resolve to the file, by importing path                              |
-| `GET .../repositories/:rid/impact?path=&depth=&limit=`  | `{ depth, files, truncated }`: files that import it directly or through others, each with its `distance` |
-| `GET .../repositories/:rid/duplicates?limit=`           | `{ duplicates }`: groups of exported symbols in different files with the same name and `signatureHash`   |
+| Route                                                             | Answer                                                                                                                                                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET .../repositories`                                            | The project's repositories, by name                                                                                                                                         |
+| `GET .../repositories/:rid`                                       | `{ repository, lastComplete, building }`: the last finished snapshot and the one in progress, if any                                                                        |
+| `GET .../repositories/:rid/files?prefix=&contains=&after=&limit=` | `{ files, next }` in path order. Pass `next` as `after` for the following page; `null` means the end. `contains` keeps paths with that text anywhere in them, ignoring case |
+| `GET .../repositories/:rid/symbols?q=&kind=&exported=`            | Symbols whose name contains `q`, ignoring case                                                                                                                              |
+| `GET .../repositories/:rid/outline?path=`                         | `{ file, symbols }`: the file's hash and when it was indexed, and its symbols in line order                                                                                 |
+| `GET .../repositories/:rid/dependencies?path=`                    | `{ edges }`: what the file imports, in the order written                                                                                                                    |
+| `GET .../repositories/:rid/dependents?path=&limit=`               | `{ edges, truncated }`: imports that resolve to the file, by importing path                                                                                                 |
+| `GET .../repositories/:rid/impact?path=&depth=&limit=`            | `{ depth, files, truncated }`: files that import it directly or through others, each with its `distance`                                                                    |
+| `GET .../repositories/:rid/duplicates?limit=`                     | `{ duplicates }`: groups of exported symbols in different files with the same name and `signatureHash`                                                                      |
 
 - **Symbol search** orders results: the exact name, then the same name in another
   case, then names starting with `q`, then names containing it; within each, by name,
   path and line. `%`, `_` and `\` in `q` are ordinary characters. `kind` is one symbol
   kind; `exported` is `true` or `false`.
 - **Paths** are compared byte by byte, so order is the same on every database.
-  `prefix` is a plain prefix, not a pattern.
+  `prefix` is a plain prefix and `contains` plain text of at most 200 characters:
+  neither is a pattern.
 - **Outline and dependencies** answer `404` when the index has no such file.
   **Dependents and impact** answer an empty list: a file can be imported without being
   indexed.

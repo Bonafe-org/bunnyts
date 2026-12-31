@@ -285,6 +285,25 @@ describe.skipIf(DB_URL === undefined)("repository indexer", () => {
     )
   })
 
+  test("a tsconfig alias resolves, and changing it corrects files that did not change", async () => {
+    await using s = await setup()
+    await writeFiles(s.ws.root, {
+      "tsconfig.json": `{ "compilerOptions": { "paths": { "~/*": ["./src/*"] } } }`,
+      "src/page.ts": `import { helper } from "~/util"\nexport const page = helper()\n`,
+      "lib/util.ts": `export const helper = () => 2\n`,
+    })
+    await s.index()
+    expect(await s.dependencies("src/page.ts")).toEqual(["import ~/util -> src/util.ts"])
+
+    await writeFiles(s.ws.root, {
+      "tsconfig.json": `{ "compilerOptions": { "paths": { "~/*": ["./lib/*"] } } }`,
+    })
+    const report = await s.index()
+    // Only the config changed. The two files with a non-relative import are sent again.
+    expect(report).toMatchObject({ sent: 1, reresolved: 2 })
+    expect(await s.dependencies("src/page.ts")).toEqual(["import ~/util -> lib/util.ts"])
+  })
+
   test("--full sends every file again", async () => {
     await using s = await setup()
     await s.index()

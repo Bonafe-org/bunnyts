@@ -150,7 +150,7 @@ The agent tool `find_relevant_files` does the same from inside a task.
 
 What to expect, from [E10](../warren/docs/experiments/E10-context-selection.md): a
 question that names a function or class finds its file (10 of 10); a question in plain
-words often does not (6 of 10). The result says where to read, not what is there, and
+words often does not (7 of 10), unless its words are in the file's path. The result says where to read, not what is there, and
 costs about as much as reading the one right file. Token counts are estimates.
 
 ## Pacing

@@ -29,6 +29,9 @@ is about prompts and Warren's core is not.
 - takes up to ten words from the question, names from code first;
 - scores files by the declarations matching each word: exact name over prefix over
   substring, exported over private, and less for a word that matches many names;
+- scores files whose path contains a word of the question, the file's own name over a
+  directory over a part of a name, skipping words found in more than 40 paths (added
+  after E10's first run);
 - adds files named in the question or given as seeds;
 - gives the import neighbours of the eight best files part of their score;
 - lifts files that changed recently, without adding any for that reason alone;
@@ -44,9 +47,10 @@ It is also a tool, `find_relevant_files`.
 
 ## Trade-offs
 
-- **It finds names, not meaning.** A question whose words are not in any declared name
-  finds little. Measured in E10: 10 of 10 questions that name something, 6 of 10 in
-  plain words.
+- **It finds names and paths, not meaning.** A question whose words are neither in a
+  declared name nor in a file's path finds little. Measured in E10: 10 of 10 questions
+  that name something; in plain words 6 of 10 by names alone and 7 of 10 once paths
+  were matched too, which found two files and lost one.
 - **Outlines, not contents.** Warren holds no file contents, so the result says where
   to read, not what is there.
 - **Model routing by task complexity is not built.** Warren's provider registry has no

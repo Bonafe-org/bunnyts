@@ -61,3 +61,9 @@ export function isSensitive(path: string): boolean {
 export function isPackageManifest(path: string): boolean {
   return baseName(path) === "package.json"
 }
+
+/** A config whose `paths` and `baseUrl` say where non-relative imports lead. */
+export function isAliasConfig(path: string): boolean {
+  const name = baseName(path)
+  return name === "tsconfig.json" || name === "jsconfig.json"
+}

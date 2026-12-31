@@ -85,8 +85,9 @@ TypeScript compiler, and Warren's process must do neither.
   is needed.
 - **Parse only, no type checker.** One file at a time, with no program: fast, and it
   cannot be made to load other files. The price is that imports are resolved by the
-  indexer's own rules (relative paths and the repository's packages), not by
-  `tsconfig.json`, and that a symbol's type is unknown.
+  indexer's own rules (relative paths, the repository's packages, and the `paths` and
+  `baseUrl` of the nearest `tsconfig.json`, without following `extends`), and that a
+  symbol's type is unknown.
 - **Changes are found by hash.** Listing and hashing go through the compute contract
   (ADR 0021), so a native backend can do them; parsing stays in TypeScript.
 
