@@ -15,6 +15,7 @@ import {
 import { MotionToggle } from "./landing/motion-toggle"
 import { GitHubMark } from "./github-mark"
 import { ThemeToggle } from "./theme-toggle"
+import { localizedPath } from "@/lib/i18n/paths"
 
 function footerGroups(copy: FooterCopy, locale: LocaleCode) {
   return [
@@ -22,10 +23,10 @@ function footerGroups(copy: FooterCopy, locale: LocaleCode) {
       id: "framework",
       title: copy.framework,
       links: [
-        [copy.docs, "/docs"],
-        [copy.packages, "/docs/packages"],
-        [copy.comparison, "/docs/comparison"],
-        [copy.benchmarks, "/docs/benchmarks"],
+        [copy.docs, localizedPath(locale, "/docs")],
+        [copy.packages, localizedPath(locale, "/docs/packages")],
+        [copy.comparison, localizedPath(locale, "/docs/comparison")],
+        [copy.benchmarks, localizedPath(locale, "/docs/benchmarks")],
         [copy.examples, `${landingPath(locale)}#examples`],
       ],
     },
@@ -33,7 +34,7 @@ function footerGroups(copy: FooterCopy, locale: LocaleCode) {
       id: "agents",
       title: copy.agents,
       links: [
-        [copy.agentRules, "/docs/packages/agent-rules"],
+        [copy.agentRules, localizedPath(locale, "/docs/packages/agent-rules")],
         ["llms.txt", "/llms.txt"],
         ["llms-full.txt", "/llms-full.txt"],
         [copy.registryMcp, "/mcp"],
@@ -45,7 +46,7 @@ function footerGroups(copy: FooterCopy, locale: LocaleCode) {
       links: [
         ["GitHub", REPO_URL],
         [copy.issues, `${REPO_URL}/issues`],
-        [copy.migrating, "/docs/migrating-from-hyper"],
+        [copy.migrating, localizedPath(locale, "/docs/migrating-from-hyper")],
       ],
     },
   ] as const

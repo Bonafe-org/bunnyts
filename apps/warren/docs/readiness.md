@@ -1,6 +1,6 @@
 # Readiness
 
-An honest account of what Warren is today. Date: 2026-12-29.
+An honest account of what Warren is today. Date: 2026-12-30.
 
 **Warren is a working prototype on one development machine. It has not been deployed,
 has had no security review, and has no users.**
@@ -10,22 +10,25 @@ has had no security review, and has no users.**
 Tested means automated tests against real PostgreSQL and NATS on one laptop, including
 failure cases (duplicates, restarts, disconnections, concurrency).
 
-| Area                                                                       | State                                              |
-| -------------------------------------------------------------------------- | -------------------------------------------------- |
-| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                |
-| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                |
-| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                 |
-| Browser access from listed origins (ADR 0025)                              | Implemented, tested without a browser              |
-| Messages from a person, as events (ADR 0026)                               | Implemented, tested; not delivered into executions |
-| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                |
-| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                |
-| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                |
-| Usage ledger and cost estimates                                            | Implemented, tested                                |
-| Budgets and reservations                                                   | Implemented, tested                                |
-| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only |
-| Knowledge records and experiments                                          | Implemented, tested                                |
-| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only     |
-| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; native side with a stand-in   |
+| Area                                                                       | State                                                              |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                                |
+| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                                |
+| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                                 |
+| Browser access from listed origins (ADR 0028)                              | Implemented, tested without a browser                              |
+| Messages from a person, as events (ADR 0026)                               | Implemented, tested; not delivered into executions                 |
+| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                                |
+| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                                |
+| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                                |
+| Usage ledger and cost estimates                                            | Implemented, tested                                                |
+| Budgets and reservations                                                   | Implemented, tested                                                |
+| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only                 |
+| Knowledge records and experiments                                          | Implemented, tested                                                |
+| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only                     |
+| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; Blood backend for one capability              |
+| Repository index: storage, ingest protocol, read routes (ADR 0022)         | Implemented, tested                                                |
+| Agent tools over the index, execution read scope (ADR 0023)                | Implemented, tested with a scripted model only                     |
+| Context selection from the index (ADR 0024)                                | Implemented; finds named code and paths, weak on plain words (E10) |
 
 ## Measured
 
@@ -41,6 +44,7 @@ Each has a file in `docs/experiments/` with method, numbers and limits.
 | E6         | Pacing avoids provider rate-limit responses that uncoordinated clients cause                |
 | E7         | A restored backup is complete and usable, and refills an empty broker (small data only)     |
 | E8         | Two nodes sharing a third node's budget never exceed it; the owner ends with what was spent |
+| E12        | A container per execution adds about one second on Docker Desktop                           |
 
 All on one machine, over loopback. None of it says anything about a network, several
 machines, or sustained load.
@@ -48,8 +52,10 @@ machines, or sustained load.
 ## Not verified
 
 - Anything across machines or a real network: latency, partitions, TLS, proxies.
-- A real native compute backend: the runner has only met a stand-in program, and no
-  backend has been benchmarked.
+- The Blood compute backend beyond one capability and one Windows machine. Its speed
+  was compared with TypeScript on that machine only (E9, E11).
+- The repository indexer on anything but this repository (about 1300 files) and small
+  fixtures, or on Linux and macOS. Search and impact have not been timed at any size.
 - A real model provider: no paid call has been made. Token mapping, rate-limit headers
   and prices are untested against real responses.
 - OpenTelemetry export with a registered SDK.
@@ -63,8 +69,10 @@ machines, or sustained load.
 
 1. An independent security review. Warren's own tests cover credential leaks,
    guessing, flooding and encrypted connections (ADR 0015), on one machine.
-2. Execution isolation for agents (ADR 0012); per-execution credentials exist. Until then
-   agents may only have harmless tools.
+2. Isolation for hostile code. Commands run in a container per execution with no
+   network (ADR 0025), which contains code the operator would run anyway; it shares the
+   host's kernel. In-process agent tools must still be harmless ones, and the LangGraph
+   adapter has no tool that asks for a sandboxed command yet.
 3. One real provider integrated and reconciled against its billing, to learn how far
    the estimates are off.
 4. Running the control plane as more than one process, or accepting it as a single

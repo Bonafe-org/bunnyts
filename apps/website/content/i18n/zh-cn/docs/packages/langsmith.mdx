@@ -1,0 +1,86 @@
+---
+sourceHash: 7415a127c233
+title: '@bunnyts/langsmith'
+seoTitle: 为 BunnyTS 智能体提供 LangSmith 链路追踪
+description: 在 LangSmith 中追踪来自 BunnyTS API 的 LangChain 运行，不添加就不会启用，并且在发送任何内容之前先对密钥进行掩码。
+---
+
+`@bunnyts/langsmith` 把 LangChain 的运行发送到 [LangSmith](https://docs.langchain.com/langsmith/home)，你可以在那里查看每个提示词、工具调用和回答，以及它的令牌用量和成本。
+
+它是可选的。没有它，[`@bunnyts/langchain`](/docs/packages/langchain) 也会报告令牌用量和 OpenTelemetry span。
+
+它的测试针对 LangSmith API 的一个本地替身运行。它还没有针对 LangSmith 本身运行过。
+
+## 安装
+
+```bash title="Terminal"
+bunny add langsmith
+bun add langsmith @langchain/core
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes} from '@bunnyts/langchain';
+import {langsmith} from '@bunnyts/langsmith';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const tracing = langsmith({apiKey: process.env.LANGSMITH_API_KEY!, project: 'support-bot'});
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
+
+export default new Bunny().use(tracing).router({
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string()}),
+    config: (args) => tracing.runConfig(args)
+  })
+});
+```
+
+只有传入了 `runConfig()` 的地方，运行才会被追踪。排队中的运行在后台发送，剩余的在关闭时发送。
+
+这个包不读取任何环境变量。当设置了 `LANGSMITH_TRACING=true` 时，LangChain 自身会为每次运行开启追踪，而且不带下面所说的任何掩码，所以请不要设置这个变量。
+
+## 发送了什么
+
+默认情况下：每次运行的输入和输出，其中包括提示词和模型的回答，以及名称、耗时、令牌数和错误。发送之前：
+
+- 名称像密钥的字段（`password`、`token`、`authorization`，以及 [`@bunnyts/log`](/docs/packages/log) 会掩码的其他字段）的值会被替换。用 `redact` 添加更多名称。
+- `secrets` 中的每个字符串，无论出现在哪里都会被替换，包括出现在提示词内部时。
+- 运行的元数据包含请求的方法和路径，不含查询字符串。
+
+按名称和按精确值进行掩码，无法识别自由文本中的个人数据。如果提示词中可能包含不得离开你服务器的内容，请不要发送任何内容：
+
+```ts
+import {langsmith} from '@bunnyts/langsmith';
+
+const tracing = langsmith({
+  apiKey: process.env.LANGSMITH_API_KEY!,
+  content: 'none',
+  secrets: [process.env.DATABASE_URL!]
+});
+```
+
+使用 `content: "none"` 时，LangSmith 只会得到名称、耗时、令牌数和错误。
+
+API 密钥应当放在服务端。不要把它放进 Web 应用或移动应用。
+
+## 传入的 trace 请求头
+
+该插件不读取请求中的 `langsmith-trace` 或 `baggage` 请求头，所以客户端无法把它的运行挂到它自己选择的 trace 上。
+
+## 选项
+
+| 选项         | 默认值           | 说明                                    |
+| ------------ | ---------------- | --------------------------------------- |
+| `apiKey`     | 必填             | 一个 LangSmith API 密钥。               |
+| `project`    | `"default"`      | LangSmith 项目。                        |
+| `endpoint`   | LangSmith 美国区 | 用于其他区域或自托管的 LangSmith。      |
+| `content`    | `"masked"`       | `"none"` 不发送任何输入或输出。         |
+| `redact`     | 无               | 更多需要掩码的字段名。                  |
+| `secrets`    | 无               | 要在任何字符串中掩码的精确值。          |
+| `sampleRate` | `1`              | 要追踪的运行所占的比例。                |
+| `metadata`   | 方法、路径       | 每次运行的元数据，来自 `req` 和 `ctx`。 |
+
+来自 [`@bunnyts/env`](/docs/packages/env) 的 `langsmithEnv()` 声明了 `LANGSMITH_API_KEY`、`LANGSMITH_PROJECT` 和 `LANGSMITH_ENDPOINT`。

@@ -33,6 +33,7 @@ const server = startServer({
   ...(config.http.tls !== undefined && { tls: config.http.tls }),
   trustedProxy: config.http.trustedProxy,
   rate: { perMinute: config.http.ratePerMinute },
+  executionRepositoryRead: config.http.executionRepositoryRead,
   corsOrigins: config.http.corsOrigins,
   onEventAppended: () => relay?.wake(),
   ...(upstream !== undefined && { upstream, onUpstreamQueued: () => forwarder?.wake() }),

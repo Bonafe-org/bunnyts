@@ -1,0 +1,231 @@
+---
+title: '@bunnyts/langchain'
+seoTitle: Serve LangChain Agents from a BunnyTS API
+description: Serve a LangChain agent as JSON and streaming routes with cancellation, token budgets per user, and API routes as agent tools.
+---
+
+`@bunnyts/langchain` serves a [LangChain](https://docs.langchain.com/oss/javascript/langchain/overview) agent, graph, or chain as two routes: one that answers with JSON and one that streams. Models, retries, fallbacks, memory, and tool calling stay LangChain's.
+
+It's tested on Bun 1.5 with `langchain` 1.6 and `@langchain/core` 1.5, using LangChain's fake models. The agent example has one more test with a real model on a local Ollama server, which doesn't run in CI. No test calls a hosted provider.
+
+## Install
+
+```bash title="Terminal"
+bunny add langchain
+bun add langchain @langchain/core
+```
+
+## Usage
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes, tokenBudget} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
+
+export default new Bunny().router({
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string().max(4_000)}),
+    input: ({body}) => ({messages: [{role: 'user', content: body.message}]}),
+    budget: tokenBudget({
+      limit: 200_000,
+      windowMs: 24 * 60 * 60 * 1000,
+      key: ({ctx}) => ctx.auth?.current?.user.id ?? ''
+    })
+  })
+});
+```
+
+`agentRoutes()` returns two routes:
+
+| Route               | Answers with                                  |
+| ------------------- | --------------------------------------------- |
+| `POST /chat`        | The run's result as JSON.                     |
+| `POST /chat/stream` | The run as server-sent events, as it happens. |
+
+`body` is required, so nothing a client sends reaches the agent unvalidated. The first argument after the path is anything with LangChain's `invoke` and `stream`.
+
+## Cancellation and timeouts
+
+The model call stops when the client disconnects or `timeoutMs` passes (120 seconds by default), so an abandoned request stops costing tokens. A timed-out JSON request answers `504` with the code `run_timeout`.
+
+This relies on the model honouring LangChain's `signal`. The chat models from LangChain's provider packages do.
+
+## Stream format
+
+Each event is named after its [stream mode](https://docs.langchain.com/oss/javascript/langgraph/streaming), `updates` and `messages` by default, with the chunk as JSON. The last event is `end` or `error`:
+
+```text
+event: messages
+data: [{"type":"ai","content":"Hel"},{"langgraph_node":"model"}]
+
+event: updates
+data: {"model":{"messages":[{"type":"ai","content":"Hello"}]}}
+
+event: end
+data: {"usage":{"total":{"inputTokens":12,"outputTokens":3,"totalTokens":15,"cacheReadTokens":0},"byModel":{},"calls":1,"callsWithoutUsage":0}}
+```
+
+Messages are sent as `{ type, content, tool_calls, ... }`. An `error` event holds a `code` and a `message`. Only the message of a `BunnyError` is sent; any other failure is reported as `run_failed`.
+
+This format is this package's own. It hasn't been tested with LangGraph's `useStream` or its SDK.
+
+Read it with [`subscribe()`](/docs/client):
+
+```ts title="client.ts"
+import {subscribe} from '@bunnyts/client';
+
+for await (const event of subscribe('/chat/stream', {
+  baseUrl: 'https://api.example.com',
+  body: {message: 'Where is my order?'}
+})) {
+  if (event.type === 'messages') console.log(JSON.parse(event.data));
+}
+```
+
+## Token budgets
+
+`tokenBudget()` limits what a user, an agent, or a workflow may spend in a window. A caller with nothing left gets `429` with the code `budget_exceeded`.
+
+A run is charged when it ends, with what its models reported. So the run that crosses the limit completes, and the next one is refused. Set `reserve` to hold an amount while a run is in flight, which stops runs that start together from all passing the check.
+
+Pass several budgets to apply them together:
+
+```ts
+import {tokenBudget} from '@bunnyts/langchain';
+
+const perUser = tokenBudget({
+  limit: 200_000,
+  windowMs: 24 * 60 * 60 * 1000,
+  key: ({ctx}) => `user:${ctx.auth?.current?.user.id ?? ''}`
+});
+const perAgent = tokenBudget({
+  limit: 5_000_000,
+  windowMs: 60 * 60 * 1000,
+  key: () => 'agent:support'
+});
+```
+
+Take `key` from what auth put on `ctx`, and not from anything the client sends.
+
+Budgets are kept in memory by default, which one process holds and a restart clears. `sqliteBudget()` from `@bunnyts/langchain/sqlite` keeps them in a file, for one server. For several servers, write a `BudgetStore` over your database: it's one method, `add(key, amount, windowMs)`.
+
+### Budgets in money
+
+BunnyTS ships no prices, because they change. Give yours, per million tokens:
+
+```ts
+import {priceTable, tokenBudget} from '@bunnyts/langchain';
+
+const budget = tokenBudget({
+  limit: 5, // in the currency of your prices
+  windowMs: 24 * 60 * 60 * 1000,
+  key: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+  cost: priceTable({'claude-sonnet-5-6': {input: 3, output: 15}})
+});
+```
+
+A model that isn't in the table is charged at the highest prices in it. The result is an estimate from token counts, and your provider's invoice is the record.
+
+## Usage
+
+`onFinish` is called once per run with its token usage, duration, and outcome (`done`, `cancelled`, `timeout`, or `error`). No prompt or answer is in it.
+
+```ts
+import {agentRoutes} from '@bunnyts/langchain';
+import {RunnableLambda} from '@langchain/core/runnables';
+import * as z from 'zod';
+
+const chain = RunnableLambda.from(async (input: {message: string}) => input.message);
+
+export const chat = agentRoutes('/chat', chain, {
+  body: z.object({message: z.string()}),
+  onFinish: (run, {ctx}) => {
+    ctx.log.info('agent run', {outcome: run.outcome, tokens: run.usage.total.totalTokens});
+  }
+});
+```
+
+With `tracer`, each model call also becomes an OpenTelemetry span with `gen_ai.*` attributes and no message content. Pass the tracer you already have, such as `trace.getTracer("agents")` from `@opentelemetry/api`. To see prompts and answers, use [`@bunnyts/langsmith`](/docs/packages/langsmith).
+
+### A tracing server you host
+
+The spans go wherever your OpenTelemetry exporter sends them, so a server you run yourself works with no extra package. This sends them to a self-hosted [Langfuse](https://langfuse.com), which reads `gen_ai.*` spans as model calls with their token counts:
+
+```ts
+import {OTLPTraceExporter} from '@opentelemetry/exporter-trace-otlp-http';
+import {BasicTracerProvider, BatchSpanProcessor} from '@opentelemetry/sdk-trace-base';
+
+const provider = new BasicTracerProvider({
+  spanProcessors: [
+    new BatchSpanProcessor(
+      new OTLPTraceExporter({
+        url: `${env.LANGFUSE_BASE_URL}/api/public/otel/v1/traces`,
+        headers: {
+          authorization: `Basic ${btoa(`${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`)}`
+        }
+      })
+    )
+  ]
+});
+const tracer = provider.getTracer('agents');
+```
+
+To send prompts and answers there as well, pass Langfuse's own LangChain handler in `config`, as `callbacks: [new CallbackHandler()]` from `@langfuse/langchain`. That handler sends message content as it is: masking is its job, not this package's.
+
+Both ways are tested in the [agent example](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/agent) against Langfuse 4 in Docker Compose with a local model. The test runs only when asked, not in CI.
+
+## API routes as tools
+
+`routeTools()` turns the routes that have [`meta.mcp`](/docs/mcp) into LangChain tools. A tool call goes through the route's validation and auth, as the user whose request started the run: their `Authorization` and `Cookie` headers are passed on, and nothing else is.
+
+```ts
+import {Bunny, ok} from '@bunnyts/core';
+import {routeTools} from '@bunnyts/langchain';
+import {createAgent} from 'langchain';
+
+const api = new Bunny()
+  .get(
+    '/orders/:id',
+    {meta: {name: 'orders_get', mcp: {description: 'Read an order by its id.'}}},
+    ({params}) => ok({id: params.id, status: 'paid'})
+  )
+  .build();
+
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: routeTools(api)});
+```
+
+So an agent can do no more than its user could by calling the API.
+
+## What LangChain already does
+
+Use LangChain's own features for these, and not a second layer here:
+
+| For                                  | Use                                                   |
+| ------------------------------------ | ----------------------------------------------------- |
+| Choosing a model by name             | `initChatModel()`                                     |
+| Retries                              | `maxRetries` on the model, `modelRetryMiddleware`     |
+| Falling back to another model        | `modelFallbackMiddleware`                             |
+| Shortening a long conversation       | `summarizationMiddleware`, `contextEditingMiddleware` |
+| Limiting model or tool calls per run | `modelCallLimitMiddleware`, `toolCallLimitMiddleware` |
+| Caching answers                      | `cache` on the model                                  |
+| Approval before a tool runs          | `humanInTheLoopMiddleware`, `interrupt()`             |
+| Threads and resuming                 | [`@bunnyts/langgraph`](/docs/packages/langgraph)      |
+| Searching your documents (RAG)       | A LangChain retriever, called from a `tool()`         |
+| Runs at once, per model              | `maxConcurrency` on the model                         |
+
+## Options
+
+| Option       | Default                   | Description                                                   |
+| ------------ | ------------------------- | ------------------------------------------------------------- |
+| `body`       | Required                  | Schema for the request body.                                  |
+| `input`      | The body                  | The runnable's input.                                         |
+| `config`     | None                      | More `RunnableConfig`, such as `context` or `recursionLimit`. |
+| `streamMode` | `["updates", "messages"]` | What the streaming route sends.                               |
+| `timeoutMs`  | `120000`                  | How long a run may take.                                      |
+| `budget`     | None                      | One `tokenBudget()` or several.                               |
+| `tracer`     | None                      | An OpenTelemetry tracer, for a span per model call.           |
+| `onFinish`   | None                      | Called once per run with its usage and outcome.               |
+| `meta`       | None                      | Route metadata for both routes.                               |

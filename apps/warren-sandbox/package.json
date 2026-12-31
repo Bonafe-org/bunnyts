@@ -1,0 +1,22 @@
+{
+  "name": "bunny-warren-sandbox",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs commands for Bunny Warren tasks inside locked-down containers. A worker: Warren itself does not depend on it.",
+  "scripts": {
+    "start": "bun src/main.ts",
+    "typecheck": "bun check",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "bunny-warren": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0"
+  },
+  "engines": {
+    "bun": ">=1.5.0"
+  }
+}

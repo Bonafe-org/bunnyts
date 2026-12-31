@@ -1,0 +1,105 @@
+---
+sourceHash: 2d43ad06da59
+title: '@bunnyts/langgraph'
+seoTitle: Треды LangGraph в API на BunnyTS
+description: Обслуживайте граф LangGraph с отдельным тредом на каждый диалог пользователя, чекпоинтами SQLite на Bun и ответами на прерывания по HTTP.
+---
+
+`@bunnyts/langgraph` обслуживает граф [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview) или агента из `createAgent()` с отдельным тредом на каждый диалог. Тред принадлежит пользователю, который его начал.
+
+Пакет построен на [`@bunnyts/langchain`](/docs/packages/langchain) и протестирован на Bun 1.5 с `@langchain/langgraph` 1.8.
+
+## Установка
+
+```bash title="Terminal"
+bunny add langgraph
+bun add @langchain/langgraph @langchain/langgraph-checkpoint-sqlite
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({
+  model: 'anthropic:claude-sonnet-5-6',
+  tools: [],
+  checkpointer: bunSqliteSaver()
+});
+
+export default new Bunny().router({
+  support: graphRoutes('/support', agent, {
+    owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+    input: z.object({message: z.string().max(4_000)}),
+    toInput: ({body}) => ({messages: [{role: 'user', content: body.input.message}]})
+  })
+});
+```
+
+| Маршрут                                 | Что делает                                      |
+| --------------------------------------- | ----------------------------------------------- |
+| `POST /support/threads/:id/runs`        | Выполняет следующий шаг и отвечает результатом. |
+| `POST /support/threads/:id/runs/stream` | То же самое в виде server-sent events.          |
+| `GET /support/threads/:id/state`        | Значения треда, следующие узлы и прерывания.    |
+| `DELETE /support/threads/:id`           | Удаляет тред.                                   |
+
+Тело запуска — `{ "input": ... }`. Потоковый маршрут, бюджеты, тайм-ауты и `onFinish` работают так же, как в [`agentRoutes()`](/docs/packages/langchain).
+
+Графу нужен чекпоинтер. Без него `graphRoutes()` выбрасывает исключение при запуске.
+
+## Чей это тред
+
+`owner` обязателен. Идентификатор треда выбирает клиент, а тред хранится под владельцем и этим идентификатором вместе. Один и тот же идентификатор у двух пользователей — это два треда, а пользователь, который запрашивает чужой тред, получает `404`. Запрос без владельца получает `401`.
+
+Возвращайте идентификатор пользователя из `ctx`, который заполнила аутентификация. Не читайте его из заголовка или тела.
+
+## Хранение тредов
+
+`bunSqliteSaver()` хранит треды в файле SQLite, по умолчанию `./.bunny/langgraph.sqlite`, поэтому они переживают перезапуск. Это собственный `SqliteSaver` из LangGraph, работающий на `bun:sqlite`: драйвер LangGraph по умолчанию, `better-sqlite3`, в Bun не загружается.
+
+Файл SQLite подходит для одного сервера. Для нескольких используйте чекпоинтер LangGraph для Postgres, который `graphRoutes()` принимает точно так же. Это сочетание здесь не тестируется.
+
+## Прерывания
+
+Граф, который вызывает `interrupt()`, останавливается и ждёт. Значение прерывания находится в состоянии треда, а запуск с телом `{ "resume": ... }` отвечает на него.
+
+```ts
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({
+  model: 'anthropic:claude-sonnet-5-6',
+  tools: [],
+  checkpointer: bunSqliteSaver()
+});
+
+export const support = graphRoutes('/support', agent, {
+  owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+  input: z.object({message: z.string()}),
+  resume: z.object({approved: z.boolean()})
+});
+```
+
+```bash title="Terminal"
+curl -X POST localhost:3000/support/threads/t1/runs \
+  -H 'content-type: application/json' -d '{"resume":{"approved":true}}'
+```
+
+Без схемы `resume` запросы на возобновление отклоняются. Ответ на прерывание часто решает, произойдёт ли что-то необратимое, поэтому проверяйте, кто может его дать: владелец треда может, а больше никто.
+
+## Параметры
+
+`graphRoutes()` принимает параметры [`agentRoutes()`](/docs/packages/langchain#options), кроме `body`, а также эти:
+
+| Параметр  | По умолчанию              | Описание                              |
+| --------- | ------------------------- | ------------------------------------- |
+| `owner`   | Обязателен                | Чей это тред.                         |
+| `input`   | Обязателен                | Схема для `input` в теле.             |
+| `resume`  | Возобновление отклоняется | Схема для `resume` в теле.            |
+| `toInput` | Входные данные            | Входные данные графа для нового шага. |

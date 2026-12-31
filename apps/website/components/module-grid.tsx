@@ -7,6 +7,8 @@ import { packageTitle } from "@/lib/package-titles"
 import { Chapter } from "./landing/chapter"
 import { type CollapseItem, Collapses } from "./landing/collapses"
 import { PillLink } from "./landing/pill-link"
+import { localizedPath } from "@/lib/i18n/paths"
+import type { LocaleCode } from "@/lib/locales"
 
 const featured = [
   {
@@ -320,6 +322,24 @@ const modules = [
     path: "M15 2L5 15H14L13 26L23 13H14Z",
   },
   {
+    name: "langchain",
+    category: "Integrations",
+    summary: "Serve a LangChain agent as JSON and SSE routes, with cancellation and token budgets.",
+    path: "M4 10A4 4 0 0 1 8 6H13A4 4 0 0 1 13 14H11M24 18A4 4 0 0 1 20 22H15A4 4 0 0 1 15 14H17",
+  },
+  {
+    name: "langgraph",
+    category: "Integrations",
+    summary: "Serve a LangGraph graph per user thread, with SQLite checkpoints and resume.",
+    path: "M4 4H10V10H4ZM18 4H24V10H18ZM11 18H17V24H11ZM7 10V14H21V10M14 14V18",
+  },
+  {
+    name: "langsmith",
+    category: "Integrations",
+    summary: "Trace LangChain runs in LangSmith, off unless added, with secrets masked.",
+    path: "M3 14H7L10 6L14 22L18 10L20 14H25",
+  },
+  {
     name: "inngest",
     category: "Integrations",
     summary: "Serve durable Inngest functions and background workflows on BunnyTS.",
@@ -414,7 +434,13 @@ export function ModuleCard({
 }
 
 /** The landing page's ecosystem chapter: the featured packages, grouped by what they are for. */
-export async function ModuleGrid({ copy }: { readonly copy: LandingCopy["ecosystem"] }) {
+export async function ModuleGrid({
+  copy,
+  locale,
+}: {
+  readonly copy: LandingCopy["ecosystem"]
+  readonly locale: LocaleCode
+}) {
   const { byName } = await loadManifests()
 
   const groups: { category: string; packages: (typeof featured)[number][] }[] = []
@@ -435,7 +461,10 @@ export async function ModuleGrid({ copy }: { readonly copy: LandingCopy["ecosyst
       <ul className="landing-packages">
         {packages.map(({ name, summary }) => (
           <li key={name}>
-            <Link href={`/docs/packages/${name}`} className="landing-package">
+            <Link
+              href={localizedPath(locale, `/docs/packages/${name}`)}
+              className="landing-package"
+            >
               <span className="landing-package-title">{packageTitle(name)}</span>
               <span className="landing-package-summary">{copy.summaries[name] ?? summary}</span>
             </Link>
@@ -457,7 +486,7 @@ export async function ModuleGrid({ copy }: { readonly copy: LandingCopy["ecosyst
             {copy.title}
           </h2>
           <div data-fade="">
-            <PillLink href="/docs/packages" dot>
+            <PillLink href={localizedPath(locale, "/docs/packages")} dot>
               {fill(copy.exploreAll, { count: PACKAGES_CATALOG.length })}
             </PillLink>
           </div>

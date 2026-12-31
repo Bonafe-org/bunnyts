@@ -43,6 +43,7 @@ PostgreSQL. See [workers.md](workers.md).
 | `src/tasks/`, `src/workers/` | Tasks, leases, the worker hub and the worker client                           |
 | `src/governor/`              | Usage ledger, price catalogs, budgets, reservations, admission of model calls |
 | `src/knowledge/`             | Knowledge records and experiments                                             |
+| `src/repository/`            | Repository index: files, symbols, imports, and the questions asked of them    |
 | `src/http/app.ts`            | Routes                                                                        |
 | `src/telemetry.ts`           | JSON logs, spans                                                              |
 
@@ -76,7 +77,7 @@ Every such change is written to the identity audit trail in the same transaction
   connections.
 - Rate limits (failed authentication, and all requests) are per address, per process
   and in memory (ADR 0015).
-- Browser pages can call the API only from origins listed at start (ADR 0025). The
+- Browser pages can call the API only from origins listed at start (ADR 0028). The
   worker WebSocket is not open to them.
 - The relay polls (500 ms) and is woken by local appends. A second API process would
   rely on the poll.

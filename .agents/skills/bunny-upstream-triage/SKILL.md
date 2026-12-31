@@ -10,7 +10,7 @@ BunnyTS is a fork of Hyper that takes upstream as a source of patches, not as a 
 ## Hard rules
 
 - **Nothing goes upstream.** No push, pull request, issue, or comment on `pontusab/hyper`. Every `gh` command names `--repo Bonafe-org/bunnyts`.
-- **Upstream never enters this repository.** Do not add it as a remote, fetch it, merge it, or cherry-pick from it here. Read it from the separate clone the script keeps at `../hyper-upstream`, whose push URL is disabled.
+- **Upstream never enters this repository.** Do not add it as a remote, fetch it, merge it, or cherry-pick from it here. Read it from the separate clone the script keeps at `hyper-upstream`, beside the main checkout, whose push URL is disabled.
 - **Triage decides; it does not port.** The output is a classification and a reason per commit. Porting is `bunny-upstream-port`, one pull request per upstream commit or logical group.
 - **Read the diff, not the title.** A commit message is a claim by its author. Classify from what the code does.
 - **Reproduce a claimed fix before accepting it.** Write a test for the bug against BunnyTS as it is, in a scratch folder outside the repository, importing `packages/<name>/src/index.ts` by absolute path. A fix for a bug that does not reproduce here is not needed here.
@@ -23,9 +23,10 @@ BunnyTS is a fork of Hyper that takes upstream as a source of patches, not as a 
 bun .agents/skills/bunny-upstream-triage/scripts/upstream-commits.ts
 ```
 
-It works from any directory. It clones or fetches upstream, then prints every commit after the fork point, oldest first, with:
+It works from any directory, branch, or worktree: it fetches `origin` and reads the ledger and the code at `origin/main`, not from the checkout. It clones or fetches upstream, then prints every commit after the fork point that is not settled, oldest first, with:
 
-- whether the ledger already names it;
+- its state: **not in the ledger**, **pending**, or **accepted, not ported**, with the class of each part; a commit pending for more than 30 days is marked overdue (ADR 0002);
+- open pull requests and `port/*` branches that name it;
 - security or breaking wording in its message or in the lines it adds to upstream's changelog (a hint about the author's words, not about the code);
 - its size and the packages it touches, each with the number of BunnyTS commits there since the rebrand: a busy package may hold our own answer in files upstream never saw;
 - which of its files BunnyTS changed after the rebrand (the patch may not apply cleanly there);
@@ -33,7 +34,11 @@ It works from any directory. It clones or fetches upstream, then prints every co
 
 `--json` gives the same as data.
 
-Skip commits the ledger already classifies as ported, adapted, or declined. Re-read the ones marked pending.
+The first lines count the states and name the settled commits whose notes say to read them again on a condition: check whether that condition now holds.
+
+**`ALREADY IN PROGRESS` ends the work on that commit** (or on the part the pull request covers): name the pull request and go on. If the script warns that it could not read pull requests, list them yourself before accepting anything. Work that is under way in another session but not pushed does not show up; `git worktree list` may show its branch.
+
+A pending commit is read again in full, and its named question answered, or the report says what answering it takes.
 
 ### 2. Read each commit
 
