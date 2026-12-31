@@ -1,5 +1,6 @@
 /** Calls Warren's repository index routes over HTTP. Documented in warren/docs/repository.md. */
 import type { FileInput } from "bunny-warren/repository"
+import { assertTokenSafeUrl } from "bunny-warren/worker"
 
 export interface StoredFile {
   readonly path: string
@@ -60,6 +61,8 @@ export class IndexClient {
   readonly #fetch: typeof fetch
 
   constructor(options: IndexClientOptions) {
+    // Refuses plain HTTP to another machine: the token would cross the network in clear.
+    assertTokenSafeUrl(options.url)
     const url = new URL(options.url)
     if (url.protocol !== "http:" && url.protocol !== "https:") {
       throw new Error("the Warren URL must be http or https")
@@ -73,6 +76,8 @@ export class IndexClient {
   async #call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
     const response = await this.#fetch(`${this.#base}${path}`, {
       method,
+      // A redirect could carry the token to another host.
+      redirect: "error",
       headers: {
         authorization: `Bearer ${this.#token}`,
         ...(body !== undefined && { "content-type": "application/json" }),

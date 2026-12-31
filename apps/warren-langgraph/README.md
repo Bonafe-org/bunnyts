@@ -101,6 +101,33 @@ continues from the last checkpoint.
 - **Checkpoints** are stored by LangGraph in a schema you choose, not in Warren's
   tables. They contain the conversation, so treat that database accordingly.
 
+## Asking about the code
+
+`repositoryTools` gives an agent six tools over Warren's
+[repository index](../warren/docs/repository.md): `search_symbols`, `file_outline`,
+`file_dependencies`, `file_dependents`, `change_impact` and `list_files`. Answers are
+short lines with `path:line` references, so the agent can decide what to read before
+spending tokens on a file.
+
+```ts nocheck
+import { repositoryTools } from "bunny-warren-langgraph/tools"
+
+const tools = repositoryTools({ warren: { baseUrl: WARREN_URL }, repository: "bunnyts" })
+const model = chatModel.bindTools(tools)
+// ...build the graph with a tool node over `tools`, then pass it to langGraphHandler.
+```
+
+- Warren must run with `WARREN_EXECUTION_REPOSITORY_READ=true` (ADR 0023). Without it
+  each tool answers that the index is not open to the task.
+- The tools act with the credential of the task that is running. Build them once; they
+  find the right credential on each call, and it is never part of the graph's state.
+  Outside a task run by `langGraphHandler` they answer that they have no task.
+- The repository must have been indexed
+  ([the indexer](../warren/docs/repository.md#the-indexer)). The tools do not search
+  file contents; that is the `code.search` compute capability, which runs as a task.
+- Names and paths come from the repository and reach the model as written. Treat a
+  repository you do not trust as untrusted input.
+
 ## Pacing
 
 With `pacing: { priority: "normal" }` the adapter asks Warren's admission endpoint before

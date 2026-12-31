@@ -56,6 +56,9 @@ the files through the compute backends, reads the declarations and imports of th
 TypeScript and JavaScript files that changed, and sends only those. Configuration and
 behaviour are in [warren/docs/repository.md](../warren/docs/repository.md#the-indexer).
 
+Start the worker with `WARREN_URL` (Warren's HTTP address) and it also runs
+`repository.index` tasks, registering the label `repository-index`.
+
 ## The Blood backend
 
 Optional. Without it everything runs in TypeScript.

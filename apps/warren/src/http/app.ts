@@ -444,7 +444,9 @@ export function createApp(deps: AppDeps): (req: Request, address?: string) => Pr
         const actor = await authenticate(deps.sql, req, guard)
         if (
           actor.execution !== undefined &&
-          !executionAllows(req.method, url.pathname, actor.execution)
+          !executionAllows(req.method, url.pathname, actor.execution, {
+            repositoryRead: deps.executionRepositoryRead === true,
+          })
         ) {
           throw new WarrenError(403, "forbidden", "not available to an execution credential")
         }

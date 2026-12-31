@@ -25,7 +25,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | LangGraph.js adapter                                                       | Implemented, tested with a scripted model only        |
 | Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; Blood backend for one capability |
 | Repository index: storage, ingest protocol, read routes (ADR 0022)         | Implemented, tested                                   |
-| Commands in a container per execution, under a policy (ADR 0025)           | Implemented, tested on Docker Desktop and in CI       |
+| Agent tools over the index, execution read scope (ADR 0023)                | Implemented, tested with a scripted model only        |
 
 ## Measured
 

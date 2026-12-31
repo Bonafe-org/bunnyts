@@ -11,12 +11,14 @@ import { SQL } from "bun"
 import { generateToken, hashToken } from "../../warren/src/auth.ts"
 import { ensureBootstrapAdmin } from "../../warren/src/bootstrap.ts"
 import { startServer, type WarrenServer } from "../../warren/src/http/server.ts"
-import { resetDatabase } from "../../warren/test/helpers.ts"
+import { Worker } from "bunny-warren/worker"
+import { resetDatabase, until } from "../../warren/test/helpers.ts"
 import type { ComputeBackend } from "../src/backend.ts"
 import { IndexClient, IndexRequestFailed } from "../src/index/client.ts"
 import { indexRepository, type IndexReport } from "../src/index/indexer.ts"
 import { NativeBackend } from "../src/native/runner.ts"
 import { TypeScriptBackend } from "../src/typescript/backend.ts"
+import { INDEX_KIND, INDEX_LABEL, indexHandler } from "../src/worker.ts"
 import { commitAll, registryFor, repository, type Workspace, writeFiles } from "./helpers.ts"
 
 const DB_URL = process.env["WARREN_TEST_DATABASE_URL"]
@@ -136,7 +138,12 @@ describe.skipIf(DB_URL === undefined)("repository indexer", () => {
     sql = new SQL(DB_URL!)
     await resetDatabase(sql)
     await ensureBootstrapAdmin(sql, hashToken(admin))
-    server = startServer({ sql, host: "127.0.0.1", port: 0 })
+    server = startServer({
+      sql,
+      host: "127.0.0.1",
+      port: 0,
+      hub: { heartbeatMs: 100, leaseTtlMs: 3000, sweepMs: 100 },
+    })
     base = `http://127.0.0.1:${server.port}`
   })
 
@@ -345,6 +352,52 @@ describe.skipIf(DB_URL === undefined)("repository indexer", () => {
     expect(failure).toBeInstanceOf(IndexRequestFailed)
     expect((failure as IndexRequestFailed).status).toBe(403)
     expect((failure as Error).message).not.toContain(agent.token)
+  })
+
+  test("a repository.index task runs the indexer as the worker", async () => {
+    await using s = await setup()
+    const w = await s.mk("worker")
+    await call("PUT", `/v1/projects/${s.projectId}/members/${w.id}`, s.owner.token, {
+      role: "member",
+    })
+    await using worker = new Worker({
+      url: `${base.replace("http", "ws")}/v1/worker/connect`,
+      token: w.token,
+      labels: [INDEX_LABEL],
+      handlers: {
+        [INDEX_KIND]: indexHandler({
+          registry: await registryFor(s.ws.root),
+          warren: { url: base, token: w.token },
+        }),
+      },
+    })
+    await worker.start()
+    const submit = async (input: Record<string, unknown>) => {
+      const t = await call("POST", `/v1/projects/${s.projectId}/tasks`, s.owner.token, {
+        kind: INDEX_KIND,
+        requiredLabels: [INDEX_LABEL],
+        input,
+      })
+      expect(t.status).toBe(201)
+      const get = async () =>
+        (await call("GET", `/v1/projects/${s.projectId}/tasks/${t.json.task.id}`, s.owner.token))
+          .json.task
+      await until(async () => ["succeeded", "failed"].includes((await get()).state), 15_000)
+      return get()
+    }
+
+    const done = await submit({ root: s.ws.root, name: "fixture" })
+    expect(done.state).toBe("succeeded")
+    expect(done.result).toMatchObject({ sent: 6, counts: { files: 6 } })
+    expect(await s.paths()).toContain("src/app.ts")
+
+    // A root the worker was not given is refused once, not retried.
+    const refused = await submit({ root: s.ws.outside, name: "fixture" })
+    expect(refused.state).toBe("failed")
+    expect(refused.attempts ?? 1).toBe(1)
+    expect(JSON.stringify(refused)).not.toContain("do not read")
+    const malformed = await submit({ root: s.ws.root, name: "fixture", surprise: true })
+    expect(malformed.state).toBe("failed")
   })
 
   test.skipIf(BLOOD === undefined)(
