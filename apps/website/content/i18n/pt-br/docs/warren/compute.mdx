@@ -1,5 +1,5 @@
 ---
-sourceHash: 2d46fdf4844c
+sourceHash: 6367cc7c365e
 title: Compute e Blood
 seoTitle: Warren Compute — trabalho determinístico sem modelo, e onde o Blood se encaixa
 description: Hash, listagem, busca e diff executados por um worker atrás de um único contrato, com um espaço para um backend nativo escrito em Blood. O que está construído, o que não está e o que foi medido.
@@ -9,14 +9,14 @@ Os agentes gastam tokens de modelo em trabalho que um programa faz com exatidão
 
 ## Status
 
-| Parte                                                                    | Estado                                                            |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| Contrato, descoberta de capacidades pelos labels dos workers             | Implementado, testado                                             |
-| Backend em TypeScript                                                    | Implementado, testado. Oferece todas as capacidades               |
-| Executor de um backend nativo (um processo por requisição)               | Implementado, testado com um programa substituto                  |
-| Um backend nativo escrito em Blood                                       | **Não está em uma release.** Em revisão, só para `content.hash`   |
-| Comparação de um backend nativo com o TypeScript                         | **Não publicada.** Os únicos números publicados são do TypeScript |
-| Limites no nível do SO para um programa nativo (arquivos, rede, memória) | Nenhum. Use um contêiner                                          |
+| Parte                                                                    | Estado                                                              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Contrato, descoberta de capacidades pelos labels dos workers             | Implementado, testado                                               |
+| Backend em TypeScript                                                    | Implementado, testado. Oferece todas as capacidades                 |
+| Executor de um backend nativo (um processo por requisição)               | Implementado, testado, também com o programa em Blood               |
+| Um backend nativo escrito em Blood                                       | Implementado só para `content.hash`. Opcional; você mesmo o compila |
+| Comparação de um backend nativo com o TypeScript                         | Publicada para `content.hash`: **o TypeScript é mais rápido**       |
+| Limites no nível do SO para um programa nativo (arquivos, rede, memória) | Nenhum. Use um contêiner                                            |
 
 ## Capacidades
 
@@ -72,9 +72,9 @@ O design torna um backend nativo seguro de adicionar e seguro de perder:
 
 ### O que o Blood traz, pelo que foi medido até agora
 
-No código publicado: nada ainda. Nenhum backend em Blood está em uma release, e a única medição publicada ([E9](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/experiments/E9-compute-backends.md)) cobre apenas o backend em TypeScript, que responde a cada carga de trabalho em um repositório de cerca de mil arquivos em menos de um segundo.
+Existe um backend em Blood para `content.hash`, e nos testes ele dá a mesma saída que o de TypeScript. Ele não é mais rápido. Calcular o hash de 1000 arquivos em um laptop Windows levou cerca de 25 ms com o TypeScript e cerca de 139 ms com o programa em Blood, contando a inicialização do processo ([PERF-0001](https://github.com/Bonafe-org/bunnyts/blob/main/docs/performance.md)). Uma comparação anterior tinha o Blood na frente, até o backend em TypeScript passar a ler vários arquivos ao mesmo tempo; o [E9](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/experiments/E9-compute-backends.md) registra as duas.
 
-Um backend em Blood para `content.hash` e as medições dele estão em revisão. Esta página vai informar os resultados quando forem integrados, e somente o que foi medido.
+Portanto, deixe `WARREN_COMPUTE_NATIVE` sem definir, a menos que uma medição sua o favoreça: um programa nativo configurado é tentado primeiro, mesmo quando é mais lento. As outras três capacidades não estão planejadas em Blood.
 
 <Callout title="Leia isto antes de esperar velocidade" tone="warn">
   O Blood é pré-alfa e chama de experimental o seu suporte a Windows. Um processo por requisição

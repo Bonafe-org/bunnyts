@@ -1,5 +1,5 @@
 ---
-sourceHash: f644771cc766
+sourceHash: 136ba9aa25b4
 title: Warren
 seoTitle: Bunny Warren — लोगों, Agents और मशीनों के बीच काम का समन्वय
 description: एक control plane जो किसी codebase के आसपास लोगों, AI agents और मशीनों द्वारा किए गए काम को दर्ज और वितरित करता है, और agents जो शुरू करते हैं उस पर एक व्यक्ति का नियंत्रण रहता है।
@@ -67,7 +67,7 @@ bun run start                 # API on 127.0.0.1:7500
 
 साफ़ शब्दों में, ताकि यहाँ कुछ भी जितना है उससे ज़्यादा न लगे:
 
-- **Execution का कोई isolation नहीं।** Worker के handlers worker process के अपने अधिकारों के साथ चलते हैं। Container का उपयोग करें।
+- **Task handlers default रूप से isolated नहीं हैं।** वे worker process के अपने अधिकारों के साथ चलते हैं। Commands के लिए एक अलग worker है, [`apps/warren-sandbox`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-sandbox), जो हर command को एक प्रतिबंधित container में चलाता है। Container शत्रुतापूर्ण code के विरुद्ध कोई सीमा नहीं है।
 - **एक ही control-plane process।** Worker connections उसकी memory में रखे जाते हैं; दूसरा process supported नहीं है।
 - **Scheduling सबसे पुराना-पहले है।** न priorities हैं, न projects के बीच fairness।
 - **Budgets और pacing cooperative हैं।** वे उन्हीं callers को बाँधते हैं जो reserve करते हैं और पहले पूछते हैं। Warren model calls को intercept नहीं करता।

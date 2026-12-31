@@ -1,5 +1,5 @@
 ---
-sourceHash: 2d46fdf4844c
+sourceHash: 6367cc7c365e
 title: 计算与 Blood
 seoTitle: Warren 计算 — 不需要模型的确定性工作，以及 Blood 的位置
 description: 哈希、列举、搜索和差异比较由 worker 在同一份契约之下运行，并为用 Blood 编写的原生后端留有位置。已构建什么、未构建什么，以及已测量了什么。
@@ -9,14 +9,14 @@ description: 哈希、列举、搜索和差异比较由 worker 在同一份契�
 
 ## 状态
 
-| 部分                                           | 状态                                                     |
-| ---------------------------------------------- | -------------------------------------------------------- |
-| 契约、通过 worker 标签发现能力                 | 已实现，已测试                                           |
-| TypeScript 后端                                | 已实现，已测试。提供每一项能力                           |
-| 原生后端的运行器（每个请求一个进程）           | 已实现，已针对一个替身程序测试                           |
-| 用 Blood 编写的原生后端                        | **未包含在任何发布版本中。** 评审中，仅限 `content.hash` |
-| 原生后端与 TypeScript 的对比                   | **未发布。** 已发布的数字只有 TypeScript 的              |
-| 对原生程序的操作系统级限制（文件、网络、内存） | 无。请使用容器                                           |
+| 部分                                           | 状态                                          |
+| ---------------------------------------------- | --------------------------------------------- |
+| 契约、通过 worker 标签发现能力                 | 已实现，已测试                                |
+| TypeScript 后端                                | 已实现，已测试。提供每一项能力                |
+| 原生后端的运行器（每个请求一个进程）           | 已实现，已测试，也用 Blood 程序测试过         |
+| 用 Blood 编写的原生后端                        | 仅为 `content.hash` 实现。可选，需要自行构建  |
+| 原生后端与 TypeScript 的对比                   | 已就 `content.hash` 发布：**TypeScript 更快** |
+| 对原生程序的操作系统级限制（文件、网络、内存） | 无。请使用容器                                |
 
 ## 能力
 
@@ -72,9 +72,9 @@ description: 哈希、列举、搜索和差异比较由 worker 在同一份契�
 
 ### Blood 带来了什么（按目前已测量的结果）
 
-就已发布的代码而言：目前还没有。没有任何 Blood 后端包含在发布版本中，唯一已发布的测量（[E9](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/experiments/E9-compute-backends.md)）只涵盖 TypeScript 后端，它在一个约一千个文件的仓库上，不到一秒就能完成每一项工作负载。
+`content.hash` 已有一个 Blood 后端，在测试中它与 TypeScript 后端给出相同的输出。它并不更快。在一台 Windows 笔记本电脑上对 1000 个文件计算哈希，TypeScript 约需 25 ms，Blood 程序约需 139 ms，包含进程启动时间（[PERF-0001](https://github.com/Bonafe-org/bunnyts/blob/main/docs/performance.md)）。更早的一次对比中 Blood 领先，直到 TypeScript 后端开始同时读取多个文件；[E9](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/experiments/E9-compute-backends.md) 记录了这两次对比。
 
-针对 `content.hash` 的 Blood 后端及其测量正在评审中。合并之后，本页会说明它们的结果，并且只说明它们测量过的内容。
+因此，除非你自己的测量结果支持它，否则请不要设置 `WARREN_COMPUTE_NATIVE`：已配置的原生程序会被优先尝试，即使它更慢。其余三项能力没有用 Blood 实现的计划。
 
 <Callout title="在期待速度之前请先读这段" tone="warn">
   Blood 处于 pre-alpha 阶段，并称其 Windows 支持为实验性的。每个请求一个进程，意味着每次调用

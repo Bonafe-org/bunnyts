@@ -1,5 +1,5 @@
 ---
-sourceHash: f644771cc766
+sourceHash: 136ba9aa25b4
 title: Warren
 seoTitle: Bunny Warren — 协调人、智能体与机器之间的工作
 description: 一个控制平面，记录并分发人、AI 智能体和机器围绕代码库所做的工作，智能体启动什么由人来决定。
@@ -66,7 +66,7 @@ bun run start                 # API on 127.0.0.1:7500
 
 直截了当地说明，免得这里的任何内容被读成超出实际的样子：
 
-- **没有执行隔离。** worker 的处理函数以 worker 进程自身的权限运行。请使用容器。
+- **任务的处理函数默认不隔离。** 它们以 worker 进程自身的权限运行。对于命令，有一个单独的 worker，[`apps/warren-sandbox`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-sandbox)，它在受限的容器中运行每一条命令。容器并不是抵御恶意代码的边界。
 - **只有一个控制平面进程。** worker 连接保存在它的内存中；不支持第二个进程。
 - **调度是最早的优先。** 没有优先级，项目之间也没有公平性。
 - **预算和节奏控制是协作式的。** 它们只约束先预留、先询问的调用方。Warren 不会拦截模型调用。

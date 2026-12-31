@@ -1,5 +1,5 @@
 ---
-sourceHash: 2d46fdf4844c
+sourceHash: 6367cc7c365e
 title: Compute और Blood
 seoTitle: Warren Compute — बिना Model का Deterministic काम, और Blood की जगह
 description: Hashing, listing, searching और diffing, जिन्हें एक worker एक ही contract के पीछे चलाता है, साथ में Blood में लिखे native backend के लिए एक slot। क्या बना है, क्या नहीं, और क्या मापा गया है।
@@ -9,14 +9,14 @@ Agents ऐसे काम पर model tokens खर्च करते है�
 
 ## स्थिति
 
-| हिस्सा                                                       | अवस्था                                                               |
-| ------------------------------------------------------------ | -------------------------------------------------------------------- |
-| Contract, worker labels के ज़रिए capabilities की discovery   | Implemented, tested                                                  |
-| TypeScript backend                                           | Implemented, tested। हर capability देता है                           |
-| Native backend के लिए runner (प्रति request एक process)      | Implemented, एक stand-in program के विरुद्ध tested                   |
-| Blood में लिखा native backend                                | **किसी release में नहीं।** Review में है, केवल `content.hash` के लिए |
-| Native backend की TypeScript से तुलना                        | **प्रकाशित नहीं।** प्रकाशित संख्याएँ केवल TypeScript की हैं          |
-| Native program पर OS-स्तर की सीमाएँ (files, network, memory) | कोई नहीं। Container का उपयोग करें                                    |
+| हिस्सा                                                       | अवस्था                                                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Contract, worker labels के ज़रिए capabilities की discovery   | Implemented, tested                                                         |
+| TypeScript backend                                           | Implemented, tested। हर capability देता है                                  |
+| Native backend के लिए runner (प्रति request एक process)      | Implemented, tested, Blood program के साथ भी                                |
+| Blood में लिखा native backend                                | केवल `content.hash` के लिए implemented। वैकल्पिक; इसे आप खुद build करते हैं |
+| Native backend की TypeScript से तुलना                        | `content.hash` के लिए प्रकाशित: **TypeScript तेज़ है**                      |
+| Native program पर OS-स्तर की सीमाएँ (files, network, memory) | कोई नहीं। Container का उपयोग करें                                           |
 
 ## Capabilities
 
@@ -72,9 +72,9 @@ Design ऐसा है कि native backend को जोड़ना भी �
 
 ### Blood क्या लाता है, अब तक के माप के अनुसार
 
-प्रकाशित code पर: अभी कुछ नहीं। कोई Blood backend किसी release में नहीं है, और एकमात्र प्रकाशित माप ([E9](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/experiments/E9-compute-backends.md)) केवल TypeScript backend को cover करता है, जो लगभग एक हज़ार files की repository पर हर workload का जवाब एक second से कम में देता है।
+`content.hash` के लिए एक Blood backend मौजूद है, और tests में वह TypeScript वाले के समान output देता है। वह ज़्यादा तेज़ नहीं है। एक Windows laptop पर 1000 files की hashing में TypeScript को लगभग 25 ms और Blood program को लगभग 139 ms लगे, process start सहित ([PERF-0001](https://github.com/Bonafe-org/bunnyts/blob/main/docs/performance.md))। इससे पहले की एक तुलना में Blood आगे था, जब तक TypeScript backend ने एक साथ कई files पढ़ना शुरू नहीं किया; [E9](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/experiments/E9-compute-backends.md) में दोनों दर्ज हैं।
 
-`content.hash` के लिए एक Blood backend और उसके माप review में हैं। उनके merge हो जाने पर यह page उनके नतीजे बताएगा, और केवल वही जो उन्होंने मापा।
+इसलिए `WARREN_COMPUTE_NATIVE` को unset ही रखें, जब तक आपका अपना माप उसके पक्ष में न हो: configure किया गया native program पहले आज़माया जाता है, भले ही वह धीमा हो। बाकी तीन capabilities को Blood में लिखने की योजना नहीं है।
 
 <Callout title="Speed की उम्मीद करने से पहले यह पढ़ें" tone="warn">
   Blood pre-alpha है और अपने Windows support को experimental कहता है। प्रति request एक process हर

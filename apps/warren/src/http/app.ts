@@ -11,6 +11,7 @@ import { NewIntervention } from "../interventions/domain.ts"
 import { sendIntervention } from "../interventions/store.ts"
 import { createTask, decideTask, getTask, listWorkers, requestCancel } from "../tasks/store.ts"
 import { knowledgeRoute } from "../knowledge/routes.ts"
+import { repositoryRoute } from "../repository/routes.ts"
 import { log, scrub, withSpan } from "../telemetry.ts"
 import {
   type AppDeps,
@@ -517,8 +518,13 @@ async function getWorkers(c: Ctx, projectId: string): Promise<Response> {
 }
 
 async function route(c: Ctx): Promise<Response> {
-  const [, v, a, b, d, e, f, extra] = c.url.pathname.split("/")
+  const segments = c.url.pathname.split("/")
+  const [, v, a, b, d, e, f, extra] = segments
   const m = c.req.method
+  // The repository index nests deeper than the rest, so it takes the path as it is.
+  if (v === "v1" && a === "projects" && b !== undefined && d === "repositories") {
+    return repositoryRoute(c, uuidParam(b, "project"), segments.slice(5))
+  }
   if (v !== "v1" || extra !== undefined) throw new WarrenError(404, "not_found", "not found")
 
   if (a === "actors" && b === undefined && m === "POST") return createActor(c)
@@ -614,7 +620,9 @@ export function createApp(deps: AppDeps): (req: Request, address?: string) => Pr
         const actor = await authenticate(deps.sql, req, guard)
         if (
           actor.execution !== undefined &&
-          !executionAllows(req.method, url.pathname, actor.execution)
+          !executionAllows(req.method, url.pathname, actor.execution, {
+            repositoryRead: deps.executionRepositoryRead === true,
+          })
         ) {
           throw new WarrenError(403, "forbidden", "not available to an execution credential")
         }

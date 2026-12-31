@@ -30,6 +30,7 @@ ignorePatterns = [
   "apps/website/content/terminal-session.json",
   "apps/website/content/**/*.mdx",
   "docs/experiments/results",
+  "apps/examples/expo/src/api",
 ]
 
 [lint]

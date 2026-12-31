@@ -9,6 +9,7 @@
     "apps/*",
     "apps/examples/*",
     "!apps/examples/desktop-next",
+    "!apps/examples/expo",
     "!apps/examples/next-heroui",
     "apps/examples/next/web"
   ],
@@ -23,10 +24,13 @@
     "docs:check": "bun run ./tools/check-docs.ts",
     "test:next": "bun run ./tools/integration-next.ts",
     "test:desktop": "bun run ./tools/integration-desktop.ts",
+    "test:expo": "bun run ./tools/integration-expo.ts",
+    "test:node": "bun run ./tools/integration-node.ts",
+    "build:client": "bun run ./tools/build-client.ts",
     "api:update": "bun run ./tools/api-surface.ts",
     "test": "bun test",
     "test:aot": "bun test --aot",
-    "test:fuzz": "bun run --filter='packages/*' test:fuzz 2>/dev/null || true",
+    "test:fuzz": "bun run --filter='@bunnyts/core' test:fuzz",
     "bench": "bun run ./tools/bench.ts",
     "bench:regression": "bun run ./tools/lab/regression.ts",
     "bench:full": "bun run ./tools/bench-suite.ts",
@@ -52,6 +56,7 @@
   "packageManager": "bun@1.5.0",
   "overrides": {
     "@modelcontextprotocol/server": "^2.3.0",
+    "glob": "^15.0.5",
     "tar": "^8.2.3",
     "zod": "^4.6.7"
   },

@@ -1,5 +1,5 @@
 ---
-sourceHash: f644771cc766
+sourceHash: 136ba9aa25b4
 title: Warren
 seoTitle: Bunny Warren — Coordenar o trabalho entre pessoas, agentes e máquinas
 description: Um plano de controlo que regista e distribui o trabalho feito em torno de uma base de código por pessoas, agentes de IA e máquinas, com uma pessoa a decidir o que os agentes iniciam.
@@ -66,7 +66,7 @@ Há três vistas de um projeto em execução, e mostram a mesma coisa porque par
 
 Dito sem rodeios, para que nada aqui pareça mais do que é:
 
-- **Sem isolamento da execução.** Os handlers de um worker são executados com os direitos do próprio processo do worker. Use um contentor.
+- **Os handlers de tarefas não são isolados por predefinição.** São executados com os direitos do próprio processo do worker. Para comandos existe um worker separado, [`apps/warren-sandbox`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-sandbox), que executa cada um num contentor restrito. Um contentor não é uma barreira contra código hostil.
 - **Um único processo do plano de controlo.** As ligações dos workers são mantidas na sua memória; não é suportado um segundo processo.
 - **O escalonamento é pelo mais antigo primeiro.** Sem prioridades e sem equidade entre projetos.
 - **Os orçamentos e o cadenciamento são cooperativos.** Vinculam quem reserva e pergunta primeiro. O Warren não interceta chamadas a modelos.

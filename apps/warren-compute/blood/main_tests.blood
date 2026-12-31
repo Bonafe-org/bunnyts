@@ -1,0 +1,96 @@
+namespace warren_compute
+
+const HELLO_SHA256: str = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+const EMPTY_SHA256: str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+/// A request line for `content.hash` over `paths_json`, a JSON array written out.
+priv fn request(capability: str, root: str, paths_json: str, max_results: u64) -> str {
+    "{\"protocol\":1,\"id\":\"r1\",\"capability\":\"$capability\",\"input\":{\"root\":\"$root\",\"paths\":$paths_json},\"limits\":{\"maxOutputBytes\":65536,\"maxResults\":$max_results},\"deadlineMs\":30000}"
+}
+
+priv fn seed() needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all("/repo/dir")?
+    std.sys.Fs.make_dir_all("/outside")?
+    std.sys.Fs.write("/repo/a.txt", b"hello")?
+    std.sys.Fs.write("/repo/empty.txt", b"")?
+    std.sys.Fs.write("/outside/secret.txt", b"do not read")?
+}
+
+priv fn answer(line: str) -> str needs { std.sys.Fs } fails { std.Malformed } {
+    respond(line).to_str()?
+}
+
+test "relative paths are accepted and anything else is not" {
+    assert is_relative_path("a.txt")
+    assert is_relative_path("dir/b.txt")
+    assert !is_relative_path("")
+    assert !is_relative_path("/etc/passwd")
+    assert !is_relative_path("../outside/secret.txt")
+    assert !is_relative_path("a/../../x")
+    assert !is_relative_path("a/./b")
+    assert !is_relative_path("a//b")
+    assert !is_relative_path("a\\b")
+    assert !is_relative_path("C:/Windows/win.ini")
+}
+
+test "containment compares whole segments" {
+    assert is_within("/repo", "/repo")
+    assert is_within("/repo", "/repo/dir/b.txt")
+    assert !is_within("/repo", "/repository/x")
+    assert !is_within("/repo", "/outside/secret.txt")
+    assert is_within("/", "/repo")
+}
+
+test "description follows the protocol" {
+    assert description() == "{\"protocol\":1,\"version\":\"0.1.0\",\"capabilities\":[\"content.hash\"]}\n"
+}
+
+test "hashes files and names what is not a file" {
+    provide { std.sys.MemFs } {
+        seed()?
+        let got = answer(request("content.hash", "/repo", "[\"a.txt\",\"empty.txt\",\"missing.txt\",\"dir\"]", 1000))?
+        let want = "{\"id\":\"r1\",\"ok\":true,\"output\":{\"algorithm\":\"sha256\",\"files\":[{\"path\":\"a.txt\",\"sha256\":\"$HELLO_SHA256\",\"bytes\":5},{\"path\":\"empty.txt\",\"sha256\":\"$EMPTY_SHA256\",\"bytes\":0},{\"path\":\"missing.txt\",\"error\":\"not_found\"},{\"path\":\"dir\",\"error\":\"not_a_file\"}]},\"truncated\":false}\n"
+        assert got == want
+    }
+}
+
+test "stops at maxResults and says so" {
+    provide { std.sys.MemFs } {
+        seed()?
+        let got = answer(request("content.hash", "/repo", "[\"a.txt\",\"empty.txt\"]", 1))?
+        assert got.contains("\"path\":\"a.txt\"")
+        assert !got.contains("empty.txt")
+        assert got.ends_with("\"truncated\":true}\n")
+    }
+}
+
+test "a path that leaves the root is refused and nothing is read" {
+    provide { std.sys.MemFs } {
+        seed()?
+        let got = answer(request("content.hash", "/repo", "[\"../outside/secret.txt\"]", 1000))?
+        assert got == "{\"id\":\"r1\",\"ok\":false,\"code\":\"invalid_input\",\"message\":\"path must be relative to the root\"}\n"
+        assert !got.contains("do not read")
+    }
+}
+
+test "another capability is unsupported" {
+    provide { std.sys.MemFs } {
+        let got = answer(request("made.up", "/repo", "[\"a.txt\"]", 1000))?
+        assert got == "{\"id\":\"r1\",\"ok\":false,\"code\":\"unsupported\",\"message\":\"capability not offered\"}\n"
+    }
+}
+
+test "input that is not a request is refused" {
+    provide { std.sys.MemFs } {
+        assert answer("not json")?.contains("\"code\":\"invalid_input\"")
+        assert answer("{\"protocol\":2}")?.contains("\"code\":\"invalid_input\"")
+        assert answer("{\"protocol\":1,\"id\":\"x\"}")?.contains("\"code\":\"invalid_input\"")
+    }
+}
+
+test "a quote in the id is escaped, not copied" {
+    provide { std.sys.MemFs } {
+        let line = "{\"protocol\":1,\"id\":\"a\\\"b\",\"capability\":\"made.up\",\"input\":{\"root\":\"/repo\",\"paths\":[]},\"limits\":{\"maxResults\":1}}"
+        assert answer(line)?.starts_with("{\"id\":\"a\\\"b\",\"ok\":false")
+    }
+}

@@ -75,7 +75,7 @@ Option 4.
 - Message text is data to every client that draws it. Control characters are refused on
   the way in, and `warren-watch` replaces them again on the way out.
 - A web page that holds a person's token can send messages in that person's name
-  (ADR 0025).
+  (ADR 0028).
 
 ## Operations
 
