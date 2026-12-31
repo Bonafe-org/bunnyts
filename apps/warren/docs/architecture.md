@@ -43,6 +43,7 @@ PostgreSQL. See [workers.md](workers.md).
 | `src/tasks/`, `src/workers/` | Tasks, leases, the worker hub and the worker client                           |
 | `src/governor/`              | Usage ledger, price catalogs, budgets, reservations, admission of model calls |
 | `src/knowledge/`             | Knowledge records and experiments                                             |
+| `src/repository/`            | Repository index: files, symbols, imports, and the questions asked of them    |
 | `src/http/app.ts`            | Routes                                                                        |
 | `src/telemetry.ts`           | JSON logs, spans                                                              |
 

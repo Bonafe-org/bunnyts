@@ -657,6 +657,57 @@ describe.skipIf(DB_URL === undefined)("security", () => {
       }
     })
 
+    test("do not reach the repository index, which the worker's own token can write", async () => {
+      const s = listen()
+      try {
+        const e = await execution(s)
+        const as = s.as(e.credential)
+        const own = s.as(e.workerActor.token)
+        const base = `/v1/projects/${e.projectId}/repositories`
+        const file = { path: "a.ts", hash: "ab".repeat(32), bytes: 1, language: "typescript" }
+
+        // The worker itself is a member and not an agent, so it may index.
+        const created = await s.call("POST", base, own, { name: "main" })
+        expect(created.status).toBe(201)
+        const repo = `${base}/${created.json.repository.id}`
+        const started = await s.call("POST", `${repo}/snapshots`, own, {})
+        expect(started.status).toBe(201)
+        const snapshot = `${repo}/snapshots/${started.json.snapshot.id}`
+        expect((await s.call("POST", `${snapshot}/batch`, own, { files: [file] })).status).toBe(200)
+
+        // The credential handed to the code it runs gets nothing: no read, no write.
+        const refused: [string, string, unknown?][] = [
+          ["GET", base],
+          ["POST", base, { name: "planted" }],
+          ["GET", repo],
+          ["GET", `${repo}/files`],
+          ["GET", `${repo}/symbols?q=a`],
+          ["GET", `${repo}/outline?path=a.ts`],
+          ["GET", `${repo}/dependencies?path=a.ts`],
+          ["GET", `${repo}/dependents?path=a.ts`],
+          ["GET", `${repo}/impact?path=a.ts`],
+          ["GET", `${repo}/duplicates`],
+          ["POST", `${repo}/snapshots`, {}],
+          ["POST", `${snapshot}/batch`, { files: [{ ...file, path: "planted.ts" }] }],
+          ["POST", `${snapshot}/complete`],
+          ["POST", `${snapshot}/abandon`],
+        ]
+        for (const [method, path, body] of refused) {
+          const r = await s.call(method, path, as, body)
+          expect([path, r.status]).toEqual([path, 403])
+        }
+        const status = await s.call("GET", repo, own)
+        expect(status.json.building.state).toBe("building")
+        const files = await s.call("GET", `${repo}/files`, own)
+        expect(files.json.files.map((f: { path: string }) => f.path)).toEqual(["a.ts"])
+        expect((await s.call("GET", base, own)).json.repositories).toHaveLength(1)
+        e.finish({})
+        await e.worker[Symbol.asyncDispose]()
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+
     test("stop working the moment the task ends", async () => {
       const s = listen()
       try {
