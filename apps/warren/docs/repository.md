@@ -6,9 +6,10 @@ this file?" and get an answer from a query, without reading files with model tok
 
 ## Status
 
-Implemented: storage, the ingest protocol and the read routes below. Not implemented:
-the indexer that fills it (a later phase, in `apps/warren-compute`), reading with an
-agent's execution credential, search by meaning, edges between repositories.
+Implemented: storage, the ingest protocol, the read routes below, and an indexer for
+TypeScript and JavaScript ([The indexer](#the-indexer)). Not implemented: reading with
+an agent's execution credential, search by meaning, edges between repositories,
+languages other than TypeScript and JavaScript.
 
 **No file contents are stored.** The index holds paths, content hashes, sizes,
 languages, symbol names with their lines, and import relationships. A request carrying
@@ -109,6 +110,74 @@ Limits, each refused with `422` (`413` for the body size):
 
 A body containing text shaped like a credential is refused (`422 secret_detected`) and
 nothing in it is stored.
+
+## The indexer
+
+`apps/warren-compute/src/index` fills the index. It runs where the repository is, as a
+command, and talks to Warren over the routes above.
+
+```sh
+WARREN_URL=http://127.0.0.1:7500 WARREN_TOKEN=wrn_... WARREN_PROJECT_ID=<uuid> \
+WARREN_INDEX_NAME=bunnyts WARREN_INDEX_ROOT=/srv/repos/bunnyts \
+bun run --cwd apps/warren-compute index        # add --full to send every file again
+```
+
+`WARREN_INDEX_EXCLUDE` takes globs separated by commas. `WARREN_COMPUTE_NATIVE` names a
+native compute program to hash with ([compute](compute.md)). The command prints a
+report as JSON: how many files were listed, skipped, sent, read by the parser, and what
+Warren stored.
+
+One run:
+
+1. **List** the files with `filesystem.scan`. In a git work tree `.gitignore` is
+   honoured.
+2. **Leave out** binary files and files whose name suggests credentials: `.env*`,
+   `*.pem`, `*.key`, key stores, `id_rsa` and its relatives, `.npmrc`, `.netrc`,
+   `.pgpass`, and `credentials` or `secrets` data files. Such a file is not opened,
+   hashed or listed in the index.
+3. **Hash** the rest with `content.hash` and compare with the hashes Warren holds.
+4. **Read** only the files whose hash differs. TypeScript and JavaScript files up to
+   2 MiB go through the TypeScript compiler's parser (nothing is type-checked or run),
+   which yields top-level declarations, public class members, and every import,
+   re-export, `import()` and `require()`. Other files are stored with path, hash, size
+   and language only.
+5. **Resolve** each import to a file of the repository: relative paths (with or without
+   extension, `.js` written for `.ts`, a directory's `index`), and packages declared by
+   a `package.json` in the repository, through `exports`, `module` or `main`. Anything
+   else, such as an npm dependency, is stored without `toPath`.
+6. **Send** batches under the body limit, then complete.
+
+What makes it incremental:
+
+- **Only the hash decides.** Timestamps are not consulted. A second run over an
+  unchanged tree reads no file and sends one small batch.
+- **Imports that changed without their file changing.** When a file appears or goes
+  away, an unchanged file's import may resolve differently. In that case, and only
+  then, the unchanged source files are read again and the ones whose imports now lead
+  elsewhere are sent. When a `package.json` changes, every source file that imports a
+  package is sent again, because the old `exports` are no longer known.
+- **A run that stops** stays `building`. The next run continues it: files already
+  stored match by hash and are only marked as seen. Corrections to imports are worked
+  out against the files the index held before the interrupted run began.
+- **A renamed file** is a new path with a known hash and a path no longer seen. Its
+  declarations are read again; the old path is removed at completion.
+
+Things to know:
+
+- A `signatureHash` is the SHA-256 of a declaration printed without comments and with
+  uniform layout. Two declarations with the same name and the same text after that are
+  duplicate candidates; a renamed parameter makes them differ.
+- Symbol names and import specifiers that look like a credential make the indexer store
+  that file without symbols or imports, and count it as `withheld`. Otherwise Warren
+  would refuse the whole batch.
+- Path aliases from `tsconfig.json` (`paths`, `baseUrl`) are not resolved.
+- Declarations inside functions, namespaces and object literals are not listed.
+- Nothing watches the file system. Run the command again after changes; a run with
+  nothing to do takes well under a second on this repository.
+
+Measured once on this repository (1268 files, 775 parsed, one laptop, PostgreSQL in a
+container on the same machine): a first run took about 3 s, and a second run with no
+changes about 0.6 s. These are single readings, not a benchmark.
 
 ## Reading
 
