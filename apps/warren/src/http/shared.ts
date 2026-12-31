@@ -19,6 +19,8 @@ export interface AppDeps {
   readonly brokerReady?: () => boolean
   /** Throttles credential guessing. Without it there is no limit (unit tests only). */
   readonly authLimiter?: FailedAuthLimiter
+  /** Lets execution credentials read their project's repository index (ADR 0023). */
+  readonly executionRepositoryRead?: boolean
   /** The node that owns the budgets of federated projects (ADR 0020). */
   readonly upstream?: Upstream
   /** Called when usage or a closing was queued for the upstream. */

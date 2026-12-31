@@ -112,7 +112,9 @@ disabled (the client stops), `4409` replaced by a newer connection,
 
 `assign` carries `credential`: a token for that lease only. It works while the lease is
 live, for the task's project, and only for `POST` on `usage`, `reservations` (and their
-`settle` and `release`) and provider `admissions`. Give it to the code that does the
+`settle` and `release`) and provider `admissions`. When Warren runs with
+`WARREN_EXECUTION_REPOSITORY_READ=true` it may also `GET` the project's repository
+index (ADR 0023). Give it to the code that does the
 work instead of the worker's own token. The client exposes it as `ctx.credential`, a
 `Redacted` that prints as `<redacted>`; call `reveal(ctx.credential)` where the request
 is made. Text shaped like a credential in progress, results or errors is masked before

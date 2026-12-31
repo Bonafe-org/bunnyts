@@ -1,9 +1,10 @@
 # E9 — Compute workloads per backend
 
 - **Date**: 2026-12-29
-- **Status**: Run for the TypeScript backend only. Expectation held. **No native
-  backend was measured, so this says nothing about Blood**, nor about how any native
-  program would compare.
+- **Status**: Run for the TypeScript backend on all four workloads, and later for the
+  Blood backend on `content.hash`, the one workload it implements
+  ([With the Blood backend](#with-the-blood-backend)). The other three have no native
+  implementation, so nothing is known about them.
 
 ## Hypothesis
 
@@ -100,10 +101,96 @@ For a later native backend, this means the measurable room is in per-file cost a
 process start-up, and that the native runner's own process per request has to be
 counted against whatever it saves.
 
+## With the Blood backend
+
+Added the same day, once a Blood program existed for `content.hash`
+(`apps/warren-compute/blood`, Blood 0.0.26). The script was run three times with the
+program as its third argument; it measures the native backend only on the cases it
+offers. Durations in milliseconds, 1000 files (6.3 MB), same machine.
+
+| Run | TypeScript cold | TypeScript warm median | Blood cold | Blood warm median |
+| --- | --------------- | ---------------------- | ---------- | ----------------- |
+| 1   | 207.7           | 184.1                  | 121.6      | 114.5             |
+| 2   | 171.6           | 160.9                  | 114.7      | 113.6             |
+| 3   | 163.6           | 175.1                  | 112.6      | 111.0             |
+
+- Blood hashed 1000 files in about 113 ms against about 170 ms: roughly a third less,
+  process start included. Both backends returned the same hashes (the parity tests).
+- **The TypeScript figures here are about half of those in the table above**, measured
+  hours earlier on the same machine with the same script. The machine was doing
+  something else then, or the file cache was colder. Compare the two backends within
+  this table only.
+- The saving is about 60 ms per thousand files. For requests of fewer than about 100
+  files Blood is slower, because starting the program costs about 6 ms
+  ([E11](E11-native-integration.md)).
+- Memory is not compared: the script reports the worker's process, not the program's.
+
+What was decided from this, before the TypeScript backend read several files at once
+(the next section reverses the first point):
+
+- **Blood stays the first choice for `content.hash` where the program is built.** The
+  gain is real and small.
+- **The other three workloads are not being written in Blood.** `filesystem.scan` and
+  `repository.diff` get their answers from `git`, which a program limited to files and
+  standard I/O cannot start; walking the directories instead lists a different set of
+  files, so the two backends would disagree. `code.search` with a regular expression
+  would need JavaScript's regular-expression semantics from another engine. Literal
+  search over given paths could be done and might gain a similar third of 0.3 s; that
+  is not enough to carry a second implementation and its parity tests.
+
+## With several files open at once
+
+Added 2026-12-30. The run above could not tell the cost of opening a file from the cost
+of hashing or matching it. Timing the stages apart on this repository (1295 files, the
+first 1000 holding 5.3 MB) did:
+
+| Stage, one file at a time                      | Milliseconds |
+| ---------------------------------------------- | ------------ |
+| Resolve the real path of 1000 files            | 49           |
+| `stat` 1000 files                              | 30           |
+| Read 1000 files                                | 31 to 43     |
+| SHA-256 of their 5.3 MB, already in memory     | 2.8          |
+| Search 6.5 MB line by line, regular expression | 9 to 10      |
+
+Hashing and matching are a few percent of the time. The rest is file-system calls made
+one after another. `content.hash` and `code.search` now keep up to 16 files open, read
+ahead of the one whose result is being used, and `content.hash` reads a file of up to
+256 KiB in one piece. Order, counts, truncation and refusals are unchanged
+(`apps/warren-compute/test/concurrent-reads.test.ts` passes on the old code too).
+
+Same script, three runs of 1 cold and 10 warm calls each, before and after, on the same
+machine within a few minutes. Milliseconds; the cold column lists the three runs.
+
+| Case                  | Items | Before: cold | Before: warm median | After: cold | After: warm median |
+| --------------------- | ----- | ------------ | ------------------- | ----------- | ------------------ |
+| `content.hash`        | 1000  | 221/186/172  | 176.6               | 46/52/42    | 41.0               |
+| `code.search literal` | 1266  | 263/204/174  | 167.0               | 70/72/77    | 58.7               |
+| `code.search regex`   | 1266  | 243/207/191  | 180.3               | 92/85/82    | 71.5               |
+| `filesystem.scan`     | 1269  | 121/71/76    | 57.7                | 70/76/69    | 54.9               |
+| `repository.diff`     | 3 / 5 | 64/75/74     | 56.1                | 65/68/60    | 55.2               |
+
+- `content.hash` takes about a quarter of the time and `code.search` about a third. The
+  two cases that were not changed did not move, which is the check that the machine was
+  in the same state for both halves.
+- What is left in `code.search` is mostly `git`: listing the files starts two git
+  processes, about 55 ms here, as `filesystem.scan` shows.
+- Peak memory of the process after eleven calls was 88 to 91 MB for `content.hash`
+  against 83 MB before, and within 3 MB for the searches.
+- More than 16 at a time was tried on the stages alone: 32 and 64 files gained 7 to 9 ms
+  per thousand files. 16 was kept, for the smaller memory bound.
+
+This also changes what a native backend can offer. The room the first run pointed at,
+per-file cost, was the cost of waiting for one file before asking for the next, and it
+is gone without a second implementation. Compared again in randomized blocks on 1000
+files ([PERF-0001](../../../../docs/performance.md)), the TypeScript backend took 25 ms and
+the Blood program 139 ms, process start included. **Blood is no longer the faster backend
+for `content.hash`.** Its program reads one file after another; whether it could read
+several at once was not tried.
+
 ## Not covered
 
-- **Any native backend, Blood included.** Nothing here supports a claim that a native
-  backend would be faster, slower, or use less memory.
+- **A native backend for anything but `content.hash`**, and the memory of the native
+  program.
 - A cold disk cache, a network or slow file system, Linux or macOS.
 - Larger repositories. One of about 1250 small files says little about 100 000 files,
   where the full listing made for every scan page and the one-file-at-a-time reads will

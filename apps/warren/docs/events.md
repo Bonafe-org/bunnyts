@@ -74,6 +74,7 @@ All are schema version 1.
 | `warren.experiment.started`                                | `{ experimentId }`                                                                                |
 | `warren.experiment.completed`                              | `{ experimentId, hypothesisHeld, repetitions, fewerRepetitionsThanPlanned }`                      |
 | `warren.experiment.abandoned`                              | `{ experimentId, note }`                                                                          |
+| `warren.repository.indexed`                                | `{ repositoryId, snapshotId, commit, files }`; `files` is a count per change                      |
 
 A message from a person is an event since
 [ADR 0026](adr/0026-human-interventions.md). Only a person's token can cause one, so a

@@ -34,6 +34,7 @@ const server = startServer({
   ...(config.http.tls !== undefined && { tls: config.http.tls }),
   trustedProxy: config.http.trustedProxy,
   rate: { perMinute: config.http.ratePerMinute },
+  executionRepositoryRead: config.http.executionRepositoryRead,
   corsOrigins: config.http.corsOrigins,
   github: {
     verify: createGithubVerifier(config.github.apiUrl),

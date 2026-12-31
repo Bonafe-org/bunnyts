@@ -475,6 +475,31 @@ describe("execution credential scope", () => {
     }
   })
 
+  test("the repository index is closed to it unless the operator opens it", () => {
+    const reads = [
+      "/v1/projects/p1/repositories",
+      "/v1/projects/p1/repositories/r1",
+      "/v1/projects/p1/repositories/r1/symbols",
+      "/v1/projects/p1/repositories/r1/impact",
+    ]
+    for (const path of reads) {
+      expect(allows("GET", path)).toBe(false)
+      expect(executionAllows("GET", path, scope, { repositoryRead: true })).toBe(true)
+    }
+    // Opening it adds reads of the index in the lease's own project, and nothing else.
+    const open = (method: string, path: string) =>
+      executionAllows(method, path, scope, { repositoryRead: true })
+    expect(open("GET", "/v1/projects/p2/repositories/r1/symbols")).toBe(false)
+    expect(open("GET", "/v1/projects/p1/tasks")).toBe(false)
+    expect(open("GET", "/v1/projects/p1")).toBe(false)
+    expect(open("GET", "/v1/projects/p1/repositories/r1/snapshots/s1/batch")).toBe(false)
+    expect(open("POST", "/v1/projects/p1/repositories")).toBe(false)
+    expect(open("POST", "/v1/projects/p1/repositories/r1/snapshots")).toBe(false)
+    expect(open("POST", "/v1/projects/p1/repositories/r1/snapshots/s1/batch")).toBe(false)
+    expect(open("DELETE", "/v1/projects/p1/repositories/r1")).toBe(false)
+    expect(open("GET", "/v2/projects/p1/repositories")).toBe(false)
+  })
+
   test("everything else is refused", () => {
     const refused: [string, string][] = [
       ["POST", "/v1/projects/p2/usage"],
@@ -488,6 +513,14 @@ describe("execution credential scope", () => {
       ["PUT", "/v1/projects/p1/members/a1"],
       ["PUT", "/v1/projects/p1/budgets/b1"],
       ["POST", "/v1/projects/p1/knowledge"],
+      ["GET", "/v1/projects/p1/repositories"],
+      ["POST", "/v1/projects/p1/repositories"],
+      ["GET", "/v1/projects/p1/repositories/r1"],
+      ["GET", "/v1/projects/p1/repositories/r1/files"],
+      ["GET", "/v1/projects/p1/repositories/r1/symbols"],
+      ["POST", "/v1/projects/p1/repositories/r1/snapshots"],
+      ["POST", "/v1/projects/p1/repositories/r1/snapshots/s1/batch"],
+      ["POST", "/v1/projects/p1/repositories/r1/snapshots/s1/complete"],
       ["POST", "/v1/projects/p1/reservations/r1/other"],
       ["POST", "/v1/projects/p1/reservations/r1"],
       ["POST", "/v1/projects/p1/usage/extra"],

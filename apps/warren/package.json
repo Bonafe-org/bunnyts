@@ -6,7 +6,9 @@
   "description": "Bunny Warren — coordination layer for engineering work done by humans, agents and machines.",
   "exports": {
     "./worker": "./src/workers/client.ts",
-    "./compute": "./src/compute/domain.ts"
+    "./compute": "./src/compute/domain.ts",
+    "./repository": "./src/repository/domain.ts",
+    "./secrets": "./src/secrets.ts"
   },
   "scripts": {
     "dev": "bun --hot src/main.ts",

@@ -1,9 +1,7 @@
-# ADR 0025 — Browser pages may call the API, from listed origins only
+# ADR 0028 — Browser pages may call the API, from listed origins only
 
 - **Status**: Accepted
 - **Date**: 2026-12-30
-
-Numbers 0022 to 0024 are taken by decisions still under review.
 
 ## Problem
 

@@ -2,13 +2,20 @@
  * SSE subscribe helper.
  *
  *   for await (const event of subscribe("/events", { baseUrl })) { ... }
+ *   for await (const event of subscribe("/chat/stream", { baseUrl, body })) { ... }
  */
 
 export const DEFAULT_MAX_EVENT_BYTES = 1_048_576
 
 export interface SubscribeOptions {
   readonly baseUrl?: string
-  readonly headers?: Record<string, string>
+  /** Sent with the request. Pass a function for values that change, such as a token. */
+  readonly headers?:
+    Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>)
+  /** Default: `GET`, or `POST` when there is a `body`. */
+  readonly method?: string
+  /** Sent as JSON, for a stream that starts from a request body. */
+  readonly body?: unknown
   readonly signal?: AbortSignal
   readonly fetch?: typeof fetch
   /** Maximum buffered size for an SSE event in bytes (default: 1 MiB). */
@@ -27,8 +34,16 @@ export async function* subscribe(
     ? `${opts.baseUrl.replace(/\/+$/, "")}${path.startsWith("/") ? path : `/${path}`}`
     : path
   const fetchImpl = opts.fetch ?? globalThis.fetch.bind(globalThis)
+  const headers = typeof opts.headers === "function" ? await opts.headers() : opts.headers
+  const hasBody = opts.body !== undefined
   const res = await fetchImpl(url, {
-    headers: { accept: "text/event-stream", ...opts.headers },
+    method: opts.method ?? (hasBody ? "POST" : "GET"),
+    headers: {
+      accept: "text/event-stream",
+      ...(hasBody && { "content-type": "application/json" }),
+      ...headers,
+    },
+    ...(hasBody && { body: JSON.stringify(opts.body) }),
     ...(opts.signal ? { signal: opts.signal } : {}),
   })
   if (!res.ok) {
@@ -62,6 +77,8 @@ export async function* subscribe(
           throw new Error(`sse: event exceeded maxEventBytes (${maxEventBytes})`)
         }
         buf = buf.slice(idx + 2)
+        // Events that arrived together are not handed over after the caller has left.
+        opts.signal?.throwIfAborted()
         const event = parseSseEvent(raw)
         if (event !== null) yield event
         idx = buf.indexOf("\n\n")
