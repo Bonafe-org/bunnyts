@@ -34,6 +34,7 @@ const server = startServer({
   trustedProxy: config.http.trustedProxy,
   rate: { perMinute: config.http.ratePerMinute },
   executionRepositoryRead: config.http.executionRepositoryRead,
+  executionProposeKinds: config.http.executionProposeKinds,
   onEventAppended: () => relay?.wake(),
   ...(upstream !== undefined && { upstream, onUpstreamQueued: () => forwarder?.wake() }),
   brokerReady: () => broker !== undefined && !broker.nc.isClosed(),

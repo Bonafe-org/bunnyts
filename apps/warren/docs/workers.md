@@ -114,7 +114,8 @@ disabled (the client stops), `4409` replaced by a newer connection,
 live, for the task's project, and only for `POST` on `usage`, `reservations` (and their
 `settle` and `release`) and provider `admissions`. When Warren runs with
 `WARREN_EXECUTION_REPOSITORY_READ=true` it may also `GET` the project's repository
-index (ADR 0023). Give it to the code that does the
+index (ADR 0023), and with `WARREN_EXECUTION_PROPOSE_KINDS` it may propose tasks of the
+kinds named there, which wait for a person (ADR 0028). Give it to the code that does the
 work instead of the worker's own token. The client exposes it as `ctx.credential`, a
 `Redacted` that prints as `<redacted>`; call `reveal(ctx.credential)` where the request
 is made. Text shaped like a credential in progress, results or errors is masked before
