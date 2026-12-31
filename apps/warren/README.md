@@ -23,18 +23,22 @@ Implemented:
   dimensions kept apart, cost estimated from a versioned price catalog.
 - Budgets per project, agent and task, with transactional reservations so concurrent
   agents cannot spend the same remaining budget.
+- Commands run for a task in a container per execution: no network, read-only, under
+  limits and an operator's policy, in a separate worker
+  ([warren-sandbox](../warren-sandbox/README.md), ADR 0025).
 - Budgets shared between Warren nodes: a project can defer its budgets to the same
   project on another node, which then decides for all of them (ADR 0020).
 - Messages from a person to a project, a member or a task, which no agent can write.
 - Knowledge records that go from observed to proposed to verified by a person, and
   structured experiment records.
+- A repository index: files, the symbols they declare and what they import, written by
+  an indexer and queried by name, by file and along the import graph. No file contents.
 - Pacing of model calls against provider rate limits, with priority classes and a
   shared cooldown when a provider says to slow down.
 - HTTP API, JSON logs with correlation ids, OpenTelemetry spans (no-op until an SDK is
   registered).
 
-Not implemented yet: execution isolation, artifacts, GitHub integration, a dashboard,
-model routing and forecasting. See [docs/architecture.md](docs/architecture.md).
+Not implemented yet: artifacts, GitHub integration, model routing and forecasting. See [docs/architecture.md](docs/architecture.md).
 
 ## Run it
 
@@ -78,18 +82,22 @@ All routes except the two probes need `Authorization: Bearer <token>`.
 | `POST /v1/projects/:id/reservations`, `.../:id/settle`, `.../:id/release`                            | owner, member                                                       | Sets capacity aside before an execution spends, then returns the rest                                                                                                                                            |
 | `POST /v1/projects/:id/knowledge`, `.../:kid/{evidence,propose,verify,reject}`, `GET .../knowledge`  | owner, member; verify and reject need a human who is not the author | Claims about the project, their evidence, and whether a person checked them                                                                                                                                      |
 | `PUT /v1/projects/:id/experiments/:eid`, `.../{start,complete,abandon}`, `GET .../experiments`       | owner, member                                                       | Structured experiment records                                                                                                                                                                                    |
+| `POST /v1/projects/:id/repositories`, `.../:rid/snapshots`, `.../:sid/{batch,complete,abandon}`      | owner, member; never an agent                                       | Writes the repository index in runs; files a run did not see are removed when it completes (ADR 0022)                                                                                                            |
+| `GET /v1/projects/:id/repositories`, `.../:rid`, `.../:rid/files`                                    | member                                                              | Repositories; the last complete run and the one in progress; files with their hashes                                                                                                                             |
+| `GET .../repositories/:rid/{symbols,outline,dependencies,dependents,impact,duplicates}`              | member                                                              | Symbol search by name, a file's outline, what it imports, what imports it, transitive dependents, duplicate candidates                                                                                           |
 | `GET /v1/governor/providers`, `PUT /v1/governor/providers/...`, `PUT /v1/governor/catalogs/:version` | any actor; admin                                                    | Provider and model registry, price catalogs                                                                                                                                                                      |
 | `PUT /v1/governor/providers/:id/limits/:model`, `GET .../limits`                                     | admin; any actor                                                    | Provider rate limits and their use in the last minute                                                                                                                                                            |
 | `POST /v1/governor/providers/:id/admissions`, `.../admissions/:id`                                   | project owner, member                                               | Asks to make a model call now; reports how it ended                                                                                                                                                              |
 
 The governor routes are described in [governor.md](docs/governor.md), knowledge and
-experiments in [knowledge.md](docs/knowledge.md).
+experiments in [knowledge.md](docs/knowledge.md), the repository index in
+[repository.md](docs/repository.md).
 
 Being an admin gives no access to projects. Access comes from membership only.
 
 A page in a browser can call these routes only when its origin is listed in
 `WARREN_CORS_ORIGINS`, which is empty by default
-([ADR 0025](docs/adr/0025-browser-clients.md)).
+([ADR 0028](docs/adr/0028-browser-clients.md)).
 
 ## Test
 
@@ -123,6 +131,7 @@ person can also approve, reject and cancel tasks there, and send messages.
 - [Resource Governor](docs/governor.md)
 - [Knowledge and experiments](docs/knowledge.md)
 - [Compute: deterministic work without a model](docs/compute.md)
+- [Repository index](docs/repository.md)
 - [LangGraph adapter](../warren-langgraph/README.md): runs agent workflows as tasks, outside this app
 - [Decision records](docs/adr/)
 - [Experiments](docs/experiments/README.md)

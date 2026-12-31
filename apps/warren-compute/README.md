@@ -10,19 +10,23 @@ in [ADR 0021](../warren/docs/adr/0021-compute-backends.md).
 
 ## Status
 
-Implemented and tested against a real Warren control plane and PostgreSQL. The native
-runner is tested against a stand-in program only: **no Blood backend exists yet**.
+Implemented and tested against a real Warren control plane and PostgreSQL. A Blood
+backend exists for `content.hash` and gives the same output as the TypeScript one in
+tests. Blood itself is pre-alpha.
 
-| Capability        | TypeScript | Stand-in native program |
-| ----------------- | ---------- | ----------------------- |
-| `content.hash`    | Yes        | Yes                     |
-| `filesystem.scan` | Yes        | No                      |
-| `code.search`     | Yes        | No                      |
-| `repository.diff` | Yes        | No                      |
+| Capability        | TypeScript | Blood |
+| ----------------- | ---------- | ----- |
+| `content.hash`    | Yes        | Yes   |
+| `filesystem.scan` | Yes        | No    |
+| `code.search`     | Yes        | No    |
+| `repository.diff` | Yes        | No    |
 
-The TypeScript backend has been timed on one machine
-([E9](../warren/docs/experiments/E9-compute-backends.md)). No native backend has been
-measured, so nothing is known about how one would compare.
+Timed on one machine ([E9](../warren/docs/experiments/E9-compute-backends.md),
+[E11](../warren/docs/experiments/E11-native-integration.md)): hashing 1000 files
+takes the TypeScript backend about 25 to 40 ms and the Blood program about 140 ms. A
+configured native program is still preferred, so leave `WARREN_COMPUTE_NATIVE` unset
+unless a measurement of your own favours it. The other capabilities are not planned in
+Blood.
 
 `filesystem.scan` and `repository.diff` use `git` when it is on `PATH`. Without it,
 scans read the directories and `repository.diff` is `unsupported`.
@@ -47,6 +51,40 @@ bun src/main.ts
 
 Without `WARREN_COMPUTE_NATIVE`, or when the program cannot be started or does not
 answer the probe, the worker logs why and runs everything in TypeScript.
+
+## Indexing a repository
+
+`bun run index` fills Warren's repository index from a work tree: it lists and hashes
+the files through the compute backends, reads the declarations and imports of the
+TypeScript and JavaScript files that changed, and sends only those. Configuration and
+behaviour are in [warren/docs/repository.md](../warren/docs/repository.md#the-indexer).
+
+Start the worker with `WARREN_URL` (Warren's HTTP address) and it also runs
+`repository.index` tasks, registering the label `repository-index`.
+
+## Searching contents for context selection
+
+`contentSearch({ registry, root })` in `src/content-search.ts` returns the function
+that `selectContext` of `bunny-warren-langgraph` takes as `content`: the files that
+mention a word, through `code.search`. It accepts only letters, digits and hyphens, so
+a question cannot supply a pattern; `root` must be one the registry may read; and a
+word in more than 40 files is reported as too common without listing any.
+
+## The Blood backend
+
+Optional. Without it everything runs in TypeScript.
+
+```sh
+# Blood 0.0.26 and Clang 16+ (on Windows also the MSVC build tools and a Windows SDK)
+cd blood
+blood test                      # the program's own tests, on an in-memory file system
+blood build -o warren_compute   # warren_compute.exe on Windows
+```
+
+Then start the worker with `WARREN_COMPUTE_NATIVE` set to the built program. The worker
+registers `compute-backend:blood`, tries it first for what it offers, and falls back to
+TypeScript, visibly, when it fails. `bun test` runs the parity tests whenever the built
+program is present; in CI a skipped parity test fails the job.
 
 ## Isolation
 

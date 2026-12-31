@@ -1,0 +1,149 @@
+---
+sourceHash: 1aead06cddc6
+title: Expo
+seoTitle: Expo और React Native से BunnyTS API को call करें
+description: Expo app में typed BunnyTS client इस्तेमाल करें, Keychain या Keystore में tokens, expire हुए tokens के renewal, TanStack Query, uploads और streams के साथ।
+---
+
+Expo app किसी BunnyTS API को उसी [typed client](/docs/client) से call करता है जो web app इस्तेमाल करता है। Expo के लिए कोई अलग package नहीं है: app बताता है कि tokens कहाँ रखे जाएँ और कौन-सा `fetch` इस्तेमाल हो।
+
+## क्या test किया गया है
+
+| कहाँ                       | नतीजा                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------ |
+| Types, Expo SDK 58 के साथ  | CI में जाँचे जाते हैं।                                                               |
+| Bun पर self-test           | पास होता है, client को उसके npm build से install करके।                               |
+| Android (emulator, API 35) | पास होता है, 13 में से 13 जाँचें, release build में।                                 |
+| iOS (simulator, macOS 26)  | पास होता है, 13 में से 13 जाँचें, locally चलने के लिए sign किए गए release build में। |
+
+दोनों एक emulator और एक simulator पर चले। इसे किसी असली phone पर नहीं चलाया गया है। iOS पर app को sign करके build करें: बिना sign किए build में Keychain नहीं होता, इसलिए `expo-secure-store` की हर call fail होती है।
+
+Self-test में एक typed call, sign-in, restore किया गया session, expire हुए token का renewal, error का status और code, cancellation, file upload, stream, WebSocket और sign-out शामिल हैं।
+
+## उदाहरण
+
+[`apps/examples/expo`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/expo) एक Expo SDK 58 app है, और [`apps/examples/expo-api`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/examples/expo-api) उसकी API है।
+
+## Client
+
+Mobile app कोई BunnyTS project नहीं है, इसलिए वह generated client इस्तेमाल करता है। इसे API से generate करें और app में commit करें:
+
+```bash title="Terminal"
+bunny client ../mobile/src/api src/app.ts
+```
+
+`@bunnyts/client` अभी npm पर नहीं है। उदाहरण इसे उस tarball से install करता है जो `bun run build:client` बनाता है।
+
+## Tokens कहाँ रखे जाते हैं
+
+Tokens को [`expo-secure-store`](https://docs.expo.dev/versions/latest/sdk/securestore/) में रखें, जो iOS पर Keychain और Android पर Keystore है। उनके लिए AsyncStorage इस्तेमाल न करें: वह एक सादी file है।
+
+```ts title="src/platform.ts" nocheck
+import * as SecureStore from 'expo-secure-store';
+
+export const secureStorage = {
+  get: (key: string) => SecureStore.getItemAsync(key),
+  set: (key: string, value: string) => SecureStore.setItemAsync(key, value),
+  remove: (key: string) => SecureStore.deleteItemAsync(key)
+};
+```
+
+Android पर app uninstall करने से वे delete हो जाते हैं। iOS पर वे app के बाद भी बचे रह सकते हैं, इसलिए sign-out को उन्हें delete करना चाहिए।
+
+## Expire हुए token को renew करना
+
+`authTransport()` हर request में access token जोड़ता है। जब server `401` के साथ जवाब देता है, तो यह आपके `refresh` को एक बार call करता है, चाहे जितनी भी requests एक साथ अस्वीकार हुई हों, और उन्हें दोबारा भेजता है।
+
+```ts title="src/session.ts"
+import {authTransport, fetchTransport} from '@bunnyts/client';
+
+const tokens = {access: null as string | null, refresh: null as string | null};
+const plain = fetchTransport({baseUrl: 'https://api.example.com'});
+
+export const transport = authTransport(plain, {
+  getToken: () => tokens.access,
+  refresh: async () => {
+    const res = await plain.request({
+      method: 'POST',
+      url: '/auth/refresh',
+      body: {refresh: tokens.refresh}
+    });
+    if (res.status === 401) return null; // The session is over.
+    if (res.status !== 200) throw new Error('Could not renew the session');
+    const pair = res.data as {access: string; refresh: string};
+    Object.assign(tokens, pair); // And store both.
+    return pair.access;
+  },
+  onSignOut: () => {
+    tokens.access = tokens.refresh = null; // And delete both from storage.
+  }
+});
+```
+
+`refresh` से `null` केवल तब लौटाएँ जब server ने refresh token को अस्वीकार किया हो। ऐसी failure के लिए जो गुज़र सकती है, जैसे network न होना, throw करें: request fail होती है और user signed in रहता है।
+
+`authTransport()` कुछ भी store नहीं करता और किसी भी runtime में काम करता है। जिस request की body एक stream है, वह दोबारा नहीं भेजी जाती।
+
+Server पर, उदाहरण के refresh tokens एक बार काम करते हैं, और दूसरी बार इस्तेमाल होने पर session ख़त्म हो जाता है, क्योंकि इसका मतलब है कि token copy किया गया था। BunnyTS में अभी tokens जारी करने वाला कोई component नहीं है; उदाहरण की `tokens.ts` न्यूनतम है।
+
+## TanStack Query
+
+Query का `signal` call को दें, ताकि screen छोड़ने पर उसकी request cancel हो जाए, और sign-out पर cache साफ़ करें:
+
+```tsx title="Profile.tsx" nocheck
+const me = useQuery({
+  queryKey: ['me'],
+  queryFn: ({signal}) => api.me({signal})
+});
+```
+
+`@bunnyts/client/tanstack-query` का `queryOptions()` नतीजे का type inferred client के साथ infer करता है, और generated client के साथ अभी नहीं।
+
+## Streams
+
+React Native का built-in `fetch` पूरा response एक साथ देता है। [`subscribe()`](/docs/client) के लिए Expo वाला दें:
+
+```ts title="stream.ts" nocheck
+import {subscribe} from '@bunnyts/client';
+import {fetch} from 'expo/fetch';
+
+for await (const event of subscribe('/ticks', {
+  baseUrl,
+  fetch: fetch as typeof globalThis.fetch
+})) {
+  console.log(event.data);
+}
+```
+
+## WebSockets
+
+[`.ws()` route](/docs/routing) app के built-in `WebSocket` को जवाब देता है। Phone का socket `Authorization` header set नहीं कर सकता, और address में रखा token logs में पहुँच जाता है, इसलिए token को एक message में भेजें और server पर उसकी जाँच करें:
+
+```ts title="socket.ts" nocheck
+const socket = new WebSocket(`${baseUrl.replace(/^http/, 'ws')}/echo`);
+socket.onopen = () => socket.send(JSON.stringify({token, text: 'hello'}));
+```
+
+`@bunnyts/client` में कोई typed WebSocket client नहीं है।
+
+## HeroUI Native
+
+उदाहरण की screens [HeroUI Native](https://heroui.com/docs/native/getting-started/quick-start) से बनी हैं: उसके `Card`, `TextField` और `Button`, जिन्हें Uniwind और Tailwind CSS v4 style करते हैं। Client और session का code इसके बारे में नहीं जानते, इसलिए कोई भी component library उसी तरह काम करती है। इसके लिए उदाहरण जो जोड़ता है वह है `global.css`, `metro.config.js`, और `App.tsx` के ऊपर के दो providers।
+
+यह web app के साथ कोई component साझा नहीं करता। Web के लिए HeroUI और HeroUI Native अलग-अलग libraries हैं जिनके हिस्सों के नाम मिलते-जुलते हैं, और BunnyTS का अपना कोई design system नहीं है। Platforms जो साझा करते हैं वह है API के types और उनके पीछे के schemas।
+
+## Secrets और addresses
+
+`EXPO_PUBLIC_` variable में रखी हर चीज़ app में compile हो जाती है और जिसके पास भी app है वह उसे पढ़ सकता है। वहाँ API का address रखें, कोई key नहीं। Model providers, payment keys और ऐसी दूसरी चीज़ें server पर रहती हैं, आपकी API के पीछे।
+
+HTTPS इस्तेमाल करें। Android default रूप से सादा HTTP अस्वीकार करता है, और उदाहरण इसकी अनुमति केवल उसी machine के server के विरुद्ध अपने test के लिए देता है।
+
+## Gate चलाएँ
+
+```bash title="Terminal"
+bun run test:expo            # types, and the self-test on Bun
+bun run test:expo --android  # also on a running emulator or device
+bun run test:expo --ios      # also on a simulator, on macOS
+```
+
+`--android` के लिए JDK 17, Android SDK, और `adb devices` में एक device चाहिए।

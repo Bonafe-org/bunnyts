@@ -17,6 +17,7 @@ describe("config", () => {
       tls: undefined,
       trustedProxy: false,
       ratePerMinute: 1200,
+      executionRepositoryRead: false,
       corsOrigins: [],
     })
     expect(c.nats.stream).toBe("WARREN_EVENTS")

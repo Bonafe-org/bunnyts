@@ -1,0 +1,86 @@
+---
+sourceHash: 7415a127c233
+title: '@bunnyts/langsmith'
+seoTitle: Трассировка в LangSmith для агентов на BunnyTS
+description: Трассируйте запуски LangChain из API на BunnyTS в LangSmith — выключено, пока не добавлено, а секреты скрываются до отправки.
+---
+
+`@bunnyts/langsmith` отправляет запуски LangChain в [LangSmith](https://docs.langchain.com/langsmith/home), где можно прочитать каждый промпт, вызов инструмента и ответ вместе с расходом токенов и стоимостью.
+
+Пакет необязателен. [`@bunnyts/langchain`](/docs/packages/langchain) сообщает о расходе токенов и создаёт спаны OpenTelemetry и без него.
+
+Его тесты выполняются с локальной заменой API LangSmith. С самим LangSmith он не запускался.
+
+## Установка
+
+```bash title="Terminal"
+bunny add langsmith
+bun add langsmith @langchain/core
+```
+
+## Использование
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes} from '@bunnyts/langchain';
+import {langsmith} from '@bunnyts/langsmith';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const tracing = langsmith({apiKey: process.env.LANGSMITH_API_KEY!, project: 'support-bot'});
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
+
+export default new Bunny().use(tracing).router({
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string()}),
+    config: (args) => tracing.runConfig(args)
+  })
+});
+```
+
+Запуск трассируется только там, где передан `runConfig()`. Запуски из очереди отправляются в фоне, а оставшиеся — при завершении работы.
+
+Пакет не читает ни одной переменной окружения. Сам LangChain включает трассировку для каждого запуска, когда задана `LANGSMITH_TRACING=true`, без какого-либо маскирования, описанного ниже, поэтому не задавайте эту переменную.
+
+## Что отправляется
+
+По умолчанию: входные и выходные данные каждого запуска, включая промпты и ответы модели, а также имена, тайминги, число токенов и ошибки. Перед отправкой:
+
+- Значения полей с именами, похожими на секрет (`password`, `token`, `authorization` и другие, которые маскирует [`@bunnyts/log`](/docs/packages/log)), заменяются. Добавляйте имена через `redact`.
+- Каждая строка из `secrets` заменяется везде, где встречается, в том числе внутри промпта.
+- Метаданные запуска содержат метод и путь запроса, без строки запроса.
+
+Маскирование по имени и по точному значению не может распознать персональные данные в свободном тексте. Если в промптах может оказаться то, что не должно покидать ваши серверы, не отправляйте содержимое:
+
+```ts
+import {langsmith} from '@bunnyts/langsmith';
+
+const tracing = langsmith({
+  apiKey: process.env.LANGSMITH_API_KEY!,
+  content: 'none',
+  secrets: [process.env.DATABASE_URL!]
+});
+```
+
+С `content: "none"` LangSmith получает только имена, тайминги, число токенов и ошибки.
+
+API-ключу место на сервере. Не помещайте его в веб- или мобильное приложение.
+
+## Входящие заголовки трассировки
+
+Плагин не читает заголовки `langsmith-trace` и `baggage` из запросов, поэтому клиент не может прикрепить свой запуск к трассе, которую выбрал сам.
+
+## Параметры
+
+| Параметр     | По умолчанию    | Описание                                                       |
+| ------------ | --------------- | -------------------------------------------------------------- |
+| `apiKey`     | Обязателен      | API-ключ LangSmith.                                            |
+| `project`    | `"default"`     | Проект в LangSmith.                                            |
+| `endpoint`   | LangSmith (США) | Для другого региона или самостоятельно развёрнутого LangSmith. |
+| `content`    | `"masked"`      | `"none"` не отправляет ни входных, ни выходных данных.         |
+| `redact`     | Нет             | Дополнительные имена полей для маскирования.                   |
+| `secrets`    | Нет             | Точные значения, которые маскируются в любой строке.           |
+| `sampleRate` | `1`             | Доля запусков, которые трассируются.                           |
+| `metadata`   | Метод, путь     | Метаданные каждого запуска, из `req` и `ctx`.                  |
+
+`langsmithEnv()` из [`@bunnyts/env`](/docs/packages/env) объявляет `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` и `LANGSMITH_ENDPOINT`.

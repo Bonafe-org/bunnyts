@@ -228,6 +228,20 @@ describe("where git cannot answer", () => {
     expect(failure.message).toBe("root is not a git work tree")
   })
 
+  test("outside a work tree the root is refused, whatever the base", async () => {
+    await using ws = await workspace()
+    const registry = await registryFor(ws.root)
+    const failure = await failureOf(
+      registry.execute(
+        "t",
+        computeRequest("repository.diff", { root: ws.root, base: "deadbeef" }),
+        live(),
+      ),
+    )
+    expect(failure.code).toBe("invalid_input")
+    expect(failure.message).toBe("root is not a git work tree")
+  })
+
   test("the inside of .git is not a work tree", async () => {
     await using ws = await repository({ "a.txt": "a" })
     await mkdir(join(ws.root, ".git", "info"), { recursive: true })

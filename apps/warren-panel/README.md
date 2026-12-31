@@ -15,7 +15,7 @@ or a login made with the HeroUI CLI.
 ## Run it
 
 Warren refuses browser pages unless their origin is listed
-([ADR 0025](../warren/docs/adr/0025-browser-clients.md)). Start Warren with:
+([ADR 0028](../warren/docs/adr/0028-browser-clients.md)). Start Warren with:
 
 ```sh
 WARREN_CORS_ORIGINS=http://127.0.0.1:2999

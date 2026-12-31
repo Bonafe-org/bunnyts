@@ -9,6 +9,8 @@ import { fill } from "@/lib/landing-copy/format"
 import type { PerformanceCopy, SuiteId } from "@/lib/landing-copy/types"
 import { Chapter } from "./landing/chapter"
 import { useScrollSteps } from "./landing/use-scroll-steps"
+import { localizedPath } from "@/lib/i18n/paths"
+import type { LocaleCode } from "@/lib/locales"
 
 interface Entry {
   readonly id: string
@@ -100,9 +102,10 @@ interface BenchmarkProps {
   readonly copy: PerformanceCopy
   /** The BCP 47 tag numbers are formatted in. */
   readonly localeTag: string
+  readonly locale: LocaleCode
 }
 
-function BenchmarkStage({ copy, localeTag }: BenchmarkProps) {
+function BenchmarkStage({ copy, localeTag, locale }: BenchmarkProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [step, select] = useScrollSteps(rootRef, SUITES.length)
   const suite = SUITES[step] ?? SUITES[0]!
@@ -160,7 +163,10 @@ function BenchmarkStage({ copy, localeTag }: BenchmarkProps) {
           workers: data.serverWorkers,
           connections: data.connections,
         })}{" "}
-        <Link href="/docs/benchmarks" className="underline underline-offset-4">
+        <Link
+          href={localizedPath(locale, "/docs/benchmarks")}
+          className="underline underline-offset-4"
+        >
           {copy.method}
         </Link>
       </p>
@@ -168,10 +174,10 @@ function BenchmarkStage({ copy, localeTag }: BenchmarkProps) {
   )
 }
 
-export function Benchmark({ copy, localeTag }: BenchmarkProps) {
+export function Benchmark({ copy, localeTag, locale }: BenchmarkProps) {
   return (
     <Chapter id="benchmarks" scene="performance" screens={SUITES.length + 1} label={copy.eyebrow}>
-      <BenchmarkStage copy={copy} localeTag={localeTag} />
+      <BenchmarkStage copy={copy} localeTag={localeTag} locale={locale} />
     </Chapter>
   )
 }

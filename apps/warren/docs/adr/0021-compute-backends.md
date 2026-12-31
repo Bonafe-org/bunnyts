@@ -133,6 +133,20 @@ What `code.search` adds:
 File contents never appear in an error message, and a backend's unexpected error is
 replaced with a fixed text before it leaves the worker.
 
+## What was measured afterwards
+
+- **Blood for `content.hash`** was about a third faster than TypeScript at 1000 files
+  until the TypeScript backend read several files at once; it is now the slower of the
+  two (E9). The registry still prefers a native program where one is configured, so
+  leave `WARREN_COMPUTE_NATIVE` unset unless a measurement of your own favours it.
+- **The other capabilities stay in TypeScript.** Two of them depend on `git`, and
+  regular-expression search depends on JavaScript's semantics; a second implementation
+  would not give the same answers, or not for a gain worth its upkeep (E9).
+- **One process per request stays.** Starting the program costs about 6 ms. A library
+  in the worker's process or a WebAssembly module could save at most that, and would
+  give up the kill on deadline, the output cap and crash containment. Blood's WASI
+  target cannot read files at all (E11).
+
 ## Migration
 
 None. One export is added to `bunny-warren`, and one new app.
