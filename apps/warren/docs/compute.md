@@ -7,15 +7,15 @@ whichever backend is available. Design and limits are in
 
 ## Status
 
-| Part                                                         | State                                                                                                  |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Contract, capability discovery through labels                | Implemented, tested                                                                                    |
-| TypeScript backend                                           | Implemented, tested                                                                                    |
-| Native backend runner (process per request)                  | Implemented, tested against a stand-in                                                                 |
-| Blood backend (`apps/warren-compute/blood`)                  | `content.hash`. Same output as TypeScript in tests                                                     |
-| Capabilities                                                 | `content.hash`, `filesystem.scan`, `code.search`, `repository.diff`. The last three in TypeScript only |
-| Performance comparison between backends                      | Not measured. [E9](experiments/E9-compute-backends.md) has TypeScript numbers only                     |
-| OS-level limits on a native program (files, network, memory) | None. Use a container                                                                                  |
+| Part                                                         | State                                                                                                                                                                    |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Contract, capability discovery through labels                | Implemented, tested                                                                                                                                                      |
+| TypeScript backend                                           | Implemented, tested                                                                                                                                                      |
+| Native backend runner (process per request)                  | Implemented, tested against a stand-in                                                                                                                                   |
+| Blood backend (`apps/warren-compute/blood`)                  | `content.hash`. Same output as TypeScript in tests                                                                                                                       |
+| Capabilities                                                 | `content.hash`, `filesystem.scan`, `code.search`, `repository.diff`. The last three in TypeScript only                                                                   |
+| Performance comparison between backends                      | `content.hash` only: TypeScript is faster, since it reads several files at once ([E9](experiments/E9-compute-backends.md), [E11](experiments/E11-native-integration.md)) |
+| OS-level limits on a native program (files, network, memory) | None. Use a container                                                                                                                                                    |
 
 ## Asking for work
 
@@ -236,5 +236,8 @@ Things to know before relying on it:
   Linux is exercised only in CI.
 - The program repeats the path checks itself, but nothing in the operating system holds
   it to them. See the security section of ADR 0021.
-- No measured comparison exists yet. Starting a process costs time on every request, so
-  the TypeScript backend is likely faster for small requests.
+- Measured on one Windows laptop: hashing 1000 files takes about 113 ms against about
+  170 ms in TypeScript, and starting the program costs about 6 ms, so below about 100
+  files TypeScript is faster (E9, E11).
+- The other capabilities stay in TypeScript, and the program stays a separate process:
+  neither WebAssembly nor a library loaded into the worker was adopted (E9, E11).

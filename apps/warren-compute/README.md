@@ -21,9 +21,12 @@ tests. Blood itself is pre-alpha.
 | `code.search`     | Yes        | No    |
 | `repository.diff` | Yes        | No    |
 
-The TypeScript backend has been timed on one machine
-([E9](../warren/docs/experiments/E9-compute-backends.md)). The Blood backend has not
-been measured, so nothing is known about how the two compare.
+Timed on one machine ([E9](../warren/docs/experiments/E9-compute-backends.md),
+[E11](../warren/docs/experiments/E11-native-integration.md)): hashing 1000 files
+takes the TypeScript backend about 25 to 40 ms and the Blood program about 140 ms. A
+configured native program is still preferred, so leave `WARREN_COMPUTE_NATIVE` unset
+unless a measurement of your own favours it. The other capabilities are not planned in
+Blood.
 
 `filesystem.scan` and `repository.diff` use `git` when it is on `PATH`. Without it,
 scans read the directories and `repository.diff` is `unsupported`.
