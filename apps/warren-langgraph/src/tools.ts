@@ -10,7 +10,7 @@
 import { tool } from "@langchain/core/tools"
 import { reveal } from "bunny-warren/worker"
 import { z } from "zod"
-import { selectContext } from "./context.ts"
+import { type ContentSearch, selectContext } from "./context.ts"
 import { currentExecution } from "./execution.ts"
 import { indexReader, NotAnswered } from "./index-reader.ts"
 
@@ -23,6 +23,11 @@ export interface RepositoryToolsOptions {
   readonly maxResults?: number
   /** Estimated tokens `find_relevant_files` may answer with. Default 1500. */
   readonly contextTokens?: number
+  /**
+   * Lets `find_relevant_files` look inside files for words that are in no name and no
+   * path. The worker must have the repository's files to offer this.
+   */
+  readonly content?: ContentSearch
 }
 
 const SYMBOL_KINDS = [
@@ -85,6 +90,7 @@ export function repositoryTools(options: RepositoryToolsOptions) {
         const selection = await selectContext(reader, {
           query: input.question,
           budget: { maxInputTokens: contextTokens },
+          ...(options.content !== undefined && { content: options.content }),
         })
         return selection.text === "" ? "nothing in the index matches the question" : selection.text
       }),

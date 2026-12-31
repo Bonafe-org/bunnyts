@@ -1,10 +1,12 @@
 # E10 — Context selection from the repository index
 
 - **Date**: 2026-12-29
-- **Status**: Run twice. The hypothesis held for questions that name something in the
+- **Status**: Run three times. The hypothesis held for questions that name something in the
   code and **failed for questions in plain words**, 6 of 10. After the selector was
   changed to match words against file paths it found 7 of 10
-  ([Second run](#second-run-with-path-matching)), still short of the 80% asked for. No
+  ([Second run](#second-run-with-path-matching)), and with a search of file contents
+  8 of 10 ([Third run](#third-run-with-a-search-of-contents)). That reaches the 80%
+  asked for at 2000 tokens, but neither later run is a clean test of it. No
   model was called, so this measures whether the right file is found, not whether a
   task is done better.
 
@@ -108,7 +110,8 @@ What the result suggests trying next:
 1. Match the question's words against file paths. Done afterwards: see the second run.
    The estimate made here, that it would find three of the four misses, was wrong; it
    found two.
-2. Search file contents with `code.search` for words that match no name.
+2. Search file contents with `code.search` for words that match no name. Done
+   afterwards: see the third run.
 3. Run the same questions through a real agent, with and without the tools, and compare
    tokens spent and answers given.
 
@@ -159,6 +162,51 @@ At 2000 tokens, the plain questions that changed:
 The conclusion above stands: named questions hold, plain questions do not reach 80%,
 and stage D stays planned.
 
+## Third run, with a search of contents
+
+2026-12-30. `selectContext` takes an optional search of file contents. It is asked
+about the words of the question, at most five, of which no form found a declared name
+or a path, and a file that mentions one gains a little. The search here is
+`contentSearch` of the compute app: `code.search` for the word at the start of a word,
+ignoring case, giving up on a word found in more than 40 files. Warren's index still
+holds no contents: the files are read where the selection runs.
+
+Like the second run, **this is not a clean test**: the questions are the ones whose
+misses suggested the change. The rule (which words, how many files) was written before
+this run and not adjusted after it.
+
+Subject: the work tree at `b28a0e2` plus this change, 1291 files, 5311 symbols, 2860
+import edges. Same machine. Both columns are from this tree, run one after the other.
+
+| Budget | Without contents: answered (plain) | With contents: answered (plain) |
+| ------ | ---------------------------------- | ------------------------------- |
+| 500    | 16 (6)                             | 16 (6)                          |
+| 1000   | 16 (6)                             | 16 (6)                          |
+| 2000   | 17 (7)                             | 18 (8)                          |
+| 4000   | 17 (7)                             | 18 (8)                          |
+
+- **One more question answered**: `How do worker heartbeats and lease expiry work?`,
+  the one the second run lost. `expiry` is in no name and in few files, and
+  `tasks/store.ts` is one of them. Its two files are ranked ninth and tenth of twelve.
+- **Nothing else moved**, named questions included.
+- **The two misses it was meant for are still missed**, for reasons the search cannot
+  help:
+  - Pacing: `scheduler.ts` never says `paced`. The other words of the question
+    (`provider`, `rate`, `limits`, `model`, `calls`) are all in names or paths, so
+    they are not searched for, and each is in 87 to 379 files anyway.
+  - Masking: `secrets.ts` does say `mask`, but so do 40 other files, one more than
+    the limit, so the word is dropped as too common.
+- **Cost**: a selection took about 250 ms against about 110 ms, and about 330 ms for
+  plain questions. Each word searched reads every file until it has seen too many.
+- At 500 and 1000 tokens nothing changes: the files found this way rank low and do not
+  fit.
+
+Plain questions now reach 8 of 10 at 2000 tokens, which is the 80% the hypothesis asked
+for. That is one question's difference on a set the selector was changed against twice,
+so it does not establish the hypothesis. What it does show is that the two remaining
+misses need either different words in the question or a search by meaning. Stage D
+stays planned.
+
 ## Reproduce
 
 ```sh
@@ -167,5 +215,5 @@ cd apps/warren
 WARREN_TEST_DATABASE_URL=postgres://... bun experiments/e10-context-selection.ts ../..
 ```
 
-The script prints the index size, one line per question at the 2000-token budget, and a
+Add `--content` after the root for the third run. The script prints the index size, one line per question at the 2000-token budget, and a
 summary per budget.

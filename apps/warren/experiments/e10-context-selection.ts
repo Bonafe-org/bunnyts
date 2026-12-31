@@ -1,6 +1,8 @@
 /**
  * E10 — context selection from the repository index. See docs/experiments/E10-context-selection.md.
- * Usage: WARREN_TEST_DATABASE_URL=... bun experiments/e10-context-selection.ts <repository root>
+ * Usage: WARREN_TEST_DATABASE_URL=... bun experiments/e10-context-selection.ts <repository root> [--content]
+ *
+ * With `--content`, selection may also search file contents through `code.search`.
  *
  * Wipes the database it is given, indexes the repository into it, and asks a fixed set
  * of questions whose answering files are labelled below. No model is called.
@@ -9,6 +11,7 @@ import { realpath, stat } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { SQL } from "bun"
 import { ComputeRegistry } from "../../warren-compute/src/backend.ts"
+import { contentSearch } from "../../warren-compute/src/content-search.ts"
 import { IndexClient } from "../../warren-compute/src/index/client.ts"
 import { indexRepository } from "../../warren-compute/src/index/indexer.ts"
 import { TypeScriptBackend } from "../../warren-compute/src/typescript/backend.ts"
@@ -186,6 +189,9 @@ const reader = indexReader({
   access: () => ({ token: owner.token, projectId }),
 })
 
+const content = process.argv.includes("--content") ? contentSearch({ registry, root }) : undefined
+out({ contentSearch: content !== undefined })
+
 for (const budget of BUDGETS) {
   const rows: {
     kind: string
@@ -200,6 +206,7 @@ for (const budget of BUDGETS) {
     const selection = await selectContext(reader, {
       query: question.ask,
       budget: { maxInputTokens: budget },
+      ...(content !== undefined && { content }),
     })
     const ms = performance.now() - started
     const chosen = selection.files.map((file) => file.path)

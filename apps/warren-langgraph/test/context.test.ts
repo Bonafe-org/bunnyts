@@ -253,6 +253,85 @@ describe("selectContext", () => {
     ])
   })
 
+  describe("with a search of contents", () => {
+    const repo: Record<string, File> = {
+      "src/scheduler.ts": { symbols: [["admit"]] },
+      "src/budget.ts": { symbols: [["reserveBudget"]] },
+      "src/notes.ts": { symbols: [["helper"]] },
+    }
+    /** Contents by word, and a record of what was asked. */
+    const contents = (asked: string[], answers: Record<string, string[] | "many">) => {
+      return async (word: string) => {
+        asked.push(word)
+        const answer = answers[word] ?? []
+        return answer === "many"
+          ? // A searcher may list what it saw before giving up; none of it counts.
+            { files: [{ path: "src/budget.ts", lines: 3 }], tooMany: true }
+          : { files: answer.map((path) => ({ path, lines: 2 })), tooMany: false }
+      }
+    }
+
+    test("a word in no name and no path finds the file that mentions it", async () => {
+      const asked: string[] = []
+      const selection = await selectContext(index(repo), {
+        query: "How are calls paced?",
+        budget: roomy,
+        content: contents(asked, { paced: ["src/scheduler.ts"] }),
+      })
+      // `calls` is searched in its shortest form; `paced` has none of four letters.
+      expect(asked.sort()).toEqual(["call", "paced"])
+      expect(selection.files.map((f) => f.path)).toEqual(["src/scheduler.ts"])
+      expect(selection.files[0]!.reasons).toEqual(["mentions paced"])
+    })
+
+    test("a word that already found a name or a path is not searched for", async () => {
+      const asked: string[] = []
+      await selectContext(index(repo), {
+        query: "the budget of the scheduler is paced",
+        budget: roomy,
+        content: contents(asked, {}),
+      })
+      // `budget` is in a name and a path, `scheduler` in a path.
+      expect(asked).toEqual(["paced"])
+    })
+
+    test("a word in too many files adds nothing, and at most five words are searched", async () => {
+      const asked: string[] = []
+      const selection = await selectContext(index(repo), {
+        query: "alpha bravo charlie delta foxtrot golf hotel",
+        budget: roomy,
+        content: contents(asked, { alpha: "many", bravo: ["src/notes.ts"] }),
+      })
+      expect(asked).toHaveLength(5)
+      expect(selection.files.map((f) => f.path)).toEqual(["src/notes.ts"])
+    })
+
+    test("a file the index does not have is left out", async () => {
+      const selection = await selectContext(index(repo), {
+        query: "paced",
+        budget: roomy,
+        content: contents([], { paced: [".env", "src/scheduler.ts"] }),
+      })
+      expect(selection.files.map((f) => f.path)).toEqual(["src/scheduler.ts"])
+    })
+
+    test("a failing search ends the selection", async () => {
+      const failing = selectContext(index(repo), {
+        query: "paced",
+        budget: roomy,
+        content: async () => {
+          throw new Error("no files here")
+        },
+      })
+      await expect(failing).rejects.toThrow("no files here")
+    })
+
+    test("without a search, such a word finds nothing", async () => {
+      const selection = await selectContext(index(repo), { query: "paced", budget: roomy })
+      expect(selection.files).toEqual([])
+    })
+  })
+
   test("nothing matching gives an empty selection", async () => {
     const selection = await selectContext(index(REPO), { query: "zzzz qqqq", budget: roomy })
     expect(selection).toMatchObject({ text: "", files: [], candidates: 0, tokensAvoided: 0 })
