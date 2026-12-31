@@ -8,9 +8,11 @@
  * started with WARREN_EXECUTION_REPOSITORY_READ=true (ADR 0023).
  */
 import { tool } from "@langchain/core/tools"
-import { assertTokenSafeUrl, reveal } from "bunny-warren/worker"
+import { reveal } from "bunny-warren/worker"
 import { z } from "zod"
-import { currentExecution, type Execution } from "./execution.ts"
+import { selectContext } from "./context.ts"
+import { currentExecution } from "./execution.ts"
+import { indexReader, NotAnswered } from "./index-reader.ts"
 
 export interface RepositoryToolsOptions {
   /** Base URL of the Warren API. */
@@ -19,6 +21,8 @@ export interface RepositoryToolsOptions {
   readonly repository: string
   /** Most lines one answer may hold. Default 40, at most 200. */
   readonly maxResults?: number
+  /** Estimated tokens `find_relevant_files` may answer with. Default 1500. */
+  readonly contextTokens?: number
 }
 
 const SYMBOL_KINDS = [
@@ -40,71 +44,19 @@ const Path = z
   .max(1024)
   .describe("File path relative to the repository root, with forward slashes")
 
-interface SymbolRow {
-  path: string
-  name: string
-  kind: string
-  exported: boolean
-  startLine: number
-  endLine: number
-}
-interface Edge {
-  path: string
-  specifier: string
-  kind: string
-  toPath: string | null
-}
-
-class Refused extends Error {}
-
 export function repositoryTools(options: RepositoryToolsOptions) {
-  assertTokenSafeUrl(options.warren.baseUrl)
-  const base = options.warren.baseUrl.replace(/\/$/, "")
+  const reader = indexReader({
+    warren: options.warren,
+    repository: options.repository,
+    access: () => {
+      const execution = currentExecution()
+      return execution === undefined
+        ? undefined
+        : { token: reveal(execution.credential), projectId: execution.projectId }
+    },
+  })
   const most = Math.min(200, Math.max(1, Math.trunc(options.maxResults ?? 40)))
-  /** Repository id by project: one tool set may serve tasks of several projects. */
-  const ids = new Map<string, string>()
-
-  async function get(execution: Execution, path: string): Promise<unknown> {
-    const response = await fetch(`${base}/v1/projects/${execution.projectId}/repositories${path}`, {
-      headers: { authorization: `Bearer ${reveal(execution.credential)}` },
-      // A redirect could carry the token to another host.
-      redirect: "error",
-    })
-    const answer = (await response.json().catch(() => null)) as {
-      error?: { code?: unknown; message?: unknown }
-    } | null
-    if (response.ok && answer !== null) return answer
-    const code = typeof answer?.error?.code === "string" ? answer.error.code : "unknown"
-    if (response.status === 404) throw new Refused("not in the index")
-    if (response.status === 403) {
-      throw new Refused("the repository index is not open to this task (ask an operator)")
-    }
-    if (response.status === 400 || response.status === 422) {
-      const message = typeof answer?.error?.message === "string" ? answer.error.message : code
-      throw new Refused(`invalid request: ${message}`)
-    }
-    throw new Error(`warren answered ${response.status} ${code}`)
-  }
-
-  async function ask(area: string, query: Record<string, string | undefined>): Promise<unknown> {
-    const execution = currentExecution()
-    if (execution === undefined) throw new Refused("this tool only works inside a Warren task")
-    let id = ids.get(execution.projectId)
-    if (id === undefined) {
-      const listed = (await get(execution, "?limit=500")) as {
-        repositories: { id: string; name: string }[]
-      }
-      id = listed.repositories.find((r) => r.name === options.repository)?.id
-      if (id === undefined)
-        throw new Refused(`no repository named ${options.repository} is indexed`)
-      ids.set(execution.projectId, id)
-    }
-    const search = new URLSearchParams()
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined) search.set(key, value)
-    }
-    return get(execution, `/${id}${area}?${search}`)
-  }
+  const contextTokens = Math.min(20_000, Math.max(200, Math.trunc(options.contextTokens ?? 1500)))
 
   /** Runs one question; what the agent cannot fix by itself is thrown, the rest is told. */
   const answering =
@@ -113,7 +65,7 @@ export function repositoryTools(options: RepositoryToolsOptions) {
       try {
         return await work(input)
       } catch (err) {
-        if (err instanceof Refused) return err.message
+        if (err instanceof NotAnswered) return err.message
         throw err
       }
     }
@@ -126,17 +78,30 @@ export function repositoryTools(options: RepositoryToolsOptions) {
       ? `${shown.join("\n")}\n(more results exist; narrow the question)`
       : shown.join("\n")
   }
-  const limit = String(most + 1)
 
   return [
     tool(
+      answering(async (input: { question: string }) => {
+        const selection = await selectContext(reader, {
+          query: input.question,
+          budget: { maxInputTokens: contextTokens },
+        })
+        return selection.text === "" ? "nothing in the index matches the question" : selection.text
+      }),
+      {
+        name: "find_relevant_files",
+        description:
+          "Given a question or task in plain words, list the files most likely to matter, each with why it was chosen and what it declares (with line ranges). Start here when you do not know where to look.",
+        schema: z.object({ question: z.string().min(1).max(2000) }),
+      },
+    ),
+    tool(
       answering(async (input: { query: string; kind?: string; exportedOnly?: boolean }) => {
-        const { symbols } = (await ask("/symbols", {
-          q: input.query,
-          kind: input.kind,
-          exported: input.exportedOnly === true ? "true" : undefined,
-          limit,
-        })) as { symbols: SymbolRow[] }
+        const symbols = await reader.symbols(input.query, {
+          ...(input.kind !== undefined && { kind: input.kind }),
+          ...(input.exportedOnly === true && { exported: true }),
+          limit: most + 1,
+        })
         return lines(
           symbols.map(
             (s) => `${s.path}:${s.startLine} ${s.exported ? "export " : ""}${s.kind} ${s.name}`,
@@ -158,10 +123,7 @@ export function repositoryTools(options: RepositoryToolsOptions) {
     ),
     tool(
       answering(async (input: { path: string }) => {
-        const { file, symbols } = (await ask("/outline", { path: input.path })) as {
-          file: { bytes: number; language: string }
-          symbols: SymbolRow[]
-        }
+        const { file, symbols } = await reader.outline(input.path)
         return lines(
           [
             `${input.path} (${file.language}, ${file.bytes} bytes)`,
@@ -183,7 +145,7 @@ export function repositoryTools(options: RepositoryToolsOptions) {
     ),
     tool(
       answering(async (input: { path: string }) => {
-        const { edges } = (await ask("/dependencies", { path: input.path })) as { edges: Edge[] }
+        const edges = await reader.dependencies(input.path)
         return lines(
           edges.map((e) => `${e.kind} ${e.specifier}${e.toPath === null ? "" : ` -> ${e.toPath}`}`),
           false,
@@ -199,10 +161,7 @@ export function repositoryTools(options: RepositoryToolsOptions) {
     ),
     tool(
       answering(async (input: { path: string }) => {
-        const { edges, truncated } = (await ask("/dependents", { path: input.path, limit })) as {
-          edges: Edge[]
-          truncated: boolean
-        }
+        const { edges, truncated } = await reader.dependents(input.path, most + 1)
         return lines([...new Set(edges.map((e) => e.path))], truncated, "no file imports it")
       }),
       {
@@ -213,11 +172,10 @@ export function repositoryTools(options: RepositoryToolsOptions) {
     ),
     tool(
       answering(async (input: { path: string; depth?: number }) => {
-        const { files, truncated } = (await ask("/impact", {
-          path: input.path,
-          depth: input.depth === undefined ? undefined : String(input.depth),
-          limit,
-        })) as { files: { path: string; distance: number }[]; truncated: boolean }
+        const { files, truncated } = await reader.impact(input.path, {
+          ...(input.depth !== undefined && { depth: input.depth }),
+          limit: most + 1,
+        })
         return lines(
           files.map((f) => `${f.distance} ${f.path}`),
           truncated,
@@ -233,13 +191,7 @@ export function repositoryTools(options: RepositoryToolsOptions) {
     ),
     tool(
       answering(async (input: { prefix?: string }) => {
-        const { files, next } = (await ask("/files", {
-          prefix: input.prefix,
-          limit: String(most),
-        })) as {
-          files: { path: string }[]
-          next: string | null
-        }
+        const { files, next } = await reader.files(input.prefix, most)
         return lines(
           files.map((f) => f.path),
           next !== null,

@@ -10,22 +10,23 @@ has had no security review, and has no users.**
 Tested means automated tests against real PostgreSQL and NATS on one laptop, including
 failure cases (duplicates, restarts, disconnections, concurrency).
 
-| Area                                                                       | State                                                 |
-| -------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                   |
-| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                   |
-| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                    |
-| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                   |
-| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                   |
-| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                   |
-| Usage ledger and cost estimates                                            | Implemented, tested                                   |
-| Budgets and reservations                                                   | Implemented, tested                                   |
-| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only    |
-| Knowledge records and experiments                                          | Implemented, tested                                   |
-| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only        |
-| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; Blood backend for one capability |
-| Repository index: storage, ingest protocol, read routes (ADR 0022)         | Implemented, tested                                   |
-| Agent tools over the index, execution read scope (ADR 0023)                | Implemented, tested with a scripted model only        |
+| Area                                                                       | State                                                    |
+| -------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                      |
+| Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                      |
+| Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                       |
+| Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                      |
+| Tasks, leases with fencing, cancellation, reconnection                     | Implemented, tested                                      |
+| Worker protocol (WebSocket + MessagePack) and client                       | Implemented, tested                                      |
+| Usage ledger and cost estimates                                            | Implemented, tested                                      |
+| Budgets and reservations                                                   | Implemented, tested                                      |
+| Pacing against provider rate limits                                        | Implemented, tested with a simulated provider only       |
+| Knowledge records and experiments                                          | Implemented, tested                                      |
+| LangGraph.js adapter                                                       | Implemented, tested with a scripted model only           |
+| Compute contract and worker (ADR 0021), one capability                     | Implemented, tested; Blood backend for one capability    |
+| Repository index: storage, ingest protocol, read routes (ADR 0022)         | Implemented, tested                                      |
+| Agent tools over the index, execution read scope (ADR 0023)                | Implemented, tested with a scripted model only           |
+| Context selection from the index (ADR 0024)                                | Implemented; finds named code, weak on plain words (E10) |
 
 ## Measured
 
