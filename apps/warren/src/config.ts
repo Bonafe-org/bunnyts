@@ -41,6 +41,12 @@ const Env = z.object({
    * could choose their own address and escape the limit on failed logins.
    */
   WARREN_TRUSTED_PROXY: Flag,
+  /**
+   * Lets the credential of a running task read its project's repository index: paths,
+   * symbol names and imports, never file contents. Off by default, because it widens
+   * what code run by a worker can see (ADR 0023).
+   */
+  WARREN_EXECUTION_REPOSITORY_READ: Flag,
   /** Requests accepted from one client address per minute, authenticated or not. */
   WARREN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(1200),
   /**
@@ -120,6 +126,7 @@ export interface Config {
     readonly tls: { readonly certFile: string; readonly keyFile: string } | undefined
     readonly trustedProxy: boolean
     readonly ratePerMinute: number
+    readonly executionRepositoryRead: boolean
     /** Origins of browser pages that may read responses. Empty: none. */
     readonly corsOrigins: readonly string[]
   }
@@ -228,6 +235,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       tls,
       trustedProxy: e.WARREN_TRUSTED_PROXY,
       ratePerMinute: e.WARREN_RATE_LIMIT_PER_MINUTE,
+      executionRepositoryRead: e.WARREN_EXECUTION_REPOSITORY_READ,
       corsOrigins,
     },
     upstream:

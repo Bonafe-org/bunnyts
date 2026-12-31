@@ -1,0 +1,104 @@
+---
+title: '@bunnyts/langgraph'
+seoTitle: Serve LangGraph Threads from a BunnyTS API
+description: Serve a LangGraph graph with one thread per user conversation, SQLite checkpoints on Bun, and interrupts answered over HTTP.
+---
+
+`@bunnyts/langgraph` serves a [LangGraph](https://docs.langchain.com/oss/javascript/langgraph/overview) graph, or an agent from `createAgent()`, with one thread per conversation. A thread belongs to the user who started it.
+
+It builds on [`@bunnyts/langchain`](/docs/packages/langchain), and is tested on Bun 1.5 with `@langchain/langgraph` 1.8.
+
+## Install
+
+```bash title="Terminal"
+bunny add langgraph
+bun add @langchain/langgraph @langchain/langgraph-checkpoint-sqlite
+```
+
+## Usage
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({
+  model: 'anthropic:claude-sonnet-5-6',
+  tools: [],
+  checkpointer: bunSqliteSaver()
+});
+
+export default new Bunny().router({
+  support: graphRoutes('/support', agent, {
+    owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+    input: z.object({message: z.string().max(4_000)}),
+    toInput: ({body}) => ({messages: [{role: 'user', content: body.input.message}]})
+  })
+});
+```
+
+| Route                                   | Does                                             |
+| --------------------------------------- | ------------------------------------------------ |
+| `POST /support/threads/:id/runs`        | Runs the next step and answers with the result.  |
+| `POST /support/threads/:id/runs/stream` | The same, as server-sent events.                 |
+| `GET /support/threads/:id/state`        | The thread's values, next nodes, and interrupts. |
+| `DELETE /support/threads/:id`           | Deletes the thread.                              |
+
+The body of a run is `{ "input": ... }`. The streaming route, budgets, timeouts, and `onFinish` work as in [`agentRoutes()`](/docs/packages/langchain).
+
+The graph needs a checkpointer. `graphRoutes()` throws at startup without one.
+
+## Whose thread it is
+
+`owner` is required. The client picks a thread's id, and the thread is stored under the owner and that id together. The same id from two users is two threads, and a user who asks for someone else's gets `404`. A request with no owner gets `401`.
+
+Return the user's id from `ctx`, which auth filled in. Don't read it from a header or the body.
+
+## Keeping threads
+
+`bunSqliteSaver()` keeps threads in a SQLite file, `./.bunny/langgraph.sqlite` by default, so they survive a restart. It's LangGraph's own `SqliteSaver` running on `bun:sqlite`: LangGraph's default driver, `better-sqlite3`, doesn't load in Bun.
+
+A SQLite file suits one server. For several, use LangGraph's Postgres checkpointer, which `graphRoutes()` takes the same way. That combination isn't tested here.
+
+## Interrupts
+
+A graph that calls `interrupt()` stops and waits. The interrupt's value is in the thread's state, and a run whose body is `{ "resume": ... }` answers it.
+
+```ts
+import {graphRoutes} from '@bunnyts/langgraph';
+import {bunSqliteSaver} from '@bunnyts/langgraph/sqlite';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const agent = createAgent({
+  model: 'anthropic:claude-sonnet-5-6',
+  tools: [],
+  checkpointer: bunSqliteSaver()
+});
+
+export const support = graphRoutes('/support', agent, {
+  owner: ({ctx}) => ctx.auth?.current?.user.id ?? '',
+  input: z.object({message: z.string()}),
+  resume: z.object({approved: z.boolean()})
+});
+```
+
+```bash title="Terminal"
+curl -X POST localhost:3000/support/threads/t1/runs \
+  -H 'content-type: application/json' -d '{"resume":{"approved":true}}'
+```
+
+Without a `resume` schema, requests that resume are refused. The answer to an interrupt often decides whether something irreversible happens, so check who may give it: the thread's owner can, and nobody else.
+
+## Options
+
+`graphRoutes()` takes the options of [`agentRoutes()`](/docs/packages/langchain#options) except `body`, and these:
+
+| Option    | Default        | Description                       |
+| --------- | -------------- | --------------------------------- |
+| `owner`   | Required       | Whose thread it is.               |
+| `input`   | Required       | Schema for `input` in the body.   |
+| `resume`  | Resume refused | Schema for `resume` in the body.  |
+| `toInput` | The input      | The graph's input for a new step. |

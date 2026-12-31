@@ -1,0 +1,85 @@
+---
+title: '@bunnyts/langsmith'
+seoTitle: LangSmith Tracing for BunnyTS Agents
+description: Trace LangChain runs from a BunnyTS API in LangSmith, off unless added, with secrets masked before anything is sent.
+---
+
+`@bunnyts/langsmith` sends LangChain runs to [LangSmith](https://docs.langchain.com/langsmith/home), where you can read each prompt, tool call, and answer, with its token usage and cost.
+
+It's optional. [`@bunnyts/langchain`](/docs/packages/langchain) reports token usage and OpenTelemetry spans without it.
+
+Its tests run against a local stand-in for the LangSmith API. It hasn't been run against LangSmith itself.
+
+## Install
+
+```bash title="Terminal"
+bunny add langsmith
+bun add langsmith @langchain/core
+```
+
+## Usage
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {agentRoutes} from '@bunnyts/langchain';
+import {langsmith} from '@bunnyts/langsmith';
+import {createAgent} from 'langchain';
+import * as z from 'zod';
+
+const tracing = langsmith({apiKey: process.env.LANGSMITH_API_KEY!, project: 'support-bot'});
+const agent = createAgent({model: 'anthropic:claude-sonnet-5-6', tools: []});
+
+export default new Bunny().use(tracing).router({
+  chat: agentRoutes('/chat', agent, {
+    body: z.object({message: z.string()}),
+    config: (args) => tracing.runConfig(args)
+  })
+});
+```
+
+A run is traced only where `runConfig()` is passed. Queued runs are sent in the background, and the rest on shutdown.
+
+The package reads no environment variable. LangChain itself turns tracing on for every run when `LANGSMITH_TRACING=true` is set, with none of the masking below, so leave that variable unset.
+
+## What is sent
+
+By default: each run's inputs and outputs, which include prompts and model answers, with names, timings, token counts, and errors. Before sending:
+
+- Values of fields named like a secret (`password`, `token`, `authorization`, and the others [`@bunnyts/log`](/docs/packages/log) masks) are replaced. Add names with `redact`.
+- Each string in `secrets` is replaced wherever it appears, including inside a prompt.
+- The run's metadata holds the request's method and path, without its query string.
+
+Masking by name and by exact value can't recognise personal data in free text. If prompts may hold what must not leave your servers, send no content:
+
+```ts
+import {langsmith} from '@bunnyts/langsmith';
+
+const tracing = langsmith({
+  apiKey: process.env.LANGSMITH_API_KEY!,
+  content: 'none',
+  secrets: [process.env.DATABASE_URL!]
+});
+```
+
+With `content: "none"`, LangSmith gets names, timings, token counts, and errors only.
+
+The API key belongs on the server. Don't put it in a web or mobile app.
+
+## Incoming trace headers
+
+The plugin doesn't read `langsmith-trace` or `baggage` headers from requests, so a client can't attach its run to a trace it chose.
+
+## Options
+
+| Option       | Default      | Description                                    |
+| ------------ | ------------ | ---------------------------------------------- |
+| `apiKey`     | Required     | A LangSmith API key.                           |
+| `project`    | `"default"`  | The LangSmith project.                         |
+| `endpoint`   | LangSmith US | For another region or a self-hosted LangSmith. |
+| `content`    | `"masked"`   | `"none"` sends no inputs or outputs.           |
+| `redact`     | None         | More field names to mask.                      |
+| `secrets`    | None         | Exact values to mask in any string.            |
+| `sampleRate` | `1`          | The share of runs to trace.                    |
+| `metadata`   | Method, path | Metadata for each run, from `req` and `ctx`.   |
+
+`langsmithEnv()` from [`@bunnyts/env`](/docs/packages/env) declares `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`, and `LANGSMITH_ENDPOINT`.

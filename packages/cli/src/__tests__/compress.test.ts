@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { mkdir, mkdtemp, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, utimes, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from "node:zlib"
+import {
+  brotliCompressSync,
+  brotliDecompressSync,
+  gunzipSync,
+  gzipSync,
+  constants as zlib,
+  zstdCompressSync,
+  zstdDecompressSync,
+} from "node:zlib"
 import { compressDir } from "../commands/compress.ts"
 import { canSymlink } from "./symlink-support.ts"
 
@@ -71,6 +79,67 @@ describe("bunny compress", () => {
     await writeFile(join(dir, "a.css"), "a{}")
     await compressDir(dir)
     expect(await Bun.file(join(dir, "a.css.gz")).exists()).toBe(false)
+  })
+
+  test("many files at once give the bytes and totals of one at a time", async () => {
+    const names = Array.from({ length: 40 }, (_, i) => `f${String(i).padStart(2, "0")}.css`)
+    const bodyOf = (name: string): string =>
+      `.${name.slice(0, 3)} { margin: ${name} }\n`.repeat(300)
+    const dir = await project(Object.fromEntries(names.map((name) => [name, bodyOf(name)])))
+    const result = await compressDir(dir)
+
+    const encoders = [
+      [
+        ".zst",
+        (b: Buffer) => zstdCompressSync(b, { params: { [zlib.ZSTD_c_compressionLevel]: 19 } }),
+      ],
+      [
+        ".br",
+        (b: Buffer) => brotliCompressSync(b, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } }),
+      ],
+      [".gz", (b: Buffer) => gzipSync(b, { level: 9 })],
+    ] as const
+    let originalBytes = 0
+    let smallestBytes = 0
+    for (const name of names) {
+      const body = Buffer.from(bodyOf(name))
+      const sizes: number[] = []
+      for (const [ext, encode] of encoders) {
+        const expected = encode(body)
+        expect((await readFile(join(dir, name + ext))).equals(expected)).toBe(true)
+        sizes.push(expected.byteLength)
+      }
+      originalBytes += body.byteLength
+      smallestBytes += Math.min(...sizes)
+    }
+    expect(result).toEqual({
+      written: names.flatMap((name) => encoders.map(([ext]) => name + ext)).sort(),
+      upToDate: 0,
+      originalBytes,
+      smallestBytes,
+    })
+    expect(await compressDir(dir)).toEqual({ ...result, written: [], upToDate: 120 })
+  })
+
+  test("with several linked copies, the first one in directory order is the one refused", async () => {
+    const outside = await project({})
+    const names = Array.from({ length: 40 }, (_, i) => `f${String(i).padStart(2, "0")}.css`)
+    const dir = await project(Object.fromEntries(names.map((name) => [name, BODY])))
+    // A junction needs no privilege on Windows, and `lstat` reports it as a link too.
+    const type = process.platform === "win32" ? "junction" : "dir"
+    const linked = ["f31.css.br", "f05.css.gz", "f17.css.zst"]
+    for (const name of linked) await symlink(outside, join(dir, name), type)
+
+    const order = (await readdir(dir)).filter((name) => names.includes(name))
+    const first = linked
+      .map((name) => ({ name, at: order.indexOf(name.slice(0, name.lastIndexOf("."))) }))
+      .sort((a, b) => a.at - b.at)[0]!
+    for (let run = 0; run < 3; run++) {
+      await expect(compressDir(dir)).rejects.toThrow(
+        `Refusing to write through symlinked compressed asset: ${first.name}`,
+      )
+    }
+    expect(await readdir(outside)).toEqual([])
   })
 
   test("the command reports a missing or wrong directory", async () => {

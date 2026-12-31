@@ -490,6 +490,51 @@
       },
       "tags": ["0 deps", "pre-compiled CIDR", "AOT"]
     },
+    "langchain": {
+      "tier": "route",
+      "scope": "route",
+      "bundle": {
+        "minKb": 7.8,
+        "gzipKb": 3.4,
+        "externalDeps": 1,
+        "peerSdks": ["@langchain/core"]
+      },
+      "runtime": {
+        "overheadUs": null,
+        "rpsDeltaPct": null
+      },
+      "tags": ["peer: @langchain/core", "SSE stream", "token budget"]
+    },
+    "langgraph": {
+      "tier": "route",
+      "scope": "route",
+      "bundle": {
+        "minKb": 432.3,
+        "gzipKb": 112.1,
+        "externalDeps": 1,
+        "peerSdks": ["@langchain/langgraph"]
+      },
+      "runtime": {
+        "overheadUs": null,
+        "rpsDeltaPct": null
+      },
+      "tags": ["peer: @langchain/langgraph", "thread routes", "bun:sqlite"]
+    },
+    "langsmith": {
+      "tier": "io",
+      "scope": "io",
+      "bundle": {
+        "minKb": 2.9,
+        "gzipKb": 1.5,
+        "externalDeps": 2,
+        "peerSdks": ["@langchain/core", "langsmith"]
+      },
+      "runtime": {
+        "overheadUs": null,
+        "rpsDeltaPct": null
+      },
+      "tags": ["peer: langsmith", "opt-in", "masked"]
+    },
     "lint": {
       "tier": "zero",
       "scope": "dev",

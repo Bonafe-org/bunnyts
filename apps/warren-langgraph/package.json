@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Runs LangGraph.js workflows as Bunny Warren tasks. An adapter: Warren itself does not depend on it.",
+  "exports": {
+    ".": "./src/adapter.ts",
+    "./tools": "./src/tools.ts",
+    "./context": "./src/context.ts",
+    "./index-reader": "./src/index-reader.ts"
+  },
   "scripts": {
     "typecheck": "bun check",
     "test": "bun test"
@@ -12,7 +18,9 @@
     "@langchain/core": "1.5.7",
     "@langchain/langgraph": "1.8.2",
     "@langchain/langgraph-checkpoint-postgres": "1.2.0",
-    "bunny-warren": "workspace:*"
+    "@opentelemetry/api": "1.10.0",
+    "bunny-warren": "workspace:*",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/bun": "1.5.0"

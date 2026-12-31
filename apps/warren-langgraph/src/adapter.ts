@@ -15,6 +15,7 @@ import {
   type TaskContext,
   type TaskHandler,
 } from "bunny-warren/worker"
+import { withinExecution } from "./execution.ts"
 
 /** The parts of a compiled LangGraph graph the adapter uses. Compile it with a checkpointer. */
 export interface Graph {
@@ -131,7 +132,11 @@ export function langGraphHandler(o: AdapterOptions): TaskHandler {
     return { status: res.status, json: await res.json().catch(() => null) }
   }
 
-  return async (ctx: TaskContext): Promise<Record<string, unknown>> => {
+  // Tools called by the graph find the execution they belong to here (execution.ts).
+  return (ctx: TaskContext): Promise<Record<string, unknown>> =>
+    withinExecution({ credential: ctx.credential, projectId: ctx.task.projectId }, () => run(ctx))
+
+  async function run(ctx: TaskContext): Promise<Record<string, unknown>> {
     const { task, attempt } = ctx
     const api = (method: string, path: string, body?: unknown) =>
       apiAs(ctx.credential, method, path, body)

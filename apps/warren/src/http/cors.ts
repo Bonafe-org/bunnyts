@@ -1,4 +1,4 @@
-/** Cross-origin access for browser clients, for an explicit list of origins only (ADR 0025). */
+/** Cross-origin access for browser clients, for an explicit list of origins only (ADR 0028). */
 const ALLOWED_METHODS = "GET, POST, PUT"
 /** What a browser client sends: the token, a JSON body, and its own correlation id. */
 const ALLOWED_HEADERS = "authorization, content-type, x-correlation-id"

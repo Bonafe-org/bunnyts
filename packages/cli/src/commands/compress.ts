@@ -3,7 +3,8 @@
  * assets, for `staticFiles({ precompressed: true })`.
  *
  * Runs at build time, so it can use the slowest and smallest settings. Files that are
- * already up to date are left alone.
+ * already up to date are left alone. Several files are compressed at once, off the main
+ * thread; what is written and reported does not depend on that.
  *
  * Flags:
  *   --json   Machine-readable JSON output
@@ -11,7 +12,7 @@
 
 import { lstat, readFile, readdir, rm, stat, writeFile } from "node:fs/promises"
 import { extname, join, relative, resolve } from "node:path"
-import { brotliCompressSync, gzipSync, constants as zlib, zstdCompressSync } from "node:zlib"
+import { brotliCompress, gzip, constants as zlib, zstdCompress } from "node:zlib"
 import { type ParsedArgs, isJson } from "../args.ts"
 import { createUI, resolveMode } from "../ui/index.ts"
 
@@ -21,10 +22,31 @@ const EXTENSIONS: ReadonlySet<string> = new Set(
 /** Below this, headers outweigh what compression saves. */
 const MIN_BYTES = 1024
 
-const ENCODERS: readonly (readonly [string, (body: Buffer) => Buffer])[] = [
-  [".zst", (b) => zstdCompressSync(b, { params: { [zlib.ZSTD_c_compressionLevel]: 19 } })],
-  [".br", (b) => brotliCompressSync(b, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } })],
-  [".gz", (b) => gzipSync(b, { level: 9 })],
+/** Files worked on together. Each holds one file and its three encodings in memory. */
+const FILES_AT_ONCE = 16
+
+/** A callback-style encoder as a promise. */
+function encoded(
+  run: (done: (error: Error | null, result: Buffer) => void) => void,
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    run((error, result) => (error === null ? resolve(result) : reject(error)))
+  })
+}
+
+/** The asynchronous forms run on the runtime's thread pool, so files do not queue behind each other. */
+const ENCODERS: readonly (readonly [string, (body: Buffer) => Promise<Buffer>])[] = [
+  [
+    ".zst",
+    (b) =>
+      encoded((done) => zstdCompress(b, { params: { [zlib.ZSTD_c_compressionLevel]: 19 } }, done)),
+  ],
+  [
+    ".br",
+    (b) =>
+      encoded((done) => brotliCompress(b, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } }, done)),
+  ],
+  [".gz", (b) => encoded((done) => gzip(b, { level: 9 }, done))],
 ]
 
 /** Doesn't follow symlinks, so nothing is written outside the directory. */
@@ -46,53 +68,102 @@ export interface CompressResult {
   readonly smallestBytes: number
 }
 
+interface AssetOutcome {
+  readonly written: readonly string[]
+  readonly upToDate: number
+  readonly originalBytes: number
+  readonly smallestBytes: number
+}
+
+const NOTHING: AssetOutcome = { written: [], upToDate: 0, originalBytes: 0, smallestBytes: 0 }
+
+/** Brings the three compressed copies of one asset up to date. */
+async function compressAsset(dir: string, path: string): Promise<AssetOutcome> {
+  const source = await stat(path)
+  if (source.size < MIN_BYTES) {
+    // The file may have been bigger when it was last compressed.
+    for (const [ext] of ENCODERS) {
+      const sidecar = await lstat(path + ext).catch(() => null)
+      if (sidecar?.isSymbolicLink()) {
+        throw new Error(
+          `Refusing to modify symlinked compressed asset: ${relative(dir, path + ext)}`,
+        )
+      }
+      await rm(path + ext, { force: true })
+    }
+    return NOTHING
+  }
+  const written: string[] = []
+  let upToDate = 0
+  let body: Buffer | null = null
+  let smallest = source.size
+  for (const [ext, encode] of ENCODERS) {
+    const existing = await lstat(path + ext).catch(() => null)
+    if (existing?.isSymbolicLink()) {
+      throw new Error(
+        `Refusing to write through symlinked compressed asset: ${relative(dir, path + ext)}`,
+      )
+    }
+    if (existing?.isFile() && existing.mtimeMs >= source.mtimeMs) {
+      smallest = Math.min(smallest, existing.size)
+      upToDate++
+      continue
+    }
+    body ??= await readFile(path)
+    const encoded = await encode(body)
+    if (encoded.byteLength >= source.size) {
+      await rm(path + ext, { force: true })
+      continue
+    }
+    await writeFile(path + ext, encoded)
+    written.push(relative(dir, path + ext))
+    smallest = Math.min(smallest, encoded.byteLength)
+  }
+  return { written, upToDate, originalBytes: source.size, smallestBytes: smallest }
+}
+
+/**
+ * Runs `work` over `items`, at most `limit` at a time, taking them in order. After a
+ * failure nothing new is started, and the failure reported is the one of the earliest
+ * item, which is the one a one-at-a-time run would have stopped at.
+ */
+async function inOrder<T, R>(
+  items: readonly T[],
+  limit: number,
+  work: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = []
+  const failures: { readonly index: number; readonly error: unknown }[] = []
+  let next = 0
+  const lane = async (): Promise<void> => {
+    while (failures.length === 0 && next < items.length) {
+      const index = next++
+      try {
+        results[index] = await work(items[index] as T)
+      } catch (error) {
+        failures.push({ index, error })
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane))
+  const first = failures.sort((a, b) => a.index - b.index)[0]
+  if (first !== undefined) throw first.error
+  return results
+}
+
 export async function compressDir(dir: string): Promise<CompressResult> {
+  const paths: string[] = []
+  for await (const path of assets(dir)) paths.push(path)
+
   const written: string[] = []
   let upToDate = 0
   let originalBytes = 0
   let smallestBytes = 0
-
-  for await (const path of assets(dir)) {
-    const source = await stat(path)
-    if (source.size < MIN_BYTES) {
-      // The file may have been bigger when it was last compressed.
-      for (const [ext] of ENCODERS) {
-        const sidecar = await lstat(path + ext).catch(() => null)
-        if (sidecar?.isSymbolicLink()) {
-          throw new Error(
-            `Refusing to modify symlinked compressed asset: ${relative(dir, path + ext)}`,
-          )
-        }
-        await rm(path + ext, { force: true })
-      }
-      continue
-    }
-    let body: Buffer | null = null
-    let smallest = source.size
-    for (const [ext, encode] of ENCODERS) {
-      const existing = await lstat(path + ext).catch(() => null)
-      if (existing?.isSymbolicLink()) {
-        throw new Error(
-          `Refusing to write through symlinked compressed asset: ${relative(dir, path + ext)}`,
-        )
-      }
-      if (existing?.isFile() && existing.mtimeMs >= source.mtimeMs) {
-        smallest = Math.min(smallest, existing.size)
-        upToDate++
-        continue
-      }
-      body ??= await readFile(path)
-      const encoded = encode(body)
-      if (encoded.byteLength >= source.size) {
-        await rm(path + ext, { force: true })
-        continue
-      }
-      await writeFile(path + ext, encoded)
-      written.push(relative(dir, path + ext))
-      smallest = Math.min(smallest, encoded.byteLength)
-    }
-    originalBytes += source.size
-    smallestBytes += smallest
+  for (const outcome of await inOrder(paths, FILES_AT_ONCE, (path) => compressAsset(dir, path))) {
+    written.push(...outcome.written)
+    upToDate += outcome.upToDate
+    originalBytes += outcome.originalBytes
+    smallestBytes += outcome.smallestBytes
   }
   return { written: written.sort(), upToDate, originalBytes, smallestBytes }
 }
