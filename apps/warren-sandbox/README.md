@@ -59,7 +59,10 @@ A task created by an agent waits for a person to approve it. The result:
   "durationMs": 4210, "profile": "bun-test", "image": "…", "limits": { … }, "attempt": 1 }
 ```
 
-`outcome` is `exited`, `timed_out`, `out_of_memory` or `cancelled`. A non-zero exit
+`outcome` is `exited`, `timed_out`, `out_of_memory` or `cancelled`. Exit code 137 (killed
+by SIGKILL) is reported as `out_of_memory` even when the engine does not say so, because
+it sometimes misses the kill; a command that kills itself that way, or a container killed
+by hand, therefore reads the same. A non-zero exit
 code is a result; the task still succeeds. The task fails for good when the policy
 refuses the request, and is retried when the engine could not run it.
 

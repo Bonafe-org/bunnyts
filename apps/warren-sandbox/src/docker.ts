@@ -158,6 +158,22 @@ async function capped(
   return { text: new TextDecoder().decode(Buffer.concat(kept)), cut }
 }
 
+/** 128 + SIGKILL: what a container exits with when the kernel kills its command. */
+const KILLED = 137
+
+/**
+ * How a container that nobody stopped ended, from the engine's `OOMKilled` flag and exit
+ * code. The flag alone is not enough: the engine learns of the kill from an event it can
+ * miss when the container ends at the same moment, and then the flag stays false for good.
+ * With no one else to send it, a SIGKILL is taken to be the kernel's, for memory.
+ */
+export function ending(
+  oomKilled: boolean,
+  exitCode: number,
+): { outcome: "exited" | "out_of_memory"; exitCode: number } {
+  return { outcome: oomKilled || exitCode === KILLED ? "out_of_memory" : "exited", exitCode }
+}
+
 /** Removes the container of this name, running or not. Fine when there is none. */
 export async function remove(engine: Engine, name: string): Promise<void> {
   await docker(engine, ["rm", "--force", "--volumes", name])
@@ -263,8 +279,7 @@ export async function run(
       )
     }
     const [oom, exit] = state.out.trim().split(" ")
-    if (oom === "true") return { ...base, outcome: "out_of_memory", exitCode: Number(exit) }
-    return { ...base, outcome: "exited", exitCode: Number(exit) }
+    return { ...base, ...ending(oom === "true", Number(exit)) }
   } finally {
     clearTimeout(timer)
     signal.removeEventListener("abort", onAbort)

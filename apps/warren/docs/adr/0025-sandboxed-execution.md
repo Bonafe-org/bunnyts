@@ -82,6 +82,11 @@ on it and its protocol does not change.
   again or the task is retried on the same host.
 - Whoever can reach the engine controls the host. The worker has that access; run it
   on a machine that holds nothing else of value, as ADR 0012 already asks of adapters.
+- **Running out of memory is partly inferred.** The engine's `OOMKilled` flag stayed
+  false in 7% of the runs that hit the limit one at a time (32 of 463) and 18% with four
+  at once (213 of 1179), on GitHub's Linux runners with Docker 29.4.2; looking again for
+  2.5 seconds never changed it. All of them exited with 137, so that code counts as
+  `out_of_memory`. A command that sends itself SIGKILL is reported the same way.
 - Limits are enforced by the engine. On Docker Desktop they apply inside its virtual
   machine.
 
