@@ -9,7 +9,14 @@ import { governorProjectRoute, governorRoute } from "../governor/routes.ts"
 import { appendEvent, listEvents } from "../events/publish.ts"
 import { NewIntervention } from "../interventions/domain.ts"
 import { sendIntervention } from "../interventions/store.ts"
-import { createTask, decideTask, getTask, listWorkers, requestCancel } from "../tasks/store.ts"
+import {
+  createTask,
+  decideTask,
+  getTask,
+  listWorkers,
+  requestCancel,
+  taskOfLease,
+} from "../tasks/store.ts"
 import { knowledgeRoute } from "../knowledge/routes.ts"
 import { repositoryRoute } from "../repository/routes.ts"
 import { log, scrub, withSpan } from "../telemetry.ts"
@@ -315,11 +322,38 @@ async function getEvents(c: Ctx, projectId: string): Promise<Response> {
   return json(200, { events, next: events.at(-1)?.seq ?? after }, c.correlationId)
 }
 
+const proposable = (c: Ctx, kind: string): boolean =>
+  c.deps.executionProposeKinds?.includes(kind) === true
+
+/**
+ * An execution sees only tasks of the kinds it may propose, from its own line of work.
+ * Anything else looks like it does not exist.
+ */
+async function ownTaskOnly(c: Ctx, projectId: string, taskId: string): Promise<void> {
+  if (c.actor.execution === undefined) return
+  const parent = await taskOfLease(c.deps.sql, c.actor.execution.leaseId)
+  const task = await getTask(c.deps.sql, projectId, taskId)
+  if (task.correlationId !== parent.correlationId || !proposable(c, task.kind)) {
+    throw new WarrenError(404, "not_found", "task not found")
+  }
+}
+
 async function postTask(c: Ctx, projectId: string): Promise<Response> {
   const role = await requireRole(c.deps.sql, c.actor, projectId)
   if (!canWrite(role)) throw new WarrenError(403, "forbidden", "read-only membership")
   const input = await body(c.req, NewTask)
-  const r = await createTask(c.deps.sql, projectId, c.actor, input, c.correlationId)
+  let correlationId = c.correlationId
+  let parentTaskId: string | undefined
+  if (c.actor.execution !== undefined) {
+    if (!proposable(c, input.kind)) {
+      throw new WarrenError(403, "forbidden", "an execution may not propose this kind of task")
+    }
+    // The new task belongs to the same line of work, whatever the request's header says.
+    const parent = await taskOfLease(c.deps.sql, c.actor.execution.leaseId)
+    correlationId = parent.correlationId
+    parentTaskId = parent.id
+  }
+  const r = await createTask(c.deps.sql, projectId, c.actor, input, correlationId, parentTaskId)
   if (r.created) {
     c.deps.onEventAppended?.()
     void c.deps.hub?.dispatch()
@@ -329,12 +363,14 @@ async function postTask(c: Ctx, projectId: string): Promise<Response> {
 
 async function readTask(c: Ctx, projectId: string, taskId: string): Promise<Response> {
   await requireRole(c.deps.sql, c.actor, projectId)
+  await ownTaskOnly(c, projectId, taskId)
   return json(200, { task: await getTask(c.deps.sql, projectId, taskId) }, c.correlationId)
 }
 
 async function cancelTask(c: Ctx, projectId: string, taskId: string): Promise<Response> {
   const role = await requireRole(c.deps.sql, c.actor, projectId)
   if (!canWrite(role)) throw new WarrenError(403, "forbidden", "read-only membership")
+  await ownTaskOnly(c, projectId, taskId)
   const r = await requestCancel(c.deps.sql, projectId, taskId, c.actor)
   c.deps.onEventAppended?.()
   if (r.notify !== null) c.deps.hub?.cancel(r.notify.workerId, r.notify.leaseId)
@@ -466,6 +502,7 @@ export function createApp(deps: AppDeps): (req: Request, address?: string) => Pr
           actor.execution !== undefined &&
           !executionAllows(req.method, url.pathname, actor.execution, {
             repositoryRead: deps.executionRepositoryRead === true,
+            proposeTasks: (deps.executionProposeKinds?.length ?? 0) > 0,
           })
         ) {
           throw new WarrenError(403, "forbidden", "not available to an execution credential")

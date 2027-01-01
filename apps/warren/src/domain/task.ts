@@ -30,10 +30,12 @@ export type Decision = z.infer<typeof Decision>
 
 export const Label = z.string().regex(/^[a-z0-9][a-z0-9._:-]{0,62}$/)
 
+export const TaskKind = z.string().regex(/^[a-z][a-z0-9_.-]{0,62}$/)
+
 export const NewTask = z.strictObject({
   /** Idempotency key. Send your own to make a retried create safe. */
   id: z.uuid().optional(),
-  kind: z.string().regex(/^[a-z][a-z0-9_.-]{0,62}$/),
+  kind: TaskKind,
   input: z.record(z.string(), z.unknown()).default({}),
   requiredLabels: z.array(Label).max(16).default([]),
   maxAttempts: z.number().int().min(1).max(20).default(3),
