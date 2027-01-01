@@ -1,6 +1,6 @@
 /**
  * E12 — what a container per execution costs. See ../warren/docs/experiments/E12-container-overhead.md.
- * Usage: bun experiments/e12-container-overhead.ts [runs=30]
+ * Usage: bun experiments/e12-container-overhead.ts [runs=30] [container|gvisor]
  * Needs a reachable container engine and the test image already pulled.
  */
 import { type Engine, hasImage, run, sweep } from "../src/docker.ts"
@@ -8,12 +8,14 @@ import { loadPolicy, plan } from "../src/policy.ts"
 import { TEST_IMAGE } from "../test/image.ts"
 
 const RUNS = Number(process.argv[2] ?? 30)
+const isolation = process.argv[3] ?? "container"
 const engine: Engine = { bin: "docker", owner: `e12-${process.pid}` }
 if (!(await hasImage(engine, TEST_IMAGE))) throw new Error(`pull ${TEST_IMAGE} first`)
 const policy = loadPolicy({
   profiles: {
     shell: {
       image: TEST_IMAGE,
+      isolation,
       limits: { timeoutMs: 30_000, memoryMb: 64, cpus: 1, pids: 32, outputBytes: 1000 },
     },
   },
@@ -71,5 +73,5 @@ const row = (v: number[]) => ({
   max: Math.round(Math.max(...v)),
 })
 process.stdout.write(
-  `${JSON.stringify({ runs: RUNS, engineRoundTripMs: row(bare), oneAtATimeMs: row(one), fourAtOnceMs: row(four), killAfterTimeoutMs: row(kill), leftBehind: await sweep(engine) })}\n`,
+  `${JSON.stringify({ runs: RUNS, isolation, engineRoundTripMs: row(bare), oneAtATimeMs: row(one), fourAtOnceMs: row(four), killAfterTimeoutMs: row(kill), leftBehind: await sweep(engine) })}\n`,
 )

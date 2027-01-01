@@ -90,6 +90,7 @@ jobs:
           WARREN_TEST_DATABASE_URL=postgres://warren:$pg@127.0.0.1:5442/warren_test
           WARREN_TEST_NATS_URL=nats://127.0.0.1:4232
           WARREN_TEST_DOCKER=1
+          WARREN_TEST_GVISOR=1
           EOF
       - name: start PostgreSQL and NATS
         working-directory: apps/warren
@@ -152,6 +153,17 @@ jobs:
           set -o pipefail
           bun --env-file=../warren/.env test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      # A kernel of its own for the sandbox's hostile-code tests (ADR 0030). Pinned.
+      - name: install gVisor
+        run: |
+          set -euo pipefail
+          ver=20261228.0
+          curl -fsSL "https://github.com/google/gvisor/releases/download/release-$ver/gvisor-x86_64.tar.zstd" -o "$RUNNER_TEMP/gvisor.tar.zstd"
+          echo "aa9c5deff6f0c112ebccf9342ecf595a875e4a94fc576ae723cdec42a627834d  $RUNNER_TEMP/gvisor.tar.zstd" | sha256sum -c -
+          sudo tar --zstd -xf "$RUNNER_TEMP/gvisor.tar.zstd" -C /usr/local/bin
+          sudo /usr/local/bin/runsc install
+          sudo systemctl reload docker
+          docker info --format '{{json .Runtimes}}' | grep -q runsc
       - name: warren-sandbox tests
         working-directory: apps/warren-sandbox
         run: |

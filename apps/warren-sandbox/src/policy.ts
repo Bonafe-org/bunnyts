@@ -26,7 +26,16 @@ export type Limits = z.infer<typeof Limits>
 
 const ProfileName = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,40}$/)
 
+/**
+ * What stands between a command and the host's kernel (ADR 0030). `container`: nothing but
+ * the container's restrictions, for code the operator would run anyway. `gvisor`: a kernel
+ * of its own in user space, for code nobody vouches for.
+ */
+export const Isolation = z.enum(["container", "gvisor"])
+export type Isolation = z.infer<typeof Isolation>
+
 const Profile = z.strictObject({
+  isolation: Isolation.default("container"),
   /** Pinned by digest, so the same name can never start a different image. */
   image: z
     .string()
@@ -69,6 +78,7 @@ export type ExecInput = z.infer<typeof ExecInput>
 /** Everything decided before a container starts. Nothing in it came unchecked from a task. */
 export interface Plan {
   readonly profile: string
+  readonly isolation: Isolation
   readonly image: string
   readonly command: readonly string[]
   readonly stdin: string
@@ -146,6 +156,7 @@ export function plan(policy: Policy, input: unknown): Plan {
   }
   return {
     profile: request.profile,
+    isolation: profile.isolation,
     image: profile.image,
     command: request.command,
     stdin: request.stdin ?? "",

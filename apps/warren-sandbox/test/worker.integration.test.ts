@@ -131,6 +131,7 @@ describe.skipIf(!ON)("sandbox worker", () => {
       exitCode: 2,
       stdout: "hello\n",
       profile: "shell",
+      isolation: "container",
       image: TEST_IMAGE,
       limits: { memoryMb: 64 },
     })
@@ -141,7 +142,7 @@ describe.skipIf(!ON)("sandbox worker", () => {
     await done(t.json.task.id)
     const text = JSON.stringify(await events(t.json.task.id))
     expect(text).toContain(
-      "sandbox allowed: profile shell, program true, workspace none, network none",
+      "sandbox allowed: profile shell, isolation container, program true, workspace none, network none",
     )
     expect(text).toContain("32 MB")
   })

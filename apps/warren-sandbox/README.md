@@ -5,7 +5,8 @@ Runs commands for Warren tasks inside locked-down containers
 it; it is a worker like any other.
 
 **State**: implemented and tested against real containers on Docker Desktop (Windows)
-and on a native Linux engine in CI. A container is not a boundary against hostile code.
+and on a native Linux engine in CI, there also under gVisor. A plain container is not a
+boundary against hostile code; see [Isolation](#isolation).
 
 ## What an execution gets
 
@@ -36,6 +37,22 @@ bun start
 | `WARREN_SANDBOX_SLOTS`  | Executions at once. Default 1                                                                                                                           |
 | `WARREN_SANDBOX_DOCKER` | The engine's program. Default `docker`                                                                                                                  |
 
+## Isolation
+
+Each profile has an `isolation`:
+
+| Value                 | The command runs on               | For                                             |
+| --------------------- | --------------------------------- | ----------------------------------------------- |
+| `container` (default) | the host's kernel                 | code you would run on that machine anyway       |
+| `gvisor`              | a kernel of its own in user space | code nobody vouches for, and what an agent asks |
+
+`gvisor` needs a Linux engine with [gVisor](https://gvisor.dev/docs/user_guide/install/)
+registered as the runtime `runsc`; Docker Desktop does not have it. The worker does not
+start if a profile asks for a runtime the engine lacks, and never falls back to a weaker
+one. Keep gVisor updated, as you would a kernel. It makes an escape much harder, not
+impossible ([ADR 0030](../warren/docs/adr/0030-kernel-isolation.md)): still give this
+worker a machine of its own. Allow at least 32 MB of memory; gVisor's own use counts.
+
 ## Ask for an execution
 
 ```
@@ -58,7 +75,7 @@ The result:
 
 ```
 { "outcome": "exited", "exitCode": 0, "stdout": "…", "stderr": "…", "truncated": false,
-  "durationMs": 4210, "profile": "bun-test", "image": "…", "limits": { … }, "attempt": 1 }
+  "durationMs": 4210, "profile": "bun-test", "isolation": "gvisor", "image": "…", "limits": { … }, "attempt": 1 }
 ```
 
 `outcome` is `exited`, `timed_out`, `out_of_memory` or `cancelled`. Exit code 137 (killed
@@ -77,6 +94,7 @@ refuses the request, and is retried when the engine could not run it.
 - Output is kept up to the profile's `outputBytes` per stream, at most 64 KiB.
 - About one second of overhead per execution on Docker Desktop (E12).
 - If the worker dies its container runs on until the worker starts again.
+- Under gVisor a program that needs a system call it lacks fails.
 - Access to the engine is control of the host. Give this worker a machine of its own.
 
 ## Tests
@@ -86,4 +104,5 @@ bun test                                              # policy only
 WARREN_TEST_DOCKER=1 bun --env-file=../warren/.env test   # containers and a real Warren
 ```
 
-The container tests need the image named in `test/image.ts` pulled first.
+With `WARREN_TEST_GVISOR=1` the container tests also run under gVisor, which must be
+installed. The container tests need the image named in `test/image.ts` pulled first.
