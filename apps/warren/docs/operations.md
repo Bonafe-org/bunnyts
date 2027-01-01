@@ -67,6 +67,13 @@ Create the first admin with the bootstrap hash, then use that token to create ac
   it is this machine; ADR 0029). List only pages you would hand a token to: the page's
   script can do whatever that token can. Give people who only watch a reader's token
   with an expiry.
+- **People and agents link a GitHub account** before they can do anything
+  (`WARREN_GITHUB_IDENTITY=required`, the default; ADR 0027). Each runs
+  `bun run github:link` once, with `WARREN_TOKEN` and `GITHUB_TOKEN` set. Warren asks
+  GitHub whose token it is, keeps the login and id, and does not keep the token. Use a
+  GitHub token with no permissions. Workers and services are not asked. With
+  `optional`, nothing ties an actor to anyone outside Warren. Warren must be able to
+  reach `api.github.com` for linking, and for nothing else.
 - **Tokens.** Give each machine and agent its own actor. Issue tokens with an expiry
   where you can (`POST /v1/actors/:id/tokens` with `expiresInSeconds`). After a leak,
   issue a new one with `revokeOthers: true`, or disable the actor

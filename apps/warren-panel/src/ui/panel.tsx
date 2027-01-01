@@ -36,7 +36,11 @@ export function WarrenPanel({ defaultUrl, onConnectionChange }: WarrenPanelProps
           Disconnect
         </Button>
       </header>
-      <LiveView client={connection.client} projectId={connection.project.id} />
+      <LiveView
+        client={connection.client}
+        projectId={connection.project.id}
+        repository={connection.project.repository ?? null}
+      />
     </div>
   )
 }

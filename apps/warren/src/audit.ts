@@ -1,7 +1,8 @@
 /** The identity audit trail: who created, disabled or re-credentialed which actor. */
 import type { SQL } from "bun"
 
-export type AuditAction = "actor.created" | "actor.disabled" | "token.issued" | "tokens.revoked"
+export type AuditAction =
+  "actor.created" | "actor.disabled" | "token.issued" | "tokens.revoked" | "github.linked"
 
 export interface AuditEntry {
   readonly action: AuditAction

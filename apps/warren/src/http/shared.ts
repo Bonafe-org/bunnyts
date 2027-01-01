@@ -5,6 +5,7 @@ import { WarrenError } from "../errors.ts"
 import { findSecret } from "../secrets.ts"
 import type { FailedAuthLimiter } from "./throttle.ts"
 import type { Upstream } from "../governor/federation.ts"
+import type { GithubVerifier } from "../github.ts"
 
 /** Largest request body accepted, in bytes. Events carry references, not artifacts. */
 export const MAX_BODY_BYTES = 256 * 1024
@@ -26,6 +27,12 @@ export interface AppDeps {
   readonly upstream?: Upstream
   /** Called when usage or a closing was queued for the upstream. */
   readonly onUpstreamQueued?: () => void
+  /**
+   * GitHub identity (ADR 0027). Without it nobody can link an account and none is
+   * required. With `required`, people and agents must have linked one before they can
+   * do anything else.
+   */
+  readonly github?: { readonly verify: GithubVerifier; readonly required: boolean }
   /** Worker connections. Without it tasks are stored but nobody is told about them. */
   readonly hub?: {
     dispatch(): Promise<void>
@@ -103,6 +110,8 @@ export async function body<T>(req: Request, schema: z.ZodType<T>): Promise<T> {
 
 export interface Ctx {
   readonly req: Request
+  /** Where the request came from, for the limiter of failed guesses. */
+  readonly address: string
   readonly url: URL
   readonly actor: Actor
   readonly correlationId: string

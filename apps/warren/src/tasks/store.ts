@@ -13,6 +13,7 @@ import {
   NEEDS_APPROVAL,
   type NewTask,
   type Task,
+  TaskSession,
   TERMINAL,
   type TaskState,
 } from "../domain/task.ts"
@@ -38,6 +39,13 @@ function parsed<T>(v: unknown): T {
   return (typeof v === "string" ? JSON.parse(v) : v) as T
 }
 
+/** A session is shown as it was stored, or not at all if the column holds something else. */
+function storedSession(value: unknown): Task["session"] {
+  if (value === null || value === undefined) return null
+  const session = TaskSession.safeParse(parsed(value))
+  return session.success ? session.data : null
+}
+
 function toTask(r: Row): Task {
   return {
     id: String(r["id"]),
@@ -54,6 +62,7 @@ function toTask(r: Row): Task {
     correlationId: String(r["correlation_id"]),
     createdBy: String(r["created_by"]),
     createdAt: iso(r["created_at"])!,
+    session: storedSession(r["session"]),
     finishedAt: iso(r["finished_at"]),
     decidedBy:
       r["decided_by"] === null || r["decided_by"] === undefined ? null : String(r["decided_by"]),
@@ -105,10 +114,11 @@ export async function createTask(
   return sql.begin(async (tx) => {
     const rows = (await tx`
       INSERT INTO task (id, project_id, kind, input, required_labels, max_attempts,
-                        correlation_id, created_by, state)
+                        correlation_id, created_by, state, session)
       VALUES (${id}, ${projectId}, ${input.kind}, ${JSON.stringify(input.input)}::jsonb,
               ${tx.array(input.requiredLabels, "TEXT")}, ${input.maxAttempts},
-              ${correlationId}, ${actor.id}, ${state})
+              ${correlationId}, ${actor.id}, ${state},
+              ${input.session === undefined ? null : JSON.stringify(input.session)}::jsonb)
       ON CONFLICT (id) DO NOTHING
       RETURNING *`) as Row[]
     const row = rows[0]
@@ -132,6 +142,7 @@ export async function createTask(
       requiredLabels: task.requiredLabels,
       proposed: state === "proposed",
       ...(parentTaskId !== undefined && { parentTaskId }),
+      ...(task.session !== null && { session: task.session }),
     })
     return { task, created: true }
   })
@@ -472,7 +483,8 @@ export async function claimNext(
       task,
       { id: s.workerId, kind: "worker" },
       "leased",
-      { attempt: task.attempt },
+      // The worker's connection, so a viewer can tell which session ran the attempt.
+      { attempt: task.attempt, sessionId: s.sessionId },
       { leaseId, workerId: s.workerId },
     )
     return {

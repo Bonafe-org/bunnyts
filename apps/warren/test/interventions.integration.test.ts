@@ -242,6 +242,7 @@ describe.skipIf(DB_URL === undefined)("interventions", () => {
       kind: "human",
       name: "iv-reader",
       role: "reader",
+      github: null,
     })
     // Nothing about credentials or administration leaves with the list.
     expect(JSON.stringify(seen.json)).not.toMatch(/token|sha256|admin/i)

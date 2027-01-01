@@ -48,7 +48,8 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
     token === undefined
       ? []
       : ((await sql`
-    SELECT a.id, a.kind, a.name, a.is_admin, t.expires_at, t.lease_id, k.project_id
+    SELECT a.id, a.kind, a.name, a.is_admin, a.github_login, a.github_id,
+           t.expires_at, t.lease_id, k.project_id
     FROM actor_token t
     JOIN actor a ON a.id = t.actor_id
     LEFT JOIN lease l ON l.id = t.lease_id
@@ -62,6 +63,8 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
           kind: ActorKind
           name: string
           is_admin: boolean
+          github_login: string | null
+          github_id: string | number | null
           expires_at: string | Date | null
           lease_id: string | null
           project_id: string | null
@@ -77,6 +80,10 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
     name: row.name,
     isAdmin: row.is_admin,
     tokenExpiresAt: row.expires_at === null ? null : new Date(row.expires_at),
+    ...(row.github_login !== null &&
+      row.github_id !== null && {
+        github: { login: row.github_login, id: Number(row.github_id) },
+      }),
     ...(row.lease_id !== null &&
       row.project_id !== null && {
         // Never an admin, whatever the worker actor is.

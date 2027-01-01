@@ -65,6 +65,28 @@ describe("task state from events", () => {
     expect(taskCounts(s).succeeded).toBe(1)
   })
 
+  test("keeps who created a task, the session it came from and the worker's session", () => {
+    const state = apply(EMPTY, [
+      ev("warren.task.created", {
+        kind: "build",
+        session: { tool: "claude-code", id: "sess-\u001b[31m01", label: "Fix the test" },
+      }),
+      ev("warren.task.leased", { attempt: 1, sessionId: "conn-77" }, lease(1)),
+    ])
+    const task = state.tasks.get(TASK)!
+    expect(task.createdById).toBe(WORKER)
+    // Escape characters in a session would recolour a terminal: each becomes a space.
+    expect(task.session).toEqual({ tool: "claude-code", id: "sess- [31m01", label: "Fix the test" })
+    expect(task.attempts[0]!.sessionId).toBe("conn-77")
+
+    const plain = apply(EMPTY, [
+      ev("warren.task.created", { kind: "build", session: "not an object" }),
+      ev("warren.task.leased", { attempt: 1 }, lease(1)),
+    ]).tasks.get(TASK)!
+    expect(plain.session).toBeNull()
+    expect(plain.attempts[0]!.sessionId).toBeNull()
+  })
+
   test("a failure keeps its message; cancellation shows who asked", () => {
     const failed = apply(EMPTY, [
       ev("warren.task.created", { kind: "x" }),

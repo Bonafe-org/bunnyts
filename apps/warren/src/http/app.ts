@@ -1,8 +1,8 @@
 import { listAudit, recordAudit, tokenFingerprint } from "../audit.ts"
 import { authenticate, executionAllows, generateToken, hashToken, requireRole } from "../auth.ts"
-import { NewActor, NewToken } from "../domain/actor.ts"
+import { type Actor, GithubProof, NewActor, NewToken } from "../domain/actor.ts"
 import { buildEnvelope, EventInput } from "../domain/envelope.ts"
-import { canWrite, NewProject, type Project, SetMember } from "../domain/project.ts"
+import { canWrite, NewProject, type Project, SetMember, SetRepository } from "../domain/project.ts"
 import { Decision, NewTask } from "../domain/task.ts"
 import { WarrenError } from "../errors.ts"
 import { governorProjectRoute, governorRoute } from "../governor/routes.ts"
@@ -42,7 +42,106 @@ function toProject(r: Record<string, unknown>): Project {
     name: String(r["name"]),
     createdBy: String(r["created_by"]),
     createdAt: new Date(r["created_at"] as string | Date).toISOString(),
+    repository: (r["repository"] as string | null | undefined) ?? null,
   }
+}
+
+/**
+ * Reads the one body that is a credential by design. The ordinary reader refuses
+ * anything that looks like one, because what it reads gets stored; this value is used
+ * once to ask GitHub and then dropped.
+ */
+async function githubProof(req: Request): Promise<string> {
+  let raw: unknown
+  try {
+    const text = await req.text()
+    if (Buffer.byteLength(text) > 2048) {
+      throw new WarrenError(413, "too_large", "request body too large")
+    }
+    raw = JSON.parse(text)
+  } catch (err) {
+    if (err instanceof WarrenError) throw err
+    throw new WarrenError(400, "invalid_json", "request body must be JSON")
+  }
+  const parsed = GithubProof.safeParse(raw)
+  if (!parsed.success) throw new WarrenError(422, "invalid_body", "invalid fields: token")
+  return parsed.data.token
+}
+
+/**
+ * Links the caller to the GitHub account whose token it presents (ADR 0027). Only for
+ * oneself: holding the Warren token and the GitHub token together is the proof. A
+ * token GitHub refuses counts as a failed guess, so this cannot be used to try tokens.
+ */
+async function linkGithub(c: Ctx, actorId: string): Promise<Response> {
+  if (c.actor.id !== actorId || c.actor.execution !== undefined) {
+    throw new WarrenError(403, "forbidden", "an actor links its own account only")
+  }
+  const github = c.deps.github
+  if (github === undefined) {
+    throw new WarrenError(404, "not_found", "GitHub identity is not enabled on this node")
+  }
+  const wait = c.deps.authLimiter?.blockedSeconds(c.address) ?? 0
+  if (wait > 0) throw new WarrenError(429, "too_many_attempts", "too many failed attempts", wait)
+  const account = await github.verify(await githubProof(c.req))
+  if (account === null) {
+    c.deps.authLimiter?.fail(c.address)
+    throw new WarrenError(422, "github_rejected", "GitHub did not accept that token")
+  }
+  await c.deps.sql.begin(async (tx) => {
+    await tx`
+      UPDATE actor
+      SET github_login = ${account.login}, github_id = ${account.id}, github_verified_at = now()
+      WHERE id = ${actorId}`
+    await recordAudit(tx, {
+      action: "github.linked",
+      by: c.actor.id,
+      actorId,
+      detail: { login: account.login, id: account.id },
+      correlationId: c.correlationId,
+    })
+  })
+  log("info", "github linked", { actorId, correlationId: c.correlationId })
+  return json(200, { github: account }, c.correlationId)
+}
+
+/** Who the token belongs to. The way a client learns its own id. */
+function whoAmI(c: Ctx): Response {
+  const { id, kind, name, isAdmin, github } = c.actor
+  return json(200, { actor: { id, kind, name, isAdmin, github: github ?? null } }, c.correlationId)
+}
+
+/** Sets or clears the project's repository. Owners only; recorded as an event. */
+async function setRepository(c: Ctx, projectId: string): Promise<Response> {
+  const role = await requireRole(c.deps.sql, c.actor, projectId)
+  if (role !== "owner") throw new WarrenError(403, "forbidden", "owner only")
+  const input = await body(c.req, SetRepository)
+  const project = await c.deps.sql.begin(async (tx) => {
+    const before = (await tx`
+      SELECT repository FROM project WHERE id = ${projectId} FOR UPDATE`) as {
+      repository: string | null
+    }[]
+    const previous = before[0]!.repository
+    const rows = (await tx`
+      UPDATE project SET repository = ${input.repository}
+      WHERE id = ${projectId} RETURNING *`) as Record<string, unknown>[]
+    if (previous !== input.repository) {
+      await appendEvent(
+        tx,
+        buildEnvelope(
+          {
+            type: "warren.project.repository_set",
+            schemaVersion: 1,
+            payload: { repository: input.repository, previous },
+          },
+          { projectId, actor: c.actor, correlationId: c.correlationId },
+        ),
+      )
+    }
+    return rows[0]!
+  })
+  c.deps.onEventAppended?.()
+  return json(200, { project: toProject(project) }, c.correlationId)
 }
 
 async function createActor(c: Ctx): Promise<Response> {
@@ -420,11 +519,33 @@ async function intervene(c: Ctx, projectId: string): Promise<Response> {
 async function getMembers(c: Ctx, projectId: string): Promise<Response> {
   await requireRole(c.deps.sql, c.actor, projectId)
   const members = (await c.deps.sql`
-    SELECT a.id AS "actorId", a.kind, a.name, m.role
+    SELECT a.id, a.kind, a.name, m.role, a.github_login, a.github_id
     FROM membership m JOIN actor a ON a.id = m.actor_id
     WHERE m.project_id = ${projectId} AND a.disabled_at IS NULL
-    ORDER BY a.name`) as { actorId: string; kind: string; name: string; role: string }[]
-  return json(200, { members }, c.correlationId)
+    ORDER BY a.name`) as {
+    id: string
+    kind: string
+    name: string
+    role: string
+    github_login: string | null
+    github_id: string | number | null
+  }[]
+  return json(
+    200,
+    {
+      members: members.map((m) => ({
+        actorId: m.id,
+        kind: m.kind,
+        name: m.name,
+        role: m.role,
+        github:
+          m.github_login === null || m.github_id === null
+            ? null
+            : { login: m.github_login, id: Number(m.github_id) },
+      })),
+    },
+    c.correlationId,
+  )
 }
 
 async function getWorkers(c: Ctx, projectId: string): Promise<Response> {
@@ -446,7 +567,9 @@ async function route(c: Ctx): Promise<Response> {
   if (a === "actors" && b !== undefined && e === undefined && m === "POST") {
     if (d === "tokens") return issueToken(c, uuidParam(b, "actor"))
     if (d === "disable") return disableActor(c, uuidParam(b, "actor"))
+    if (d === "github") return linkGithub(c, uuidParam(b, "actor"))
   }
+  if (a === "me" && b === undefined && m === "GET") return whoAmI(c)
   if (a === "audit" && b === undefined && m === "GET") return getAudit(c)
   if (a === "governor") return governorRoute(c, [b, d, e, f])
   if (a === "projects") {
@@ -471,6 +594,9 @@ async function route(c: Ctx): Promise<Response> {
       if (d === "events" && e === undefined && m === "GET") return getEvents(c, projectId)
       if (d === "interventions" && e === undefined && m === "POST") return intervene(c, projectId)
       if (d === "members" && e === undefined && m === "GET") return getMembers(c, projectId)
+      if (d === "repository" && e === undefined && m === "PUT") {
+        return setRepository(c, projectId)
+      }
       if (d === "members" && e !== undefined && m === "PUT") {
         return setMember(c, projectId, uuidParam(e, "actor"))
       }
@@ -485,6 +611,20 @@ async function route(c: Ctx): Promise<Response> {
 }
 
 /** The whole HTTP surface as one function, so tests can call it without a socket. */
+/**
+ * People and agents act for someone, so they must say who on GitHub. Workers and
+ * services are machines with no account of their own.
+ */
+function needsGithub(actor: Actor): boolean {
+  return (actor.kind === "human" || actor.kind === "agent") && actor.github === undefined
+}
+
+/** What an actor without a linked account may call: asking who it is, and linking. */
+function isOwnGithubLink(method: string, pathname: string, actorId: string): boolean {
+  if (method === "GET" && pathname === "/v1/me") return true
+  return method === "POST" && pathname === `/v1/actors/${actorId}/github`
+}
+
 export function createApp(deps: AppDeps): (req: Request, address?: string) => Promise<Response> {
   return async (req, address = UNKNOWN_ADDRESS) => {
     const url = new URL(req.url)
@@ -523,10 +663,21 @@ export function createApp(deps: AppDeps): (req: Request, address?: string) => Pr
         ) {
           throw new WarrenError(403, "forbidden", "not available to an execution credential")
         }
+        if (
+          deps.github?.required === true &&
+          needsGithub(actor) &&
+          !isOwnGithubLink(req.method, url.pathname, actor.id)
+        ) {
+          throw new WarrenError(
+            403,
+            "github_identity_required",
+            "link a GitHub account first: POST /v1/actors/<your id>/github",
+          )
+        }
         res = await withSpan(
           "warren.http",
           { "http.request.method": req.method, "url.path": scrub(url.pathname) },
-          () => route({ req, url, actor, correlationId, deps }),
+          () => route({ req, address, url, actor, correlationId, deps }),
         )
       }
     } catch (err) {

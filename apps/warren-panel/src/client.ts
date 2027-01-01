@@ -6,6 +6,7 @@ import {
   type TaskRecord,
   type WorkerView,
 } from "bunny-warren-watch/api"
+import type { GithubAccount } from "./github.ts"
 
 export { ApiError }
 
@@ -52,6 +53,8 @@ export interface Member {
   readonly kind: "human" | "agent" | "worker" | "service"
   readonly name: string
   readonly role: "owner" | "member" | "reader"
+  /** The GitHub account the member proved it holds a token of, if any. */
+  readonly github: GithubAccount | null
 }
 
 export interface SentMessage {
@@ -66,6 +69,8 @@ export interface ProjectSummary {
   readonly id: string
   readonly slug: string
   readonly name: string
+  /** The project's GitHub repository, as `owner/name`. */
+  readonly repository: string | null
 }
 
 /** Ids come from typed input; only a UUID may become part of a path. */

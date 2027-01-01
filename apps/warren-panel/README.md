@@ -29,6 +29,16 @@ bun run start        # builds the page and serves it on http://127.0.0.1:2999
 
 Open the address, and give it the Warren address, a project id and a token.
 
+By default Warren asks people and agents for a GitHub account before anything else
+([ADR 0027](../warren/docs/adr/0027-github-identity.md)). Link yours once, from a
+terminal, in `apps/warren`:
+
+```sh
+WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token with no permissions> bun run github:link
+```
+
+The panel never asks for a GitHub token: it would be one more credential in a browser.
+
 | Variable                   | Meaning                                                                              |
 | -------------------------- | ------------------------------------------------------------------------------------ |
 | `WARREN_PANEL_PORT`        | Port of the page. Default `2999`                                                     |
@@ -41,7 +51,14 @@ person's token.
 
 - **Totals**: tasks waiting for approval, tasks running, model calls with their
   estimated cost, and how often a call was told to wait.
-- **Tasks**: state, attempt, progress. Those waiting for a person come first.
+- **Tasks**: state, attempt, progress. Those waiting for a person come first. Each shows
+  who created it, with the picture and login of their GitHub account when one is linked,
+  the tool and session the creator said it came from, and the worker and worker
+  connection that took it.
+- **A member's part in the project**, on pressing their picture: tasks created,
+  approvals, rejections, cancellations and messages, their latest events, and a link to
+  their commits on GitHub when the project names a repository
+  (`PUT /v1/projects/:id/repository`).
 - **Workers** of the project: online or not, and busy slots.
 - **Events**, newest first, each opening to the stored envelope as JSON. The filter can
   show only what a person did.
@@ -68,9 +85,12 @@ Events caused by a person (messages, decisions, cancellations) carry a `person` 
   written to storage, to the address bar or to a log. Reloading the page forgets it.
 - It is sent in the `Authorization` header only, to the address in the form, which must
   be this machine or `https`. Redirects are refused.
-- The page's Content Security Policy lets it load its own files and call the Warren
-  addresses it was started with. It cannot load script from anywhere else, be framed, or
-  post a form.
+- The page's Content Security Policy lets it load its own files, call the Warren
+  addresses it was started with, and load pictures from
+  `avatars.githubusercontent.com`. It cannot load script from anywhere else, be framed,
+  or post a form.
+- Pictures are requested from GitHub without a referrer and without the token. GitHub
+  still sees which accounts' pictures this browser asked for.
 - Event text is drawn as text. Nothing from an event becomes markup.
 
 A browser is a weaker place for a token than a process. Prefer an expiring token, and a
@@ -85,6 +105,10 @@ apply; see [its README](../warren-watch/README.md#what-it-cannot-show).
 Known limits:
 
 - A message about a task appears in the event list, not yet in that task's timeline.
+- A member's counts come from the events the page holds (the latest 500 of the project
+  and the latest 300 of each task), not from the whole history.
+- A task's session is what its creator wrote. Warren stores it and does not check it.
+- An agent linked with a person's GitHub token is shown with that person's account.
 - The page is large (about 1 MB of script and 1 MB of styles before compression),
   because it carries the component library.
 - Tested in one Chromium browser on Windows.
