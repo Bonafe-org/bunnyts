@@ -65,7 +65,7 @@ There are three views of a running project, and they show the same thing because
 
 Stated plainly, so nothing here reads as more than it is:
 
-- **Task handlers are not isolated by default.** They run with the worker process's own rights. For commands there is a separate worker, [`apps/warren-sandbox`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-sandbox), which runs each one in a locked-down container. A container is not a boundary against hostile code.
+- **Task handlers are not isolated by default.** They run with the worker process's own rights. For commands there is a separate worker, [`apps/warren-sandbox`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-sandbox), which runs each one in a locked-down container. A container is not a boundary against hostile code. On a Linux engine with gVisor, a profile can give the command a kernel of its own, which is much harder to escape.
 - **One control-plane process.** Worker connections are held in its memory; a second process is not supported.
 - **Scheduling is oldest-first.** No priorities and no fairness between projects.
 - **Budgets and pacing are cooperative.** They bind callers that reserve and ask first. Warren does not intercept model calls.
