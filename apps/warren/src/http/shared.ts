@@ -21,6 +21,8 @@ export interface AppDeps {
   readonly authLimiter?: FailedAuthLimiter
   /** Lets execution credentials read their project's repository index (ADR 0023). */
   readonly executionRepositoryRead?: boolean
+  /** Task kinds an execution credential may propose (ADR 0028). None by default. */
+  readonly executionProposeKinds?: readonly string[]
   /** The node that owns the budgets of federated projects (ADR 0020). */
   readonly upstream?: Upstream
   /** Called when usage or a closing was queued for the upstream. */

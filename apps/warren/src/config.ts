@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { TaskKind } from "./domain/task.ts"
 import { Redacted } from "./redacted.ts"
 
 const Flag = z
@@ -47,6 +48,20 @@ const Env = z.object({
    * what code run by a worker can see (ADR 0023).
    */
   WARREN_EXECUTION_REPOSITORY_READ: Flag,
+  /**
+   * Task kinds the credential of a running task may propose, separated by commas. Each
+   * such task waits for a person. Empty by default (ADR 0028).
+   */
+  WARREN_EXECUTION_PROPOSE_KINDS: z
+    .string()
+    .default("")
+    .transform((v) =>
+      v
+        .split(",")
+        .map((k) => k.trim())
+        .filter((k) => k !== ""),
+    )
+    .pipe(z.array(TaskKind).max(16)),
   /** Requests accepted from one client address per minute, authenticated or not. */
   WARREN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(1_000_000).default(1200),
   /**
@@ -137,6 +152,7 @@ export interface Config {
     readonly trustedProxy: boolean
     readonly ratePerMinute: number
     readonly executionRepositoryRead: boolean
+    readonly executionProposeKinds: readonly string[]
     /** Origins of browser pages that may read responses. Empty: none. */
     readonly corsOrigins: readonly string[]
   }
@@ -251,6 +267,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       trustedProxy: e.WARREN_TRUSTED_PROXY,
       ratePerMinute: e.WARREN_RATE_LIMIT_PER_MINUTE,
       executionRepositoryRead: e.WARREN_EXECUTION_REPOSITORY_READ,
+      executionProposeKinds: e.WARREN_EXECUTION_PROPOSE_KINDS,
       corsOrigins,
     },
     upstream:

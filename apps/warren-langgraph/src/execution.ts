@@ -10,6 +10,9 @@ export interface Execution {
   /** The lease's own token. Printing it shows `<redacted>`. */
   readonly credential: TaskContext["credential"]
   readonly projectId: string
+  readonly taskId: string
+  /** Aborted when the task is cancelled or the lease is lost. */
+  readonly signal: AbortSignal
 }
 
 let storage: AsyncLocalStorage<Execution> | undefined
