@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { mkdtempSync, mkdirSync, symlinkSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { containerName, runArgs } from "../src/docker.ts"
+import { containerName, runArgs, hasStarted } from "../src/docker.ts"
 import { sandboxLabels } from "../src/handler.ts"
 import { Denied, loadPolicy, plan } from "../src/policy.ts"
 
@@ -145,6 +145,35 @@ describe("sandbox policy", () => {
     expect(args.indexOf(IMAGE)).toBe(args.length - 3)
     expect(args.slice(0, args.indexOf(IMAGE))).not.toContain("--privileged")
     expect(flat).not.toMatch(/--volume|-v |--env-file|--device|--add-host|--publish/)
+  })
+
+  test("the runtime is always named, and gVisor gets a process limit of its own", () => {
+    const limits = { timeoutMs: 1000, memoryMb: 64, cpus: 1, pids: 10, outputBytes: 10 }
+    const args = (isolation?: string) => {
+      const profile = { image: IMAGE, limits, ...(isolation !== undefined && { isolation }) }
+      const p = plan(loadPolicy({ profiles: { a: profile } }), { profile: "a", command: ["x"] })
+      const name = containerName("0198a1b2-0000-7000-8000-000000000001")
+      return runArgs({ bin: "docker", owner: "test" }, name, p).join(" ")
+    }
+    expect(args()).toContain("--runtime runc ")
+    expect(args()).toContain("--pids-limit 10 ")
+    expect(args()).not.toContain("nproc")
+    expect(args("gvisor")).toContain("--runtime runsc ")
+    expect(args("gvisor")).toContain("--ulimit nproc=10:10 ")
+    expect(() => args("none")).toThrow(/isolation/)
+  })
+
+  test("a container that was created and never ran did not run a command", () => {
+    // What the engine reports when gVisor's sandbox dies while starting, with exit code 2.
+    expect(hasStarted("0001-01-01T00:00:00Z")).toBe(false)
+    expect(hasStarted(undefined)).toBe(false)
+    expect(hasStarted("2027-01-01T13:13:44.185365628Z")).toBe(true)
+  })
+
+  test("a task cannot choose its isolation", () => {
+    expect(() =>
+      plan(policy, { profile: "tools", command: ["x"], isolation: "container" }),
+    ).toThrow(Denied)
   })
 
   test("a container name comes only from a task id", () => {

@@ -151,6 +151,7 @@ const tools = commandTools({
 - Warren must run with `WARREN_EXECUTION_PROPOSE_KINDS=sandbox.exec` (ADR 0028), and a
   sandbox worker must offer the profile.
 - The agent chooses the command and its input. The profile and the workspace are yours.
+  Give agents a profile with `"isolation": "gvisor"` where the engine is Linux.
 - Pass the tools to a `ToolNode`. It gives each call its id, which is how a step repeated
   after a crash finds the command it already asked for instead of asking twice.
 - Waiting for a person counts against the run's `timeoutMs` and holds a worker slot.

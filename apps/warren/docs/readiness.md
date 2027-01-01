@@ -46,6 +46,7 @@ Each has a file in `docs/experiments/` with method, numbers and limits.
 | E7         | A restored backup is complete and usable, and refills an empty broker (small data only)     |
 | E8         | Two nodes sharing a third node's budget never exceed it; the owner ends with what was spent |
 | E12        | A container per execution adds about one second on Docker Desktop                           |
+| E13        | gVisor adds about 5 ms to starting one on Linux, 50 to 70 ms with four at once              |
 
 All on one machine, over loopback. None of it says anything about a network, several
 machines, or sustained load.
@@ -70,9 +71,10 @@ machines, or sustained load.
 
 1. An independent security review. Warren's own tests cover credential leaks,
    guessing, flooding and encrypted connections (ADR 0015), on one machine.
-2. Isolation for hostile code. Commands run in a container per execution with no
-   network (ADR 0025), which contains code the operator would run anyway; it shares the
-   host's kernel. In-process agent tools must still be harmless ones; the LangGraph
+2. Isolation for hostile code, attacked by someone else. Commands run in a container per
+   execution with no network (ADR 0025), and a profile can put them on gVisor's kernel
+   instead of the host's (ADR 0030, Linux engines only). The restrictions are tested;
+   escaping gVisor itself was not attempted. In-process agent tools must still be harmless ones; the LangGraph
    adapter's `commandTools` ask for a sandboxed command, which a person approves
    (ADR 0028).
 3. One real provider integrated and reconciled against its billing, to learn how far

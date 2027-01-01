@@ -1,9 +1,10 @@
 /**
  * One container per execution, through the `docker` program: an argument array, never a
  * shell. The container has no network, a read-only root, no capabilities, no way to gain
- * privileges, and limits on memory, processors, processes and time.
+ * privileges, and limits on memory, processors, processes and time. Under gVisor it also
+ * has a kernel of its own (ADR 0030).
  */
-import type { Plan } from "./policy.ts"
+import type { Isolation, Plan } from "./policy.ts"
 
 export interface Outcome {
   /** How it ended. `exited` includes a non-zero exit: the command ran and said so. */
@@ -26,12 +27,28 @@ export interface Engine {
   readonly owner: string
 }
 
+/** The engine's runtime for each isolation. Always named, so the engine's default never decides. */
+const RUNTIME: Record<Isolation, string> = { container: "runc", gvisor: "runsc" }
+
 const LABEL = "warren.sandbox.owner"
 
 /** A name that is the same for every attempt at a task, so a second start replaces the first. */
 export function containerName(taskId: string): string {
   if (!/^[0-9a-f-]{36}$/.test(taskId)) throw new Error("task id is not a uuid")
   return `warren-sbx-${taskId}`
+}
+
+/**
+ * The limit on processes. gVisor's own threads count against the engine's limit, several
+ * for each process of the command, and the sandbox dies when it is reached. So there the
+ * command is held by a user limit, which gVisor's kernel enforces for this sandbox alone,
+ * and the engine's limit sits above it to protect the host. A plain container cannot use
+ * the user limit: the host's kernel counts that user across all containers.
+ */
+function processLimit(p: Plan): string[] {
+  const pids = p.limits.pids
+  if (p.isolation === "container") return ["--pids-limit", String(pids)]
+  return ["--ulimit", `nproc=${pids}:${pids}`, "--pids-limit", String(128 + 16 * pids)]
 }
 
 /** The `docker run` arguments for a plan. Exported so tests can check what is asked for. */
@@ -42,6 +59,9 @@ export function runArgs(engine: Engine, name: string, p: Plan): string[] {
     name,
     "--label",
     `${LABEL}=${engine.owner}`,
+    // An engine without this runtime refuses to start the container: no weaker fallback.
+    "--runtime",
+    RUNTIME[p.isolation],
     "--interactive",
     "--pull",
     "never",
@@ -68,8 +88,7 @@ export function runArgs(engine: Engine, name: string, p: Plan): string[] {
     `${p.limits.memoryMb}m`,
     "--cpus",
     String(p.limits.cpus),
-    "--pids-limit",
-    String(p.limits.pids),
+    ...processLimit(p),
     "--tmpfs",
     `/tmp:rw,nosuid,nodev,size=${p.scratchMb}m,mode=1777`,
     "--env",
@@ -174,6 +193,14 @@ export function ending(
   return { outcome: oomKilled || exitCode === KILLED ? "out_of_memory" : "exited", exitCode }
 }
 
+/**
+ * Whether a container ever ran, from the engine's `StartedAt`, which is year 1 until it
+ * does. One that failed to start still has an exit code that looks like a command's.
+ */
+export function hasStarted(startedAt: string | undefined): boolean {
+  return startedAt !== undefined && startedAt !== "" && !startedAt.startsWith("0001-")
+}
+
 /** Removes the container of this name, running or not. Fine when there is none. */
 export async function remove(engine: Engine, name: string): Promise<void> {
   await docker(engine, ["rm", "--force", "--volumes", name])
@@ -183,6 +210,17 @@ export async function remove(engine: Engine, name: string): Promise<void> {
 export async function hasImage(engine: Engine, image: string): Promise<boolean> {
   const r = await docker(engine, ["image", "inspect", "--format", "{{.Id}}", image])
   return r.code === 0
+}
+
+/** Whether the engine has the runtime an isolation needs. Used before taking work. */
+export async function hasIsolation(engine: Engine, isolation: Isolation): Promise<boolean> {
+  const r = await docker(engine, ["info", "--format", "{{json .Runtimes}}"])
+  if (r.code !== 0) return false
+  try {
+    return Object.hasOwn(JSON.parse(r.out) as object, RUNTIME[isolation])
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -267,18 +305,19 @@ export async function run(
     const state = await docker(engine, [
       "inspect",
       "--format",
-      "{{.State.OOMKilled}} {{.State.ExitCode}}",
+      "{{.State.OOMKilled}} {{.State.ExitCode}} {{.State.StartedAt}}",
       name,
     ])
     const base = { stdout: out.text, stderr: err.text, truncated: out.cut || err.cut, durationMs }
     if (stopped !== null) return { ...base, outcome: stopped, exitCode: null }
-    if (state.code !== 0) {
-      // No container to ask: docker itself failed (125), or the engine is gone.
+    const [oom, exit, startedAt] = state.out.trim().split(" ")
+    if (state.code !== 0 || !hasStarted(startedAt)) {
+      // No container to ask, or one that was created and never started: the command did
+      // not run, whatever exit code the engine wrote down.
       throw new EngineError(
         `container did not run (exit ${code}): ${err.text.trim().slice(0, 300)}`,
       )
     }
-    const [oom, exit] = state.out.trim().split(" ")
     return { ...base, ...ending(oom === "true", Number(exit)) }
   } finally {
     clearTimeout(timer)

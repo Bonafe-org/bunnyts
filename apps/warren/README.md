@@ -25,7 +25,7 @@ Implemented:
   agents cannot spend the same remaining budget.
 - Commands run for a task in a container per execution: no network, read-only, under
   limits and an operator's policy, in a separate worker
-  ([warren-sandbox](../warren-sandbox/README.md), ADR 0025).
+  ([warren-sandbox](../warren-sandbox/README.md), ADR 0025), on gVisor if the profile asks (ADR 0030).
 - Budgets shared between Warren nodes: a project can defer its budgets to the same
   project on another node, which then decides for all of them (ADR 0020).
 - Messages from a person to a project, a member or a task, which no agent can write.

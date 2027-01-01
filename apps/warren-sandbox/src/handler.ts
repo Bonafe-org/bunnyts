@@ -15,7 +15,7 @@ export function sandboxHandler(engine: Engine, policy: Policy): TaskHandler {
     // Recorded on the task before anything runs: which rules this execution got.
     ctx.progress({
       message:
-        `sandbox allowed: profile ${p.profile}, program ${p.command[0]}, ` +
+        `sandbox allowed: profile ${p.profile}, isolation ${p.isolation}, program ${p.command[0]}, ` +
         `workspace ${p.workspace === null ? "none" : "read-only"}, network none, ` +
         `${p.limits.timeoutMs} ms, ${p.limits.memoryMb} MB, ${p.limits.cpus} cpu, ${p.limits.pids} pids`,
     })
@@ -24,6 +24,7 @@ export function sandboxHandler(engine: Engine, policy: Policy): TaskHandler {
     return {
       ...outcome,
       profile: p.profile,
+      isolation: p.isolation,
       image: p.image,
       limits: p.limits,
       attempt: ctx.attempt,

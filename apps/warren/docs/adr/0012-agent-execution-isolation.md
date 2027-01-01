@@ -1,6 +1,6 @@
 # ADR 0012 — Agent execution and isolation
 
-- **Status**: Accepted. The planned items are implemented by ADR 0015 and ADR 0025.
+- **Status**: Accepted. The planned items are implemented by ADR 0015, ADR 0025 and ADR 0030.
 - **Date**: 2026-12-27
 
 ## Problem
@@ -41,8 +41,8 @@ Planned, in this order:
    of an adapter stay limited to harmless ones, as above.
 3. Implemented (ADR 0025): a container per execution, no network, read-only root,
    resource limits, killed on cancellation, for commands. A container is not a security
-   boundary against a determined attacker; a microVM or a remote sandbox is the answer
-   for untrusted code and is deferred until there is such a use case.
+   boundary against a determined attacker; for untrusted code a profile can ask for a
+   kernel of its own (ADR 0030).
 
 ## Trade-offs
 

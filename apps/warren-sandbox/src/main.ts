@@ -9,7 +9,7 @@
  */
 import { hostname } from "node:os"
 import { Worker } from "bunny-warren/worker"
-import { hasImage, sweep } from "./docker.ts"
+import { hasImage, hasIsolation, sweep } from "./docker.ts"
 import { sandboxHandler, sandboxLabels } from "./handler.ts"
 import { loadPolicy, SANDBOX_KIND } from "./policy.ts"
 
@@ -36,6 +36,11 @@ for (const [name, profile] of Object.entries(policy.profiles)) {
   if (!(await hasImage(engine, profile.image))) {
     throw new Error(
       `profile ${name}: the engine is unreachable or the image is not present. Pull it first; this worker never pulls.`,
+    )
+  }
+  if (!(await hasIsolation(engine, profile.isolation))) {
+    throw new Error(
+      `profile ${name}: the engine has no runtime for isolation ${profile.isolation}. Install it; this worker never falls back to a weaker one.`,
     )
   }
 }

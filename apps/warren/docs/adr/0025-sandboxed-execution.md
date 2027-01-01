@@ -70,8 +70,8 @@ on it and its protocol does not change.
 
 - **A container is not a security boundary against a determined attacker.** It shares
   the host's kernel. This is for code the operator would run anyway and wants
-  contained, not for hostile code. Option 5 remains the answer for that and is not
-  built.
+  contained, not for hostile code. For
+  that, a profile can ask for gVisor (ADR 0030).
 - **Read-only workspace.** An execution can run tests and linters over a repository; it
   cannot change it. Tools that write caches outside `/tmp` fail. Returning changed
   files needs artifact storage, which does not exist.
