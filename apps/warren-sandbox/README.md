@@ -52,7 +52,9 @@ POST /v1/projects/<id>/tasks
 }
 ```
 
-A task created by an agent waits for a person to approve it. The result:
+A task created by an agent waits for a person to approve it. Agents run by the LangGraph
+adapter ask with its [command tools](../warren-langgraph/README.md#running-commands).
+The result:
 
 ```
 { "outcome": "exited", "exitCode": 0, "stdout": "…", "stderr": "…", "truncated": false,

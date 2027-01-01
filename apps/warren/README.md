@@ -97,7 +97,7 @@ Being an admin gives no access to projects. Access comes from membership only.
 
 A page in a browser can call these routes only when its origin is listed in
 `WARREN_CORS_ORIGINS`, which is empty by default
-([ADR 0028](docs/adr/0028-browser-clients.md)).
+([ADR 0029](docs/adr/0029-browser-clients.md)).
 
 ## Test
 

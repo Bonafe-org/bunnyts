@@ -1,4 +1,4 @@
-# ADR 0028 — Browser pages may call the API, from listed origins only
+# ADR 0029 — Browser pages may call the API, from listed origins only
 
 - **Status**: Accepted
 - **Date**: 2026-12-30

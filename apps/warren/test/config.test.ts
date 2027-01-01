@@ -18,6 +18,7 @@ describe("config", () => {
       trustedProxy: false,
       ratePerMinute: 1200,
       executionRepositoryRead: false,
+      executionProposeKinds: [],
       corsOrigins: [],
     })
     expect(c.nats.stream).toBe("WARREN_EVENTS")
@@ -41,6 +42,14 @@ describe("config", () => {
       loadConfig({ ...valid, ...both, WARREN_UPSTREAM_URL: "https://warren.example.com" }).upstream
         ?.url,
     ).toBe("https://warren.example.com")
+  })
+
+  test("the kinds an execution may propose are a list of task kinds", () => {
+    const kinds = (v: string) =>
+      loadConfig({ ...valid, WARREN_EXECUTION_PROPOSE_KINDS: v }).http.executionProposeKinds
+    expect(kinds(" sandbox.exec, compute.scan ,")).toEqual(["sandbox.exec", "compute.scan"])
+    expect(kinds("")).toEqual([])
+    expect(() => kinds("*")).toThrow(/WARREN_EXECUTION_PROPOSE_KINDS/)
   })
 
   test("retention limits are whole days, and 0 means forever", () => {
