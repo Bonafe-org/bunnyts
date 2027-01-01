@@ -38,8 +38,7 @@ Implemented:
 - HTTP API, JSON logs with correlation ids, OpenTelemetry spans (no-op until an SDK is
   registered).
 
-Not implemented yet: artifacts, GitHub integration, a dashboard,
-model routing and forecasting. See [docs/architecture.md](docs/architecture.md).
+Not implemented yet: artifacts, GitHub integration, model routing and forecasting. See [docs/architecture.md](docs/architecture.md).
 
 ## Run it
 
@@ -69,6 +68,7 @@ All routes except the two probes need `Authorization: Bearer <token>`.
 | `GET /v1/audit?after=&limit=&actor=`                                                                 | admin                                                               | Who created, disabled or re-credentialed which actor, oldest first (ADR 0018)                                                                                                                                    |
 | `POST /v1/projects`                                                                                  | any actor                                                           | Creates a project; the caller becomes owner. Repeat with the same slug returns the same project                                                                                                                  |
 | `GET /v1/projects/:id`                                                                               | member                                                              | Reads a project                                                                                                                                                                                                  |
+| `GET /v1/projects/:id/members`                                                                       | member                                                              | Lists the members: id, kind, name and role                                                                                                                                                                       |
 | `PUT /v1/projects/:id/members/:actorId`                                                              | owner                                                               | Sets a role                                                                                                                                                                                                      |
 | `POST /v1/projects/:id/events`                                                                       | owner, member                                                       | Appends an event. Repeat with the same `id` stores nothing                                                                                                                                                       |
 | `GET /v1/projects/:id/events?after=&limit=`                                                          | member                                                              | Pages through events in order                                                                                                                                                                                    |
@@ -111,12 +111,15 @@ warning. They truncate the test database, and refuse any database whose name doe
 end in `_test`.
 
 CI starts the same compose services in its `warren` job and runs these tests and the
-`warren-langgraph` and `warren-watch` ones there; a skipped test fails that job.
+`warren-langgraph`, `warren-watch` and `warren-panel` ones there; a skipped test fails that job.
 
 ## Watching a project
 
 [`apps/warren-watch`](../warren-watch) is a terminal view of a project as things happen:
 workers, tasks with every attempt, and each event in full. It uses this API only.
+
+[`apps/warren-panel`](../warren-panel) is the same view in a browser, on port 2999. A
+person can also approve, reject and cancel tasks there, and send messages.
 
 ## Documents
 

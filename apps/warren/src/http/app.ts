@@ -412,6 +412,21 @@ async function intervene(c: Ctx, projectId: string): Promise<Response> {
   )
 }
 
+/**
+ * Who is in the project. Any member may ask, a reader included: the same people are
+ * already named in the project's events. Disabled actors are left out; they cannot act
+ * or be written to.
+ */
+async function getMembers(c: Ctx, projectId: string): Promise<Response> {
+  await requireRole(c.deps.sql, c.actor, projectId)
+  const members = (await c.deps.sql`
+    SELECT a.id AS "actorId", a.kind, a.name, m.role
+    FROM membership m JOIN actor a ON a.id = m.actor_id
+    WHERE m.project_id = ${projectId} AND a.disabled_at IS NULL
+    ORDER BY a.name`) as { actorId: string; kind: string; name: string; role: string }[]
+  return json(200, { members }, c.correlationId)
+}
+
 async function getWorkers(c: Ctx, projectId: string): Promise<Response> {
   await requireRole(c.deps.sql, c.actor, projectId)
   return json(200, { workers: await listWorkers(c.deps.sql, projectId) }, c.correlationId)
@@ -455,6 +470,7 @@ async function route(c: Ctx): Promise<Response> {
       if (d === "events" && e === undefined && m === "POST") return postEvent(c, projectId)
       if (d === "events" && e === undefined && m === "GET") return getEvents(c, projectId)
       if (d === "interventions" && e === undefined && m === "POST") return intervene(c, projectId)
+      if (d === "members" && e === undefined && m === "GET") return getMembers(c, projectId)
       if (d === "members" && e !== undefined && m === "PUT") {
         return setMember(c, projectId, uuidParam(e, "actor"))
       }

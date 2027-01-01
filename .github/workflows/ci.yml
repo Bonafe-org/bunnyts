@@ -158,6 +158,15 @@ jobs:
           set -o pipefail
           bun --env-file=../warren/.env test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      - name: warren-panel tests
+        working-directory: apps/warren-panel
+        run: |
+          set -o pipefail
+          bun --env-file=../warren/.env test 2>&1 | tee test.log
+          if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      - name: warren-panel builds
+        working-directory: apps/warren-panel
+        run: bun run build
       - name: service logs
         if: failure()
         working-directory: apps/warren
