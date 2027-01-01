@@ -106,9 +106,11 @@ export async function createTask(
   actor: Actor,
   input: NewTask,
   correlationId: string,
+  /** The task whose execution asks. The new one waits for a person, whoever the actor is. */
+  parentTaskId?: string,
 ): Promise<Created> {
   const id = input.id ?? Bun.randomUUIDv7()
-  const state = NEEDS_APPROVAL.has(actor.kind) ? "proposed" : "queued"
+  const state = parentTaskId !== undefined || NEEDS_APPROVAL.has(actor.kind) ? "proposed" : "queued"
   return sql.begin(async (tx) => {
     const rows = (await tx`
       INSERT INTO task (id, project_id, kind, input, required_labels, max_attempts,
@@ -125,6 +127,13 @@ export async function createTask(
       if (existing[0] === undefined || existing[0]["project_id"] !== projectId) {
         throw new WarrenError(409, "task_id_conflict", "task id is already in use")
       }
+      // An execution must not read somebody else's task by proposing one with its id.
+      if (
+        parentTaskId !== undefined &&
+        (existing[0]["correlation_id"] !== correlationId || existing[0]["kind"] !== input.kind)
+      ) {
+        throw new WarrenError(409, "task_id_conflict", "task id is already in use")
+      }
       return { task: toTask(existing[0]), created: false }
     }
     const task = toTask(row)
@@ -132,6 +141,7 @@ export async function createTask(
       kind: task.kind,
       requiredLabels: task.requiredLabels,
       proposed: state === "proposed",
+      ...(parentTaskId !== undefined && { parentTaskId }),
       ...(task.session !== null && { session: task.session }),
     })
     return { task, created: true }
@@ -188,6 +198,18 @@ export async function decideTask(
     await emit(tx, task, actor, decision, { proposedBy: task.createdBy, note })
     return { task: toTask(done[0]!), changed: true }
   })
+}
+
+/** The task an execution credential was issued for. */
+export async function taskOfLease(
+  sql: SQL,
+  leaseId: string,
+): Promise<{ id: string; correlationId: string }> {
+  const rows = (await sql`
+    SELECT t.id, t.correlation_id FROM lease l JOIN task t ON t.id = l.task_id
+    WHERE l.id = ${leaseId}`) as { id: string; correlation_id: string }[]
+  if (rows[0] === undefined) throw new WarrenError(403, "forbidden", "this execution is over")
+  return { id: rows[0].id, correlationId: rows[0].correlation_id }
 }
 
 export async function getTask(sql: SQL, projectId: string, taskId: string): Promise<Task> {

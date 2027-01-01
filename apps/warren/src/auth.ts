@@ -99,12 +99,18 @@ export interface ExecutionScope {
    * default: it lets the code a worker runs for a task see what the index holds.
    */
   readonly repositoryRead?: boolean
+  /**
+   * Also allow proposing tasks, and reading and cancelling the ones it proposed
+   * (ADR 0028). The routes check the kind and the origin of the task.
+   */
+  readonly proposeTasks?: boolean
 }
 
 /**
  * What an execution credential may call: reporting usage, holding and settling budget,
  * and pacing model calls. Nothing that reads the project, creates work or manages
- * identity, unless the operator opened the repository index to it. The project in the
+ * identity, unless the operator opened the repository index to it or lets it propose
+ * tasks. The project in the
  * path must be the lease's own.
  */
 export function executionAllows(
@@ -115,6 +121,12 @@ export function executionAllows(
 ): boolean {
   const [, v, a, b, c, d, e, extra] = pathname.split("/")
   if (v !== "v1" || extra !== undefined) return false
+  if (scope.proposeTasks === true && a === "projects" && b === execution.projectId) {
+    if (c === "tasks") {
+      if (method === "POST") return d === undefined || (d !== "" && e === "cancel")
+      return method === "GET" && d !== undefined && d !== "" && e === undefined
+    }
+  }
   if (method === "GET") {
     // Reads only: every route that changes the index is a POST.
     return (

@@ -79,7 +79,7 @@ Every such change is written to the identity audit trail in the same transaction
   and in memory (ADR 0015).
 - A linked GitHub account is checked once, when it is linked (ADR 0027). A token
   revoked or an account renamed afterwards changes nothing here.
-- Browser pages can call the API only from origins listed at start (ADR 0028). The
+- Browser pages can call the API only from origins listed at start (ADR 0029). The
   worker WebSocket is not open to them.
 - The relay polls (500 ms) and is woken by local appends. A second API process would
   rely on the poll.

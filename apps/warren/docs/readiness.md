@@ -15,7 +15,7 @@ failure cases (duplicates, restarts, disconnections, concurrency).
 | Identity, tokens (issue, expire, rotate, disable), project roles           | Implemented, tested                                                               |
 | Audit trail of actor and token changes (ADR 0018)                          | Implemented, tested                                                               |
 | Credential handling, limits, TLS, execution credentials (ADR 0015)         | Implemented, tested on one machine                                                |
-| Browser access from listed origins (ADR 0028)                              | Implemented, tested; tried by hand in one browser                                 |
+| Browser access from listed origins (ADR 0029)                              | Implemented, tested; tried by hand in one browser                                 |
 | Messages from a person, as events (ADR 0026)                               | Implemented, tested; not delivered into executions                                |
 | GitHub identity of people and agents (ADR 0027)                            | Implemented, tested against a stand-in for GitHub; never re-checked after linking |
 | Event log, outbox, JetStream relay, durable consumers, replay, dead events | Implemented, tested                                                               |
@@ -72,8 +72,9 @@ machines, or sustained load.
    guessing, flooding and encrypted connections (ADR 0015), on one machine.
 2. Isolation for hostile code. Commands run in a container per execution with no
    network (ADR 0025), which contains code the operator would run anyway; it shares the
-   host's kernel. In-process agent tools must still be harmless ones, and the LangGraph
-   adapter has no tool that asks for a sandboxed command yet.
+   host's kernel. In-process agent tools must still be harmless ones; the LangGraph
+   adapter's `commandTools` ask for a sandboxed command, which a person approves
+   (ADR 0028).
 3. One real provider integrated and reconciled against its billing, to learn how far
    the estimates are off.
 4. Running the control plane as more than one process, or accepting it as a single

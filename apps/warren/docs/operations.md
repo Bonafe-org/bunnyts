@@ -53,6 +53,10 @@ Create the first admin with the bootstrap hash, then use that token to create ac
   `WARREN_EXECUTION_REPOSITORY_READ=true` lets the code of a running task read paths,
   symbol names and imports of its own project's repositories, and nothing else. Leave
   it off where those names are themselves sensitive (ADR 0023).
+- **Agents cannot ask for other tasks unless you name the kinds.**
+  `WARREN_EXECUTION_PROPOSE_KINDS=sandbox.exec` lets a running task propose commands for
+  the sandbox worker. Each waits for a person (ADR 0028). List only kinds whose worker
+  is safe to run on input an agent wrote.
 - **Never expose NATS or PostgreSQL** beyond the control plane and trusted consumers.
   NATS must keep authentication on, even on loopback. If either is on another machine,
   Warren requires verified TLS to it: `WARREN_DATABASE_CA_FILE` (or
@@ -60,7 +64,7 @@ Create the first admin with the bootstrap hash, then use that token to create ac
   private authority.
 - **Browser pages are refused by default.** A page on another origin can read nothing
   until its origin is in `WARREN_CORS_ORIGINS` (comma-separated, exact, `https` unless
-  it is this machine; ADR 0028). List only pages you would hand a token to: the page's
+  it is this machine; ADR 0029). List only pages you would hand a token to: the page's
   script can do whatever that token can. Give people who only watch a reader's token
   with an expiry.
 - **People and agents link a GitHub account** before they can do anything
