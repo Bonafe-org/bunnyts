@@ -19,6 +19,7 @@ describe("config", () => {
       ratePerMinute: 1200,
       executionRepositoryRead: false,
       executionProposeKinds: [],
+      corsOrigins: [],
     })
     expect(c.nats.stream).toBe("WARREN_EVENTS")
     expect(c.bootstrapTokenSha256).toBeUndefined()

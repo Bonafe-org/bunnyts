@@ -35,6 +35,7 @@ const server = startServer({
   rate: { perMinute: config.http.ratePerMinute },
   executionRepositoryRead: config.http.executionRepositoryRead,
   executionProposeKinds: config.http.executionProposeKinds,
+  corsOrigins: config.http.corsOrigins,
   onEventAppended: () => relay?.wake(),
   ...(upstream !== undefined && { upstream, onUpstreamQueued: () => forwarder?.wake() }),
   brokerReady: () => broker !== undefined && !broker.nc.isClosed(),
@@ -44,6 +45,7 @@ log("info", "listening", {
   port: server.port,
   tls: config.http.tls !== undefined,
   trustedProxy: config.http.trustedProxy,
+  corsOrigins: config.http.corsOrigins.length,
 })
 
 // The API accepts events while the broker is down; they wait in the outbox.

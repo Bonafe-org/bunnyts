@@ -6,6 +6,7 @@ import { log } from "../telemetry.ts"
 import type { Connection, HubOptions } from "../workers/hub.ts"
 import { WorkerHub } from "../workers/hub.ts"
 import { type AppDeps, createApp, MAX_BODY_BYTES } from "./app.ts"
+import { createCors } from "./cors.ts"
 import { errorResponse, UNKNOWN_ADDRESS } from "./shared.ts"
 import {
   FailedAuthLimiter,
@@ -22,6 +23,8 @@ export interface ServerOptions extends Omit<AppDeps, "hub" | "authLimiter"> {
   /** Take the client address from the last `X-Forwarded-For` entry. See config.ts. */
   readonly trustedProxy?: boolean
   readonly throttle?: ThrottleOptions
+  /** Origins of browser pages that may read responses. None by default. See cors.ts. */
+  readonly corsOrigins?: readonly string[]
   /** Cap on all requests from one address. */
   readonly rate?: RateOptions
   readonly hub?: Omit<HubOptions, "onEventAppended">
@@ -44,6 +47,7 @@ export function startServer(o: ServerOptions): WarrenServer {
   const authLimiter = new FailedAuthLimiter(o.throttle)
   const rate = new RateLimiter(o.rate)
   const app = createApp({ ...o, hub, authLimiter })
+  const cors = createCors(o.corsOrigins ?? [])
 
   function clientAddress(req: Request, srv: Server<unknown>): string {
     if (o.trustedProxy === true) {
@@ -70,12 +74,16 @@ export function startServer(o: ServerOptions): WarrenServer {
           const verdict = rate.take(address)
           if (!verdict.allowed) {
             if (verdict.firstRefusal) log("warn", "rate limit reached", { address })
-            return errorResponse(
+            const refused = errorResponse(
               new WarrenError(429, "rate_limited", "too many requests", verdict.retryAfterSeconds),
             )
+            return pathname === WORKER_PATH ? refused : cors.apply(req, refused)
           }
         }
-        if (pathname !== WORKER_PATH) return app(req, address)
+        // The worker socket is not for pages: a browser cannot send it a token.
+        if (pathname !== WORKER_PATH) {
+          return cors.preflight(req) ?? cors.apply(req, await app(req, address))
+        }
         // Authenticate before upgrading: an unauthenticated peer never gets a socket.
         try {
           const actor = await authenticate(sql, req, { limiter: authLimiter, address })

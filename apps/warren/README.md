@@ -37,7 +37,7 @@ Implemented:
 - HTTP API, JSON logs with correlation ids, OpenTelemetry spans (no-op until an SDK is
   registered).
 
-Not implemented yet: execution isolation, artifacts, GitHub integration, a dashboard,
+Not implemented yet: artifacts, GitHub integration, a dashboard,
 model routing and forecasting. See [docs/architecture.md](docs/architecture.md).
 
 ## Run it
@@ -92,6 +92,10 @@ experiments in [knowledge.md](docs/knowledge.md), the repository index in
 [repository.md](docs/repository.md).
 
 Being an admin gives no access to projects. Access comes from membership only.
+
+A page in a browser can call these routes only when its origin is listed in
+`WARREN_CORS_ORIGINS`, which is empty by default
+([ADR 0029](docs/adr/0029-browser-clients.md)).
 
 ## Test
 
