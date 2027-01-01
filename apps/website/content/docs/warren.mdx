@@ -1,0 +1,76 @@
+---
+title: Warren
+seoTitle: Bunny Warren — Coordinating Work Between People, Agents and Machines
+description: A control plane that records and distributes the work done around a codebase by people, AI agents and machines, with a person in charge of what agents start.
+---
+
+<WarrenLive />
+
+Bunny Warren is a coordination layer for engineering work done by people, AI agents and machines. Git versions the source code; Warren records and distributes what happens around it: tasks, test runs, builds, findings, model usage, and what a person decided about them.
+
+It is one Bun process with PostgreSQL and NATS JetStream behind it. It lives in the BunnyTS repository under [`apps/warren`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren) but does not use the framework: nothing in it imports `@bunnyts/*`, and a test enforces that.
+
+<Callout title="Not a package" tone="note">
+  Warren is not installed with `bunny add`. It is a service you run from the repository. It is
+  early: read [what is not built](#what-is-not-built) before depending on it.
+</Callout>
+
+## What it is for
+
+When several agents and machines work on one codebase, three questions come up that Git does not answer:
+
+- **Who is doing what right now?** Warren hands each task to exactly one worker at a time and records every attempt.
+- **Who allowed it?** A task created by an agent waits until a person approves it. An agent cannot approve, and cannot write in a person's name.
+- **What did it cost, and what was learned?** Model usage is reported per call and priced from a catalog you enter. Claims about the project stay unconfirmed until a person who did not make them checks the evidence.
+
+## The pieces
+
+| Piece                    | What it does                                                                                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Actors**               | Four kinds: human, agent, worker, service. Each has its own bearer token. An agent is its own actor and inherits nothing from the person who started it         |
+| **Projects**             | Access comes from membership only: owner, member or reader. Being an admin gives no access to a project                                                         |
+| **Event log**            | Every change is an event in an append-only log in PostgreSQL, committed together with the state it describes, then relayed to NATS JetStream                    |
+| **Tasks and workers**    | Workers connect outward over WebSocket and receive tasks through leases. A task is never held by two workers at once                                            |
+| **Approval**             | A task from an agent or a worker starts as `proposed` and runs only after a person approves it                                                                  |
+| **Messages from people** | A person can write to the project, to one member or about one task. It is stored as an event that no agent can forge                                            |
+| **Governor**             | A usage ledger for model calls, estimated cost, budgets with reservations, and pacing against provider rate limits                                              |
+| **Knowledge**            | Claims with evidence that go from observed to proposed to verified by a person                                                                                  |
+| **Compute**              | Deterministic work that needs no model (hashing, listing, searching, diffing), run by a worker behind one contract. See [Compute & Blood](/docs/warren/compute) |
+
+[How It Works](/docs/warren/how-it-works) goes through each of them.
+
+## Run it
+
+Requires Bun 1.5+ and Docker.
+
+```bash
+cd apps/warren
+cp .env.example .env          # then replace every CHANGE_ME
+docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
+bun run migrate               # safe to repeat
+bun run start                 # API on 127.0.0.1:7500
+```
+
+To get a first admin token, generate a token and its hash with the one-liner in `.env.example`, set `WARREN_BOOTSTRAP_TOKEN_SHA256`, and restart.
+
+## Watch it
+
+There are three views of a running project, and they show the same thing because they share the code that reads the event log:
+
+- **This section of the docs.** With a Warren running on your machine, the top of this page turns into a live panel. See [Live View](/docs/warren/live).
+- **A panel on port 2999**, served from your machine by [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel).
+- **A terminal view**, [`apps/warren-watch`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-watch).
+
+## What is not built
+
+Stated plainly, so nothing here reads as more than it is:
+
+- **Task handlers are not isolated by default.** They run with the worker process's own rights. For commands there is a separate worker, [`apps/warren-sandbox`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-sandbox), which runs each one in a locked-down container. A container is not a boundary against hostile code.
+- **One control-plane process.** Worker connections are held in its memory; a second process is not supported.
+- **Scheduling is oldest-first.** No priorities and no fairness between projects.
+- **Budgets and pacing are cooperative.** They bind callers that reserve and ask first. Warren does not intercept model calls.
+- **Every cost is an estimate** from list prices you entered. It is not a bill.
+- **No artifacts, no GitHub integration, no model routing, no forecasting.**
+- **Events are kept 30 days by default.**
+
+The full list is in [`docs/architecture.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/architecture.md) and [`docs/readiness.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/readiness.md).

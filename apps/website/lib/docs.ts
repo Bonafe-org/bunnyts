@@ -189,6 +189,15 @@ const GUIDE_NAV: readonly Omit<DocNavGroup, "section">[] = [
       { slug: "integrations/webhooks", title: "Webhooks", href: "/docs/integrations/webhooks" },
     ],
   },
+  {
+    title: "Warren",
+    items: [
+      { slug: "warren", title: "Overview", href: "/docs/warren" },
+      { slug: "warren/how-it-works", title: "How It Works", href: "/docs/warren/how-it-works" },
+      { slug: "warren/compute", title: "Compute & Blood", href: "/docs/warren/compute" },
+      { slug: "warren/live", title: "Live View", href: "/docs/warren/live" },
+    ],
+  },
 ]
 
 export const DOCS_NAV: readonly DocNavGroup[] = [

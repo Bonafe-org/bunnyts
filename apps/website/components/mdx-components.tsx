@@ -14,6 +14,7 @@ import {
   LearnWhen,
 } from "./learn/personal"
 import { highlightCode, parseHighlightLines } from "@/lib/highlight"
+import { WarrenLive } from "./warren-live"
 
 interface CodeChildProps {
   readonly className?: string
@@ -119,4 +120,5 @@ export const mdxComponents = {
   LearnProject,
   LearnSetupNote,
   LearnWhen,
+  WarrenLive,
 }

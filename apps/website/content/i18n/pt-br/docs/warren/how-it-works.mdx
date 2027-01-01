@@ -1,0 +1,142 @@
+---
+sourceHash: 91f34f60036d
+title: Como o Warren funciona
+seoTitle: Como o Bunny Warren funciona — eventos, leases, aprovação e orçamentos
+description: O log de eventos, tarefas e leases, a aprovação por uma pessoa, mensagens, o governor e os registros de conhecimento, com o que cada um garante e o que não garante.
+---
+
+O Warren é um processo e dois serviços:
+
+```text
+HTTP client ──► API ──► PostgreSQL   state + event_log + outbox, one transaction
+worker ◄─WebSocket─► hub ──┘ │
+                       outbox relay ──► NATS JetStream ──► durable consumers
+                                                           (dedupe on event id)
+```
+
+O PostgreSQL é a fonte da verdade. O NATS distribui eventos; ele nunca decide nada.
+
+## Identidade
+
+Há quatro tipos de ator: **humano**, **agente**, **worker** e **serviço**. Cada um se autentica com o próprio bearer token. Os tokens são aleatórios, exibidos uma única vez e armazenados como um hash SHA-256. Um token pode expirar, e a emissão de um novo pode revogar os outros.
+
+Um agente é um ator próprio, com o próprio token e as próprias participações. Ele não herda nada da pessoa que o iniciou. É sobre essa separação que o resto do Warren se apoia: o servidor sempre sabe se uma requisição veio de uma pessoa ou de um programa.
+
+Por padrão, uma pessoa ou um agente também precisa **vincular uma conta do GitHub** antes de fazer qualquer coisa. O ator apresenta um token do GitHub uma vez; o Warren pergunta ao GitHub de quem ele é, armazena o login e o id numérico e não armazena o token. Até lá, qualquer outra chamada responde `403 github_identity_required`. Workers e serviços não passam por isso. `WARREN_GITHUB_IDENTITY=optional` desativa a exigência.
+
+```bash
+WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
+```
+
+O que isso prova, e o que não prova:
+
+- Prova que o ator tinha um token daquela conta naquele momento. O Warren não pergunta de novo, então um token revogado depois não muda nada.
+- Um agente vinculado com o token do GitHub de uma pessoa aparece como a conta dessa pessoa. Se uma requisição veio de uma pessoa ou de um programa continua sendo decidido pelo tipo do ator, nunca pela conta.
+- Use um token do GitHub sem permissões. Identificar a conta não exige nenhuma.
+
+O acesso a um projeto vem da participação: **owner**, **member** ou **reader**. Um admin pode criar atores e ler a trilha de auditoria de identidade, e só por isso não tem acesso a nenhum projeto.
+
+## Eventos
+
+Toda mudança em um projeto é um evento: um envelope com um `id`, um `type`, o ator, um horário, um payload e um número de sequência por projeto.
+
+- Um evento e a mudança de estado que ele descreve são gravados **em uma única transação**. Não existe estado sem o seu evento nem evento sem o seu estado.
+- Um `id` repetido não armazena nada e retorna o primeiro evento. Os clientes podem tentar de novo com segurança.
+- Os tipos sob `warren.` são reservados: só o servidor os escreve, e o ator sempre vem do token. Um cliente não consegue publicar um evento `warren.task.approved`.
+- Dentro de um projeto, a ordem de sequência é a ordem de commit, então um leitor que pagina pelo log não perde um commit tardio.
+
+A entrega aos consumidores é **at-least-once**. O Warren não afirma exactly-once. As duplicatas se tornam inofensivas pelo id único do evento, pela janela de duplicatas do broker e porque cada consumidor registra os eventos que tratou na mesma transação das próprias escritas. Um efeito fora do banco de dados (chamar outro sistema) ainda pode se repetir, e precisa ser idempotente em relação ao id do evento.
+
+## Tarefas, workers e leases
+
+Uma **tarefa** é uma unidade de trabalho: um `kind`, um `input`, `requiredLabels` opcionais e um limite de tentativas. Um **worker** se conecta de dentro para fora ao Warren via WebSocket e declara os seus labels e quantas tarefas executa ao mesmo tempo. Um **lease** é o direito temporário de um worker de executar uma tentativa.
+
+Uma tarefa pode dizer de onde veio: `session: { tool, id, label? }`, escrito por quem a cria e armazenado como foi escrito. Serve de orientação: o Warren não o confere, e é o ator do evento que diz quem criou a tarefa. Quando um worker pega uma tarefa, o evento registra também a conexão do worker.
+
+```text
+queued ──► leased ──► running ──► succeeded
+   ▲          │           │
+   │          └───────────┼──► failed      (no attempts left, or a permanent failure)
+   └──────────────────────┘                (lease expired, released, or a retryable failure)
+queued / leased / running ──► cancelled    (cancel requested)
+
+proposed ──► queued                        (a person approved)
+proposed ──► rejected                      (a person rejected)
+```
+
+O que é garantido:
+
+- **Uma tarefa nunca fica com dois workers ao mesmo tempo.** Um índice único no banco de dados garante isso.
+- **Um worker desatualizado não consegue alterar uma tarefa.** Os relatórios carregam o id do lease e um fencing token; um relatório de um lease que expirou ou que pertence a uma tentativa anterior é recusado.
+- **Repetir um relatório é seguro.**
+
+O que não é: a execução é **at-least-once**. Se um worker para de enviar heartbeats, o lease dele expira e a tarefa roda de novo em outro lugar, enquanto o primeiro worker ainda pode estar rodando. Handlers com efeitos externos precisam tolerar isso.
+
+## Uma pessoa decide o que os agentes iniciam
+
+Uma tarefa criada por um agente ou por um worker começa como `proposed`. Ela não é oferecida a nenhum worker até que uma pessoa com acesso de escrita ao projeto a aprove. As tarefas criadas por pessoas e serviços começam como `queued`.
+
+- Só um ator do tipo `human` pode aprovar ou rejeitar. Um agente que tenta recebe `403`.
+- A decisão é um evento atribuído à pessoa, com a nota que ela escreveu.
+- Os visualizadores mostram o input armazenado da tarefa antes da aprovação, porque esse input é exatamente o que um worker vai receber.
+
+## Mensagens de pessoas
+
+Uma pessoa que é owner ou member pode enviar uma mensagem para o projeto inteiro, para um membro ou sobre uma tarefa:
+
+```bash
+curl -X POST http://127.0.0.1:7500/v1/projects/$PROJECT/interventions \
+  -H "Authorization: Bearer $WARREN_TOKEN" \
+  -d '{"kind":"message","to":{"kind":"task","taskId":"<uuid>"},"text":"Skip the slow tests on this one"}'
+```
+
+Ela é armazenada como um evento `warren.intervention.message`. Como o tipo é reservado e o ator vem do token, uma mensagem no log foi escrita por aquela pessoa e por mais ninguém.
+
+O que uma mensagem **não** é, hoje: ela não é enviada para dentro de uma tarefa em execução, e o Warren não faz nenhum agente lê-la. É um registro no log do projeto que as pessoas veem nos visualizadores e que programas com acesso de leitura podem percorrer página a página.
+
+## Governor
+
+A parte que contabiliza o consumo de IA, na fronteira de uma chamada de modelo.
+
+- **Registro de uso.** Um relatório idempotente por invocação de modelo. Os tokens de entrada, de saída, de leitura de cache, de escrita de cache e de raciocínio ficam separados e nunca são somados em um único número.
+- **Custo estimado.** Os tokens reportados multiplicados pelos preços de tabela de um catálogo versionado que um operador informou. Ignora descontos, créditos e impostos. Não é uma fatura.
+- **Orçamentos.** Por projeto, agente e tarefa, com reservas transacionais para que dois agentes não gastem o mesmo orçamento restante. Uma tarefa que gasta o seu orçamento recebe um pedido para parar.
+- **Controle de ritmo.** Quem chama pergunta antes de uma chamada de modelo e é admitido ou informado de quanto tempo esperar, por classe de prioridade, com um cooldown compartilhado quando um provedor manda desacelerar.
+
+Tudo isso é cooperativo. O uso que não é reportado fica invisível, e quem não pergunta antes não tem o ritmo controlado.
+
+## Conhecimento
+
+Um registro de conhecimento é uma afirmação sobre o projeto, quem a fez, em que evidências ela se apoia e o seu status.
+
+| Status     | Significado                                  | Quem pode definir                           |
+| ---------- | -------------------------------------------- | ------------------------------------------- |
+| `observed` | Alguém notou. Nada foi conferido             | Qualquer owner ou member, inclusive agentes |
+| `proposed` | Apresentada para conferência, com evidências | Qualquer owner ou member                    |
+| `verified` | Uma pessoa olhou as evidências e concorda    | Um membro humano que não é o autor          |
+| `rejected` | Uma pessoa olhou e não concorda              | Um membro humano que não é o autor          |
+
+Um agente pode observar e propor. Ele não pode verificar, e ninguém verifica a própria afirmação. Tudo o que não é `verified` está sem confirmação.
+
+## Navegadores
+
+Por padrão o Warren não responde a nenhuma página de navegador: ele não envia nenhum cabeçalho CORS. Para permitir que uma página o chame, liste a origem exata da página ao iniciar o Warren:
+
+```bash
+WARREN_CORS_ORIGINS=http://127.0.0.1:2999,https://bunnyts.bonafe.org
+```
+
+- As origens são exatas. `*` é recusado na inicialização, assim como uma origem sem TLS que não seja esta máquina.
+- Não há cookies envolvidos: a própria página precisa enviar o token no cabeçalho `Authorization`.
+- O WebSocket dos workers não é aberto a páginas de navegador.
+
+Listar uma origem permite que todo script nessa origem, no navegador de qualquer pessoa que tenha um token, chame o Warren com ele. Liste apenas páginas às quais você confia um token.
+
+## Referência
+
+Estas páginas resumem. Os documentos de origem estão no repositório:
+
+- [README e tabela de rotas](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/README.md)
+- [Arquitetura e limites conhecidos](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/architecture.md)
+- [Eventos](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/events.md), [workers](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/workers.md), [governor](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/governor.md), [conhecimento](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/knowledge.md)
+- [Registros de decisão](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren/docs/adr)

@@ -35,6 +35,7 @@ export const en: UiCopy = {
       Hosting: "Hosting",
       Ecosystem: "Ecosystem",
       Integrations: "Integrations",
+      Warren: "Warren",
       "Auth & Security": "Auth & Security",
       "Protocols & API": "Protocols & API",
       Observability: "Observability",
@@ -78,6 +79,10 @@ export const en: UiCopy = {
       "integrations/auth-providers": "Auth Providers",
       "integrations/billing": "Billing",
       "integrations/webhooks": "Webhooks",
+      warren: "Overview",
+      "warren/how-it-works": "How It Works",
+      "warren/compute": "Compute & Blood",
+      "warren/live": "Live View",
     },
   },
   doc: {

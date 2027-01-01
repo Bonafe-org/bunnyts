@@ -1,0 +1,92 @@
+---
+sourceHash: 6367cc7c365e
+title: Compute और Blood
+seoTitle: Warren Compute — बिना Model का Deterministic काम, और Blood की जगह
+description: Hashing, listing, searching और diffing, जिन्हें एक worker एक ही contract के पीछे चलाता है, साथ में Blood में लिखे native backend के लिए एक slot। क्या बना है, क्या नहीं, और क्या मापा गया है।
+---
+
+Agents ऐसे काम पर model tokens खर्च करते हैं जिसे एक program बिल्कुल सटीक करता है: files को hash करना, repository की listing, text में search, work tree का diff। Warren का compute worker, [`apps/warren-compute`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-compute), वह काम बिना model के चलाता है, और हर result में बताता है कि उसे किस implementation ने बनाया।
+
+## स्थिति
+
+| हिस्सा                                                       | अवस्था                                                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Contract, worker labels के ज़रिए capabilities की discovery   | Implemented, tested                                                         |
+| TypeScript backend                                           | Implemented, tested। हर capability देता है                                  |
+| Native backend के लिए runner (प्रति request एक process)      | Implemented, tested, Blood program के साथ भी                                |
+| Blood में लिखा native backend                                | केवल `content.hash` के लिए implemented। वैकल्पिक; इसे आप खुद build करते हैं |
+| Native backend की TypeScript से तुलना                        | `content.hash` के लिए प्रकाशित: **TypeScript तेज़ है**                      |
+| Native program पर OS-स्तर की सीमाएँ (files, network, memory) | कोई नहीं। Container का उपयोग करें                                           |
+
+## Capabilities
+
+| Capability        | क्या करती है                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `content.hash`    | किसी root के नीचे की files का SHA-256                                                        |
+| `filesystem.scan` | किसी root के नीचे की files, एक बार में एक page, git work tree के अंदर `.gitignore` मानते हुए |
+| `code.search`     | वे lines जिनमें कोई string हो या जो किसी regular expression से match करें                    |
+| `repository.diff` | Work tree में क्या बदला                                                                      |
+
+किसी एक को माँगने के लिए एक साधारण task बनाएँ:
+
+```json
+{
+  "kind": "compute.content.hash",
+  "requiredLabels": ["compute:content.hash"],
+  "input": {
+    "schemaVersion": 1,
+    "capability": "content.hash",
+    "input": {"root": "/srv/repos/app", "paths": ["src/main.ts"]}
+  }
+}
+```
+
+Result अपने backend का नाम बताता है:
+
+```json
+{
+  "schemaVersion": 1,
+  "capability": "content.hash",
+  "output": {
+    "algorithm": "sha256",
+    "files": [{"path": "src/main.ts", "sha256": "…", "bytes": 1842}]
+  },
+  "truncated": false,
+  "provenance": {"backend": "typescript", "backendVersion": "1.5.0", "durationMs": 3}
+}
+```
+
+Agent द्वारा बनाया गया task किसी व्यक्ति का इंतज़ार करता है, बाकी किसी भी task की तरह।
+
+## Blood की जगह कहाँ है
+
+[Blood](https://github.com/anomalyco/blood) एक systems language है। विचार यह है कि compute के hot और सटीक हिस्सों को एक native program में चलाया जाए, और TypeScript को वह implementation रखा जाए जो हमेशा मौजूद रहता है।
+
+Design ऐसा है कि native backend को जोड़ना भी सुरक्षित है और खोना भी:
+
+- **वैकल्पिक।** TypeScript backend हर capability देता है। Native backend को पहले केवल उन्हीं capabilities के लिए आज़माया जाता है जिन्हें वह advertise करता है। Warren उसके बिना चलता है।
+- **एक अलग process, प्रति request एक।** उसे बिना किसी inherited environment के शुरू किया जाता है, JSON की एक line दी जाती है, और उससे एक line में जवाब की अपेक्षा होती है। Pre-alpha native code में crash उस process को ख़त्म करता है, worker को नहीं।
+- **उसकी कही कोई बात बिना जाँचे नहीं मानी जाती।** उसका जवाब parse होना चाहिए, उसमें request का id होना चाहिए, capability के output schema से मेल खाना चाहिए और size limit में आना चाहिए।
+- **Fallback दिखाई देता है।** अगर native backend crash हो जाए या contract के बाहर जवाब दे, तो अगला backend चलता है और result में `provenance.fallback` दर्ज होता है। आप हमेशा बता सकते हैं कि जवाब किस implementation ने बनाया, और यह भी कि एक को आज़माया गया और वह विफल रहा।
+- **वही contract, इसलिए वही जवाब।** दोनों backends को एक जैसे inputs और outputs पर परखा जाता है, और इसी वजह से native backend की तुलना की जा सकती है, और उसे हटाया जा सकता है, callers को छुए बिना।
+
+### Blood क्या लाता है, अब तक के माप के अनुसार
+
+`content.hash` के लिए एक Blood backend मौजूद है, और tests में वह TypeScript वाले के समान output देता है। वह ज़्यादा तेज़ नहीं है। एक Windows laptop पर 1000 files की hashing में TypeScript को लगभग 25 ms और Blood program को लगभग 139 ms लगे, process start सहित ([PERF-0001](https://github.com/Bonafe-org/bunnyts/blob/main/docs/performance.md))। इससे पहले की एक तुलना में Blood आगे था, जब तक TypeScript backend ने एक साथ कई files पढ़ना शुरू नहीं किया; [E9](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/experiments/E9-compute-backends.md) में दोनों दर्ज हैं।
+
+इसलिए `WARREN_COMPUTE_NATIVE` को unset ही रखें, जब तक आपका अपना माप उसके पक्ष में न हो: configure किया गया native program पहले आज़माया जाता है, भले ही वह धीमा हो। बाकी तीन capabilities को Blood में लिखने की योजना नहीं है।
+
+<Callout title="Speed की उम्मीद करने से पहले यह पढ़ें" tone="warn">
+  Blood pre-alpha है और अपने Windows support को experimental कहता है। प्रति request एक process हर
+  call पर start-up का समय लेता है, इसलिए native backend छोटे inputs पर हार सकता है, भले ही बड़े
+  inputs पर जीतता हो। जब तक आपके workload का कोई माप कुछ और न कहे, किसी भी लाभ को अप्रमाणित मानें।
+</Callout>
+
+## सीमाएँ
+
+- Operating system किसी native program को root के बाहर पढ़ने या network connection खोलने से नहीं रोकता। Path checks worker द्वारा program शुरू होने से पहले किए जाते हैं। उन्हें लागू करने के लिए, worker को ऐसे container में चलाएँ जिसमें केवल roots mount हों और network न हो।
+- Memory और CPU पर कोई cap नहीं है।
+- Result को एक worker frame में आना चाहिए: output 192 KiB पर cap है, और बड़े जवाब काटकर `truncated` mark किए जाते हैं।
+- Agents किसी व्यक्ति के बिना compute tasks शुरू नहीं कर सकते।
+
+Contract, हर capability के inputs और outputs, और error codes [`docs/compute.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/compute.md) में हैं। निर्णय और उसके trade-offs [ADR 0021](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/adr/0021-compute-backends.md) में हैं।

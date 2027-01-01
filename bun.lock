@@ -257,6 +257,7 @@
         "@lezer/highlight": "1.2.5",
         "@vercel/analytics": "2.0.1",
         "@xyflow/react": "13.1.0",
+        "bunny-warren-panel": "workspace:*",
         "codemirror": "6.0.2",
         "fflate": "0.8.4",
         "gsap": "3.15.1",

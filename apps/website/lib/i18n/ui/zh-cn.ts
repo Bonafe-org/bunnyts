@@ -35,6 +35,7 @@ export const ui: UiCopy = {
       Hosting: "托管",
       Ecosystem: "生态",
       Integrations: "集成",
+      Warren: "Warren",
       "Auth & Security": "认证与安全",
       "Protocols & API": "协议与 API",
       Observability: "可观测性",
@@ -78,6 +79,10 @@ export const ui: UiCopy = {
       "integrations/auth-providers": "认证服务商",
       "integrations/billing": "计费",
       "integrations/webhooks": "Webhook",
+      warren: "概览",
+      "warren/how-it-works": "工作原理",
+      "warren/compute": "计算与 Blood",
+      "warren/live": "实时视图",
     },
   },
   doc: {

@@ -1,0 +1,91 @@
+---
+title: Compute & Blood
+seoTitle: Warren Compute — Deterministic Work Without a Model, and Where Blood Fits
+description: Hashing, listing, searching and diffing run by a worker behind one contract, with a slot for a native backend written in Blood. What is built, what is not, and what has been measured.
+---
+
+Agents spend model tokens on work a program does exactly: hashing files, listing a repository, searching text, diffing a work tree. Warren's compute worker, [`apps/warren-compute`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-compute), runs that work without a model, and says in every result which implementation produced it.
+
+## Status
+
+| Part                                                         | State                                                                |
+| ------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Contract, discovery of capabilities through worker labels    | Implemented, tested                                                  |
+| TypeScript backend                                           | Implemented, tested. Offers every capability                         |
+| Runner for a native backend (one process per request)        | Implemented, tested, also with the Blood program                     |
+| A native backend written in Blood                            | Implemented for `content.hash` only. Optional; you build it yourself |
+| Comparison of a native backend against TypeScript            | Published for `content.hash`: **TypeScript is faster**               |
+| OS-level limits on a native program (files, network, memory) | None. Use a container                                                |
+
+## Capabilities
+
+| Capability        | Does                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| `content.hash`    | SHA-256 of files below a root                                                           |
+| `filesystem.scan` | The files below a root, a page at a time, honouring `.gitignore` inside a git work tree |
+| `code.search`     | Lines that contain a string or match a regular expression                               |
+| `repository.diff` | What changed in a work tree                                                             |
+
+Ask for one by creating an ordinary task:
+
+```json
+{
+  "kind": "compute.content.hash",
+  "requiredLabels": ["compute:content.hash"],
+  "input": {
+    "schemaVersion": 1,
+    "capability": "content.hash",
+    "input": {"root": "/srv/repos/app", "paths": ["src/main.ts"]}
+  }
+}
+```
+
+The result names its backend:
+
+```json
+{
+  "schemaVersion": 1,
+  "capability": "content.hash",
+  "output": {
+    "algorithm": "sha256",
+    "files": [{"path": "src/main.ts", "sha256": "…", "bytes": 1842}]
+  },
+  "truncated": false,
+  "provenance": {"backend": "typescript", "backendVersion": "1.5.0", "durationMs": 3}
+}
+```
+
+A task created by an agent waits for a person, like any other.
+
+## Where Blood fits
+
+[Blood](https://github.com/anomalyco/blood) is a systems language. The idea is to run the hot, exact parts of compute in a native program, and keep TypeScript as the implementation that is always there.
+
+The design makes a native backend safe to add and safe to lose:
+
+- **Optional.** The TypeScript backend offers every capability. A native backend is tried first only for the capabilities it advertises. Warren runs without it.
+- **A separate process, one per request.** It is started with no inherited environment, given one line of JSON, and expected to answer with one. A crash in pre-alpha native code ends that process, not the worker.
+- **Nothing it says is believed unchecked.** Its answer must parse, carry the request's id, match the capability's output schema and fit the size limit.
+- **Fallback is visible.** If the native backend crashes or answers outside the contract, the next backend runs and the result records `provenance.fallback`. You can always tell which implementation produced an answer, and that one was tried and failed.
+- **Same contract, so same answers.** Both backends are held to identical inputs and outputs, which is what lets a native backend be compared, and dropped, without touching callers.
+
+### What Blood brings, as measured so far
+
+A Blood backend exists for `content.hash`, and in tests it gives the same output as the TypeScript one. It is not faster. Hashing 1000 files on one Windows laptop took TypeScript about 25 ms and the Blood program about 139 ms, process start included ([PERF-0001](https://github.com/Bonafe-org/bunnyts/blob/main/docs/performance.md)). An earlier comparison had Blood ahead, until the TypeScript backend began reading several files at once; [E9](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/experiments/E9-compute-backends.md) records both.
+
+So leave `WARREN_COMPUTE_NATIVE` unset unless a measurement of your own favours it: a configured native program is tried first, even when it is slower. The other three capabilities are not planned in Blood.
+
+<Callout title="Read this before expecting speed" tone="warn">
+  Blood is pre-alpha and calls its Windows support experimental. A process per request costs
+  start-up time on every call, so a native backend can lose on small inputs even where it wins on
+  large ones. Treat any benefit as unproven until a measurement for your workload says otherwise.
+</Callout>
+
+## Limits
+
+- The operating system does not stop a native program from reading outside the root or opening a network connection. Path checks are made by the worker before the program starts. To enforce them, run the worker in a container with only the roots mounted and no network.
+- Memory and CPU are not capped.
+- A result must fit one worker frame: output is capped at 192 KiB, and larger answers are cut and marked `truncated`.
+- Agents cannot start compute tasks without a person.
+
+The contract, every capability's inputs and outputs, and the error codes are in [`docs/compute.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/compute.md). The decision and its trade-offs are in [ADR 0021](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/adr/0021-compute-backends.md).

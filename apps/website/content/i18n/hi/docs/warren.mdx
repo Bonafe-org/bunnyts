@@ -1,0 +1,78 @@
+---
+sourceHash: 136ba9aa25b4
+title: Warren
+seoTitle: Bunny Warren — लोगों, Agents और मशीनों के बीच काम का समन्वय
+description: एक control plane जो किसी codebase के आसपास लोगों, AI agents और मशीनों द्वारा किए गए काम को दर्ज और वितरित करता है, और agents जो शुरू करते हैं उस पर एक व्यक्ति का नियंत्रण रहता है।
+---
+
+<WarrenLive />
+
+Bunny Warren लोगों, AI agents और मशीनों द्वारा किए जाने वाले engineering काम के लिए एक coordination layer है। Git source code को version करता है; Warren उसके आसपास जो होता है उसे दर्ज और वितरित करता है: tasks, test runs, builds, findings, model usage, और किसी व्यक्ति ने उनके बारे में क्या तय किया।
+
+यह एक Bun process है जिसके पीछे PostgreSQL और NATS JetStream हैं। यह BunnyTS repository में [`apps/warren`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren) के अंदर रहता है, पर framework का उपयोग नहीं करता: इसमें कुछ भी `@bunnyts/*` को import नहीं करता, और एक test इसे लागू करता है।
+
+<Callout title="यह package नहीं है" tone="note">
+  Warren को `bunny add` से install नहीं किया जाता। यह एक service है जिसे आप repository से चलाते हैं।
+  यह अभी शुरुआती अवस्था में है: इस पर निर्भर होने से पहले [क्या नहीं बना है](#what-is-not-built)
+  पढ़ें।
+</Callout>
+
+## यह किसलिए है
+
+जब कई agents और मशीनें एक ही codebase पर काम करती हैं, तो तीन सवाल उठते हैं जिनका जवाब Git नहीं देता:
+
+- **अभी कौन क्या कर रहा है?** Warren हर task को एक समय में ठीक एक worker को देता है और हर attempt दर्ज करता है।
+- **इसकी अनुमति किसने दी?** किसी agent द्वारा बनाया गया task तब तक इंतज़ार करता है जब तक कोई व्यक्ति उसे approve न करे। Agent approve नहीं कर सकता, और किसी व्यक्ति के नाम से लिख नहीं सकता।
+- **इसकी लागत क्या रही, और क्या सीखा गया?** Model usage हर call के लिए report होता है और उसकी कीमत आपके दर्ज किए catalog से लगाई जाती है। Project के बारे में किए गए दावे तब तक unconfirmed रहते हैं जब तक कोई ऐसा व्यक्ति, जिसने वे दावे नहीं किए, evidence की जाँच न कर ले।
+
+## हिस्से
+
+| हिस्सा                | यह क्या करता है                                                                                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Actors**            | चार प्रकार: human, agent, worker, service। हर एक का अपना bearer token होता है। Agent अपना अलग actor है और उसे शुरू करने वाले व्यक्ति से कुछ भी विरासत में नहीं मिलता               |
+| **Projects**          | Access केवल membership से मिलता है: owner, member या reader। Admin होने से किसी project का access नहीं मिलता                                                                       |
+| **Event log**         | हर बदलाव PostgreSQL के append-only log में एक event है, जो जिस state का वर्णन करता है उसी के साथ commit होता है, फिर NATS JetStream को relay किया जाता है                          |
+| **Tasks और workers**  | Workers WebSocket पर बाहर की ओर connect होते हैं और leases के ज़रिए tasks पाते हैं। कोई task कभी एक साथ दो workers के पास नहीं होता                                                |
+| **Approval**          | Agent या worker का task `proposed` के रूप में शुरू होता है और किसी व्यक्ति के approve करने के बाद ही चलता है                                                                       |
+| **लोगों के messages** | कोई व्यक्ति project को, किसी एक member को या किसी एक task के बारे में लिख सकता है। यह ऐसे event के रूप में stored होता है जिसे कोई agent जाली नहीं बना सकता                        |
+| **Governor**          | Model calls के लिए usage ledger, अनुमानित लागत, reservations वाले budgets, और provider rate limits के हिसाब से pacing                                                              |
+| **Knowledge**         | Evidence वाले दावे, जो observed से proposed और फिर किसी व्यक्ति द्वारा verified तक जाते हैं                                                                                        |
+| **Compute**           | Deterministic काम जिसे model की ज़रूरत नहीं (hashing, listing, searching, diffing), जिसे एक worker एक ही contract के पीछे चलाता है। देखें [Compute और Blood](/docs/warren/compute) |
+
+[यह कैसे काम करता है](/docs/warren/how-it-works) इनमें से हर एक को समझाता है।
+
+## इसे चलाएँ
+
+Bun 1.5+ और Docker चाहिए।
+
+```bash
+cd apps/warren
+cp .env.example .env          # then replace every CHANGE_ME
+docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
+bun run migrate               # safe to repeat
+bun run start                 # API on 127.0.0.1:7500
+```
+
+पहला admin token पाने के लिए, `.env.example` में दिए one-liner से एक token और उसका hash generate करें, `WARREN_BOOTSTRAP_TOKEN_SHA256` set करें, और restart करें।
+
+## इसे देखें
+
+चलते हुए project के तीन views हैं, और वे एक ही चीज़ दिखाते हैं क्योंकि event log पढ़ने वाला code उनमें साझा है:
+
+- **Docs का यह section।** आपकी मशीन पर Warren चल रहा हो, तो इस page का ऊपरी हिस्सा एक live panel बन जाता है। देखें [Live View](/docs/warren/live)।
+- **Port 2999 पर एक panel**, जिसे [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel) आपकी मशीन से serve करता है।
+- **एक terminal view**, [`apps/warren-watch`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-watch)।
+
+## क्या नहीं बना है
+
+साफ़ शब्दों में, ताकि यहाँ कुछ भी जितना है उससे ज़्यादा न लगे:
+
+- **Task handlers default रूप से isolated नहीं हैं।** वे worker process के अपने अधिकारों के साथ चलते हैं। Commands के लिए एक अलग worker है, [`apps/warren-sandbox`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-sandbox), जो हर command को एक प्रतिबंधित container में चलाता है। Container शत्रुतापूर्ण code के विरुद्ध कोई सीमा नहीं है।
+- **एक ही control-plane process।** Worker connections उसकी memory में रखे जाते हैं; दूसरा process supported नहीं है।
+- **Scheduling सबसे पुराना-पहले है।** न priorities हैं, न projects के बीच fairness।
+- **Budgets और pacing cooperative हैं।** वे उन्हीं callers को बाँधते हैं जो reserve करते हैं और पहले पूछते हैं। Warren model calls को intercept नहीं करता।
+- **हर लागत एक अनुमान है**, आपकी दर्ज की हुई list prices से। यह bill नहीं है।
+- **न artifacts, न GitHub integration, न model routing, न forecasting।**
+- **Events default रूप से 30 दिन रखे जाते हैं।**
+
+पूरी सूची [`docs/architecture.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/architecture.md) और [`docs/readiness.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/readiness.md) में है।

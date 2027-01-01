@@ -1,0 +1,141 @@
+---
+title: How Warren Works
+seoTitle: How Bunny Warren Works — Events, Leases, Approval and Budgets
+description: The event log, tasks and leases, approval by a person, messages, the governor and knowledge records, with what each one guarantees and what it does not.
+---
+
+Warren is one process and two services:
+
+```text
+HTTP client ──► API ──► PostgreSQL   state + event_log + outbox, one transaction
+worker ◄─WebSocket─► hub ──┘ │
+                       outbox relay ──► NATS JetStream ──► durable consumers
+                                                           (dedupe on event id)
+```
+
+PostgreSQL is the source of truth. NATS distributes events; it never decides anything.
+
+## Identity
+
+There are four kinds of actor: **human**, **agent**, **worker** and **service**. Each authenticates with its own bearer token. Tokens are random, shown once and stored as a SHA-256 hash. A token can expire, and issuing a new one can revoke the others.
+
+An agent is its own actor, with its own token and its own memberships. It does not inherit anything from the person who started it. That separation is what the rest of Warren builds on: the server always knows whether a request came from a person or from a program.
+
+By default a person or an agent must also **link a GitHub account** before doing anything. The actor presents a GitHub token once; Warren asks GitHub whose it is, stores the login and numeric id, and does not store the token. Until then every other call answers `403 github_identity_required`. Workers and services are not asked. `WARREN_GITHUB_IDENTITY=optional` turns the requirement off.
+
+```bash
+WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
+```
+
+What that proves, and what it does not:
+
+- It proves the actor held a token of that account at that moment. Warren does not ask again, so a token revoked later changes nothing.
+- An agent linked with a person's GitHub token is shown as that person's account. Whether a request came from a person or a program is still decided by the actor's kind, never by the account.
+- Use a GitHub token with no permissions. Identifying the account needs none.
+
+Access to a project comes from membership: **owner**, **member** or **reader**. An admin can create actors and read the identity audit trail, and has no access to any project by that alone.
+
+## Events
+
+Every change in a project is an event: an envelope with an `id`, a `type`, the actor, a time, a payload and a per-project sequence number.
+
+- An event and the state change it describes commit **in one transaction**. There is no state without its event and no event without its state.
+- A repeated `id` stores nothing and returns the first event. Clients can retry safely.
+- Types under `warren.` are reserved: only the server writes them, and the actor always comes from the token. A client cannot post a `warren.task.approved` event.
+- Within a project, sequence order is commit order, so a reader paging through the log cannot miss a late commit.
+
+Delivery to consumers is **at-least-once**. Warren does not claim exactly-once. Duplicates are made harmless by the unique event id, by the broker's duplicate window, and by each consumer recording the events it handled in the same transaction as its own writes. An effect outside the database (calling another system) can still repeat, and must be idempotent on the event id.
+
+## Tasks, workers and leases
+
+A **task** is a unit of work: a `kind`, an `input`, optional `requiredLabels`, and a retry limit. A **worker** connects outward to Warren over WebSocket and declares its labels and how many tasks it runs at once. A **lease** is the temporary right of one worker to run one attempt.
+
+A task can say where it came from: `session: { tool, id, label? }`, written by whoever creates it and stored as written. It is for orientation: Warren does not check it, and the actor of the event is what says who created the task. When a worker takes a task, the event records the worker's connection as well.
+
+```text
+queued ──► leased ──► running ──► succeeded
+   ▲          │           │
+   │          └───────────┼──► failed      (no attempts left, or a permanent failure)
+   └──────────────────────┘                (lease expired, released, or a retryable failure)
+queued / leased / running ──► cancelled    (cancel requested)
+
+proposed ──► queued                        (a person approved)
+proposed ──► rejected                      (a person rejected)
+```
+
+What is guaranteed:
+
+- **A task is never held by two workers at once.** A unique index in the database enforces it.
+- **A stale worker cannot change a task.** Reports carry the lease id and a fencing token; a report for a lease that expired or belongs to an earlier attempt is refused.
+- **Repeating a report is safe.**
+
+What is not: execution is **at-least-once**. If a worker stops heartbeating, its lease expires and the task runs again elsewhere, while the first worker may still be running. Handlers with outside effects must tolerate that.
+
+## A person decides what agents start
+
+A task created by an agent or a worker starts as `proposed`. No worker is offered it until a person with write access to the project approves it. Tasks created by people and services start as `queued`.
+
+- Only an actor of kind `human` can approve or reject. An agent that tries gets `403`.
+- The decision is an event attributed to the person, with the note they wrote.
+- The viewers show the task's stored input before approving, because that input is exactly what a worker will be given.
+
+## Messages from people
+
+A person who is an owner or member can send a message to the whole project, to one member, or about one task:
+
+```bash
+curl -X POST http://127.0.0.1:7500/v1/projects/$PROJECT/interventions \
+  -H "Authorization: Bearer $WARREN_TOKEN" \
+  -d '{"kind":"message","to":{"kind":"task","taskId":"<uuid>"},"text":"Skip the slow tests on this one"}'
+```
+
+It is stored as a `warren.intervention.message` event. Because the type is reserved and the actor comes from the token, a message in the log was written by that person and by nobody else.
+
+What a message is **not**, today: it is not pushed into a running task, and Warren does not make any agent read it. It is a record in the project's log that people see in the viewers and that programs with read access can page through.
+
+## Governor
+
+The part that accounts for AI consumption, at the boundary of a model call.
+
+- **Usage ledger.** One idempotent report per model invocation. Input, output, cache-read, cache-write and reasoning tokens are kept apart and never summed into one number.
+- **Estimated cost.** Reported tokens multiplied by list prices from a versioned catalog an operator entered. It ignores discounts, credits and taxes. It is not a bill.
+- **Budgets.** Per project, agent and task, with transactional reservations so two agents cannot spend the same remaining budget. A task that spends its budget is asked to stop.
+- **Pacing.** Callers ask before a model call and are admitted or told how long to wait, by priority class, with a shared cooldown when a provider says to slow down.
+
+All of it is cooperative. Usage that is not reported is invisible, and a caller that does not ask first is not paced.
+
+## Knowledge
+
+A knowledge record is one claim about the project, who made it, what evidence it rests on, and its status.
+
+| Status     | Meaning                                      | Who can set it                       |
+| ---------- | -------------------------------------------- | ------------------------------------ |
+| `observed` | Someone noticed it. Nothing has been checked | Any owner or member, agents included |
+| `proposed` | Put forward for checking, with evidence      | Any owner or member                  |
+| `verified` | A person looked at the evidence and agrees   | A human member who is not the author |
+| `rejected` | A person looked and does not agree           | A human member who is not the author |
+
+An agent can observe and propose. It cannot verify, and nobody verifies their own claim. Anything that is not `verified` is unconfirmed.
+
+## Browsers
+
+By default Warren answers no browser page: it sends no CORS header. To let a page call it, list the page's exact origin when starting Warren:
+
+```bash
+WARREN_CORS_ORIGINS=http://127.0.0.1:2999,https://bunnyts.bonafe.org
+```
+
+- Origins are exact. `*` is refused at start, and so is a non-TLS origin that is not this machine.
+- No cookies are involved: a page must send the token in the `Authorization` header itself.
+- The worker WebSocket is not open to browser pages.
+
+Listing an origin lets every script on that origin, in the browser of anyone who holds a token, call Warren with it. List only pages you trust with a token.
+
+## Reference
+
+These pages summarize. The source documents are in the repository:
+
+- [README and route table](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/README.md)
+- [Architecture and known limits](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/architecture.md)
+- [Events](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/events.md), [workers](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/workers.md), [governor](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/governor.md), [knowledge](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/knowledge.md)
+- [Decision records](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren/docs/adr)
