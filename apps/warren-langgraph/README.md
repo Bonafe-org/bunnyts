@@ -19,7 +19,8 @@ scripted model. **It has not been run against a real model provider.**
 | Human approval (`interrupt`)                                              | Not supported: the task fails                        |
 | Streaming model output to Warren                                          | Not implemented; one progress update per graph step  |
 | A credential scoped to one execution                                      | Implemented: the adapter uses the lease's credential |
-| Isolation of tools                                                        | None. See below                                      |
+| Commands in a container, each approved by a person                        | Implemented (`commandTools`)                         |
+| Isolation of other tools                                                  | None. See below                                      |
 
 ## Use
 
@@ -129,6 +130,35 @@ const model = chatModel.bindTools(tools)
 - Names and paths come from the repository and reach the model as written. Treat a
   repository you do not trust as untrusted input.
 
+## Running commands
+
+`commandTools` lets an agent ask for a command. It runs nothing itself: `run_command`
+proposes a `sandbox.exec` task, a person approves or rejects it, and the
+[sandbox worker](../warren-sandbox/README.md) runs it in a container without network.
+`command_result` waits again for one that was not finished in time.
+
+```ts nocheck
+import { commandTools } from "bunny-warren-langgraph/commands"
+
+const tools = commandTools({
+  warren: { baseUrl: WARREN_URL },
+  profile: "bun-test",
+  workspace: "/work/bunnyts",
+  describe: "Bun 1.5 with the repository's dependencies installed.",
+})
+```
+
+- Warren must run with `WARREN_EXECUTION_PROPOSE_KINDS=sandbox.exec` (ADR 0028), and a
+  sandbox worker must offer the profile.
+- The agent chooses the command and its input. The profile and the workspace are yours.
+- Pass the tools to a `ToolNode`. It gives each call its id, which is how a step repeated
+  after a crash finds the command it already asked for instead of asking twice.
+- Waiting for a person counts against the run's `timeoutMs` and holds a worker slot.
+  `waitMs` (default 10 minutes) is how long one call waits before it answers with an id.
+- The workspace is read-only. To propose an edit, the agent copies it to `/tmp`, changes
+  the copy and prints a diff.
+- Output is untrusted text that reaches the model, cut to `maxOutputChars` per stream.
+
 ## Choosing context
 
 `selectContext` picks the files that matter for a question and describes them as
@@ -185,7 +215,7 @@ used for pacing only; the provider's real numbers replace it afterwards.
 
 Tools run inside the worker process with the worker's privileges. Do not give a graph
 tools that run commands, write files or reach arbitrary network addresses on behalf of
-model output until the isolation described in Warren's ADR 0012 exists.
+model output. For commands use [`commandTools`](#running-commands), which run in a container.
 
 ## Test
 

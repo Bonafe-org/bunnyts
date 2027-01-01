@@ -69,8 +69,9 @@ machines, or sustained load.
    guessing, flooding and encrypted connections (ADR 0015), on one machine.
 2. Isolation for hostile code. Commands run in a container per execution with no
    network (ADR 0025), which contains code the operator would run anyway; it shares the
-   host's kernel. In-process agent tools must still be harmless ones, and the LangGraph
-   adapter has no tool that asks for a sandboxed command yet.
+   host's kernel. In-process agent tools must still be harmless ones; the LangGraph
+   adapter's `commandTools` ask for a sandboxed command, which a person approves
+   (ADR 0028).
 3. One real provider integrated and reconciled against its billing, to learn how far
    the estimates are off.
 4. Running the control plane as more than one process, or accepting it as a single

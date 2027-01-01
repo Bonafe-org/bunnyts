@@ -110,4 +110,4 @@ See `apps/warren-sandbox/README.md`: the policy file, pulling images, the owner 
 ## Migration
 
 None. No schema, protocol or core change. An agent adapter gets command execution by
-creating `sandbox.exec` tasks; the LangGraph adapter has no tool for it yet.
+creating `sandbox.exec` tasks (ADR 0028).

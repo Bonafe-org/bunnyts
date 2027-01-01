@@ -400,6 +400,28 @@ describe("execution credential scope", () => {
     expect(open("GET", "/v2/projects/p1/repositories")).toBe(false)
   })
 
+  test("proposing tasks is closed to it unless the operator names kinds", () => {
+    const calls: [string, string][] = [
+      ["POST", "/v1/projects/p1/tasks"],
+      ["GET", "/v1/projects/p1/tasks/t1"],
+      ["POST", "/v1/projects/p1/tasks/t1/cancel"],
+    ]
+    const open = (method: string, path: string) =>
+      executionAllows(method, path, scope, { proposeTasks: true })
+    for (const [method, path] of calls) {
+      expect(allows(method, path)).toBe(false)
+      expect(open(method, path)).toBe(true)
+      expect(open(method, path.replace("p1", "p2"))).toBe(false)
+    }
+    // Never a decision on a task, its own or another.
+    for (const path of ["approve", "reject", "", "cancel/x"]) {
+      expect(open("POST", `/v1/projects/p1/tasks/t1/${path}`)).toBe(false)
+    }
+    expect(open("GET", "/v1/projects/p1/tasks")).toBe(false)
+    expect(open("GET", "/v1/projects/p1/events")).toBe(false)
+    expect(open("POST", "/v1/projects/p1/events")).toBe(false)
+  })
+
   test("everything else is refused", () => {
     const refused: [string, string][] = [
       ["POST", "/v1/projects/p2/usage"],
