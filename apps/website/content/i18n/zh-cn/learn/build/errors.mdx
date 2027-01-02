@@ -1,0 +1,57 @@
+---
+sourceHash: 4a1626c73580
+---
+
+请求出错的方式有两种，BunnyTS 对它们的处理也不同。
+
+**预期内**的失败是你 API 的一部分：订单不存在，邮箱已被占用。客户端应该知道发生了什么，以及该怎么做。
+
+**意料之外**的失败是 bug 或故障：数据库宕机，某个值是 `undefined`。客户端不应该了解到任何关于你内部实现的信息。
+
+## `createError()`
+
+对于预期内的失败，抛出 `BunnyError`。`createError()` 根据状态码、稳定的 `code`、消息以及可选的 `why` 和 `fix` 文本构建出这样一个错误：
+
+```ts title="src/routes/billing.ts"
+import {Bunny, createError, ok} from '@bunnyts/core';
+
+const customers = new Map<string, {id: string}>();
+
+export const billing = new Bunny().post('/customers/:id/charges', ({params}) => {
+  if (!customers.has(params.id)) {
+    throw createError({
+      status: 404,
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
+  }
+  return ok({charged: true});
+});
+```
+
+你设置的每个字段都会放在一个 `error` 对象里发送给客户端：
+
+```json title="404 response"
+{
+  "error": {
+    "status": 404,
+    "code": "customer_not_found",
+    "message": "Customer record does not exist",
+    "fix": "Create a customer via POST /customers before charging."
+  }
+}
+```
+
+## 其他一切都不对外公开
+
+其他任何被抛出的值都会变成 `500`，响应体是通用内容。它的消息只记录在服务器日志中，绝不会发送出去，所以堆栈跟踪或连接字符串不可能通过错误响应泄露。
+
+在这个练习中，日志会输出到检查项下方的 **控制台** 区域。
+
+## 你的任务
+
+`GET /orders/:id` 在订单不存在时抛出一个普通的 `Error`，所以客户端收到的是 `500`，无从得知哪里出了问题。
+
+- 改为抛出 `createError()`：状态码 `404`，code 为 `order_not_found`，再加上一条消息和一个 `fix`。
+- 不要改动 `loadOrder`。它在 id 为 `boom` 时的失败属于意料之外的那一类，最后一项检查会确认它仍然返回 `500`，并且不包含内部主机名。

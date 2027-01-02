@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/trpc"
+title: '@bunnyts/trpc'
 seoTitle: tRPC Adapter for BunnyTS APIs
 description: Two-way bridge for mounting tRPC routers inside BunnyTS or converting tRPC procedures into native BunnyTS routes.
 ---
@@ -17,15 +17,15 @@ bunny add trpc
 Call a tRPC router's procedures over plain JSON, or convert them into BunnyTS `Route` definitions:
 
 ```ts title="src/app.ts"
-import { Bunny } from "@bunnyts/core"
-import { trpcHandler, trpcToBunny } from "@bunnyts/trpc"
-import { appRouter } from "./trpc/router"
+import {Bunny} from '@bunnyts/core';
+import {trpcHandler, trpcToBunny} from '@bunnyts/trpc';
+import {appRouter} from './trpc/router';
 
 // Option 1: One POST route for every procedure
-const bridged = new Bunny().post("/trpc/:proc", trpcHandler(appRouter))
+const bridged = new Bunny().post('/trpc/:proc', trpcHandler(appRouter));
 
 // Option 2: Project tRPC procedures into native BunnyTS routes
-export default new Bunny().use(trpcToBunny(appRouter, { prefix: "/rpc" }))
+export default new Bunny().use(trpcToBunny(appRouter, {prefix: '/rpc'}));
 ```
 
 Both take `{ "input": … }` and return `{ "result": { "data": … } }`. They don't speak the tRPC client protocol; to keep existing tRPC clients working, forward requests to tRPC's own adapter as shown in the [tRPC recipe](https://github.com/Bonafe-org/bunnyts/blob/main/docs/recipes/trpc-bridge.md).

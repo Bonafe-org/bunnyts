@@ -1,0 +1,57 @@
+---
+sourceHash: 4a1626c73580
+---
+
+किसी request का बुरा अंत दो तरह से होता है, और BunnyTS दोनों के साथ अलग बर्ताव करता है।
+
+**अपेक्षित** विफलता आपके API का हिस्सा है: order मौजूद नहीं है, email पहले से लिया जा चुका है। Client को पता चलना चाहिए कि क्या हुआ और क्या करना है।
+
+**अनपेक्षित** विफलता कोई bug या outage है: database बंद है, कोई value `undefined` है। Client को आपके अंदरूनी ढाँचे के बारे में कुछ भी पता नहीं चलना चाहिए।
+
+## `createError()`
+
+अपेक्षित किस्म के लिए `BunnyError` throw करें। `createError()` उसे एक status, एक स्थिर `code`, एक message और वैकल्पिक `why` और `fix` text से बनाता है:
+
+```ts title="src/routes/billing.ts"
+import {Bunny, createError, ok} from '@bunnyts/core';
+
+const customers = new Map<string, {id: string}>();
+
+export const billing = new Bunny().post('/customers/:id/charges', ({params}) => {
+  if (!customers.has(params.id)) {
+    throw createError({
+      status: 404,
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
+  }
+  return ok({charged: true});
+});
+```
+
+आप जो भी field set करते हैं, वह client को एक `error` object के अंदर भेजा जाता है:
+
+```json title="404 response"
+{
+  "error": {
+    "status": 404,
+    "code": "customer_not_found",
+    "message": "Customer record does not exist",
+    "fix": "Create a customer via POST /customers before charging."
+  }
+}
+```
+
+## बाकी सब कुछ private रहता है
+
+Throw किया गया कोई भी दूसरा value एक generic body वाला `500` बन जाता है। उसका message server पर log होता है और कभी भेजा नहीं जाता, इसलिए कोई stack trace या connection string किसी error response के ज़रिए leak नहीं हो सकती।
+
+इस अभ्यास में log, checks के नीचे **Console** section में जाता है।
+
+## आपका काम
+
+`GET /orders/:id` गायब order के लिए एक सादा `Error` throw करता है, इसलिए client को `500` मिलता है और यह जानने का कोई तरीका नहीं कि क्या गलत हुआ।
+
+- इसकी जगह `createError()` throw करें: status `404`, code `order_not_found`, एक message और एक `fix`।
+- `loadOrder` को न छेड़ें। id `boom` के लिए उसकी विफलता अनपेक्षित किस्म की है, और आखिरी check पुष्टि करता है कि वह अब भी अंदरूनी host name के बिना `500` जवाब देता है।

@@ -9,6 +9,7 @@ import { pruneAdmissions } from "./governor/scheduler.ts"
 import { prune } from "./retention.ts"
 import { startServer } from "./http/server.ts"
 import { log } from "./telemetry.ts"
+import { createGithubVerifier } from "./github.ts"
 
 const config = loadConfig()
 const sql = openDatabase(config)
@@ -33,6 +34,13 @@ const server = startServer({
   ...(config.http.tls !== undefined && { tls: config.http.tls }),
   trustedProxy: config.http.trustedProxy,
   rate: { perMinute: config.http.ratePerMinute },
+  executionRepositoryRead: config.http.executionRepositoryRead,
+  executionProposeKinds: config.http.executionProposeKinds,
+  corsOrigins: config.http.corsOrigins,
+  github: {
+    verify: createGithubVerifier(config.github.apiUrl),
+    required: config.github.required,
+  },
   onEventAppended: () => relay?.wake(),
   ...(upstream !== undefined && { upstream, onUpstreamQueued: () => forwarder?.wake() }),
   brokerReady: () => broker !== undefined && !broker.nc.isClosed(),
@@ -42,6 +50,8 @@ log("info", "listening", {
   port: server.port,
   tls: config.http.tls !== undefined,
   trustedProxy: config.http.trustedProxy,
+  corsOrigins: config.http.corsOrigins.length,
+  githubIdentity: config.github.required ? "required" : "optional",
 })
 
 // The API accepts events while the broker is down; they wait in the outbox.

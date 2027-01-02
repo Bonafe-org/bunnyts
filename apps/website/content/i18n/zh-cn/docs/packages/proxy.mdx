@@ -1,0 +1,60 @@
+---
+sourceHash: 3e964d91d94b
+title: '@bunnyts/proxy'
+seoTitle: 适用于 Bun 的反向代理与 API 网关
+description: 零缓冲的流式 HTTP 反向代理与 API 网关插件，基于 Bun 原生的 fetch()。
+---
+
+`@bunnyts/proxy` 使用 Bun 原生的 `fetch()` 把请求体和响应体直接以流的方式转发给上游服务，剔除 RFC 9110 的逐跳（hop-by-hop）请求头，追加 `X-Forwarded-*` 请求头，强制执行超时（`504 Gateway Timeout`），并锁定目标源以防范 SSRF。
+
+## 安装
+
+```bash title="Terminal"
+bunny add proxy
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {proxy} from '@bunnyts/proxy';
+
+export default new Bunny()
+  .use(
+    proxy({
+      prefix: '/api/billing',
+      target: 'https://billing.internal:8080',
+      stripPrefix: true,
+      timeoutMs: 10_000
+    })
+  )
+  .get('/health', () => ok({ok: true}));
+```
+
+如果要按路由转发，可以在任意处理函数中使用独立的 `proxy()` 辅助函数：
+
+```ts title="src/app.ts"
+import {proxy} from '@bunnyts/proxy';
+
+const forward = proxy({target: 'https://upstream.internal'});
+app.get('/reports/*', ({req}) => forward(req));
+app.post('/reports', ({req, body}) => forward(req, body));
+```
+
+对于带有请求体的请求，请传入 `body`，因为处理函数运行时它已经被读取了。使用 `prefix` 时，请求在此之前就被转发，并且逐字节原样到达。
+
+## 选项
+
+| 选项                    | 默认值      | 说明                                                                                                                        |
+| ----------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `target`                | 必填        | 绝对的 `http:` 或 `https:` 上游源/基础 URL。路径不能穿越到目标基础路径之上（`502`）。                                       |
+| `prefix`                | `undefined` | 在路由之前转发该路径下的每个请求。不设置时，`proxy()` 返回一个可在处理函数中调用的函数。                                    |
+| `stripPrefix`           | `false`     | 在发往上游之前，从转发的路径名中移除 `prefix`。                                                                             |
+| `rewritePath`           | 恒等函数    | 自定义的 `(pathname, req) => string` 路径重写函数。                                                                         |
+| `timeoutMs`             | `30000`     | 等待上游开始响应的时长，单位为毫秒。超过后返回 `504`。`0` 表示一直等待。下载和流可以持续更长时间。                          |
+| `forwardedHeaders`      | `true`      | 设置 `X-Forwarded-Host`、`X-Forwarded-Proto`，并追加 `X-Forwarded-For`。                                                    |
+| `trustForwardedHeaders` | `false`     | 保留请求上已有的 `X-Forwarded-*` 请求头。只有在你自己运行的另一个代理之后才设置它；否则客户端可以告诉上游它们来自任意地址。 |
+| `redirect`              | `"manual"`  | `fetch()` 的重定向模式（默认为 `"manual"`，这样客户端会直接跟随 3xx）。                                                     |
+| `headers`               | `undefined` | 注入到每个上游请求中的静态额外请求头。                                                                                      |
+| `onRequest`             | `undefined` | 钩子 `(headers, req, targetUrl) => void`，用于自定义发出的请求头。                                                          |
+| `onResponse`            | `undefined` | 钩子 `(headers, res, req) => void`，用于自定义上游的响应头。                                                                |

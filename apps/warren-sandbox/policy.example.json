@@ -1,0 +1,19 @@
+{
+  "profiles": {
+    "bun-test": {
+      "isolation": "gvisor",
+      "image": "oven/bun@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "programs": ["bun"],
+      "workspace": "read-only",
+      "scratchMb": 256,
+      "limits": {
+        "timeoutMs": 300000,
+        "memoryMb": 1024,
+        "cpus": 2,
+        "pids": 256,
+        "outputBytes": 32768
+      }
+    }
+  },
+  "workspaceRoots": ["/srv/checkouts"]
+}

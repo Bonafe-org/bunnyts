@@ -1,0 +1,119 @@
+---
+sourceHash: 740f9477e739
+title: 类型安全的客户端
+seoTitle: 生成类型安全的 TypeScript API 客户端
+description: 为 BunnyTS API 提供的两种类型安全的 TypeScript 客户端，一种由 router 推导，一种通过生成得到，以及各自在哪些环境中测试过。
+related: [openapi, nextjs, packages/client]
+---
+
+一个 BunnyTS API 有两种类型安全的客户端。两者发送相同的请求、返回相同的数据，仓库中有一个测试确保这一点。
+
+| 客户端                                                                                | 类型来自                            | 适用场景                                                                                                       |
+| ------------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [推导式](/docs/packages/client#inferred-client)：`createTypedClient<typeof router>()` | 服务端的 router，通过 `import type` | 客户端能看到服务端的源码：同一个仓库，例如 [Next.js](/docs/nextjs) 和[桌面应用](/docs/desktop)模板。从这里开始 |
+| 生成式：`bunny client`                                                                | 根据运行中的应用写出的文件          | 客户端是一个独立的项目，或者路由是用 `new Bunny().get(...)` 在 app 上链式注册的                                |
+
+两者在运行的地方都不需要 Bun。客户端使用 `fetch`、`Headers`、`FormData`、`AbortSignal`，对于 server-sent events，还需要一个可以作为流读取的响应体。它在 Bun、Chrome 和 Edge、Tauri webview 以及 Node.js 22 和 24 中经过测试；在 Node.js 的测试里，它由 npm 安装到一个既没有 Bun 也没有服务端代码的项目中。
+
+## 生成类型安全的客户端
+
+先安装 client 组件，然后从应用入口生成：
+
+```bash title="Terminal"
+bunny add client
+bunny client ./src/generated src/app.ts --baseUrl https://api.example.com
+```
+
+第一个参数是一个目录。可以直接使用 `api`，也可以用 `build` 设置基础 URL 和请求头：
+
+```ts title="src/api.ts"
+import {build} from './generated/client.js';
+
+export const api = build({
+  baseUrl: 'https://api.example.com',
+  headers: () => ({authorization: `Bearer ${getToken()}`})
+});
+
+const user = await api.users.get<User>({params: {id: 'u_1'}});
+```
+
+`headers` 可以是一个函数，每次请求都会执行。它可以是异步的，用于需要先读取或续期的令牌。
+
+要中止一个请求，请传入 `signal`：`api.users.get({ params, signal: controller.signal })`。
+
+### 输入与输出
+
+输入的类型来自每个路由的 `params`、`query` 和 `body` schema。结果的类型来自路由的 `responses`：
+
+```ts
+new Bunny().get('/users/:id', {responses: {200: User}}, ({params}) => ok(find(params.id)));
+```
+
+没有 `responses` 时，结果是 `unknown`，直到你像上面的 `get<User>` 那样指明它的类型，因为处理函数的返回类型无法从运行中的应用里读出来。
+
+### 方法名
+
+给路由起一个名字，就能决定它在客户端上的位置。点号会创建分组：
+
+```ts
+new Bunny().get('/users/:id', {meta: {name: 'users.get'}}, ({params}) => ok({id: params.id}));
+```
+
+来自 router 对象的路由按它的键命名，所以 `.router({ users: { get } })` 得到 `api.users.get`。两者都没有时，使用方法和路径：`GET /users/:id` 变成 `api.getUsersById`。两个路由最终得到相同的名字会报错。
+
+## 以结果类型表示错误（`--result-types`）
+
+默认情况下，请求失败会抛出异常。传入 `--result-types` 后，得到的是 `{ ok: true, data }` 或 `{ ok: false, error }`：
+
+```bash title="Terminal"
+bunny client ./src/generated src/app.ts --result-types
+```
+
+```ts title="src/users.ts"
+const result = await api.users.create<User>({body: {email: 'ada@example.com'}});
+
+if (!result.ok) {
+  console.error(result.error.status, result.error.code, result.error.fix);
+} else {
+  console.log(result.data.id);
+}
+```
+
+## 底层的 `createClient` 与 `fetchTransport`
+
+当你需要自定义重试、请求头，或者注入一个 `fetch` 实现（例如测试中的 `app.fetch`）时，请把 `createClient` 与 `fetchTransport` 搭配使用：
+
+```ts title="src/client.ts"
+import {createClient, fetchTransport} from '@bunnyts/client';
+
+const client = createClient(
+  fetchTransport({
+    baseUrl: 'http://localhost:3000',
+    headers: {'x-api-version': '2026-01'}
+  })
+);
+
+const res = await client.call({
+  method: 'GET',
+  path: '/users/:id',
+  params: {id: '42'}
+});
+```
+
+## 实际发送的内容
+
+- **Query**：列表会重复它的键，所以 `{ tag: ["a", "b"] }` 变成 `?tag=a&tag=b`。日期以 ISO 格式发送。
+- **请求体**：对象和字符串以 JSON 发送。`FormData`、`URLSearchParams`、`Blob`、字节和流按原样发送。要按原样发送字符串，请设置它的 `content-type` 请求头。
+
+## 返回的内容
+
+JSON 响应会被解析，`text/*` 响应是字符串，其他任何响应（例如文件下载）是 `ArrayBuffer`。空响应是 `undefined`。向 `fetchTransport()` 传入 `decode` 可以用别的方式读取响应。
+
+## 可续期的 Bearer 令牌
+
+`authTransport(transport, { getToken, refresh, onSignOut })` 包装一个 transport。它给每个请求加上访问令牌，在收到 `401` 之后，为同时被拒绝的请求只调用一次 `refresh`，然后重新发送它们。它不存储任何东西，所以无论你的令牌放在哪里都能工作。[Expo 指南](/docs/expo#renewing-an-expired-token)中有完整的示例。
+
+## SSE 订阅与 TanStack Query
+
+- **Server-Sent Events**：`import { subscribe } from "@bunnyts/client"` 使用 `fetch` 读取事件，所以可以发送请求头。服务器返回错误时它会抛出异常，你离开循环时它会断开连接。
+- **TanStack Query**：`import { queryOptions, mutationOptions } from "@bunnyts/client/tanstack-query"` 根据生成的方法构建 query key 和选项：`useQuery(queryOptions(api.users.get, { params: { id } }))`。

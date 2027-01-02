@@ -1,0 +1,142 @@
+---
+sourceHash: 2446e2bf09cd
+title: Warren कैसे काम करता है
+seoTitle: Bunny Warren कैसे काम करता है — Events, Leases, Approval और Budgets
+description: Event log, tasks और leases, किसी व्यक्ति द्वारा approval, messages, governor और knowledge records, और यह कि हर एक क्या guarantee करता है और क्या नहीं।
+---
+
+Warren एक process और दो services है:
+
+```text
+HTTP client ──► API ──► PostgreSQL   state + event_log + outbox, one transaction
+worker ◄─WebSocket─► hub ──┘ │
+                       outbox relay ──► NATS JetStream ──► durable consumers
+                                                           (dedupe on event id)
+```
+
+PostgreSQL ही source of truth है। NATS events वितरित करता है; वह कभी कुछ तय नहीं करता।
+
+## Identity
+
+Actor चार प्रकार के होते हैं: **human**, **agent**, **worker** और **service**। हर एक अपने bearer token से authenticate होता है। Tokens random होते हैं, एक बार दिखाए जाते हैं और SHA-256 hash के रूप में stored होते हैं। Token expire हो सकता है, और नया token जारी करने पर बाकी revoke किए जा सकते हैं।
+
+Agent अपना अलग actor है, जिसका अपना token और अपनी memberships होती हैं। उसे शुरू करने वाले व्यक्ति से उसे कुछ भी विरासत में नहीं मिलता। Warren का बाकी सब कुछ इसी अलगाव पर बना है: server हमेशा जानता है कि request किसी व्यक्ति से आई या किसी program से।
+
+Default रूप से किसी व्यक्ति या agent को कुछ भी करने से पहले **एक GitHub account link करना** भी होता है। Actor एक बार GitHub token पेश करता है; Warren GitHub से पूछता है कि वह किसका है, login और numeric id store करता है, और token store नहीं करता। तब तक बाकी हर call `403 github_identity_required` जवाब देती है। Workers और services से यह नहीं माँगा जाता। `WARREN_GITHUB_IDENTITY=optional` इस शर्त को बंद कर देता है।
+
+```bash
+WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
+```
+
+इससे क्या साबित होता है, और क्या नहीं:
+
+- इससे साबित होता है कि उस क्षण actor के पास उस account का एक token था। Warren दोबारा नहीं पूछता, इसलिए बाद में revoke हुआ token कुछ नहीं बदलता।
+- किसी व्यक्ति के GitHub token से link किया गया agent उस व्यक्ति के account के रूप में दिखाया जाता है। Request किसी व्यक्ति से आई या program से, यह अब भी actor के kind से तय होता है, account से कभी नहीं।
+- बिना किसी permission वाला GitHub token इस्तेमाल करें। Account पहचानने के लिए किसी permission की ज़रूरत नहीं।
+
+Project का access membership से मिलता है: **owner**, **member** या **reader**। Admin actors बना सकता है और identity audit trail पढ़ सकता है, और केवल इतने से उसे किसी project का access नहीं मिलता।
+
+## Events
+
+Project में हर बदलाव एक event है: एक envelope जिसमें एक `id`, एक `type`, actor, समय, payload और प्रति-project sequence number होता है।
+
+- Event और जिस state change का वह वर्णन करता है, दोनों **एक ही transaction में** commit होते हैं। बिना event के कोई state नहीं और बिना state के कोई event नहीं।
+- दोहराया गया `id` कुछ store नहीं करता और पहला event लौटाता है। Clients सुरक्षित रूप से retry कर सकते हैं।
+- `warren.` के नीचे के types reserved हैं: उन्हें केवल server लिखता है, और actor हमेशा token से आता है। Client `warren.task.approved` event post नहीं कर सकता।
+- Project के भीतर sequence order ही commit order है, इसलिए log को page-दर-page पढ़ने वाला reader देर से हुआ commit नहीं चूक सकता।
+
+Consumers तक delivery **at-least-once** है। Warren exactly-once का दावा नहीं करता। Duplicates को unique event id, broker की duplicate window, और हर consumer द्वारा अपने writes वाले transaction में ही handle किए गए events दर्ज करने से हानिरहित बनाया जाता है। Database के बाहर का effect (किसी दूसरे system को call करना) फिर भी दोहराया जा सकता है, और उसे event id पर idempotent होना चाहिए।
+
+## Tasks, workers और leases
+
+**Task** काम की एक इकाई है: एक `kind`, एक `input`, वैकल्पिक `requiredLabels`, और एक retry limit। **Worker** WebSocket पर Warren से बाहर की ओर connect होता है और अपने labels तथा एक साथ कितने tasks चलाता है, यह घोषित करता है। **Lease** एक worker का एक attempt चलाने का अस्थायी अधिकार है।
+
+Task बता सकता है कि वह कहाँ से आया: `session: { tool, id, label? }`, जिसे task बनाने वाला लिखता है और जो जैसा लिखा गया वैसा ही stored होता है। यह orientation के लिए है: Warren इसकी जाँच नहीं करता, और task किसने बनाया यह event का actor बताता है। जब कोई worker task लेता है, तो event में worker का connection भी दर्ज होता है।
+
+```text
+queued ──► leased ──► running ──► succeeded
+   ▲          │           │
+   │          └───────────┼──► failed      (no attempts left, or a permanent failure)
+   └──────────────────────┘                (lease expired, released, or a retryable failure)
+queued / leased / running ──► cancelled    (cancel requested)
+
+proposed ──► queued                        (a person approved)
+proposed ──► rejected                      (a person rejected)
+```
+
+क्या guaranteed है:
+
+- **कोई task कभी एक साथ दो workers के पास नहीं होता।** Database में एक unique index इसे लागू करता है।
+- **Stale worker किसी task को नहीं बदल सकता।** Reports में lease id और एक fencing token होता है; जो lease expire हो चुका है या किसी पहले के attempt का है, उसके लिए आई report अस्वीकार कर दी जाती है।
+- **Report दोहराना सुरक्षित है।**
+
+क्या नहीं है: execution **at-least-once** है। अगर कोई worker heartbeat भेजना बंद कर दे, तो उसका lease expire हो जाता है और task कहीं और फिर से चलता है, जबकि पहला worker अब भी चल रहा हो सकता है। बाहरी effects वाले handlers को यह सहन करना होगा।
+
+## Agents क्या शुरू करें, यह एक व्यक्ति तय करता है
+
+Agent या worker द्वारा बनाया गया task `proposed` के रूप में शुरू होता है। जब तक project पर write access वाला कोई व्यक्ति उसे approve न करे, वह किसी worker को offer नहीं किया जाता। लोगों और services द्वारा बनाए गए tasks `queued` के रूप में शुरू होते हैं।
+
+- केवल `human` kind का actor approve या reject कर सकता है। कोशिश करने वाले agent को `403` मिलता है।
+- निर्णय एक event है जो उस व्यक्ति के नाम दर्ज होता है, उसके लिखे note के साथ।
+- Viewers approve करने से पहले task का stored input दिखाते हैं, क्योंकि ठीक वही input worker को दिया जाएगा।
+
+## लोगों के messages
+
+जो व्यक्ति owner या member है, वह पूरे project को, किसी एक member को, या किसी एक task के बारे में message भेज सकता है:
+
+```bash
+curl -X POST http://127.0.0.1:2999/v1/projects/$PROJECT/interventions \
+  -H "Authorization: Bearer $WARREN_TOKEN" \
+  -d '{"kind":"message","to":{"kind":"task","taskId":"<uuid>"},"text":"Skip the slow tests on this one"}'
+```
+
+यह `warren.intervention.message` event के रूप में stored होता है। चूँकि type reserved है और actor token से आता है, log में मौजूद message उसी व्यक्ति ने लिखा है और किसी और ने नहीं।
+
+आज की स्थिति में message क्या **नहीं** है: वह चलते हुए task में push नहीं किया जाता, और Warren किसी agent से उसे पढ़वाता नहीं। यह project के log में एक record है जिसे लोग viewers में देखते हैं और जिसे read access वाले programs page-दर-page पढ़ सकते हैं।
+
+## Governor
+
+वह हिस्सा जो AI की खपत का हिसाब रखता है, model call की सीमा पर।
+
+- **Usage ledger।** हर model invocation के लिए एक idempotent report। Input, output, cache-read, cache-write और reasoning tokens अलग-अलग रखे जाते हैं और कभी एक संख्या में नहीं जोड़े जाते।
+- **अनुमानित लागत।** Report किए गए tokens को उस versioned catalog की list prices से गुणा किया जाता है जिसे किसी operator ने दर्ज किया। यह discounts, credits और taxes को नहीं गिनती। यह bill नहीं है।
+- **Budgets।** प्रति project, agent और task, transactional reservations के साथ, ताकि दो agents एक ही बचा हुआ budget खर्च न कर सकें। जो task अपना budget खर्च कर देता है, उसे रुकने को कहा जाता है।
+- **Pacing।** Callers model call से पहले पूछते हैं और उन्हें priority class के अनुसार या तो अनुमति मिलती है या बताया जाता है कि कितनी देर इंतज़ार करना है, और जब कोई provider धीमा होने को कहे तो एक साझा cooldown लागू होता है।
+
+यह सब cooperative है। जो usage report नहीं होता वह अदृश्य है, और जो caller पहले नहीं पूछता उसे pace नहीं किया जाता।
+
+## Knowledge
+
+Knowledge record project के बारे में एक दावा है, उसे किसने किया, वह किस evidence पर टिका है, और उसका status।
+
+| Status     | अर्थ                                               | इसे कौन set कर सकता है                  |
+| ---------- | -------------------------------------------------- | --------------------------------------- |
+| `observed` | किसी ने इस पर ध्यान दिया। कुछ भी जाँचा नहीं गया है | कोई भी owner या member, agents सहित     |
+| `proposed` | Evidence के साथ, जाँच के लिए सामने रखा गया         | कोई भी owner या member                  |
+| `verified` | एक व्यक्ति ने evidence देखा और सहमत है             | कोई human member जो इसका author नहीं है |
+| `rejected` | एक व्यक्ति ने देखा और सहमत नहीं है                 | कोई human member जो इसका author नहीं है |
+
+Agent observe और propose कर सकता है। वह verify नहीं कर सकता, और कोई भी अपना ही दावा verify नहीं करता। जो कुछ भी `verified` नहीं है, वह unconfirmed है।
+
+## Browsers
+
+Default रूप से Warren किसी browser page को जवाब नहीं देता: वह कोई CORS header नहीं भेजता। किसी page को इसे call करने देने के लिए, Warren शुरू करते समय उस page का सटीक origin सूची में दें:
+
+```bash
+WARREN_CORS_ORIGINS=http://127.0.0.1:2998,https://bunnyts.bonafe.org
+```
+
+- Origins सटीक होते हैं। `*` start पर ही अस्वीकार कर दिया जाता है, और वैसे ही वह non-TLS origin भी जो यह मशीन नहीं है।
+- कोई cookies शामिल नहीं हैं: page को token खुद `Authorization` header में भेजना होगा।
+- Worker WebSocket browser pages के लिए खुला नहीं है।
+
+किसी origin को सूची में देने से उस origin की हर script, token रखने वाले किसी भी व्यक्ति के browser में, उस token के साथ Warren को call कर सकती है। केवल उन्हीं pages को सूची में दें जिन पर आप token के मामले में भरोसा करते हैं।
+
+## Reference
+
+ये pages सारांश देते हैं। Source documents repository में हैं:
+
+- [README और route table](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/README.md)
+- [Architecture और ज्ञात सीमाएँ](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/architecture.md)
+- [Events](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/events.md), [workers](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/workers.md), [governor](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/governor.md), [knowledge](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/knowledge.md)
+- [Decision records](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren/docs/adr)

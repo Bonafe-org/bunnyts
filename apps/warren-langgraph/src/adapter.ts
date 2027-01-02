@@ -15,6 +15,8 @@ import {
   type TaskContext,
   type TaskHandler,
 } from "bunny-warren/worker"
+import { withinExecution } from "./execution.ts"
+import { uuidFor } from "./ids.ts"
 
 /** The parts of a compiled LangGraph graph the adapter uses. Compile it with a checkpointer. */
 export interface Graph {
@@ -86,13 +88,6 @@ function effectiveLimits(ceiling: Limits, asked: unknown): Limits {
   return out as unknown as Limits
 }
 
-/** A stable UUID for a name, so retries of the same request reuse the same id. */
-function uuidFor(name: string): string {
-  const h = new Bun.CryptoHasher("sha256").update(name).digest("hex")
-  const variant = ((Number.parseInt(h[16]!, 16) & 0x3) | 0x8).toString(16)
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`
-}
-
 const slug = (s: unknown, fallback: string): string => {
   const v =
     typeof s === "string"
@@ -131,7 +126,19 @@ export function langGraphHandler(o: AdapterOptions): TaskHandler {
     return { status: res.status, json: await res.json().catch(() => null) }
   }
 
-  return async (ctx: TaskContext): Promise<Record<string, unknown>> => {
+  // Tools called by the graph find the execution they belong to here (execution.ts).
+  return (ctx: TaskContext): Promise<Record<string, unknown>> =>
+    withinExecution(
+      {
+        credential: ctx.credential,
+        projectId: ctx.task.projectId,
+        taskId: ctx.task.id,
+        signal: ctx.signal,
+      },
+      () => run(ctx),
+    )
+
+  async function run(ctx: TaskContext): Promise<Record<string, unknown>> {
     const { task, attempt } = ctx
     const api = (method: string, path: string, body?: unknown) =>
       apiAs(ctx.credential, method, path, body)

@@ -1,0 +1,119 @@
+---
+sourceHash: 740f9477e739
+title: Типизированный клиент
+seoTitle: Генерация типизированного TypeScript-клиента для API
+description: Два типизированных TypeScript-клиента для API на BunnyTS — один выводится из роутера, другой генерируется — и где каждый из них протестирован.
+related: [openapi, nextjs, packages/client]
+---
+
+У API на BunnyTS есть два типизированных клиента. Оба отправляют одинаковые запросы и возвращают одинаковые данные, и тест в репозитории следит за этим.
+
+| Клиент                                                                                   | Откуда берутся типы                             | Когда использовать                                                                                                                       |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [Выводимый](/docs/packages/client#inferred-client): `createTypedClient<typeof router>()` | Из роутера сервера, через `import type`         | Клиенту виден исходный код сервера: один репозиторий, как в шаблонах [Next.js](/docs/nextjs) и [десктопа](/docs/desktop). Начните с него |
+| Сгенерированный: `bunny client`                                                          | Из файлов, записанных из работающего приложения | Клиент — отдельный проект, или маршруты добавлены цепочкой вызовов на приложении через `new Bunny().get(...)`                            |
+
+Ни одному из них не нужен Bun там, где он работает. Клиент использует `fetch`, `Headers`, `FormData`, `AbortSignal`, а для server-sent events — тело ответа, которое можно читать как поток. Он протестирован в Bun, в Chrome и Edge, в webview Tauri и в Node.js 22 и 24, где тест устанавливает его через npm в проект, в котором нет ни Bun, ни кода сервера.
+
+## Генерация типизированного клиента
+
+Установите компонент клиента, затем сгенерируйте клиент из точки входа приложения:
+
+```bash title="Terminal"
+bunny add client
+bunny client ./src/generated src/app.ts --baseUrl https://api.example.com
+```
+
+Первый аргумент — каталог. Используйте `api` как есть или `build`, чтобы задать базовый URL и заголовки:
+
+```ts title="src/api.ts"
+import {build} from './generated/client.js';
+
+export const api = build({
+  baseUrl: 'https://api.example.com',
+  headers: () => ({authorization: `Bearer ${getToken()}`})
+});
+
+const user = await api.users.get<User>({params: {id: 'u_1'}});
+```
+
+`headers` может быть функцией — она вызывается при каждом запросе. Она может быть асинхронной — для токена, который сначала нужно прочитать или обновить.
+
+Чтобы остановить запрос, передайте `signal`: `api.users.get({ params, signal: controller.signal })`.
+
+### Входные и выходные данные
+
+Входные данные типизируются по схемам `params`, `query` и `body` каждого маршрута. Результаты типизируются по `responses` маршрута:
+
+```ts
+new Bunny().get('/users/:id', {responses: {200: User}}, ({params}) => ok(find(params.id)));
+```
+
+Без `responses` результат имеет тип `unknown`, пока вы не укажете его тип, как в `get<User>` выше, потому что тип возвращаемого значения обработчика нельзя прочитать из работающего приложения.
+
+### Имена методов
+
+Дайте маршруту имя, чтобы выбрать, где он окажется в клиенте. Точки создают группы:
+
+```ts
+new Bunny().get('/users/:id', {meta: {name: 'users.get'}}, ({params}) => ok({id: params.id}));
+```
+
+Маршрут из объекта роутера получает имя по своим ключам, так что `.router({ users: { get } })` даёт `api.users.get`. Если нет ни того, ни другого, используются метод и путь: `GET /users/:id` превращается в `api.getUsersById`. Два маршрута, получившие одинаковое имя, — это ошибка.
+
+## Ошибки в типе результата (`--result-types`)
+
+По умолчанию неудачный запрос выбрасывает исключение. Передайте `--result-types`, чтобы вместо этого получать `{ ok: true, data }` или `{ ok: false, error }`:
+
+```bash title="Terminal"
+bunny client ./src/generated src/app.ts --result-types
+```
+
+```ts title="src/users.ts"
+const result = await api.users.create<User>({body: {email: 'ada@example.com'}});
+
+if (!result.ok) {
+  console.error(result.error.status, result.error.code, result.error.fix);
+} else {
+  console.log(result.data.id);
+}
+```
+
+## Низкоуровневые `createClient` и `fetchTransport`
+
+Используйте `createClient` с `fetchTransport`, когда нужны собственные повторные попытки, заголовки или подставленная реализация `fetch` (например, `app.fetch` в тестах):
+
+```ts title="src/client.ts"
+import {createClient, fetchTransport} from '@bunnyts/client';
+
+const client = createClient(
+  fetchTransport({
+    baseUrl: 'http://localhost:3000',
+    headers: {'x-api-version': '2026-01'}
+  })
+);
+
+const res = await client.call({
+  method: 'GET',
+  path: '/users/:id',
+  params: {id: '42'}
+});
+```
+
+## Что отправляется
+
+- **Query:** список повторяет свой ключ, так что `{ tag: ["a", "b"] }` превращается в `?tag=a&tag=b`. Даты отправляются в формате ISO.
+- **Тело:** объекты и строки отправляются как JSON. `FormData`, `URLSearchParams`, `Blob`, байты и потоки отправляются как есть. Чтобы отправить строку как есть, задайте для неё заголовок `content-type`.
+
+## Что приходит в ответ
+
+Ответ JSON разбирается, ответ `text/*` — это строка, а всё остальное, например скачиваемый файл, — это `ArrayBuffer`. Пустой ответ — это `undefined`. Передайте `decode` в `fetchTransport()`, чтобы читать ответы по-другому.
+
+## Bearer-токены с обновлением
+
+`authTransport(transport, { getToken, refresh, onSignOut })` оборачивает транспорт. Он добавляет токен доступа к каждому запросу, а после `401` вызывает `refresh` один раз для запросов, отклонённых одновременно, и отправляет их заново. Он ничего не хранит, поэтому работает независимо от того, где лежат ваши токены. Полный пример есть в [руководстве по Expo](/docs/expo#renewing-an-expired-token).
+
+## Подписки SSE и TanStack Query
+
+- **Server-Sent Events**: `import { subscribe } from "@bunnyts/client"` читает события через `fetch`, поэтому может отправлять заголовки. Функция выбрасывает исключение, когда сервер отвечает ошибкой, и отключается, когда вы выходите из цикла.
+- **TanStack Query**: `import { queryOptions, mutationOptions } from "@bunnyts/client/tanstack-query"` строит ключи и параметры запросов из сгенерированного метода: `useQuery(queryOptions(api.users.get, { params: { id } }))`.

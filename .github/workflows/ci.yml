@@ -15,6 +15,10 @@ permissions:
 
 env:
   BUN_VERSION: 1.5.0
+  # apps/website depends on @heroui-pro/react, whose postinstall downloads the licensed
+  # package with this token. Without it the website does not typecheck or build. Pull
+  # requests from forks do not receive secrets.
+  HEROUI_AUTH_TOKEN: ${{ secrets.HEROUI_AUTH_TOKEN }}
 
 jobs:
   lint:
@@ -86,6 +90,7 @@ jobs:
           WARREN_TEST_DATABASE_URL=postgres://warren:$pg@127.0.0.1:5442/warren_test
           WARREN_TEST_NATS_URL=nats://127.0.0.1:4232
           WARREN_TEST_DOCKER=1
+          WARREN_TEST_GVISOR=1
           EOF
       - name: start PostgreSQL and NATS
         working-directory: apps/warren
@@ -106,12 +111,36 @@ jobs:
           set -o pipefail
           bun test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      # The sandbox worker never pulls an image, so the one its tests run is pulled here.
+      - name: pull the sandbox test image
+        working-directory: apps/warren-sandbox
+        run: |
+          docker pull "$(sed -n 's/^ *"\(alpine@sha256:[0-9a-f]*\)"$/\1/p' test/image.ts)"
       - name: warren-langgraph tests
         working-directory: apps/warren-langgraph
         run: |
           set -o pipefail
           bun --env-file=../warren/.env test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      # Pinned by version and by digest: Blood is pre-alpha and changes between releases.
+      - name: install Blood
+        run: |
+          set -euo pipefail
+          ver=0.0.26
+          archive="blood-$ver-linux-x86_64.tar.gz"
+          curl -fsSL "https://github.com/anomalyco/blood/releases/download/v$ver/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$HOME/.local/blood"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$HOME/.local/blood"
+          echo "$HOME/.local/blood" >> "$GITHUB_PATH"
+      - name: build the Blood compute program
+        working-directory: apps/warren-compute/blood
+        run: |
+          blood --version
+          blood check
+          blood lint
+          blood test
+          blood build -o warren_compute
       - name: warren-compute tests
         working-directory: apps/warren-compute
         run: |
@@ -124,6 +153,32 @@ jobs:
           set -o pipefail
           bun --env-file=../warren/.env test 2>&1 | tee test.log
           if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      # A kernel of its own for the sandbox's hostile-code tests (ADR 0030). Pinned.
+      - name: install gVisor
+        run: |
+          set -euo pipefail
+          ver=20261228.0
+          curl -fsSL "https://github.com/google/gvisor/releases/download/release-$ver/gvisor-x86_64.tar.zstd" -o "$RUNNER_TEMP/gvisor.tar.zstd"
+          echo "aa9c5deff6f0c112ebccf9342ecf595a875e4a94fc576ae723cdec42a627834d  $RUNNER_TEMP/gvisor.tar.zstd" | sha256sum -c -
+          sudo tar --zstd -xf "$RUNNER_TEMP/gvisor.tar.zstd" -C /usr/local/bin
+          sudo /usr/local/bin/runsc install
+          sudo systemctl reload docker
+          docker info --format '{{json .Runtimes}}' | grep -q runsc
+      - name: warren-sandbox tests
+        working-directory: apps/warren-sandbox
+        run: |
+          set -o pipefail
+          bun --env-file=../warren/.env test 2>&1 | tee test.log
+          if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      - name: warren-panel tests
+        working-directory: apps/warren-panel
+        run: |
+          set -o pipefail
+          bun --env-file=../warren/.env test 2>&1 | tee test.log
+          if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+      - name: warren-panel builds
+        working-directory: apps/warren-panel
+        run: bun run build
       - name: service logs
         if: failure()
         working-directory: apps/warren
@@ -176,6 +231,70 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run test:next --${{ matrix.pages }}
 
+  # Builds and packs @bunnyts/client, installs the tarball with npm into an empty
+  # project, and runs it on Node against a BunnyTS server: no Bun, no server code.
+  node-client:
+    name: client on Node ${{ matrix.node }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: bun install --frozen-lockfile
+      - run: bun run test:node
+
+  # The iOS run of the Expo example is in macos.yml.
+  expo:
+    name: Expo example (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: types, os: ubuntu-latest }
+          - { target: android, os: ubuntu-latest }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - if: matrix.target == 'types'
+        run: bun run test:expo
+      - if: matrix.target == 'android'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: matrix.target == 'android'
+        name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - if: matrix.target == 'android'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bun run test:expo --android
+
+  # macOS is in macos.yml.
   desktop:
     name: Desktop integration (${{ matrix.page }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -183,7 +302,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         page: [vite, next]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -222,6 +341,21 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --frozen-lockfile
       - run: bun run bench
+
+  regression:
+    name: core speed against the base branch
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its first parent, which is the base branch.
+          fetch-depth: 2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      - run: bun run bench:regression HEAD^1
 
   fuzz:
     name: request-boundary fuzz

@@ -1,0 +1,64 @@
+---
+sourceHash: b70ace6e8957
+title: Integrações
+seoTitle: Stripe, Clerk, Sentry e mais para APIs BunnyTS
+description: Conecte uma API BunnyTS a Better Auth, Clerk, Stripe, Polar, Sentry, PostHog, LaunchDarkly e a qualquer serviço com webhooks.
+---
+
+Cada integração é um componente próprio. Adicione apenas as que você usa:
+
+```bash title="Terminal"
+bunny add better-auth stripe sentry
+```
+
+A CLI copia o código-fonte para `src/bunny/` e oferece instalar o SDK do serviço. Quem cria o cliente do SDK é você, então a versão e as configurações dele são suas.
+
+## Componentes
+
+| Para                                              | Serviço                                                            | Componente                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------- |
+| [Autenticação](/docs/integrations/auth-providers) | Better Auth                                                        | [`better-auth`](/docs/packages/better-auth) |
+|                                                   | Clerk                                                              | [`clerk`](/docs/packages/clerk)             |
+|                                                   | Supabase                                                           | [`supabase`](/docs/packages/supabase)       |
+|                                                   | WorkOS                                                             | [`workos`](/docs/packages/workos)           |
+| [Cobrança](/docs/integrations/billing)            | Stripe                                                             | [`stripe`](/docs/packages/stripe)           |
+|                                                   | Polar                                                              | [`polar`](/docs/packages/polar)             |
+| Erros e analytics                                 | Sentry                                                             | [`sentry`](/docs/packages/sentry)           |
+|                                                   | PostHog                                                            | [`posthog`](/docs/packages/posthog)         |
+| Logs de wide events                               | evlog (Axiom, OTLP, Sentry, Datadog, PostHog, Better Stack, fs)    | [`evlog`](/docs/packages/evlog)             |
+| Jobs em segundo plano e Redis                     | Inngest                                                            | [`inngest`](/docs/packages/inngest)         |
+|                                                   | Upstash (QStash + stores Redis)                                    | [`upstash`](/docs/packages/upstash)         |
+| Agentes de IA                                     | LangChain                                                          | [`langchain`](/docs/packages/langchain)     |
+|                                                   | LangGraph                                                          | [`langgraph`](/docs/packages/langgraph)     |
+|                                                   | LangSmith                                                          | [`langsmith`](/docs/packages/langsmith)     |
+| Segurança de borda e WAF                          | Arcjet                                                             | [`arcjet`](/docs/packages/arcjet)           |
+| Feature flags                                     | LaunchDarkly, PostHog, Datadog e outros provedores OpenFeature     | [`flags`](/docs/packages/flags)             |
+| [Webhooks](/docs/integrations/webhooks)           | Resend, Supabase, Svix, GitHub, Slack e outros                     | [`webhook`](/docs/packages/webhook)         |
+| Tracing                                           | Qualquer backend OpenTelemetry, como Grafana, Honeycomb ou Datadog | [`otel`](/docs/packages/otel)               |
+| Tokens                                            | Auth0, Cognito, Entra ID e outros com um endereço JWKS             | [`auth-jwt`](/docs/packages/auth-jwt)       |
+
+## Um jeito para cada tarefa
+
+Componentes para a mesma tarefa funcionam do mesmo jeito. A sessão fica em `ctx.auth` com os dois provedores de autenticação, e o checkout fica em `/checkout/:product` com os dois provedores de cobrança. Onde há um padrão aberto, um único componente cobre todos os serviços que o seguem.
+
+## Serviços sem componente
+
+Um serviço que você apenas chama, como o Resend para e-mail ou a OpenAI, não precisa de componente. Crie o cliente dele e use-o em uma rota:
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {Resend} from 'resend';
+
+const resend = new Resend(process.env.RESEND_API_KEY!);
+
+export default new Bunny().post('/invites', async () => {
+  const {error} = await resend.emails.send({
+    from: 'Acme <hi@example.com>',
+    to: 'ada@example.com',
+    subject: "You're invited",
+    text: 'Welcome!'
+  });
+  if (error) throw new Error(error.message);
+  return {sent: true};
+});
+```

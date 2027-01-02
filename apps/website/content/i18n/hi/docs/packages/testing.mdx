@@ -1,0 +1,67 @@
+---
+sourceHash: 899c9087df7c
+title: '@bunnyts/testing'
+seoTitle: Bun के लिए API Test Helpers
+description: In-process HTTP test helpers, fluent response assertions, fake clocks, memory doubles, event capture और route fuzzing।
+---
+
+`@bunnyts/testing` BunnyTS apps को `bun test` के भीतर सीधे `app.fetch()` के विरुद्ध test करता है, बिना कोई socket खोले या mock server चलाए।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add testing
+# or
+bun add -d @bunnyts/testing
+```
+
+## उपयोग
+
+```ts title="test/users.test.ts"
+import {describe, expect, test} from 'bun:test';
+import {testApp} from '@bunnyts/core';
+import {
+  assertResponse,
+  call,
+  memoryDb,
+  snapshotManifest,
+  testClock,
+  useTestClock
+} from '@bunnyts/testing';
+import api from '../src/app';
+
+describe('users', () => {
+  test('creates a user and returns 201', async () => {
+    await using clone = testApp(api, {
+      decorate: [() => ({db: memoryDb()})]
+    });
+
+    const res = await call(clone, 'POST', '/users', {
+      json: {email: 'ada@example.com'}
+    });
+
+    await assertResponse(res)
+      .hasStatus(201)
+      .hasHeader('x-content-type-options', 'nosniff')
+      .hasJson({email: 'ada@example.com'});
+  });
+
+  test('advances test clock deterministically', () => {
+    const clock = useTestClock(testClock(0));
+    clock.advance(5_000);
+    expect(clock.now()).toBe(5_000);
+  });
+});
+```
+
+## मुख्य exports
+
+| Export                                          | उद्देश्य                                                                                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `call(app, method, path, init?)`                | `fakeRequest` (`json`, `query`, `auth`, `cookie`, `headers`, `ip`) के साथ `app.fetch()` को invoke करता है।                                                   |
+| `assertResponse(res)`                           | Fluent chain: `.hasStatus()`, `.hasHeader()`, `.hasCookie()`, `.hasJson()`, `.hasText()`, `.isError()`।                                                      |
+| `asUser(id \| user)` / `mockCtx` / `mockPlugin` | `asUser()` `invoke(api, { ..., ctx })` के लिए sign in करता है। बाक़ी दोनों `testApp(api, ...)` में `ctx` और plugins को stub करते हैं।                        |
+| `useTestClock` / `advanceTime`                  | TTL और expiry tests के लिए deterministic clock override।                                                                                                     |
+| `memoryDb` / `memoryKv` / `memoryRateLimiter`   | तेज़ in-memory test doubles।                                                                                                                                 |
+| `captureEvents(app)`                            | हर response का method, route और status record करता है, errors और `404` समेत।                                                                                 |
+| `snapshotManifest(app, { converters? })`        | OpenAPI, MCP और client contract एक ही snapshot में। जिन validators में JSON Schema नहीं है, उनके लिए एक converter दें; वरना उनकी अपनी संरचना record होती है। |

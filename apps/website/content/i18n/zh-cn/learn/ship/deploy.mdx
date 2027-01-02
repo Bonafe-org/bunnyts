@@ -1,0 +1,59 @@
+---
+sourceHash: b8ba4253d328
+---
+
+本课在你的机器上进行，使用[创建项目](/learn/start/setup)中的项目。
+
+<LearnSetupNote />
+
+## 检查项目
+
+```bash title="Terminal"
+bunx bunny check
+```
+
+`bunny check` 会一并运行 lint、格式化、类型检查、`bunny security` 和 `bunny doctor`，只要其中任何一项失败，就以 `1` 退出。它就是 CI 中要运行的那一条命令。
+
+## 构建
+
+```bash title="Terminal"
+bunx bunny build src/app.ts --bundle --minify
+```
+
+`bunny build` 会检查路由图，并使用 Bun 的打包器编译应用：
+
+| 产物                    | 用途                                 |
+| ----------------------- | ------------------------------------ |
+| `dist/app.js`           | 生产入口，未使用的框架代码已被裁剪。 |
+| `dist/route-graph.json` | 机器可读的路由列表，供工具使用。     |
+
+## 运行构建产物
+
+先停止 `bun run dev`，让端口 <LearnPort /> 空出来。然后：
+
+<LearnCommand id="run-build" />
+
+<LearnCommand id="call-health" />
+
+容器运行的就是这个。[构建与部署指南](/docs/deploy)中有一个两阶段的 Dockerfile，执行的正是这些步骤，并且讲解了优雅关闭、多核扩展以及启动失败时会发生什么。
+
+<LearnDeployNext />
+
+## 迎接真实流量之前
+
+在构建镜像之前，CI 中还应该有两条命令：
+
+```bash title="Terminal"
+bunx bunny env --check
+bunx bunny security --check
+```
+
+第一条校验你的应用声明的环境变量。第二条审计安全设置。[安全指南](/docs/security)解释了每个默认值，以及削弱它要付出的代价。
+
+## 你已经完成了
+
+你已经构建了路由、校验了输入、共享了上下文、处理了错误、在没有服务器的情况下做了测试、描述了 API，并完成了编译。接下来：
+
+- [Packages](/docs/packages) 列出了所有可以用 `bunny add` 添加的组件。
+- [Architecture Explorer](/explorer) 展示它们之间的依赖关系。
+- 想尝试点什么的时候，随时可以用 [Playground](/playground)。

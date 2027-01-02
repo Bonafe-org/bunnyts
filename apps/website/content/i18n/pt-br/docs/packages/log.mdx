@@ -1,0 +1,71 @@
+---
+sourceHash: 3af8f39c21b8
+title: '@bunnyts/log'
+seoTitle: Log estruturado de requisições para Bun
+description: Logger estruturado de requisições baseado em wide events, com mascaramento automático de segredos, drains plugáveis e medição do tempo de consultas ao banco de dados.
+---
+
+`@bunnyts/log` emite um wide event estruturado em JSON por requisição em `ctx.log`, carrega automaticamente o `x-request-id`, mascara segredos e registra o tempo das consultas de clientes de banco de dados.
+
+## Instalação
+
+```bash title="Terminal"
+bunny add log
+```
+
+## Uso
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {type LogBuilder, log, stdoutDrain} from '@bunnyts/log';
+import {wrapBunSql} from '@bunnyts/log/bun-sql';
+import {SQL} from 'bun';
+
+declare module '@bunnyts/core' {
+  interface AppContext {
+    log: LogBuilder;
+  }
+}
+
+const sql = new SQL(process.env.DATABASE_URL!);
+
+export default new Bunny()
+  .use(
+    log({
+      service: 'billing-api',
+      drains: [stdoutDrain()]
+    })
+  )
+  .derive(({ctx}) => ({
+    db: wrapBunSql(sql, () => ctx.log)
+  }))
+  .get('/invoices', async ({ctx}) => {
+    ctx.log.set({tenant: 'acme'});
+    const rows = await ctx.db`SELECT id, total FROM invoices LIMIT 20`;
+    return ok(rows);
+  });
+```
+
+Erros não tratados são registrados em log com a mensagem e o stack, porque o cliente recebe apenas um `500` genérico.
+
+## Eventos extras
+
+`ctx.log.set()` adiciona campos ao evento da requisição. `ctx.log.info()`, `.warn()` e `.error()` gravam imediatamente um evento separado, com os campos definidos até aquele momento; o evento da própria requisição ainda vem depois.
+
+Um `BunnyError` lançado abaixo de `500` é registrado como aviso; qualquer outra coisa, como erro.
+
+## Mascaramento
+
+O mascaramento embutido cobre nomes comuns de segredos em snake_case, camelCase e kebab-case; a correspondência ignora maiúsculas e minúsculas e trata `_` e `-` como opcionais (`access_token` também mascara `accessToken` e `access-token`). Passar `redact` para `log()` adiciona nomes ou dot-paths aos padrões embutidos, e os nomes listados em `env.secrets` são adicionados automaticamente na inicialização. O helper independente `redact(value, paths)` mascara apenas os caminhos que você passa para ele.
+
+## Exports
+
+| Export                                                     | Finalidade                                                                                                                                                                                   |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `log(config)`                                              | Plugin que anexa `ctx.log` e emite um wide event por requisição.                                                                                                                             |
+| `wrapBunSql(sql, () => ctx.log)`                           | Registra um evento `db.query` por consulta do `Bun.sql`, inclusive dentro de `begin()`. Importe de `@bunnyts/log/bun-sql`.                                                                   |
+| `prismaLogExtension(() => ctx.log)`                        | O mesmo para o Prisma, por meio de `$extends()`. Importe de `@bunnyts/log/prisma`.                                                                                                           |
+| `wrapAiModel(model, () => ctx.log)`                        | Registra um evento `ai` com a contagem de tokens por chamada do AI SDK. Importe de `@bunnyts/log/ai`.                                                                                        |
+| `wrapQueries(obj, () => ctx.log)`                          | O mesmo para cada chamada de método em um objeto, como um repositório.                                                                                                                       |
+| `stdoutDrain` / `fileDrain` / `axiomDrain` / `memoryDrain` | Drains de log embutidos (`memoryDrain` é ideal para testes unitários). Fechar o app os fecha, o que envia o que ainda restava.                                                               |
+| `redact` / `DEFAULT_REDACT`                                | Helpers de mascaramento de segredos. Nomes embutidos e personalizados ignoram maiúsculas e minúsculas e a grafia com `_`/`-`; os caminhos de `env.secrets` são adicionados na inicialização. |

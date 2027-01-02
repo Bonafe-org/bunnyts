@@ -1,20 +1,33 @@
 /**
- * `* /mcp` — JSON-RPC 2.0 endpoint exposing registry tools to AI assistants.
+ * `* /mcp` — JSON-RPC 2.0 endpoint exposing the registry and the documentation to AI assistants.
  *
- * Tools:
+ * Registry tools:
  *   listComponents          — full catalog (name + version + description + deps).
  *   searchComponent {q}     — substring filter on name/title/description.
  *   getComponent    {name}  — full manifest (files + readme + deps).
  *   previewComponent{name}  — manifest minus file contents (lightweight).
  *   getReadme       {name}  — just the README markdown.
  *
+ * Documentation tools (`lib/mcp-docs.ts`):
+ *   listDocs   {kind?}          — every guide, package page and lesson.
+ *   searchDocs {q, kind?, limit?} — full-text search with snippets.
+ *   getDoc     {path}           — one page as clean Markdown.
+ *
  *   GET — returns a help payload listing the tools and setup snippets for
  *         Grok Build and Claude Code. Useful for sanity-checking the endpoint
  *         in a browser.
- *   POST — JSON-RPC: `initialize`, `tools/list`, `tools/call`.
+ *   POST — JSON-RPC: `initialize`, `ping`, `tools/list`, `tools/call`. A message without
+ *         an `id` is a notification (`notifications/initialized`) and gets `202` with no body.
  */
 
 import { loadManifests } from "@/lib/manifests"
+import { docsTools, errorForCaller, type McpTool as Tool, rpcError } from "@/lib/mcp-docs"
+
+/** MCP revisions this endpoint speaks, newest first. It is stateless request/response JSON. */
+const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const
+
+const INSTRUCTIONS =
+  "BunnyTS registry and documentation. For how something works, call searchDocs then getDoc. For a component's source, call searchComponent then getComponent."
 
 interface JsonRpcRequest {
   readonly jsonrpc: "2.0"
@@ -28,13 +41,6 @@ interface JsonRpcResponse {
   readonly id: number | string | null
   readonly result?: unknown
   readonly error?: { code: number; message: string; data?: unknown }
-}
-
-interface Tool {
-  readonly name: string
-  readonly description: string
-  readonly inputSchema: Record<string, unknown>
-  readonly invoke: (args: Record<string, unknown>) => Promise<unknown>
 }
 
 async function buildTools(): Promise<readonly Tool[]> {
@@ -127,6 +133,7 @@ async function buildTools(): Promise<readonly Tool[]> {
         return { name: m.name, readme: m.readme }
       },
     },
+    ...docsTools(),
   ]
 }
 
@@ -136,7 +143,8 @@ export async function GET(): Promise<Response> {
     JSON.stringify({
       endpoint: "https://bunnyts.bonafe.org/mcp",
       protocol: "json-rpc-2.0",
-      methods: ["initialize", "tools/list", "tools/call"],
+      methods: ["initialize", "ping", "tools/list", "tools/call"],
+      protocolVersions: PROTOCOL_VERSIONS,
       tools: tools.map((t) => ({ name: t.name, description: t.description })),
       snippet: {
         grokBuild: "grok mcp add --transport http bunny https://bunnyts.bonafe.org/mcp",
@@ -155,14 +163,27 @@ export async function POST(req: Request): Promise<Response> {
   } catch {
     return rpcResponse(null, { code: -32700, message: "parse error" }, 400)
   }
+  if (typeof msg !== "object" || msg === null || typeof msg.method !== "string") {
+    return rpcResponse(null, { code: -32600, message: "invalid request" }, 400)
+  }
+  // A notification expects no answer: `notifications/initialized` after the handshake.
+  if (msg.id === undefined) return new Response(null, { status: 202 })
   const id = msg.id ?? null
   try {
     switch (msg.method) {
-      case "initialize":
+      case "initialize": {
+        const asked = (msg.params as { protocolVersion?: unknown } | undefined)?.protocolVersion
+        const protocolVersion =
+          PROTOCOL_VERSIONS.find((version) => version === asked) ?? PROTOCOL_VERSIONS[0]
         return rpcOk(id, {
-          serverInfo: { name: "bunnyts.bonafe.org", version: "1.0.0" },
+          protocolVersion,
+          serverInfo: { name: "bunnyts.bonafe.org", version: "1.1.0" },
           capabilities: { tools: {} },
+          instructions: INSTRUCTIONS,
         })
+      }
+      case "ping":
+        return rpcOk(id, {})
       case "tools/list": {
         const tools = await buildTools()
         return rpcOk(id, {
@@ -185,8 +206,7 @@ export async function POST(req: Request): Promise<Response> {
         return rpcResponse(id, { code: -32601, message: `method not found: ${msg.method}` })
     }
   } catch (err) {
-    const e = err as { code?: number; message?: string; data?: unknown }
-    return rpcResponse(id, { code: e.code ?? -32000, message: e.message ?? "server error" })
+    return rpcResponse(id, errorForCaller(err))
   }
 }
 
@@ -208,8 +228,4 @@ function rpcResponse(
     status,
     headers: { "content-type": "application/json" },
   })
-}
-
-function rpcError(code: number, message: string, _data?: unknown): Error & { code: number } {
-  return Object.assign(new Error(message), { code })
 }

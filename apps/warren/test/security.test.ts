@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test"
 import { executionAllows, generateToken, hashToken } from "../src/auth.ts"
 import { isLoopback, loadConfig } from "../src/config.ts"
+import { createCors } from "../src/http/cors.ts"
 import { FailedAuthLimiter, RateLimiter } from "../src/http/throttle.ts"
 import { Redacted, reveal } from "../src/redacted.ts"
 import { containsSecret, findSecret, scrub, scrubDeep } from "../src/secrets.ts"
@@ -192,6 +193,105 @@ describe("transport rules", () => {
   })
 })
 
+describe("cross-origin access", () => {
+  const DOCS = "https://docs.example"
+  const ask = (origin: string | null, init: RequestInit = {}) =>
+    new Request("http://127.0.0.1:2999/v1/projects", {
+      ...init,
+      headers: { ...(origin !== null && { origin }), ...(init.headers as Record<string, string>) },
+    })
+  const preflightFrom = (origin: string, extra: Record<string, string> = {}) =>
+    ask(origin, {
+      method: "OPTIONS",
+      headers: { "access-control-request-method": "POST", ...extra },
+    })
+
+  test("no origin is allowed unless it is listed", () => {
+    expect(loadConfig(env).http.corsOrigins).toEqual([])
+    const cors = createCors([])
+    const res = cors.apply(ask(DOCS), new Response("{}"))
+    expect([...res.headers.keys()].filter((k) => k.startsWith("access-control"))).toEqual([])
+    expect(res.headers.get("vary")).toBeNull()
+    expect(cors.preflight(preflightFrom(DOCS))).toBeNull()
+  })
+
+  test("every origin, a path, another case or plain http off this machine does not start", () => {
+    for (const bad of [
+      "*",
+      "null",
+      "docs.example",
+      "https://docs.example/",
+      "https://docs.example/panel",
+      "https://DOCS.example",
+      "https://*.example",
+      "http://docs.example",
+      "http://192.168.1.10:2998",
+      `https://user:${SECRET}@docs.example`,
+    ]) {
+      let message = ""
+      try {
+        loadConfig({ ...env, WARREN_CORS_ORIGINS: `http://127.0.0.1:2998,${bad}` })
+      } catch (err) {
+        message = (err as Error).message
+      }
+      expect(message).toContain("WARREN_CORS_ORIGINS: entry 2")
+      expect(message).not.toContain(SECRET)
+    }
+    const many = Array.from({ length: 17 }, (_, i) => `https://p${i}.example`).join(",")
+    expect(() => loadConfig({ ...env, WARREN_CORS_ORIGINS: many })).toThrow(/at most 16/)
+  })
+
+  test("listed origins are read as written, loopback http included", () => {
+    const c = loadConfig({
+      ...env,
+      WARREN_CORS_ORIGINS: " https://docs.example , http://127.0.0.1:2998,http://localhost:3001,",
+    })
+    expect(c.http.corsOrigins).toEqual([
+      "https://docs.example",
+      "http://127.0.0.1:2998",
+      "http://localhost:3001",
+    ])
+  })
+
+  test("only the listed origin that asked is named, never a wildcard or credentials", () => {
+    const cors = createCors([DOCS, "http://127.0.0.1:2998"])
+    const ok = cors.apply(ask(DOCS), new Response("{}"))
+    expect(ok.headers.get("access-control-allow-origin")).toBe(DOCS)
+    expect(ok.headers.get("access-control-allow-credentials")).toBeNull()
+    expect(ok.headers.get("vary")).toBe("Origin")
+
+    for (const other of ["https://evil.example", "https://docs.example.evil.example", "null"]) {
+      const res = cors.apply(ask(other), new Response("{}"))
+      expect(res.headers.get("access-control-allow-origin")).toBeNull()
+      // A cache must not hand the listed origin's answer to this one, or the reverse.
+      expect(res.headers.get("vary")).toBe("Origin")
+      expect(cors.preflight(preflightFrom(other))).toBeNull()
+    }
+    expect(
+      cors.apply(ask(null), new Response("{}")).headers.has("access-control-allow-origin"),
+    ).toBe(false)
+  })
+
+  test("a preflight is answered the same for every path and offers no more than the API uses", () => {
+    const cors = createCors([DOCS])
+    const res = cors.preflight(preflightFrom(DOCS))!
+    expect(res.status).toBe(204)
+    expect(res.headers.get("access-control-allow-origin")).toBe(DOCS)
+    expect(res.headers.get("access-control-allow-methods")).toBe("GET, POST, PUT")
+    expect(res.headers.get("access-control-allow-headers")).toBe(
+      "authorization, content-type, x-correlation-id",
+    )
+    expect(res.headers.get("access-control-allow-private-network")).toBeNull()
+    const local = cors.preflight(
+      preflightFrom(DOCS, { "access-control-request-private-network": "true" }),
+    )!
+    expect(local.headers.get("access-control-allow-private-network")).toBe("true")
+    // An OPTIONS request that is not a preflight goes to the API like any other.
+    expect(cors.preflight(ask(DOCS, { method: "OPTIONS" }))).toBeNull()
+    expect(cors.preflight(ask(DOCS))).toBeNull()
+  })
+})
+
 describe("tokens", () => {
   test("carry 256 bits from the system generator and do not repeat", () => {
     const seen = new Set<string>()
@@ -375,6 +475,53 @@ describe("execution credential scope", () => {
     }
   })
 
+  test("the repository index is closed to it unless the operator opens it", () => {
+    const reads = [
+      "/v1/projects/p1/repositories",
+      "/v1/projects/p1/repositories/r1",
+      "/v1/projects/p1/repositories/r1/symbols",
+      "/v1/projects/p1/repositories/r1/impact",
+    ]
+    for (const path of reads) {
+      expect(allows("GET", path)).toBe(false)
+      expect(executionAllows("GET", path, scope, { repositoryRead: true })).toBe(true)
+    }
+    // Opening it adds reads of the index in the lease's own project, and nothing else.
+    const open = (method: string, path: string) =>
+      executionAllows(method, path, scope, { repositoryRead: true })
+    expect(open("GET", "/v1/projects/p2/repositories/r1/symbols")).toBe(false)
+    expect(open("GET", "/v1/projects/p1/tasks")).toBe(false)
+    expect(open("GET", "/v1/projects/p1")).toBe(false)
+    expect(open("GET", "/v1/projects/p1/repositories/r1/snapshots/s1/batch")).toBe(false)
+    expect(open("POST", "/v1/projects/p1/repositories")).toBe(false)
+    expect(open("POST", "/v1/projects/p1/repositories/r1/snapshots")).toBe(false)
+    expect(open("POST", "/v1/projects/p1/repositories/r1/snapshots/s1/batch")).toBe(false)
+    expect(open("DELETE", "/v1/projects/p1/repositories/r1")).toBe(false)
+    expect(open("GET", "/v2/projects/p1/repositories")).toBe(false)
+  })
+
+  test("proposing tasks is closed to it unless the operator names kinds", () => {
+    const calls: [string, string][] = [
+      ["POST", "/v1/projects/p1/tasks"],
+      ["GET", "/v1/projects/p1/tasks/t1"],
+      ["POST", "/v1/projects/p1/tasks/t1/cancel"],
+    ]
+    const open = (method: string, path: string) =>
+      executionAllows(method, path, scope, { proposeTasks: true })
+    for (const [method, path] of calls) {
+      expect(allows(method, path)).toBe(false)
+      expect(open(method, path)).toBe(true)
+      expect(open(method, path.replace("p1", "p2"))).toBe(false)
+    }
+    // Never a decision on a task, its own or another.
+    for (const path of ["approve", "reject", "", "cancel/x"]) {
+      expect(open("POST", `/v1/projects/p1/tasks/t1/${path}`)).toBe(false)
+    }
+    expect(open("GET", "/v1/projects/p1/tasks")).toBe(false)
+    expect(open("GET", "/v1/projects/p1/events")).toBe(false)
+    expect(open("POST", "/v1/projects/p1/events")).toBe(false)
+  })
+
   test("everything else is refused", () => {
     const refused: [string, string][] = [
       ["POST", "/v1/projects/p2/usage"],
@@ -388,6 +535,14 @@ describe("execution credential scope", () => {
       ["PUT", "/v1/projects/p1/members/a1"],
       ["PUT", "/v1/projects/p1/budgets/b1"],
       ["POST", "/v1/projects/p1/knowledge"],
+      ["GET", "/v1/projects/p1/repositories"],
+      ["POST", "/v1/projects/p1/repositories"],
+      ["GET", "/v1/projects/p1/repositories/r1"],
+      ["GET", "/v1/projects/p1/repositories/r1/files"],
+      ["GET", "/v1/projects/p1/repositories/r1/symbols"],
+      ["POST", "/v1/projects/p1/repositories/r1/snapshots"],
+      ["POST", "/v1/projects/p1/repositories/r1/snapshots/s1/batch"],
+      ["POST", "/v1/projects/p1/repositories/r1/snapshots/s1/complete"],
       ["POST", "/v1/projects/p1/reservations/r1/other"],
       ["POST", "/v1/projects/p1/reservations/r1"],
       ["POST", "/v1/projects/p1/usage/extra"],

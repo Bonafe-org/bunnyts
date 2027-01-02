@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/sentry"
+title: '@bunnyts/sentry'
 seoTitle: Sentry Error Tracking for BunnyTS APIs
 description: Report unexpected errors from a BunnyTS API to Sentry, grouped by route, without noise from 404s and failed validation.
 ---
@@ -15,20 +15,20 @@ bunny add sentry
 ## Usage
 
 ```ts title="src/app.ts"
-import "./instrument"
-import { Bunny } from "@bunnyts/core"
-import { sentry } from "@bunnyts/sentry"
-import * as Sentry from "@sentry/bun"
+import './instrument';
+import {Bunny} from '@bunnyts/core';
+import {sentry} from '@bunnyts/sentry';
+import * as Sentry from '@sentry/bun';
 
 export default new Bunny()
-  .use(sentry(Sentry, { user: ({ ctx }) => ctx.auth?.current && { id: ctx.auth.current.user.id } }))
-  .get("/", () => ({ ok: true }))
+  .use(sentry(Sentry, {user: ({ctx}) => ctx.auth?.current && {id: ctx.auth.current.user.id}}))
+  .get('/', () => ({ok: true}));
 ```
 
 ```ts title="src/instrument.ts"
-import * as Sentry from "@sentry/bun"
+import * as Sentry from '@sentry/bun';
 
-Sentry.init({ dsn: process.env.SENTRY_DSN })
+Sentry.init({dsn: process.env.SENTRY_DSN});
 ```
 
 To trace requests as well, set `tracesSampleRate` in `Sentry.init()` and load the file before everything else, in `bunfig.toml`:

@@ -1,0 +1,63 @@
+---
+sourceHash: bf750cfb9269
+title: Registry
+seoTitle: Registry de componentes cujo código-fonte é seu
+description: Adicione componentes TypeScript, cujo código-fonte passa a ser seu, em src/bunny/, inspecione os diffs locais e atualize quando quiser.
+---
+
+Em vez de esconder middleware e infraestrutura atrás de pacotes opacos em `node_modules`, o registry do BunnyTS copia ficheiros de código-fonte TypeScript limpos diretamente para o seu repositório (`src/bunny/`). Pode ler, depurar, verificar os tipos e modificar cada linha.
+
+## Adicionar componentes
+
+```bash title="Terminal"
+bunny add auth-jwt rate-limit cors log
+```
+
+Explore os módulos disponíveis a partir da CLI ou na página [Pacotes](/docs/packages):
+
+```bash title="Terminal"
+bunny list
+bunny search redis
+```
+
+## Acompanhar alterações e atualizar
+
+O BunnyTS regista as versões e os checksums dos componentes instalados em `bunny.lock.json`.
+
+```bash title="Terminal"
+# See your local edits compared to the upstream registry source
+bunny diff auth-jwt
+
+# Pull upstream updates without silently clobbering local modifications
+bunny update auth-jwt
+```
+
+## Versões
+
+Os componentes só mudam quando se executa `bunny update`, e o código-fonte está no seu repositório, pelo que não é necessário fixar versões. Faça commit de `bunny.lock.json`: é assim que a CLI distingue as suas edições dos ficheiros dela. Para voltar a uma versão anterior, restaure os ficheiros e o lockfile a partir do Git.
+
+A pasta, o alias de importação e o registry são definidos em `bunny.config.json`:
+
+```json title="bunny.config.json"
+{
+  "registryUrl": "https://bunnyts.bonafe.org",
+  "baseDir": "src/bunny",
+  "alias": "@bunnyts"
+}
+```
+
+## Categorias de componentes disponíveis
+
+| Categoria                | Componentes                                                                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Autenticação e segurança | `auth-jwt`, `api-key`, `basic-auth`, `session`, `cors`, `csp`, `rate-limit`, `ip-filter`, `webhook`                               |
+| Integrações              | `better-auth`, `clerk`, `stripe`, `polar`, `sentry`, `posthog`, `flags`, `auth`, `billing`, `langchain`, `langgraph`, `langsmith` |
+| Desempenho e dados       | `static`, `cache`, `compress`, `etag`, `timing`, `circuit-breaker`, `idempotency`, `msgpack`                                      |
+| Operações e ferramentas  | `log`, `otel`, `health`, `cron`, `context-storage`, `testing`                                                                     |
+| Contratos, API e IA      | `openapi`, `client`, `proxy`, `subscribe`, `trpc`, `mcp`, `dev-mcp`, `llms-txt`, `agent-rules`                                    |
+
+<Callout title="Propriedade do código-fonte">
+  Cada componente instalado com `bunny add` existe como TypeScript legível em `src/bunny/`, mapeado
+  para `@bunnyts/*` através de `tsconfig.json`. Inspecione os diffs com `bunny diff` e obtenha as
+  atualizações com `bunny update`.
+</Callout>

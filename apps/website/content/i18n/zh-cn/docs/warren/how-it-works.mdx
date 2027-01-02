@@ -1,0 +1,142 @@
+---
+sourceHash: 2446e2bf09cd
+title: Warren 的工作原理
+seoTitle: Bunny Warren 的工作原理 — 事件、租约、批准与预算
+description: 事件日志、任务与租约、由人批准、消息、调控器和知识记录，以及每一项保证什么、不保证什么。
+---
+
+Warren 是一个进程加两个服务：
+
+```text
+HTTP client ──► API ──► PostgreSQL   state + event_log + outbox, one transaction
+worker ◄─WebSocket─► hub ──┘ │
+                       outbox relay ──► NATS JetStream ──► durable consumers
+                                                           (dedupe on event id)
+```
+
+PostgreSQL 是事实来源。NATS 负责分发事件；它从不做任何决定。
+
+## 身份
+
+参与者有四种：**human**、**agent**、**worker** 和 **service**。每一个都用自己的 bearer 令牌进行认证。令牌是随机的，只显示一次，并以 SHA-256 哈希的形式存储。令牌可以过期，签发新令牌时可以吊销其他令牌。
+
+智能体是独立的参与者，有自己的令牌和自己的成员身份。它不会从启动它的人那里继承任何东西。Warren 的其余部分都建立在这种分离之上：服务器始终知道一个请求来自人还是来自程序。
+
+默认情况下，人或智能体还必须先**关联一个 GitHub 账号**，才能做任何事情。参与者出示一次 GitHub 令牌；Warren 向 GitHub 询问它属于谁，存储登录名和数字 id，而不存储令牌。在此之前，其他每个调用都会得到 `403 github_identity_required`。worker 和 service 不会被要求这样做。`WARREN_GITHUB_IDENTITY=optional` 可以关闭这项要求。
+
+```bash
+WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
+```
+
+这证明了什么，又没有证明什么：
+
+- 它证明参与者在那一刻持有该账号的一个令牌。Warren 不会再次询问，所以之后被吊销的令牌不会改变任何事情。
+- 用某个人的 GitHub 令牌关联的智能体，会显示为那个人的账号。一个请求来自人还是程序，仍然由参与者的种类决定，绝不由账号决定。
+- 请使用没有任何权限的 GitHub 令牌。识别账号不需要任何权限。
+
+对项目的访问来自成员身份：**owner**、**member** 或 **reader**。admin 可以创建参与者并读取身份审计记录，但仅凭这一点无法访问任何项目。
+
+## 事件
+
+项目中的每一次变更都是一个事件：一个信封，包含 `id`、`type`、参与者、时间、负载和按项目计的序列号。
+
+- 事件和它所描述的状态变更**在同一个事务中**提交。不存在没有事件的状态，也不存在没有状态的事件。
+- 重复的 `id` 不会存储任何内容，并返回第一个事件。客户端可以安全地重试。
+- `warren.` 下的类型是保留的：只有服务器会写入它们，而且参与者始终来自令牌。客户端无法提交 `warren.task.approved` 事件。
+- 在一个项目内，序列顺序就是提交顺序，所以逐页读取日志的读取方不会漏掉较晚的提交。
+
+向消费者的投递是**至少一次**。Warren 不声称恰好一次。重复之所以无害，靠的是唯一的事件 id、broker 的去重窗口，以及每个消费者在与自身写入相同的事务中记录它处理过的事件。数据库之外的效果（调用另一个系统）仍然可能重复，必须针对事件 id 做到幂等。
+
+## 任务、worker 与租约
+
+**任务**是一个工作单元：一个 `kind`、一个 `input`、可选的 `requiredLabels`，以及重试上限。**worker** 通过 WebSocket 向外连接到 Warren，并声明它的标签以及它同时运行多少个任务。**租约**是一个 worker 运行一次尝试的临时权利。
+
+任务可以说明它来自哪里：`session: { tool, id, label? }`，由创建它的一方写入，并按原样存储。它用于帮助定位：Warren 不会检查它，说明是谁创建了任务的是事件的参与者。当 worker 接手任务时，事件也会记录该 worker 的连接。
+
+```text
+queued ──► leased ──► running ──► succeeded
+   ▲          │           │
+   │          └───────────┼──► failed      (no attempts left, or a permanent failure)
+   └──────────────────────┘                (lease expired, released, or a retryable failure)
+queued / leased / running ──► cancelled    (cancel requested)
+
+proposed ──► queued                        (a person approved)
+proposed ──► rejected                      (a person rejected)
+```
+
+保证的内容：
+
+- **一个任务绝不会同时被两个 worker 持有。** 数据库中的唯一索引强制保证这一点。
+- **过时的 worker 无法更改任务。** 报告带有租约 id 和 fencing 令牌；针对已过期或属于更早一次尝试的租约的报告会被拒绝。
+- **重复报告是安全的。**
+
+不保证的内容：执行是**至少一次**。如果 worker 停止发送心跳，它的租约就会过期，任务会在别处再次运行，而第一个 worker 可能仍在运行。带有外部效果的处理函数必须能容忍这种情况。
+
+## 智能体启动什么由人决定
+
+智能体或 worker 创建的任务以 `proposed` 状态开始。在对项目有写权限的人批准之前，不会把它提供给任何 worker。人和 service 创建的任务以 `queued` 状态开始。
+
+- 只有种类为 `human` 的参与者可以批准或拒绝。尝试这样做的智能体会得到 `403`。
+- 这个决定是一个归属于那个人的事件，带有他们写下的备注。
+- 查看器会在批准之前显示任务已存储的输入，因为这份输入正是 worker 将会拿到的内容。
+
+## 来自人的消息
+
+身为 owner 或 member 的人可以向整个项目、某个成员或针对某个任务发送消息：
+
+```bash
+curl -X POST http://127.0.0.1:2999/v1/projects/$PROJECT/interventions \
+  -H "Authorization: Bearer $WARREN_TOKEN" \
+  -d '{"kind":"message","to":{"kind":"task","taskId":"<uuid>"},"text":"Skip the slow tests on this one"}'
+```
+
+它被存储为一个 `warren.intervention.message` 事件。因为这个类型是保留的，而且参与者来自令牌，所以日志中的消息就是那个人写的，不可能是别人写的。
+
+目前消息**不是**什么：它不会被推送到正在运行的任务中，Warren 也不会让任何智能体去读它。它是项目日志中的一条记录，人可以在查看器中看到，有读权限的程序可以逐页读取。
+
+## 调控器
+
+负责在模型调用的边界上核算 AI 消耗的部分。
+
+- **用量账本。** 每次模型调用一份幂等的报告。输入、输出、缓存读取、缓存写入和推理 token 分开保存，绝不会加总成一个数字。
+- **估算成本。** 上报的 token 乘以运维人员录入的带版本目录中的标价。它不考虑折扣、抵扣额度和税费。它不是账单。
+- **预算。** 按项目、智能体和任务设置，带有事务性的预留，因此两个智能体不可能花掉同一份剩余预算。花完预算的任务会被要求停止。
+- **节奏控制。** 调用方在模型调用之前先询问，然后按优先级类别被放行或被告知要等多久；当提供商要求放慢时，会有一个共享的冷却期。
+
+所有这些都是协作式的。没有上报的用量是不可见的，不先询问的调用方不会受到节奏控制。
+
+## 知识
+
+一条知识记录是关于项目的一个断言、提出它的人、它所依据的证据，以及它的状态。
+
+| 状态       | 含义                           | 谁可以设置                       |
+| ---------- | ------------------------------ | -------------------------------- |
+| `observed` | 有人注意到了它。尚未做任何核查 | 任何 owner 或 member，包括智能体 |
+| `proposed` | 附带证据，提交核查             | 任何 owner 或 member             |
+| `verified` | 有人看过证据并表示同意         | 不是作者本人的 human 成员        |
+| `rejected` | 有人看过并表示不同意           | 不是作者本人的 human 成员        |
+
+智能体可以观察和提议。它不能验证，而且没有人可以验证自己的断言。任何不是 `verified` 的内容都是未确认的。
+
+## 浏览器
+
+默认情况下 Warren 不应答任何浏览器页面：它不发送 CORS 响应头。要让某个页面调用它，请在启动 Warren 时列出该页面的精确源：
+
+```bash
+WARREN_CORS_ORIGINS=http://127.0.0.1:2998,https://bunnyts.bonafe.org
+```
+
+- 源必须精确。`*` 会在启动时被拒绝，不是本机的非 TLS 源也一样。
+- 不涉及 Cookie：页面必须自己在 `Authorization` 请求头中发送令牌。
+- worker 的 WebSocket 不对浏览器页面开放。
+
+列出一个源，就等于允许该源上的每个脚本，在任何持有令牌的人的浏览器中，用这个令牌调用 Warren。只列出你放心把令牌交给它的页面。
+
+## 参考
+
+这些页面只是概述。原始文档在仓库中：
+
+- [README 和路由表](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/README.md)
+- [架构和已知限制](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/architecture.md)
+- [事件](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/events.md)、[worker](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/workers.md)、[调控器](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/governor.md)、[知识](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/knowledge.md)
+- [决策记录](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren/docs/adr)

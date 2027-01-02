@@ -9,15 +9,15 @@ Render provides native Bun support with **Bun 1.5** as the default runtime — n
 ## 1. Validate env with `render()`
 
 ```ts title="src/env.ts"
-import { createEnv, e, render, secret } from "@bunnyts/env"
+import {createEnv, e, render, secret} from '@bunnyts/env';
 
 export const env = createEnv({
   extends: [render()],
   server: {
-    PORT: e.port({ default: 10000 }),
-    DATABASE_URL: secret(e.url({ protocols: ["postgres", "postgresql"] })),
-  },
-})
+    PORT: e.port({default: 10000}),
+    DATABASE_URL: secret(e.url({protocols: ['postgres', 'postgresql']}))
+  }
+});
 ```
 
 The `render()` preset types `RENDER`, `RENDER_EXTERNAL_URL`, `RENDER_EXTERNAL_HOSTNAME`, `RENDER_SERVICE_ID`, `RENDER_SERVICE_NAME`, `RENDER_GIT_COMMIT`, and `RENDER_INSTANCE_ID`.
@@ -27,27 +27,27 @@ The `render()` preset types `RENDER`, `RENDER_EXTERNAL_URL`, `RENDER_EXTERNAL_HO
 Render binds web services to `PORT` (default `10000` on Render) and terminates TLS at its edge proxy (`trustedProxies: 1`):
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { bunnyEnv } from "@bunnyts/env"
-import { health } from "@bunnyts/health"
-import { log } from "@bunnyts/log"
-import { rateLimit } from "@bunnyts/rate-limit"
-import { env } from "./env"
+import {Bunny, ok} from '@bunnyts/core';
+import {bunnyEnv} from '@bunnyts/env';
+import {health} from '@bunnyts/health';
+import {log} from '@bunnyts/log';
+import {rateLimit} from '@bunnyts/rate-limit';
+import {env} from './env';
 
 export default new Bunny({
   port: env.PORT,
-  hostname: "0.0.0.0",
+  hostname: '0.0.0.0'
 })
   .env(bunnyEnv(env))
   .use(log())
-  .use(health({ cacheMs: 2_000 }))
-  .use(rateLimit({ limit: 120, window: "1m", trustedProxies: 1 }))
-  .get("/hello", () =>
+  .use(health({cacheMs: 2_000}))
+  .use(rateLimit({limit: 120, window: '1m', trustedProxies: 1}))
+  .get('/hello', () =>
     ok({
       ok: true,
-      service: env.RENDER_SERVICE_NAME ?? "local",
-    }),
-  )
+      service: env.RENDER_SERVICE_NAME ?? 'local'
+    })
+  );
 ```
 
 ## 3. Add a `render.yaml` Blueprint

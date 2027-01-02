@@ -1,0 +1,49 @@
+---
+sourceHash: 5a09f34d85d3
+title: '@bunnyts/sentry'
+seoTitle: 为 BunnyTS API 提供 Sentry 错误追踪
+description: 把 BunnyTS API 中的意外错误上报到 Sentry，按路由分组，不含 404 和校验失败带来的噪音。
+---
+
+`@bunnyts/sentry` 把意外错误上报到 [Sentry](https://sentry.io)，并以路由命名。`404`、校验失败以及其他本就是给调用方看的错误不会上报，因此没有人能用它们耗尽你的配额。
+
+## 安装
+
+```bash title="Terminal"
+bunny add sentry
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import './instrument';
+import {Bunny} from '@bunnyts/core';
+import {sentry} from '@bunnyts/sentry';
+import * as Sentry from '@sentry/bun';
+
+export default new Bunny()
+  .use(sentry(Sentry, {user: ({ctx}) => ctx.auth?.current && {id: ctx.auth.current.user.id}}))
+  .get('/', () => ({ok: true}));
+```
+
+```ts title="src/instrument.ts"
+import * as Sentry from '@sentry/bun';
+
+Sentry.init({dsn: process.env.SENTRY_DSN});
+```
+
+如果还要追踪请求，请在 `Sentry.init()` 中设置 `tracesSampleRate`，并在 `bunfig.toml` 中让该文件先于其他一切加载：
+
+```toml title="bunfig.toml"
+preload = ["./src/instrument.ts"]
+```
+
+错误仍然会打印到 stderr。搭配 [`@bunnyts/log`](/docs/packages/log) 时，每份报告都会带上请求 ID 作为 `request_id` 标签。尚未发送的报告会在关闭时发出。
+
+## 选项
+
+| 选项             | 默认值 | 说明                                               |
+| ---------------- | ------ | -------------------------------------------------- |
+| `user`           | 无     | 要附加的用户。只返回你希望存储在 Sentry 中的内容。 |
+| `ignore`         | 无     | 返回 `true` 以跳过某个错误。                       |
+| `flushTimeoutMs` | `2000` | 关闭时等待报告发送完成的时长。                     |

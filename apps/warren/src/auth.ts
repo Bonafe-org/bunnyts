@@ -48,7 +48,8 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
     token === undefined
       ? []
       : ((await sql`
-    SELECT a.id, a.kind, a.name, a.is_admin, t.expires_at, t.lease_id, k.project_id
+    SELECT a.id, a.kind, a.name, a.is_admin, a.github_login, a.github_id,
+           t.expires_at, t.lease_id, k.project_id
     FROM actor_token t
     JOIN actor a ON a.id = t.actor_id
     LEFT JOIN lease l ON l.id = t.lease_id
@@ -62,6 +63,8 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
           kind: ActorKind
           name: string
           is_admin: boolean
+          github_login: string | null
+          github_id: string | number | null
           expires_at: string | Date | null
           lease_id: string | null
           project_id: string | null
@@ -77,6 +80,10 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
     name: row.name,
     isAdmin: row.is_admin,
     tokenExpiresAt: row.expires_at === null ? null : new Date(row.expires_at),
+    ...(row.github_login !== null &&
+      row.github_id !== null && {
+        github: { login: row.github_login, id: Number(row.github_id) },
+      }),
     ...(row.lease_id !== null &&
       row.project_id !== null && {
         // Never an admin, whatever the worker actor is.
@@ -86,19 +93,50 @@ export async function authenticate(sql: SQL, req: Request, guard?: AuthGuard): P
   }
 }
 
+export interface ExecutionScope {
+  /**
+   * Also allow reading the repository index of the lease's project (ADR 0023). Off by
+   * default: it lets the code a worker runs for a task see what the index holds.
+   */
+  readonly repositoryRead?: boolean
+  /**
+   * Also allow proposing tasks, and reading and cancelling the ones it proposed
+   * (ADR 0028). The routes check the kind and the origin of the task.
+   */
+  readonly proposeTasks?: boolean
+}
+
 /**
  * What an execution credential may call: reporting usage, holding and settling budget,
  * and pacing model calls. Nothing that reads the project, creates work or manages
- * identity. The project in the path must be the lease's own.
+ * identity, unless the operator opened the repository index to it or lets it propose
+ * tasks. The project in the
+ * path must be the lease's own.
  */
 export function executionAllows(
   method: string,
   pathname: string,
   execution: NonNullable<Actor["execution"]>,
+  scope: ExecutionScope = {},
 ): boolean {
-  if (method !== "POST") return false
   const [, v, a, b, c, d, e, extra] = pathname.split("/")
   if (v !== "v1" || extra !== undefined) return false
+  if (scope.proposeTasks === true && a === "projects" && b === execution.projectId) {
+    if (c === "tasks") {
+      if (method === "POST") return d === undefined || (d !== "" && e === "cancel")
+      return method === "GET" && d !== undefined && d !== "" && e === undefined
+    }
+  }
+  if (method === "GET") {
+    // Reads only: every route that changes the index is a POST.
+    return (
+      scope.repositoryRead === true &&
+      a === "projects" &&
+      b === execution.projectId &&
+      c === "repositories"
+    )
+  }
+  if (method !== "POST") return false
   if (a === "projects" && b === execution.projectId) {
     if (c === "usage") return d === undefined
     if (c === "reservations") {

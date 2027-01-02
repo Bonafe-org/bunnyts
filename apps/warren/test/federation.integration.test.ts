@@ -15,7 +15,8 @@ import { resetDatabase } from "./helpers.ts"
 setDefaultTimeout(60_000)
 
 const DB_URL = process.env["WARREN_TEST_DATABASE_URL"]
-const HOME_DB = "warren_federation_test"
+// Named after the peer's own database, so two runs on one server do not share a home node.
+const HOME_DB = `${new URL(DB_URL ?? "postgres://x/none_test").pathname.slice(1).replace(/_test$/, "")}_home_test`
 
 type App = ReturnType<typeof createApp>
 

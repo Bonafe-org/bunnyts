@@ -2,6 +2,8 @@
 
 import { track } from "@vercel/analytics"
 import { type PointerEvent, useRef, useState } from "react"
+import type { CopyLabels } from "@/lib/landing-copy"
+import { fill } from "@/lib/landing-copy/format"
 
 export const CREATE_CMD = "bun create bunnyts app"
 
@@ -17,10 +19,13 @@ export function CreateCommand({
   command = CREATE_CMD,
   location = "docs",
   className = "",
+  labels,
 }: {
   readonly command?: string
   readonly location?: string
   readonly className?: string
+  /** The button's text in another language; English when left out. */
+  readonly labels?: Pick<CopyLabels, "copied" | "copyCommand" | "commandCopied">
 }) {
   const [copied, setCopied] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -62,11 +67,15 @@ export function CreateCommand({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       data-copied={copied ? "true" : undefined}
-      aria-label={copied ? "Command copied" : `Copy command: ${command}`}
+      aria-label={
+        copied
+          ? (labels?.commandCopied ?? "Command copied")
+          : fill(labels?.copyCommand ?? "Copy command: {command}", { command })
+      }
       className={`create-cmd group flex min-h-11 w-full cursor-pointer items-center justify-center px-5 py-2.5 text-center font-mono text-[13px] ${className}`}
     >
       <span className="relative z-10 truncate tracking-[0.02em] text-zinc-200 transition-colors duration-150 group-hover:text-white">
-        {copied ? <span className="text-white">Copied</span> : command}
+        {copied ? <span className="text-white">{labels?.copied ?? "Copied"}</span> : command}
       </span>
     </button>
   )

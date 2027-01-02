@@ -17,10 +17,32 @@ describe("config", () => {
       tls: undefined,
       trustedProxy: false,
       ratePerMinute: 1200,
+      executionRepositoryRead: false,
+      executionProposeKinds: [],
+      corsOrigins: [],
     })
     expect(c.nats.stream).toBe("WARREN_EVENTS")
     expect(c.bootstrapTokenSha256).toBeUndefined()
     expect(c.retention).toEqual({ eventDays: 30, auditDays: 30 })
+  })
+
+  test("GitHub identity is asked for unless turned off, and tokens go to https only", () => {
+    expect(loadConfig(valid).github).toEqual({
+      required: true,
+      apiUrl: "https://api.github.com",
+    })
+    expect(loadConfig({ ...valid, WARREN_GITHUB_IDENTITY: "optional" }).github.required).toBe(false)
+    expect(() => loadConfig({ ...valid, WARREN_GITHUB_IDENTITY: "off" })).toThrow()
+    const enterprise = { ...valid, WARREN_GITHUB_API_URL: "https://github.example/api/v3" }
+    expect(loadConfig(enterprise).github.apiUrl).toBe("https://github.example/api/v3")
+    expect(
+      loadConfig({ ...valid, WARREN_GITHUB_API_URL: "http://127.0.0.1:7512" }).github.apiUrl,
+    ).toBe("http://127.0.0.1:7512")
+    for (const bad of ["http://github.example", "not a url", ""]) {
+      expect(() => loadConfig({ ...valid, WARREN_GITHUB_API_URL: bad })).toThrow(
+        /WARREN_GITHUB_API_URL/,
+      )
+    }
   })
 
   test("an upstream node needs both its address and a token, and https off this machine", () => {
@@ -39,6 +61,14 @@ describe("config", () => {
       loadConfig({ ...valid, ...both, WARREN_UPSTREAM_URL: "https://warren.example.com" }).upstream
         ?.url,
     ).toBe("https://warren.example.com")
+  })
+
+  test("the kinds an execution may propose are a list of task kinds", () => {
+    const kinds = (v: string) =>
+      loadConfig({ ...valid, WARREN_EXECUTION_PROPOSE_KINDS: v }).http.executionProposeKinds
+    expect(kinds(" sandbox.exec, compute.scan ,")).toEqual(["sandbox.exec", "compute.scan"])
+    expect(kinds("")).toEqual([])
+    expect(() => kinds("*")).toThrow(/WARREN_EXECUTION_PROPOSE_KINDS/)
   })
 
   test("retention limits are whole days, and 0 means forever", () => {

@@ -63,6 +63,68 @@ describe.skipIf(DB_URL === undefined)("security", () => {
 
   const name = (kind: string) => `${kind}-${Bun.randomUUIDv7().slice(-12)}`
 
+  describe("cross-origin access", () => {
+    const PANEL = "http://127.0.0.1:2998"
+
+    test("without a list no response can be read from another origin", async () => {
+      const s = listen()
+      try {
+        const r = await s.call("POST", "/v1/projects", { ...s.as(adminToken), origin: PANEL })
+        expect(r.headers.get("access-control-allow-origin")).toBeNull()
+        const pre = await s.call("OPTIONS", "/v1/projects", {
+          origin: PANEL,
+          "access-control-request-method": "POST",
+        })
+        expect(pre.status).not.toBe(204)
+        expect(pre.headers.get("access-control-allow-origin")).toBeNull()
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+
+    test("a listed origin reads answers and refusals; any other reads nothing", async () => {
+      const s = listen({ corsOrigins: [PANEL], rate: { perMinute: 6 } })
+      try {
+        const pre = await s.call("OPTIONS", "/v1/no/such/route", {
+          origin: PANEL,
+          "access-control-request-method": "POST",
+          "access-control-request-headers": "authorization",
+        })
+        expect(pre.status).toBe(204)
+        expect(pre.headers.get("access-control-allow-origin")).toBe(PANEL)
+
+        const refused = await s.call("GET", "/v1/audit", { origin: PANEL })
+        expect(refused.status).toBe(401)
+        expect(refused.headers.get("access-control-allow-origin")).toBe(PANEL)
+
+        const ok = await s.call("GET", "/v1/audit", { ...s.as(adminToken), origin: PANEL })
+        expect(ok.status).toBe(200)
+        expect(ok.headers.get("access-control-allow-origin")).toBe(PANEL)
+
+        const other = await s.call("GET", "/v1/audit", {
+          ...s.as(adminToken),
+          origin: "https://evil.example",
+        })
+        expect(other.headers.get("access-control-allow-origin")).toBeNull()
+
+        // The worker socket is not offered to pages.
+        const socket = await s.call("GET", "/v1/worker/connect", { origin: PANEL })
+        expect(socket.headers.get("access-control-allow-origin")).toBeNull()
+
+        // A page told to slow down can read when to come back.
+        let limited = await s.call("GET", "/v1/audit", { origin: PANEL })
+        for (let i = 0; i < 6 && limited.status !== 429; i++) {
+          limited = await s.call("GET", "/v1/audit", { origin: PANEL })
+        }
+        expect(limited.status).toBe(429)
+        expect(limited.headers.get("access-control-allow-origin")).toBe(PANEL)
+        expect(limited.headers.get("access-control-expose-headers")).toContain("retry-after")
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+  })
+
   describe("brute force", () => {
     test("guessing is cut off, and a blocked address learns nothing from further guesses", async () => {
       const s = listen({ throttle: { maxFailures: 5, windowMs: 60_000, blockMs: 60_000 } })
@@ -650,6 +712,57 @@ describe.skipIf(DB_URL === undefined)("security", () => {
           "sec-websocket-protocol": WORKER_SUBPROTOCOL,
         })
         expect(socket.status).toBe(403)
+        e.finish({})
+        await e.worker[Symbol.asyncDispose]()
+      } finally {
+        await s.server[Symbol.asyncDispose]()
+      }
+    })
+
+    test("do not reach the repository index, which the worker's own token can write", async () => {
+      const s = listen()
+      try {
+        const e = await execution(s)
+        const as = s.as(e.credential)
+        const own = s.as(e.workerActor.token)
+        const base = `/v1/projects/${e.projectId}/repositories`
+        const file = { path: "a.ts", hash: "ab".repeat(32), bytes: 1, language: "typescript" }
+
+        // The worker itself is a member and not an agent, so it may index.
+        const created = await s.call("POST", base, own, { name: "main" })
+        expect(created.status).toBe(201)
+        const repo = `${base}/${created.json.repository.id}`
+        const started = await s.call("POST", `${repo}/snapshots`, own, {})
+        expect(started.status).toBe(201)
+        const snapshot = `${repo}/snapshots/${started.json.snapshot.id}`
+        expect((await s.call("POST", `${snapshot}/batch`, own, { files: [file] })).status).toBe(200)
+
+        // The credential handed to the code it runs gets nothing: no read, no write.
+        const refused: [string, string, unknown?][] = [
+          ["GET", base],
+          ["POST", base, { name: "planted" }],
+          ["GET", repo],
+          ["GET", `${repo}/files`],
+          ["GET", `${repo}/symbols?q=a`],
+          ["GET", `${repo}/outline?path=a.ts`],
+          ["GET", `${repo}/dependencies?path=a.ts`],
+          ["GET", `${repo}/dependents?path=a.ts`],
+          ["GET", `${repo}/impact?path=a.ts`],
+          ["GET", `${repo}/duplicates`],
+          ["POST", `${repo}/snapshots`, {}],
+          ["POST", `${snapshot}/batch`, { files: [{ ...file, path: "planted.ts" }] }],
+          ["POST", `${snapshot}/complete`],
+          ["POST", `${snapshot}/abandon`],
+        ]
+        for (const [method, path, body] of refused) {
+          const r = await s.call(method, path, as, body)
+          expect([path, r.status]).toEqual([path, 403])
+        }
+        const status = await s.call("GET", repo, own)
+        expect(status.json.building.state).toBe("building")
+        const files = await s.call("GET", `${repo}/files`, own)
+        expect(files.json.files.map((f: { path: string }) => f.path)).toEqual(["a.ts"])
+        expect((await s.call("GET", base, own)).json.repositories).toHaveLength(1)
         e.finish({})
         await e.worker[Symbol.asyncDispose]()
       } finally {

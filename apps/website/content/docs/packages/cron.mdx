@@ -1,5 +1,5 @@
 ---
-title: "@bunnyts/cron"
+title: '@bunnyts/cron'
 seoTitle: Cron Job Scheduler for Bun
 description: Zero-dependency cron job scheduler and plugin with pre-compiled bitmask matching, overlap prevention, and timezone support.
 ---
@@ -15,28 +15,28 @@ bunny add cron
 ## Usage
 
 ```ts title="src/app.ts"
-import { Bunny, ok } from "@bunnyts/core"
-import { cron } from "@bunnyts/cron"
+import {Bunny, ok} from '@bunnyts/core';
+import {cron} from '@bunnyts/cron';
 
 export default new Bunny()
   .use(
     cron([
       {
-        name: "prune-sessions",
-        schedule: "*/15 * * * *",
-        timezone: "UTC",
+        name: 'prune-sessions',
+        schedule: '*/15 * * * *',
+        timezone: 'UTC',
         run: async () => {
-          await pruneExpiredSessions()
-        },
+          await pruneExpiredSessions();
+        }
       },
       {
-        name: "heartbeat",
-        schedule: "@every 30s",
-        run: () => console.log("tick"),
-      },
-    ]),
+        name: 'heartbeat',
+        schedule: '@every 30s',
+        run: () => console.log('tick')
+      }
+    ])
   )
-  .get("/jobs", ({ ctx }) => ok({ jobs: ctx.cron?.status() }))
+  .get('/jobs', ({ctx}) => ok({jobs: ctx.cron?.status()}));
 ```
 
 ## Exports & options

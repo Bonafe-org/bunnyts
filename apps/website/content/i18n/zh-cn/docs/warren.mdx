@@ -1,0 +1,77 @@
+---
+sourceHash: 8a3c4f1ef0c9
+title: Warren
+seoTitle: Bunny Warren — 协调人、智能体与机器之间的工作
+description: 一个控制平面，记录并分发人、AI 智能体和机器围绕代码库所做的工作，智能体启动什么由人来决定。
+---
+
+<WarrenLive />
+
+Bunny Warren 是一个协调层，面向由人、AI 智能体和机器完成的工程工作。Git 为源码做版本管理；Warren 记录并分发围绕源码发生的事情：任务、测试运行、构建、发现、模型用量，以及人对它们做出的决定。
+
+它是一个 Bun 进程，背后是 PostgreSQL 和 NATS JetStream。它位于 BunnyTS 仓库的 [`apps/warren`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren) 下，但不使用这个框架：其中没有任何代码导入 `@bunnyts/*`，并且有一个测试来保证这一点。
+
+<Callout title="不是一个包" tone="note">
+  Warren 不是用 `bunny add` 安装的。它是一个你从仓库中运行的服务。它还处于早期阶段：
+  在依赖它之前，请先阅读[尚未构建的部分](#what-is-not-built)。
+</Callout>
+
+## 它的用途
+
+当多个智能体和多台机器在同一个代码库上工作时，会出现三个 Git 回答不了的问题：
+
+- **现在谁在做什么？** Warren 在任一时刻只把每个任务交给一个 worker，并记录每一次尝试。
+- **谁允许的？** 智能体创建的任务会一直等待，直到有人批准。智能体不能批准，也不能以人的名义写入。
+- **花了多少，学到了什么？** 模型用量按每次调用上报，并根据你录入的目录计价。关于项目的断言在由提出者以外的人核查证据之前，一直是未确认的。
+
+## 组成部分
+
+| 部分              | 作用                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **参与者**        | 四种：human、agent、worker、service。每个都有自己的 bearer 令牌。智能体是独立的参与者，不会从启动它的人那里继承任何东西        |
+| **项目**          | 访问权限只来自成员身份：owner、member 或 reader。身为 admin 并不能访问任何项目                                                 |
+| **事件日志**      | 每一次变更都是 PostgreSQL 中一个只追加日志里的事件，与它所描述的状态一起提交，然后转发到 NATS JetStream                        |
+| **任务与 worker** | worker 通过 WebSocket 向外连接，并通过租约接收任务。一个任务绝不会同时被两个 worker 持有                                       |
+| **批准**          | 来自智能体或 worker 的任务以 `proposed` 状态开始，只有在人批准之后才会运行                                                     |
+| **来自人的消息**  | 人可以给整个项目、某个成员或针对某个任务写消息。它被存储为任何智能体都无法伪造的事件                                           |
+| **调控器**        | 模型调用的用量账本、估算成本、带预留的预算，以及针对提供商速率限制的节奏控制                                                   |
+| **知识**          | 带有证据的断言，从 observed 到 proposed，再到由人 verified                                                                     |
+| **计算**          | 不需要模型的确定性工作（哈希、列举、搜索、差异比较），由 worker 在同一份契约之下运行。参见[计算与 Blood](/docs/warren/compute) |
+
+[Warren 的工作原理](/docs/warren/how-it-works)会逐一介绍它们。
+
+## 运行它
+
+需要 Bun 1.5+ 和 Docker。
+
+```bash
+cd apps/warren
+cp .env.example .env          # then replace every CHANGE_ME
+docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
+bun run migrate               # safe to repeat
+bun run start                 # API on 127.0.0.1:2999
+```
+
+要获得第一个 admin 令牌，请用 `.env.example` 中的单行命令生成一个令牌及其哈希，设置 `WARREN_BOOTSTRAP_TOKEN_SHA256`，然后重启。
+
+## 观察它
+
+一个运行中的项目有三种视图，它们显示的内容相同，因为它们共用读取事件日志的代码：
+
+- **文档的这一部分。** 当你的机器上运行着 Warren 时，本页顶部会变成一个实时面板。参见[实时视图](/docs/warren/live)。
+- **端口 2998 上的面板**，由 [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel) 从你的机器上提供。
+- **终端视图**，[`apps/warren-watch`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-watch)。
+
+## 尚未构建的部分
+
+直截了当地说明，免得这里的任何内容被读成超出实际的样子：
+
+- **任务的处理函数默认不隔离。** 它们以 worker 进程自身的权限运行。对于命令，有一个单独的 worker，[`apps/warren-sandbox`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-sandbox)，它在受限的容器中运行每一条命令。容器并不是抵御恶意代码的边界。在装有 gVisor 的 Linux 引擎上，配置档可以让命令运行在自己的内核上，逃逸要困难得多。
+- **只有一个控制平面进程。** worker 连接保存在它的内存中；不支持第二个进程。
+- **调度是最早的优先。** 没有优先级，项目之间也没有公平性。
+- **预算和节奏控制是协作式的。** 它们只约束先预留、先询问的调用方。Warren 不会拦截模型调用。
+- **每一项成本都是估算值**，来自你录入的标价。它不是账单。
+- **没有产物，没有 GitHub 集成，没有模型路由，没有预测。**
+- **事件默认保留 30 天。**
+
+完整列表见 [`docs/architecture.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/architecture.md) 和 [`docs/readiness.md`](https://github.com/Bonafe-org/bunnyts/blob/main/apps/warren/docs/readiness.md)。

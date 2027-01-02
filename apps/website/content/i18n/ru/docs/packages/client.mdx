@@ -1,0 +1,148 @@
+---
+sourceHash: 2972de965a57
+title: '@bunnyts/client'
+seoTitle: Пакет типизированного RPC-клиента
+description: Среда выполнения типизированного RPC-клиента, клиент, выводимый из typeof router, fetchTransport, кодогенерация, SSE-подписки и адаптеры для TanStack Query.
+---
+
+`@bunnyts/client` содержит клиент, выводимый из `typeof router`, среду выполнения, на которой работают сгенерированные клиенты (`bunny client <outDir>`), и низкоуровневый клиент для вызова API на BunnyTS из браузеров, Bun или Node.js. В [руководстве по типизированному клиенту](/docs/client) сказано, какой из них использовать и где каждый протестирован.
+
+## Установка
+
+```bash title="Terminal"
+bunny add client
+```
+
+## Использование
+
+```ts title="src/api-client.ts"
+import {createClient, fetchTransport, subscribe} from '@bunnyts/client';
+
+const client = createClient(
+  fetchTransport({
+    baseUrl: 'https://api.example.com',
+    headers: {'x-api-version': '2026-01'}
+  })
+);
+
+const user = await client.call({
+  method: 'GET',
+  path: '/users/:id',
+  params: {id: 'u_1'}
+});
+```
+
+## Выводимый клиент
+
+`createTypedClient` типизирует каждый вызов по объекту роутера, без сгенерированных файлов. Параметры пути берутся из пути маршрута, `query`, `body` и `headers` — из его схем, а результат — из того, что возвращает обработчик.
+
+```ts title="src/server/router.ts"
+import {created, notFound, ok, route} from '@bunnyts/core';
+import * as v from 'valibot';
+
+export const router = {
+  users: {
+    get: route.get('/users/:id').handle(({params}) => {
+      if (params.id === 'missing') return notFound({code: 'user_not_found'});
+      return ok({id: params.id, createdAt: new Date()});
+    }),
+    create: route
+      .post('/users')
+      .body(v.object({name: v.string()}))
+      .handle(({body}) => created({id: 'u_1', name: body.name}))
+  }
+};
+```
+
+Зарегистрируйте его на сервере через `new Bunny().router(router)`. Клиенту нужны тип роутера, а также метод и путь каждого маршрута:
+
+```ts title="src/web/api.ts"
+import {createTypedClient, fetchTransport, toRouteTable} from '@bunnyts/client';
+import {router} from '../server/router.ts';
+
+const api = createTypedClient<typeof router>(
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
+
+const user = await api.users.get({params: {id: 'u_1'}});
+//    ^? { id: string; createdAt: string }
+const made = await api.users.create({body: {name: 'Ada'}});
+//    ^? { id: string; name: string }
+```
+
+- **Результаты** — это тело ответов 2xx `ok()` / `created()` обработчика, типизированное как тот JSON, который приходит: `Date` становится `string`. При любом другом статусе вызов отклоняется с `{ status, code, message }`. Обработчик, который возвращает «голый» `Response` или поток, даёт `unknown`.
+- **Входные данные** обязательны, когда маршрут их объявляет, и необязательны в остальных случаях. Дополнительные заголовки запроса разрешены всегда.
+- **Ключи — только пространства имён.** URL — это собственный путь каждого маршрута, поэтому `users.get` вызывает `/users/:id`, как бы ни назывался ключ.
+
+### Ошибки как значения
+
+Вызов отклоняется, когда сервер отвечает со статусом 400 или выше. `.safe()` у того же метода вместо этого разрешается в `{ ok: true, data }` или `{ ok: false, error }`, так что ошибка типизирована:
+
+```ts title="src/web/profile.ts"
+import {createTypedClient, fetchTransport, toRouteTable} from '@bunnyts/client';
+import {router} from '../server/router.ts';
+
+const api = createTypedClient<typeof router>(
+  fetchTransport({baseUrl: 'https://api.example.com'}),
+  toRouteTable(router)
+);
+
+const result = await api.users.get.safe({params: {id: 'u_1'}});
+if (result.ok) {
+  result.data.createdAt; // string
+} else if (result.error.is(404)) {
+  result.error.body.code; // string, from the handler's notFound({ code })
+} else {
+  result.error.status; // any other status: validation, auth, a crash
+}
+```
+
+- `error` — это `ClientError`: `Error` с полями `status`, `code`, `message` и декодированным `body`.
+- `error.is(status)` принимает только те статусы, которые обработчик объявляет, возвращая типизированный ответ вроде `notFound(body)`, и сужает `body` до того, что он отправляет. До этого `body` имеет тип `unknown`, поскольку любой маршрут может завершиться со статусом, который он не объявляет.
+- Запрос, на который не пришёл ответ, по-прежнему отклоняется: отказала сеть или вызов был отменён.
+- `is()` доверяет статусу. Если прокси перед API ответит объявленным статусом, но другим телом, оно будет типизировано как тело обработчика.
+
+### Как не допустить попадания сервера в браузерный бандл
+
+В примере выше `router` импортируется как значение — это нормально для тестов и вызовов между серверами, но затягивает обработчики в браузерный бандл. Для браузера запишите таблицу один раз при сборке и импортируйте только тип:
+
+```ts title="scripts/routes.ts"
+import {toRouteTable} from '@bunnyts/client';
+import {router} from '../src/server/router.ts';
+
+await Bun.write('src/web/routes.json', JSON.stringify(toRouteTable(router)));
+```
+
+```ts title="src/web/api.ts" nocheck
+import {createTypedClient, fetchTransport} from '@bunnyts/client';
+import type {router} from '../server/router.ts';
+import routes from './routes.json';
+
+export const api = createTypedClient<typeof router>(fetchTransport({baseUrl: '/api'}), routes);
+```
+
+В таблице для каждого маршрута хранится только `{ method, path }`, а маршруты, помеченные `meta({ internal: true })`, в неё не попадают.
+
+### Два клиента, одна форма
+
+`bunny client` именует свои методы так же: маршрут из объекта роутера сохраняет свои ключи, поэтому `api.notes.get` — один и тот же вызов и в выводимом, и в сгенерированном клиенте. `meta.name` маршрута переопределяет это имя в сгенерированном клиенте, а маршрут, у которого нет ни того, ни другого, получает имя по своему методу и пути (`getNotesById`).
+
+Тест в этом репозитории запускает оба клиента против сервера по HTTP рядом с обычным `fetch` и требует от всех трёх одинаковых данных и одинаковых ошибок.
+
+### Когда лучше использовать кодогенерацию
+
+Выводимый клиент охватывает маршруты, созданные через `route.*().handle()` и сгруппированные в объекте роутера. Маршруты, добавленные цепочкой вызовов на приложении (`new Bunny().get(...)`), не несут типов, которые клиент мог бы прочитать; для них используйте `bunny client`. В проекте с включённым `isolatedDeclarations` экспортируемому роутеру нужен явный тип, что сводит вывод типов на нет: держите роутер в файле, на который эта опция не распространяется, или используйте кодогенерацию.
+
+## Экспорты
+
+| Экспорт                               | Точка входа                      | Назначение                                                                                                   |
+| ------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `createClient` / `routerToClient`     | `@bunnyts/client`                | Типизированный вызов RPC с подстановкой `:param` (`applyPathParams`).                                        |
+| `createTypedClient` / `toRouteTable`  | `@bunnyts/client`                | Клиент, выводимый из `typeof router`, и таблица методов и путей, которая нужна ему во время выполнения.      |
+| `ClientError`                         | `@bunnyts/client`                | То, что `.safe()` возвращает при неудачном вызове: `status`, `code`, `body` и `is(status)` для сужения типа. |
+| `mapRouteTree` / `toTransportRequest` | `@bunnyts/client`                | Строительные блоки для клиента с собственным способом выполнения запросов, как в `@bunnyts/client-effect`.   |
+| `fetchTransport`                      | `@bunnyts/client`                | Транспорт на основе fetch с поддержкой базового URL, заголовков и своего `fetch`.                            |
+| `generateClient`                      | `@bunnyts/client/codegen`        | Генератор кода, стоящий за `bunny client`. Результаты типизируются по `responses` каждого маршрута.          |
+| `subscribe`                           | `@bunnyts/client`                | Типизированный хелпер клиентской подписки на SSE с `AbortSignal`.                                            |
+| `queryOptions` / `mutationOptions`    | `@bunnyts/client/tanstack-query` | Типобезопасные привязки для TanStack Query.                                                                  |

@@ -125,4 +125,5 @@ bunny check      # lint, format, types, security, and doctor; --fix fixes the fi
 - Full docs index for agents: `https://bunnyts.bonafe.org/llms.txt`
 - Complete docs bundle: `https://bunnyts.bonafe.org/llms-full.txt`
 - Any docs page as raw Markdown: `https://bunnyts.bonafe.org/docs/<slug>.md`
-- Hosted registry MCP server: `https://bunnyts.bonafe.org/mcp`
+- Every page with its headings, as JSON: `https://bunnyts.bonafe.org/docs/index.json`
+- Hosted MCP server: `https://bunnyts.bonafe.org/mcp`. Use `searchDocs` then `getDoc` to read how something works, and `searchComponent` then `getComponent` for a component's source.

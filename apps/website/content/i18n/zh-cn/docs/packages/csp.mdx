@@ -1,0 +1,46 @@
+---
+sourceHash: 01df90497fd9
+title: '@bunnyts/csp'
+seoTitle: 适用于 Bun 的 Content-Security-Policy 中间件
+description: 严格的 Content-Security-Policy 插件，提供面向 JSON API 的默认值、按响应生成的 nonce，并支持以 report-only 方式逐步上线。
+---
+
+`@bunnyts/csp` 默认使用为 JSON API 量身定制的锁定策略（`default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests`），并支持为 HTML 响应按请求生成 nonce。
+
+## 安装
+
+```bash title="Terminal"
+bunny add csp
+```
+
+## 用法
+
+```ts title="src/app.ts"
+import {Bunny, html} from '@bunnyts/core';
+import {csp} from '@bunnyts/csp';
+
+export default new Bunny()
+  .use(
+    csp({
+      nonce: true,
+      directives: {
+        'default-src': ["'self'"],
+        'script-src': ["'self'"]
+      },
+      reportUri: '/csp-report'
+    })
+  )
+  .get('/', ({ctx}) => html(`<script nonce="${ctx.cspNonce}">console.log("ok")</script>`));
+```
+
+这些响应头出现在每个响应上，包括错误响应和 `404`。
+
+## 选项
+
+| 选项         | 默认值              | 说明                                                                                                |
+| ------------ | ------------------- | --------------------------------------------------------------------------------------------------- |
+| `directives` | 严格的 API 锁定策略 | 指令映射，合并到默认值之上。                                                                        |
+| `nonce`      | `false`             | 为每个响应生成一个密码学 nonce 并放在 `ctx.cspNonce` 上，同时把 `'nonce-...'` 追加到 `script-src`。 |
+| `reportOnly` | `false`             | 发出 `Content-Security-Policy-Report-Only`，而不是强制执行。                                        |
+| `reportUri`  | `undefined`         | 添加 `report-uri` 指令和 `Report-To` 端点响应头。                                                   |
+| `headers`    | `undefined`         | 可选地覆盖 `permissionsPolicy`、`referrerPolicy`、`COEP`、`COOP` 和 `CORP`。                        |

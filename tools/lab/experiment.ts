@@ -16,8 +16,11 @@ import {
 export interface Variant {
   readonly id: string
   readonly description: string
-  /** Runs one trial and returns its measurement, in the experiment's unit. */
-  readonly trial: () => Promise<number>
+  /**
+   * Runs one trial and returns its measurement, in the experiment's unit. The variants of a block
+   * get the same number, to draw the same random input from. Warm-up trials get negative numbers.
+   */
+  readonly trial: (block: number) => Promise<number>
 }
 
 export interface ExperimentDefinition {
@@ -108,7 +111,7 @@ export async function runExperiment(definition: ExperimentDefinition): Promise<E
   const random = seededRandom(definition.seed)
 
   for (let i = 0; i < definition.warmupTrials; i++) {
-    for (const variant of definition.variants) await variant.trial()
+    for (const variant of definition.variants) await variant.trial(-1 - i)
   }
 
   const samples = new Map<string, number[]>(
@@ -119,7 +122,7 @@ export async function runExperiment(definition: ExperimentDefinition): Promise<E
     const sequence = shuffled(definition.variants, random)
     order.push(sequence.map((variant) => variant.id))
     for (const variant of sequence) {
-      samples.get(variant.id)?.push(await variant.trial())
+      samples.get(variant.id)?.push(await variant.trial(block))
     }
   }
 

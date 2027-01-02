@@ -112,6 +112,7 @@ const EMOJI: Icons = {
     usage: "🧮",
     budget: "💰",
     knowledge: "📚",
+    person: "🙋",
     other: "🔹",
   },
   bar: LINE_BAR,
@@ -143,6 +144,7 @@ const SYMBOLS: Icons = {
     usage: "Σ",
     budget: "$",
     knowledge: "✎",
+    person: "!",
     other: "·",
   },
   bar: BLOCK_BAR,
@@ -192,6 +194,7 @@ const FILTERS: readonly (Topic | "all")[] = [
   "usage",
   "budget",
   "knowledge",
+  "person",
   "other",
 ]
 
@@ -464,7 +467,8 @@ function EventRow({
   cols: EventColumns
 }) {
   const icons = useContext(IconSet)
-  const icon = icons.topic[l.topic]
+  // A person stepping in is marked whatever the event is about.
+  const icon = icons.topic[l.byPerson ? "person" : l.topic]
   const type = cols.type ? ` [${l.type}]` : ""
   const used = 1 + cells(icon) + 1 + 9 + (cols.seq ? 8 : 0) + (cols.actor ? 16 : 0) + cells(type)
   return (
@@ -744,7 +748,10 @@ export function App({
     }
   }, [openTask, actions])
 
-  const filtered = topic === "all" ? source : source.filter((e) => e.topic === topic)
+  const filtered =
+    topic === "all"
+      ? source
+      : source.filter((e) => (topic === "person" ? e.byPerson : e.topic === topic))
   const tasks = visibleTasks(view, l.taskRows)
   const cursorE = Math.min(eventCursor, Math.max(0, filtered.length - 1))
   const cursorT = Math.min(taskCursor, Math.max(0, tasks.length - 1))

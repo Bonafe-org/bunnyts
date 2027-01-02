@@ -1,0 +1,197 @@
+{
+  "id": "PERF-0001",
+  "title": "content.hash of 1000 files: TypeScript, Rust and Blood",
+  "hypothesis": "With the TypeScript backend reading 16 files at once, neither a Rust nor a Blood program started per request is 20% faster, because the work is file-system calls and each program pays its own start-up.",
+  "unit": "ms",
+  "design": "randomized-complete-block",
+  "blocks": 30,
+  "warmupTrials": 3,
+  "seed": 20261230,
+  "parameters": {
+    "files": 1000,
+    "cache": "warm",
+    "minGain": 0.2
+  },
+  "environment": {
+    "bun": "1.5.0",
+    "bunRevision": "9749a871ac9f4fec0bc51eea60116890314e5e37",
+    "platform": "win32/x64",
+    "cpuModel": "Intel(R) Core(TM) Ultra 9 185H",
+    "logicalCpus": 22,
+    "memoryGb": 32,
+    "commit": "0e9edfdb753337b8f1f3842b262ea20831d664dc+dirty"
+  },
+  "startedAt": "2026-12-30T12:53:58.398Z",
+  "durationMs": 15050,
+  "order": [
+    ["typescript-concurrent", "rust-8", "blood", "typescript-sequential", "rust-1"],
+    ["blood", "rust-8", "typescript-sequential", "rust-1", "typescript-concurrent"],
+    ["blood", "rust-8", "rust-1", "typescript-concurrent", "typescript-sequential"],
+    ["typescript-sequential", "rust-8", "rust-1", "typescript-concurrent", "blood"],
+    ["typescript-sequential", "blood", "rust-8", "rust-1", "typescript-concurrent"],
+    ["typescript-concurrent", "typescript-sequential", "rust-8", "rust-1", "blood"],
+    ["blood", "typescript-concurrent", "rust-1", "rust-8", "typescript-sequential"],
+    ["typescript-concurrent", "rust-1", "typescript-sequential", "blood", "rust-8"],
+    ["typescript-concurrent", "typescript-sequential", "rust-8", "blood", "rust-1"],
+    ["typescript-concurrent", "rust-1", "rust-8", "blood", "typescript-sequential"],
+    ["typescript-concurrent", "blood", "rust-1", "typescript-sequential", "rust-8"],
+    ["typescript-concurrent", "typescript-sequential", "rust-8", "blood", "rust-1"],
+    ["rust-8", "blood", "typescript-sequential", "rust-1", "typescript-concurrent"],
+    ["rust-1", "rust-8", "blood", "typescript-sequential", "typescript-concurrent"],
+    ["rust-8", "typescript-sequential", "blood", "typescript-concurrent", "rust-1"],
+    ["rust-1", "typescript-concurrent", "rust-8", "blood", "typescript-sequential"],
+    ["typescript-sequential", "blood", "rust-8", "rust-1", "typescript-concurrent"],
+    ["rust-1", "rust-8", "blood", "typescript-concurrent", "typescript-sequential"],
+    ["typescript-concurrent", "rust-1", "rust-8", "blood", "typescript-sequential"],
+    ["rust-1", "typescript-sequential", "typescript-concurrent", "blood", "rust-8"],
+    ["rust-1", "rust-8", "blood", "typescript-sequential", "typescript-concurrent"],
+    ["rust-8", "blood", "rust-1", "typescript-sequential", "typescript-concurrent"],
+    ["rust-8", "rust-1", "blood", "typescript-sequential", "typescript-concurrent"],
+    ["blood", "typescript-sequential", "rust-8", "typescript-concurrent", "rust-1"],
+    ["rust-8", "blood", "typescript-sequential", "typescript-concurrent", "rust-1"],
+    ["rust-1", "blood", "typescript-concurrent", "rust-8", "typescript-sequential"],
+    ["rust-1", "typescript-sequential", "typescript-concurrent", "blood", "rust-8"],
+    ["typescript-sequential", "typescript-concurrent", "rust-1", "rust-8", "blood"],
+    ["rust-1", "rust-8", "typescript-concurrent", "blood", "typescript-sequential"],
+    ["typescript-sequential", "rust-8", "blood", "typescript-concurrent", "rust-1"]
+  ],
+  "variants": [
+    {
+      "id": "typescript-concurrent",
+      "description": "TypeScript backend of PR 89, in process, 16 files at once",
+      "median": 25.1605,
+      "medianAbsoluteDeviation": 2.75385,
+      "p05": 21.93631,
+      "p95": 35.25763,
+      "samples": [
+        28.4232, 23.5424, 21.8066, 22.3646, 22.4487, 22.0754, 23.6857, 23.9897, 28.2531, 24.8501,
+        23.2555, 33.13, 35.7826, 33.6873, 26.414, 32.2071, 23.6195, 22.0231, 21.8653, 31.3779,
+        27.8257, 27.1247, 26.089, 25.4709, 24.043, 22.5083, 23.9804, 34.0676, 34.616, 36.2826
+      ]
+    },
+    {
+      "id": "typescript-sequential",
+      "description": "TypeScript backend on main, in process, one file at a time",
+      "median": 171.0863,
+      "medianAbsoluteDeviation": 10.10615,
+      "p05": 151.71923,
+      "p95": 214.56537999999998,
+      "samples": [
+        176.659, 161.3318, 147.0334, 154.4931, 175.68, 171.6341, 169.2389, 169.7535, 168.9217,
+        178.1041, 200.4987, 209.6862, 211.028, 218.9858, 199.8078, 160.6285, 149.4497, 159.3463,
+        165.4026, 190.6716, 168.1289, 202.3285, 162.1708, 177.5164, 161.7762, 182.4888, 170.5385,
+        217.4596, 194.591, 169.6843
+      ]
+    },
+    {
+      "id": "rust-1",
+      "description": "Rust kernel, one process per call, 1 thread",
+      "median": 76.1335,
+      "medianAbsoluteDeviation": 3.1289000000000016,
+      "p05": 71.096345,
+      "p95": 86.26385999999998,
+      "samples": [
+        75.2757, 74.1833, 71.2026, 71.9997, 72.2468, 76.1973, 77.5859, 74.7065, 83.3311, 76.1916,
+        82.8614, 83.0849, 92.3057, 77.1303, 76.4868, 78.3296, 71.1631, 76.0754, 70.2344, 78.374,
+        71.0459, 71.158, 72.9794, 73.8108, 73.0298, 79.7937, 76.3502, 83.5781, 88.4613, 73.0814
+      ]
+    },
+    {
+      "id": "rust-8",
+      "description": "Rust kernel, one process per call, 8 threads",
+      "median": 28.8588,
+      "medianAbsoluteDeviation": 2.032350000000001,
+      "p05": 25.901699999999998,
+      "p95": 33.71965,
+      "samples": [
+        25.8511, 33.2087, 30.3915, 25.8648, 27.6841, 26.3624, 27.2835, 29.0089, 28.5384, 29.217,
+        42.0654, 31.3136, 34.1377, 30.9997, 29.4577, 32.4548, 27.2157, 26.7596, 26.4414, 28.2413,
+        25.9468, 26.4768, 28.9108, 26.4325, 28.8068, 29.4348, 27.4995, 30.8243, 31.4842, 29.9101
+      ]
+    },
+    {
+      "id": "blood",
+      "description": "Blood backend program 0.0.26, one process per call",
+      "median": 138.5602,
+      "medianAbsoluteDeviation": 4.057949999999991,
+      "p05": 131.18269,
+      "p95": 158.91439,
+      "samples": [
+        131.4611, 138.6892, 135.8932, 134.0887, 136.2871, 140.3619, 146.5666, 136.7388, 158.2776,
+        135.6975, 167.6906, 136.6825, 151.3941, 142.6299, 144.1267, 140.0684, 141.4338, 132.982,
+        142.0252, 138.4312, 144.5367, 125.8569, 135.8236, 134.514, 130.9549, 135.049, 134.5629,
+        159.4354, 156.0777, 144.8841
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "variant": "typescript-sequential",
+      "baseline": "typescript-concurrent",
+      "difference": {
+        "estimate": 147.39695,
+        "low": 140.4859,
+        "high": 156.27384999999998,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 5.858267919953897,
+        "low": 5.583589356332346,
+        "high": 6.211078873631287,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "rust-1",
+      "baseline": "typescript-concurrent",
+      "difference": {
+        "estimate": 49.7166,
+        "low": 48.354499999999994,
+        "high": 51.02915,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 1.9759782198287,
+        "low": 1.921841775799368,
+        "high": 2.028145307128237,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    },
+    {
+      "variant": "rust-8",
+      "baseline": "typescript-concurrent",
+      "difference": {
+        "estimate": 3.2719499999999986,
+        "low": -0.20009999999999906,
+        "high": 4.32695,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 0.13004312314938093,
+        "low": -0.007952942111643213,
+        "high": 0.17197392738618072,
+        "confidence": 0.95
+      },
+      "distinguishable": false
+    },
+    {
+      "variant": "blood",
+      "baseline": "typescript-concurrent",
+      "difference": {
+        "estimate": 112.6449,
+        "low": 109.94525,
+        "high": 116.42975,
+        "confidence": 0.95
+      },
+      "relativeToBaseline": {
+        "estimate": 4.477053317700364,
+        "low": 4.369756165418017,
+        "high": 4.627481568331313,
+        "confidence": 0.95
+      },
+      "distinguishable": true
+    }
+  ]
+}

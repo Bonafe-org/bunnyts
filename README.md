@@ -61,18 +61,17 @@ export default new Bunny()
 
 BunnyTS compiles routes onto native `Bun.serve({ routes })` tables, supports HTTP/3, and compiles to standalone binaries via `bun compile` (`bunny build`).
 
-These figures were measured on the upstream Hyper codebase at the point BunnyTS forked from it and have not been re-run under the BunnyTS name; the runtime code is the same. Single worker, 64 concurrent connections, Apple M4, Bun 1.5.0 ([source](./apps/website/lib/benchmark-data.json), [runner](./tools/bench-techempower.ts)). BunnyTS runs in `MINIMAL_SECURITY` mode in this table (response security headers, method-override check, HSTS, and request timeouts disabled to match frameworks that don't enable them by default; run `bun run bench:tfb` locally to also measure `bunny-default`):
+Server CPU per request over randomly drawn traffic, against BunnyTS in `MINIMAL_SECURITY` mode, which matches what the others do by default. All on Bun 1.5.0, on one Windows machine:
 
-| Framework             | Runtime |         Plaintext |              JSON |         JSON POST | Params + POST avg |   Memory |
-| --------------------- | ------- | ----------------: | ----------------: | ----------------: | ----------------: | -------: |
-| **BunnyTS (minimal)** | Bun AOT | **511,875 req/s** | **310,063 req/s** | **215,484 req/s** | **249,492 req/s** |    32 MB |
-| Hono                  | Bun AOT |     406,430 req/s |     246,826 req/s |     186,647 req/s |     206,116 req/s |  30.7 MB |
-| Elysia v2 RC          | Bun AOT |     402,964 req/s |     265,057 req/s |     163,083 req/s |     196,350 req/s |  34.8 MB |
-| Elysia                | Bun AOT |     385,145 req/s |     253,445 req/s |     175,366 req/s |     206,331 req/s |  38.5 MB |
-| h3                    | Bun AOT |     386,745 req/s |     233,551 req/s |     180,500 req/s |     199,811 req/s |  30.1 MB |
-| Fastify               | Node 26 |     234,200 req/s |     163,987 req/s |     119,629 req/s |     141,790 req/s | 131.7 MB |
-| Gin                   | Go      |     214,747 req/s |     155,839 req/s |     124,978 req/s |     134,931 req/s |  21.4 MB |
-| Express               | Node 26 |     171,007 req/s |     107,302 req/s |      73,374 req/s |      86,055 req/s | 129.1 MB |
+| Server                             | Difference (95% interval) |
+| ---------------------------------- | ------------------------- |
+| `Bun.serve()` alone                | −9% to +4%, none visible  |
+| BunnyTS, default security settings | +1% to +15%               |
+| Elysia 1.4                         | +3% to +12%               |
+| Hono 5                             | +10% to +24%              |
+| Fastify 5 (built for Node.js)      | +33% to +64%              |
+
+The method, the limits, and every record are in [EXP-0013](./docs/experiments/EXP-0013.md) and the other [experiments](./docs/experiments/README.md). A pull request that makes the core clearly slower fails CI (`bun run bench:regression`).
 
 ## What it includes
 
@@ -103,7 +102,7 @@ Install any component directly into your repo with `bunny add <name>`:
 
 Read the full guides, benchmarks, and CLI reference at **[bunnyts.bonafe.org/docs](https://bunnyts.bonafe.org/docs)**.
 
-Explore runnable apps in [`apps/examples/`](./apps/examples) — [`workspace-api`](./apps/examples/workspace-api) (full production API), [`todo`](./apps/examples/todo), [`effect`](./apps/examples/effect), and [`ai`](./apps/examples/ai).
+Explore runnable apps in [`apps/examples/`](./apps/examples) — [`workspace-api`](./apps/examples/workspace-api) (full production API), [`todo`](./apps/examples/todo), [`effect`](./apps/examples/effect), [`ai`](./apps/examples/ai), [`agent`](./apps/examples/agent) (a LangChain agent), and [`expo`](./apps/examples/expo) (a mobile app, not yet run on a device).
 
 ## Relationship to Hyper
 

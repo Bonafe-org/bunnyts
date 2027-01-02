@@ -10,7 +10,7 @@ import { z } from "zod"
 import { type ComputeBackend, ComputeRegistry } from "./backend.ts"
 import { NativeBackend } from "./native/runner.ts"
 import { TypeScriptBackend } from "./typescript/backend.ts"
-import { computeHandlers, computeLabels } from "./worker.ts"
+import { computeHandlers, computeLabels, INDEX_KIND, INDEX_LABEL, indexHandler } from "./worker.ts"
 
 const Config = z.object({
   WARREN_WORKER_URL: z.string().min(1),
@@ -28,6 +28,11 @@ const Config = z.object({
     .string()
     .regex(/^[a-z][a-z0-9-]{0,31}$/)
     .default("blood"),
+  /**
+   * Warren's HTTP API, such as `https://warren.example.com`. With it the worker also runs
+   * `repository.index` tasks, writing the index with its own token.
+   */
+  WARREN_URL: z.url().optional(),
   WARREN_WORKER_SLOTS: z.coerce.number().int().min(1).max(64).default(2),
 })
 
@@ -55,12 +60,19 @@ const backends: ComputeBackend[] = [...(native === null ? [] : [native]), new Ty
 const registry = new ComputeRegistry({ backends, roots: config.WARREN_COMPUTE_ROOTS, onLog: log })
 await registry.refresh()
 
+const indexing =
+  config.WARREN_URL === undefined
+    ? null
+    : indexHandler({
+        registry,
+        warren: { url: config.WARREN_URL, token: config.WARREN_WORKER_TOKEN },
+      })
 const worker = new Worker({
   url: config.WARREN_WORKER_URL,
   token: config.WARREN_WORKER_TOKEN,
-  labels: computeLabels(registry),
+  labels: [...computeLabels(registry), ...(indexing === null ? [] : [INDEX_LABEL])],
   slots: config.WARREN_WORKER_SLOTS,
-  handlers: computeHandlers(registry),
+  handlers: { ...computeHandlers(registry), ...(indexing !== null && { [INDEX_KIND]: indexing }) },
   onLog: log,
 })
 await worker.start()

@@ -1,8 +1,14 @@
 import { ArrowUpRight } from "lucide-react"
 import Link from "next/link"
+import type { CategoryId, LandingCopy } from "@/lib/landing-copy"
+import { fill } from "@/lib/landing-copy/format"
 import { loadManifests } from "@/lib/manifests"
 import { packageTitle } from "@/lib/package-titles"
-import { MetallicButton } from "./metallic-button"
+import { Chapter } from "./landing/chapter"
+import { type CollapseItem, Collapses } from "./landing/collapses"
+import { PillLink } from "./landing/pill-link"
+import { localizedPath } from "@/lib/i18n/paths"
+import type { LocaleCode } from "@/lib/locales"
 
 const featured = [
   {
@@ -316,6 +322,24 @@ const modules = [
     path: "M15 2L5 15H14L13 26L23 13H14Z",
   },
   {
+    name: "langchain",
+    category: "Integrations",
+    summary: "Serve a LangChain agent as JSON and SSE routes, with cancellation and token budgets.",
+    path: "M4 10A4 4 0 0 1 8 6H13A4 4 0 0 1 13 14H11M24 18A4 4 0 0 1 20 22H15A4 4 0 0 1 15 14H17",
+  },
+  {
+    name: "langgraph",
+    category: "Integrations",
+    summary: "Serve a LangGraph graph per user thread, with SQLite checkpoints and resume.",
+    path: "M4 4H10V10H4ZM18 4H24V10H18ZM11 18H17V24H11ZM7 10V14H21V10M14 14V18",
+  },
+  {
+    name: "langsmith",
+    category: "Integrations",
+    summary: "Trace LangChain runs in LangSmith, off unless added, with secrets masked.",
+    path: "M3 14H7L10 6L14 22L18 10L20 14H25",
+  },
+  {
     name: "inngest",
     category: "Integrations",
     summary: "Serve durable Inngest functions and background workflows on BunnyTS.",
@@ -409,36 +433,65 @@ export function ModuleCard({
   )
 }
 
-export async function ModuleGrid() {
+/** The landing page's ecosystem chapter: the featured packages, grouped by what they are for. */
+export async function ModuleGrid({
+  copy,
+  locale,
+}: {
+  readonly copy: LandingCopy["ecosystem"]
+  readonly locale: LocaleCode
+}) {
   const { byName } = await loadManifests()
 
+  const groups: { category: string; packages: (typeof featured)[number][] }[] = []
+  for (const pkg of featured) {
+    if (!byName.has(pkg.name)) continue
+    let group = groups.find((g) => g.category === pkg.category)
+    if (!group) {
+      group = { category: pkg.category, packages: [] }
+      groups.push(group)
+    }
+    group.packages.push(pkg)
+  }
+
+  const items: CollapseItem[] = groups.map(({ category, packages }) => ({
+    key: category,
+    label: copy.categories[category as CategoryId] ?? category,
+    body: (
+      <ul className="landing-packages">
+        {packages.map(({ name, summary }) => (
+          <li key={name}>
+            <Link
+              href={localizedPath(locale, `/docs/packages/${name}`)}
+              className="landing-package"
+            >
+              <span className="landing-package-title">{packageTitle(name)}</span>
+              <span className="landing-package-summary">{copy.summaries[name] ?? summary}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    ),
+  }))
+
   return (
-    <section id="modules" className="wide-shell scroll-mt-24">
-      <div className="home-heading">
-        <h2>Batteries included.</h2>
-        <Link
-          href="/docs/packages"
-          className="group inline-flex items-center gap-1 py-1 text-sm text-zinc-400 transition-colors hover:text-white"
-        >
-          Browse packages <ArrowUpRight className="link-arrow size-3.5" />
-        </Link>
+    <Chapter id="modules" scene="ecosystem" screens={groups.length} reach="tall" label={copy.label}>
+      <div data-panel="left" className="landing-panel landing-panel-left" />
+      <div className="landing-container landing-sphere landing-sphere-mirrored">
+        <div className="landing-sphere-list">
+          <Collapses items={items} variant="cols" />
+        </div>
+        <div className="landing-sphere-aside">
+          <h2 data-split="words" className="landing-sphere-title">
+            {copy.title}
+          </h2>
+          <div data-fade="">
+            <PillLink href={localizedPath(locale, "/docs/packages")} dot>
+              {fill(copy.exploreAll, { count: PACKAGES_CATALOG.length })}
+            </PillLink>
+          </div>
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-px bg-white/6 md:grid-cols-4">
-        {featured
-          .filter(({ name }) => byName.has(name))
-          .map(({ name, path }) => (
-            <ModuleCard key={name} name={name} label={packageTitle(name)} path={path} />
-          ))}
-      </div>
-      <div className="mt-8 flex justify-center">
-        <MetallicButton
-          href="/docs/packages"
-          variant="primary"
-          className="h-10 px-6 font-mono text-xs tracking-[0.04em]"
-        >
-          Explore all {PACKAGES_CATALOG.length} packages
-        </MetallicButton>
-      </div>
-    </section>
+    </Chapter>
   )
 }

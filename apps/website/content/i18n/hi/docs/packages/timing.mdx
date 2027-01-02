@@ -1,0 +1,48 @@
+---
+sourceHash: 429a3b1df828
+title: '@bunnyts/timing'
+seoTitle: Bun के लिए Server-Timing Middleware
+description: उच्च-precision Server-Timing header plugin और middleware, जो Bun.nanoseconds() पर चलता है।
+---
+
+`@bunnyts/timing` `Bun.nanoseconds()` से request और operation spans को sub-microsecond स्तर पर record करता है और standard `Server-Timing` headers भेजता है, जो Chrome, Safari और Firefox DevTools में natively दिखते हैं। Plugin और middleware दोनों BunnyTS का zero-Promise sync fast path बनाए रखते हैं।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add timing
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny, ok} from '@bunnyts/core';
+import {timing} from '@bunnyts/timing';
+
+export default new Bunny().use(timing({crossOrigin: true})).get('/users', async ({ctx}) => {
+  ctx.timing?.start('auth', 'Verify session');
+  // ...
+  ctx.timing?.end('auth');
+
+  const users = await ctx.timing?.measure('db', () => queryUsers(), 'Postgres query');
+  return ok({users});
+});
+```
+
+`timing()` को सबसे पहले register करें, ताकि यह अपने बाद के middleware को माप सके। यह किसी sub-app या एक route पर भी काम करता है।
+
+## Exports और विकल्प
+
+| Export               | उद्देश्य                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `timing(cfg?)`       | Middleware जो `ctx.timing` जोड़ता है और `Server-Timing` लिखता है।                                                               |
+| `timingPlugin(cfg?)` | वही, plugin के रूप में। यह app के हर route को cover करता है, उन्हें भी जो इससे पहले register हुए और उन्हें भी जो fail होते हैं। |
+
+| विकल्प             | Default   | विवरण                                                                                     |
+| ------------------ | --------- | ----------------------------------------------------------------------------------------- |
+| `total`            | `true`    | Request की कुल अवधि अपने-आप जोड़ता है (`total;dur=...`)।                                  |
+| `totalName`        | `"total"` | कुल अवधि के लिए metric token का नाम।                                                      |
+| `totalDescription` | `"Total"` | कुल अवधि के साथ जुड़ा वैकल्पिक विवरण।                                                     |
+| `precision`        | `2`       | Millisecond values के लिए दशमलव स्थानों की संख्या।                                        |
+| `enabled`          | `true`    | Timing headers को नियंत्रित करने के लिए boolean या `(req: Request) => boolean` predicate। |
+| `crossOrigin`      | `false`   | `Timing-Allow-Origin` सेट करता है (`true` → `"*"` या कोई स्पष्ट origin string)।           |

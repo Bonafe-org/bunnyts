@@ -1,0 +1,65 @@
+---
+sourceHash: 02bfddc84f17
+title: '@bunnyts/supabase'
+seoTitle: BunnyTS APIs के लिए Supabase Auth और Webhooks
+description: getClaims() से Supabase JWTs को ctx.auth पर verify करें और signed Supabase Database Webhooks या Auth Hooks को handle करें।
+---
+
+`@bunnyts/supabase` [Supabase](https://supabase.com) के access tokens को `supabase.auth.getClaims()` के ज़रिए verify करता है और verified claims को `ctx.auth` पर रखता है, साथ ही Supabase Database Webhooks और Auth Hooks के लिए signed Standard Webhooks endpoints mount करता है।
+
+## इंस्टॉल
+
+```bash title="Terminal"
+bunny add supabase
+```
+
+## उपयोग
+
+```ts title="src/app.ts"
+import {Bunny} from '@bunnyts/core';
+import {requireSession, supabaseAuth, supabaseWebhook} from '@bunnyts/supabase';
+import {createClient} from '@supabase/supabase-js';
+
+const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+  auth: {persistSession: false, autoRefreshToken: false}
+});
+
+export default new Bunny()
+  .use(supabaseAuth(supabase))
+  .use(
+    supabaseWebhook({
+      secret: process.env.SUPABASE_WEBHOOK_SECRET!,
+      on: {
+        INSERT(event) {
+          console.log(event.table, event.record);
+        }
+      }
+    })
+  )
+  .use(requireSession())
+  .get('/me', async ({ctx}) => {
+    const {userId, email, role} = await ctx.auth.require();
+    return {userId, email, role};
+  });
+```
+
+Asymmetric signing keys (ES256/RS256) के लिए, `getClaims()` tokens को Supabase के cached JWKS (`/.well-known/jwks.json`) के साथ locally verify करता है, हर request पर Auth का round-trip किए बिना।
+
+## विकल्प
+
+### `supabaseAuth(client, config?)`
+
+| Option     | Default                         | विवरण                                                                         |
+| ---------- | ------------------------------- | ----------------------------------------------------------------------------- |
+| `getToken` | `Authorization: Bearer <token>` | Custom token extractor। जब कोई token मौजूद न हो, तो `null` लौटाएँ।            |
+| `jwks`     | Supabase द्वारा fetch और cache  | Static JSON Web Key Set, ताकि tokens बिना किसी network request के verify हों। |
+
+### `supabaseWebhook(config)`
+
+| Option         | Default                | विवरण                                                                                      |
+| -------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| `secret`       | ज़रूरी                 | Supabase का signing secret (`v1,whsec_…` या `whsec_…`), या keys rotate करते समय एक array।  |
+| `path`         | `"/webhooks/supabase"` | Route path जो `POST` के रूप में mount होता है।                                             |
+| `on`           | ज़रूरी                 | Typed handlers, event के `type` (`INSERT`, `UPDATE`, `DELETE`, या custom hooks) की key पर। |
+| `toleranceSec` | `300`                  | Delivery की अधिकतम उम्र, seconds में, जिसके बाद replay की कोशिशें reject की जाती हैं।      |
+| `maxBytes`     | `1048576`              | Signature की जाँच से पहले पढ़ी जाने वाली सबसे बड़ी body।                                   |

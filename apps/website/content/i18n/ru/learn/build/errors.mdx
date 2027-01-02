@@ -1,0 +1,57 @@
+---
+sourceHash: 4a1626c73580
+---
+
+Запрос может закончиться плохо двумя способами, и BunnyTS обращается с ними по-разному.
+
+**Ожидаемый** сбой — это часть вашего API: заказа не существует, email уже занят. Клиент должен узнать, что произошло и что делать.
+
+**Неожиданный** сбой — это баг или авария: база данных недоступна, значение равно `undefined`. Клиент не должен узнать ничего о вашем внутреннем устройстве.
+
+## `createError()`
+
+Для ожидаемых сбоев выбрасывайте `BunnyError`. `createError()` создаёт его из статуса, стабильного `code`, сообщения и необязательных текстов `why` и `fix`:
+
+```ts title="src/routes/billing.ts"
+import {Bunny, createError, ok} from '@bunnyts/core';
+
+const customers = new Map<string, {id: string}>();
+
+export const billing = new Bunny().post('/customers/:id/charges', ({params}) => {
+  if (!customers.has(params.id)) {
+    throw createError({
+      status: 404,
+      code: 'customer_not_found',
+      message: 'Customer record does not exist',
+      fix: 'Create a customer via POST /customers before charging.'
+    });
+  }
+  return ok({charged: true});
+});
+```
+
+Каждое заданное вами поле отправляется клиенту внутри объекта `error`:
+
+```json title="404 response"
+{
+  "error": {
+    "status": 404,
+    "code": "customer_not_found",
+    "message": "Customer record does not exist",
+    "fix": "Create a customer via POST /customers before charging."
+  }
+}
+```
+
+## Всё остальное остаётся закрытым
+
+Любое другое выброшенное значение превращается в `500` с обобщённым телом. Его сообщение записывается в лог на сервере и никогда не отправляется, так что трассировка стека или строка подключения не могут утечь через ответ с ошибкой.
+
+В этом упражнении лог выводится в раздел **Консоль** под проверками.
+
+## Ваше задание
+
+`GET /orders/:id` выбрасывает обычный `Error` для отсутствующего заказа, поэтому клиент получает `500` и никак не может понять, что пошло не так.
+
+- Вместо этого выбросьте `createError()`: статус `404`, код `order_not_found`, сообщение и `fix`.
+- Не трогайте `loadOrder`. Его сбой для id `boom` относится к неожиданным, и последняя проверка подтверждает, что он по-прежнему отвечает `500` без внутреннего имени хоста.
