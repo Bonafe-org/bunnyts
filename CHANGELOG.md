@@ -128,6 +128,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`@bunnyts/cache`, `@bunnyts/rate-limit`, `@bunnyts/idempotency`, `@bunnyts/session`:** the SQLite stores' `close()` (and `[Symbol.dispose]` / `[Symbol.asyncDispose]`) now finalizes their prepared statements first. Before, the database file stayed open until the next garbage collection, which on Windows meant it could not be deleted or replaced after closing.
 - **`create-bunnyts`:** a target under an existing file (`existing-file/sub`) is refused with the same `cannot access` message on Windows as elsewhere.
 - **Tests and CI:** `bun test` passes on Windows, and CI runs it on `windows-latest`. Tests that need a symlink skip that part when the user may not create one; three cross-process signal tests and one raw pseudo-terminal test are skipped on Windows. The deploy guide says what graceful shutdown cannot do there.
+- **`@bunnyts/core`:** the copied source type-checks in a project that keeps TypeScript's default `exactOptionalPropertyTypes: false`. Both calls to `Bun.serve()` failed there with `TS2345`.
 
 ### From Hyper, before the fork
 

@@ -113,20 +113,23 @@ export function startServer(
       : built.websocket
     : undefined
 
-  const server = Bun.serve({
+  const options = {
     port,
     hostname,
     routes: built.routes,
     fetch: built.fetch,
     idleTimeout,
     maxRequestBodySize,
-    ...(wsHandler !== undefined && { websocket: wsHandler }),
     ...(development !== undefined && { development }),
     ...(http2 !== undefined && { http2 }),
     ...(http3 !== undefined && { http3 }),
     ...(tls !== undefined && { tls }),
     ...(reusePort !== undefined && { reusePort }),
-  })
+  }
+  // `websocket` splits the options of `Bun.serve` into exclusive branches, so it is present or absent
+  // outright: a conditional spread matches neither branch without `exactOptionalPropertyTypes`.
+  const server =
+    wsHandler === undefined ? Bun.serve(options) : Bun.serve({ ...options, websocket: wsHandler })
 
   if (bannerOn) {
     const n = built.routeList.length

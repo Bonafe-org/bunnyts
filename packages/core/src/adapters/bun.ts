@@ -35,10 +35,10 @@ export function largestBodyLimit(api: AppLike): number {
 /** Convenience wrapper around `Bun.serve`. Callers may always call `Bun.serve` directly. */
 export function serve(api: AppLike, opts: ServeOptions = {}): ReturnType<typeof Bun.serve> {
   const resolved = resolveApp(api)
-  return Bun.serve({
-    routes: resolved.routes,
-    fetch: resolved.fetch,
-    ...(resolved.websocket !== undefined && { websocket: resolved.websocket }),
+  const { routes, fetch, websocket } = resolved
+  const options = {
+    routes,
+    fetch,
     idleTimeout: opts.idleTimeout ?? 10,
     maxRequestBodySize: opts.maxRequestBodySize ?? largestBodyLimit(resolved),
     ...(opts.port !== undefined && { port: opts.port }),
@@ -48,5 +48,8 @@ export function serve(api: AppLike, opts: ServeOptions = {}): ReturnType<typeof 
     ...(opts.http3 !== undefined && { http3: opts.http3 }),
     ...(opts.reusePort !== undefined && { reusePort: opts.reusePort }),
     ...(opts.development !== undefined && { development: opts.development }),
-  })
+  }
+  // `websocket` splits the options of `Bun.serve` into exclusive branches, so it is present or absent
+  // outright: a conditional spread matches neither branch without `exactOptionalPropertyTypes`.
+  return websocket === undefined ? Bun.serve(options) : Bun.serve({ ...options, websocket })
 }
