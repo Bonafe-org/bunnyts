@@ -102,6 +102,56 @@ export const ui: UiCopy = {
     behind: "英文页面在这份翻译完成后有过改动。两者不一致时，以英文页面为准。",
     readEnglish: "阅读英文版",
   },
+  warren: {
+    label: "Warren 实时面板",
+    checking: { chip: "检查中", title: "正在这台机器上查找 Warren", text: "正在询问 {url}。" },
+    absent: {
+      chip: "未连接",
+      title: "在这台机器上未找到 Warren",
+      text: "{url} 没有任何应答。本页接下来会介绍 Warren 是什么；有 Warren 在运行时，这里会出现实时面板。",
+    },
+    blocked: {
+      chip: "未获允许",
+      title: "有东西应答，但不应答本页",
+      text: "{url} 正在运行，但没有列出本页的源。请用下面这一行启动 Warren，然后重新检查。",
+    },
+    found: {
+      chip: "已找到 Warren",
+      text: "{url} 上有一个 Warren 在应答。你的令牌会发给它，而不是本网站。",
+    },
+    manual: { chip: "手动", text: "输入你的 Warren 的地址。你的令牌会发给它，而不是本网站。" },
+    checkAgain: "重新检查",
+    otherAddress: "使用其他地址",
+    howTo: "如何连接",
+    form: {
+      title: "连接到 Warren",
+      description: "令牌只留在此标签页的内存中。它不会被保存，并且只会发送到下面的地址。",
+      address: "Warren 地址",
+      addressHint: "本机用 http，其他机器用 https。",
+      project: "项目 id",
+      token: "令牌",
+      tokenHint: "观察只需 reader 的令牌。批准和发送消息需要一个有写权限的人的令牌。",
+      connect: "连接",
+      incomplete: "需要项目 id 和令牌。",
+      addressProblems: {
+        invalid: "地址：不是类似 {url} 的地址。",
+        credentials: "地址：地址中不能包含凭据。",
+        query: "地址：地址中不能包含查询参数或片段。",
+        insecure: "地址：另一台机器上的 Warren 必须通过 https 访问。",
+      },
+      refusals: {
+        token: "令牌被拒绝。",
+        github:
+          "这个 Warren 要求一个 GitHub 账号。请在环境变量中设置此令牌和一个 GitHub 令牌，然后运行：bun run github:link（在 apps/warren 中）。",
+        forbidden: "此令牌无权在这里执行该操作。",
+        notFound: "未找到。请检查项目 id。",
+        tooMany: "请求过多。请稍后重试。",
+        tooManyFor: "请求过多。请在 {seconds} 秒后重试。",
+        other: "Warren 应答了 {status}。",
+        unreachable: "无法连接 Warren。它在运行吗？WARREN_CORS_ORIGINS 中有本页的源吗？",
+      },
+    },
+  },
   packagesIndex: {
     metaTitle: "Bun API 中间件与包",
     description:

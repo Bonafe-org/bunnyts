@@ -89,10 +89,10 @@ Panel project का event log शुरू से पढ़ता है, फ�
 
 ## यह connect नहीं होता
 
-| Page क्या कहता है                       | कारण                                                                                                            |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| No Warren found                         | उस address पर कुछ जवाब नहीं देता। जाँचें कि Warren चल रहा है और port सही है                                     |
-| Something answers, but not to this page | Warren इस page के origin के बिना `WARREN_CORS_ORIGINS` में चल रहा है, या बदलाव के बाद उसे restart नहीं किया गया |
-| The token was refused                   | Token ग़लत है, expire हो चुका है या revoke किया गया है                                                          |
-| This Warren asks for a GitHub account   | Token के actor ने कोई account link नहीं किया है। Step 3 की तरह `bun run github:link` चलाएँ                      |
-| Not found. Check the project id         | ऐसा कोई project नहीं है, या token का actor उसका member नहीं है। Warren यह नहीं बताता कि कौन-सी बात है           |
+| Page क्या कहता है                          | कारण                                                                                                            |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| इस मशीन पर कोई Warren नहीं मिला            | उस address पर कुछ जवाब नहीं देता। जाँचें कि Warren चल रहा है और port सही है                                     |
+| कुछ जवाब देता है, पर इस page को नहीं       | Warren इस page के origin के बिना `WARREN_CORS_ORIGINS` में चल रहा है, या बदलाव के बाद उसे restart नहीं किया गया |
+| Token अस्वीकार हुआ                         | Token ग़लत है, expire हो चुका है या revoke किया गया है                                                          |
+| यह Warren पहले एक GitHub account माँगता है | Token के actor ने कोई account link नहीं किया है। Step 3 की तरह `bun run github:link` चलाएँ                      |
+| नहीं मिला। Project id जाँचें               | ऐसा कोई project नहीं है, या token का actor उसका member नहीं है। Warren यह नहीं बताता कि कौन-सी बात है           |

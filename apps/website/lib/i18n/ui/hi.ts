@@ -103,6 +103,66 @@ export const ui: UiCopy = {
       "यह अनुवाद होने के बाद अंग्रेज़ी पेज बदल गया है। जहाँ दोनों में अंतर हो, वहाँ अंग्रेज़ी पेज सही है।",
     readEnglish: "अंग्रेज़ी में पढ़ें",
   },
+  warren: {
+    label: "Warren का live panel",
+    checking: {
+      chip: "जाँच जारी",
+      title: "इस मशीन पर Warren खोजा जा रहा है",
+      text: "{url} से पूछा जा रहा है।",
+    },
+    absent: {
+      chip: "Connected नहीं",
+      title: "इस मशीन पर कोई Warren नहीं मिला",
+      text: "{url} पर कुछ जवाब नहीं देता। यह page आगे समझाता है कि Warren क्या है; Warren चल रहा हो, तो यहाँ एक live panel दिखता है।",
+    },
+    blocked: {
+      chip: "अनुमति नहीं",
+      title: "कुछ जवाब देता है, पर इस page को नहीं",
+      text: "{url} चल रहा है, पर उसकी सूची में इस page का origin नहीं है। नीचे की line के साथ Warren start करें, फिर दोबारा जाँचें।",
+    },
+    found: {
+      chip: "Warren मिला",
+      text: "{url} पर एक Warren जवाब देता है। आपका token उसी को जाता है, इस site को नहीं।",
+    },
+    manual: {
+      chip: "Manual",
+      text: "अपने Warren का address डालें। आपका token उसी को जाता है, इस site को नहीं।",
+    },
+    checkAgain: "दोबारा जाँचें",
+    otherAddress: "दूसरा address इस्तेमाल करें",
+    howTo: "Connect कैसे करें",
+    form: {
+      title: "Warren से connect करें",
+      description:
+        "Token इस tab की memory में रहता है। वह save नहीं होता, और केवल नीचे दिए address पर भेजा जाता है।",
+      address: "Warren का address",
+      addressHint: "यह मशीन http पर, बाकी सब https पर।",
+      project: "Project id",
+      token: "Token",
+      tokenHint:
+        "देखने के लिए reader का token काफ़ी है। Approve करने और messages भेजने के लिए write access वाले व्यक्ति का token चाहिए।",
+      connect: "Connect करें",
+      incomplete: "एक project id और एक token चाहिए।",
+      addressProblems: {
+        invalid: "Address: यह {url} जैसा address नहीं है।",
+        credentials: "Address: address में credentials नहीं होने चाहिए।",
+        query: "Address: address में query या fragment नहीं होना चाहिए।",
+        insecure: "Address: दूसरी मशीन के Warren तक https से ही पहुँचना होगा।",
+      },
+      refusals: {
+        token: "Token अस्वीकार हुआ।",
+        github:
+          "यह Warren पहले एक GitHub account माँगता है। Environment में इस token और एक GitHub token के साथ चलाएँ: bun run github:link (apps/warren में)।",
+        forbidden: "इस token को यहाँ ऐसा करने की अनुमति नहीं है।",
+        notFound: "नहीं मिला। Project id जाँचें।",
+        tooMany: "बहुत ज़्यादा requests। थोड़ी देर में फिर कोशिश करें।",
+        tooManyFor: "बहुत ज़्यादा requests। {seconds} s में फिर कोशिश करें।",
+        other: "Warren ने {status} जवाब दिया।",
+        unreachable:
+          "Warren तक नहीं पहुँचा जा सका। क्या वह चल रहा है, और क्या इस page का origin WARREN_CORS_ORIGINS में है?",
+      },
+    },
+  },
   packagesIndex: {
     metaTitle: "Bun API के लिए middleware और packages",
     description:

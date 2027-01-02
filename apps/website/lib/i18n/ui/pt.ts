@@ -103,6 +103,66 @@ export const ui: UiCopy = {
       "A página em inglês foi alterada depois de esta tradução ter sido feita. Onde as duas diferirem, a página em inglês é a correta.",
     readEnglish: "Ler em inglês",
   },
+  warren: {
+    label: "Painel do Warren em direto",
+    checking: {
+      chip: "A verificar",
+      title: "À procura de um Warren nesta máquina",
+      text: "A consultar {url}.",
+    },
+    absent: {
+      chip: "Não ligado",
+      title: "Nenhum Warren encontrado nesta máquina",
+      text: "Nada responde em {url}. O resto desta página explica o que é o Warren; com um a executar, aparece aqui um painel em direto.",
+    },
+    blocked: {
+      chip: "Não permitido",
+      title: "Algo responde, mas não a esta página",
+      text: "{url} está ativo, mas não indica a origem desta página. Inicie o Warren com a linha abaixo e verifique novamente.",
+    },
+    found: {
+      chip: "Warren encontrado",
+      text: "Um Warren responde em {url}. O seu token vai para ele, não para este site.",
+    },
+    manual: {
+      chip: "Manual",
+      text: "Indique o endereço do seu Warren. O seu token vai para ele, não para este site.",
+    },
+    checkAgain: "Verificar novamente",
+    otherAddress: "Usar outro endereço",
+    howTo: "Como ligar",
+    form: {
+      title: "Ligar a um Warren",
+      description:
+        "O token fica na memória deste separador. Não é guardado e só é enviado para o endereço abaixo.",
+      address: "Endereço do Warren",
+      addressHint: "Esta máquina por http; qualquer outra por https.",
+      project: "Id do projeto",
+      token: "Token",
+      tokenHint:
+        "O token de um leitor chega para observar. Aprovar e enviar mensagens exigem o token de uma pessoa com acesso de escrita.",
+      connect: "Ligar",
+      incomplete: "Indique um id de projeto e um token.",
+      addressProblems: {
+        invalid: "Endereço: não é um endereço como {url}.",
+        credentials: "Endereço: o endereço não pode conter credenciais.",
+        query: "Endereço: o endereço não pode conter query nem fragmento.",
+        insecure: "Endereço: um Warren noutra máquina tem de ser acedido por https.",
+      },
+      refusals: {
+        token: "O token foi recusado.",
+        github:
+          "Este Warren pede uma conta do GitHub primeiro. Com este token e um token do GitHub no ambiente, execute: bun run github:link (em apps/warren).",
+        forbidden: "Este token não tem permissão para fazer isso aqui.",
+        notFound: "Não encontrado. Verifique o id do projeto.",
+        tooMany: "Demasiados pedidos. Tente novamente dentro de momentos.",
+        tooManyFor: "Demasiados pedidos. Tente novamente dentro de {seconds} s.",
+        other: "O Warren respondeu {status}.",
+        unreachable:
+          "Não foi possível chegar ao Warren. Está a executar, e a origem desta página está em WARREN_CORS_ORIGINS?",
+      },
+    },
+  },
   packagesIndex: {
     metaTitle: "Middleware e pacotes para APIs em Bun",
     description:

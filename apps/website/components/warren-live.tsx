@@ -9,6 +9,8 @@ import { DEFAULT_WARREN_URL, reachable } from "bunny-warren-panel/client"
 import { WarrenPanel } from "bunny-warren-panel/panel"
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
+import { fill } from "@/lib/i18n/paths"
+import { useUi } from "./i18n/locale-context"
 
 /**
  * `ready`: Warren answers this page. `blocked`: something answers at the address but
@@ -33,25 +35,9 @@ async function probe(url: string, signal: AbortSignal): Promise<Exclude<Probe, "
   }
 }
 
-const NOTE: Record<Exclude<Probe, "ready">, { chip: string; title: string; text: string }> = {
-  checking: {
-    chip: "Checking",
-    title: "Looking for a Warren on this machine",
-    text: `Asking ${DEFAULT_WARREN_URL}.`,
-  },
-  absent: {
-    chip: "Not connected",
-    title: "No Warren found on this machine",
-    text: `Nothing answers at ${DEFAULT_WARREN_URL}. This page goes on to explain what Warren is; with one running, a live panel appears here.`,
-  },
-  blocked: {
-    chip: "Not allowed",
-    title: "Something answers, but not to this page",
-    text: `${DEFAULT_WARREN_URL} is up and does not list this page's origin. Start Warren with the line below, then check again.`,
-  },
-}
-
 export function WarrenLive() {
+  const { copy, href } = useUi()
+  const words = copy.warren
   const [state, setState] = useState<Probe>("checking")
   // Someone with a Warren at another address can open the form anyway.
   const [forced, setForced] = useState(false)
@@ -87,19 +73,17 @@ export function WarrenLive() {
   }, [check])
 
   if (state === "ready" || forced) {
+    const above = state === "ready" ? words.found : words.manual
     return (
-      <section aria-label="Live Warren panel" className="warren-live mb-10 flex flex-col gap-3">
+      <section aria-label={words.label} className="warren-live mb-10 flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <Chip size="sm" variant="soft" color={state === "ready" ? "success" : "default"}>
-            {state === "ready" ? "Warren found" : "Manual"}
+            {above.chip}
           </Chip>
-          <span>
-            {state === "ready"
-              ? `A Warren answers at ${DEFAULT_WARREN_URL}. Your token goes to it, not to this site.`
-              : "Enter the address of your Warren. Your token goes to it, not to this site."}
-          </span>
+          <span>{fill(above.text, { url: DEFAULT_WARREN_URL })}</span>
         </div>
         <WarrenPanel
+          connectCopy={words.form}
           onConnectionChange={(isConnected) => {
             connected.current = isConnected
           }}
@@ -108,9 +92,9 @@ export function WarrenLive() {
     )
   }
 
-  const note = NOTE[state]
+  const note = words[state]
   return (
-    <section aria-label="Live Warren panel" className="warren-live mb-10">
+    <section aria-label={words.label} className="warren-live mb-10">
       <Card>
         <Card.Header>
           <div className="flex flex-wrap items-center gap-2">
@@ -119,7 +103,7 @@ export function WarrenLive() {
             </Chip>
             <Card.Title>{note.title}</Card.Title>
           </div>
-          <Card.Description>{note.text}</Card.Description>
+          <Card.Description>{fill(note.text, { url: DEFAULT_WARREN_URL })}</Card.Description>
         </Card.Header>
         {state === "blocked" && origin !== "" ? (
           <Card.Content>
@@ -138,13 +122,13 @@ export function WarrenLive() {
               void check()
             }}
           >
-            Check again
+            {words.checkAgain}
           </Button>
           <Button size="sm" variant="tertiary" onPress={() => setForced(true)}>
-            Use another address
+            {words.otherAddress}
           </Button>
-          <Link href="/docs/warren/live#connect" className="ml-auto text-sm text-accent">
-            How to connect
+          <Link href={href("/docs/warren/live#connect")} className="ml-auto text-sm text-accent">
+            {words.howTo}
           </Link>
         </Card.Footer>
       </Card>

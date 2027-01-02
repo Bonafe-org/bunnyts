@@ -116,7 +116,9 @@ Known limits:
 ## Using it in another page
 
 `bunny-warren-panel/panel` exports `<WarrenPanel>`, `bunny-warren-panel/client` the
-client, and `bunny-warren-panel/session` the store. The host page needs Tailwind CSS v4
+client, and `bunny-warren-panel/session` the store. A page in another language passes the
+connection form's words as `connectCopy`, with the shape of `CONNECT_COPY` in
+`bunny-warren-panel/copy`; the live view is in English only. The host page needs Tailwind CSS v4
 with `@heroui/styles` and `@heroui-pro/react/css`, and its origin in Warren's
 `WARREN_CORS_ORIGINS`.
 

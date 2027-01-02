@@ -2,7 +2,7 @@
 import { Button, Card, Description, Form, Input, Label, TextField } from "@heroui/react"
 import { type FormEvent, useState } from "react"
 import { DEFAULT_WARREN_URL, PanelClient, type ProjectSummary, warrenBaseUrl } from "../client.ts"
-import { refusal } from "./format.ts"
+import { CONNECT_COPY, type ConnectCopy, connectRefusal } from "../copy.ts"
 
 export interface Connection {
   readonly client: PanelClient
@@ -11,9 +11,11 @@ export interface Connection {
 
 export function ConnectForm({
   defaultUrl = DEFAULT_WARREN_URL,
+  copy = CONNECT_COPY,
   onConnect,
 }: {
   readonly defaultUrl?: string
+  readonly copy?: ConnectCopy
   readonly onConnect: (connection: Connection) => void
 }) {
   const [error, setError] = useState<string>()
@@ -24,10 +26,12 @@ export function ConnectForm({
     const form = event.currentTarget
     const data = new FormData(form)
     const base = warrenBaseUrl(String(data.get("url") ?? ""))
-    if ("problem" in base) return setError(`Address: ${base.problem}.`)
+    if ("problem" in base) {
+      return setError(copy.addressProblems[base.reason].replace("{url}", DEFAULT_WARREN_URL))
+    }
     const token = String(data.get("token") ?? "").trim()
     const projectId = String(data.get("project") ?? "").trim()
-    if (token === "" || projectId === "") return setError("A project id and a token are needed.")
+    if (token === "" || projectId === "") return setError(copy.incomplete)
     setPending(true)
     try {
       const client = new PanelClient(base.url, token)
@@ -37,7 +41,7 @@ export function ConnectForm({
       setError(undefined)
       onConnect({ client, project })
     } catch (err) {
-      setError(refusal(err))
+      setError(connectRefusal(err, copy))
     } finally {
       setPending(false)
     }
@@ -46,30 +50,24 @@ export function ConnectForm({
   return (
     <Card>
       <Card.Header>
-        <Card.Title>Connect to a Warren</Card.Title>
-        <Card.Description>
-          The token stays in this tab's memory. It is not saved, and it is sent only to the address
-          below.
-        </Card.Description>
+        <Card.Title>{copy.title}</Card.Title>
+        <Card.Description>{copy.description}</Card.Description>
       </Card.Header>
       <Card.Content>
         <Form className="flex flex-col gap-4" onSubmit={submit}>
           <TextField name="url" defaultValue={defaultUrl} isRequired>
-            <Label>Warren address</Label>
+            <Label>{copy.address}</Label>
             <Input inputMode="url" autoComplete="off" spellCheck={false} />
-            <Description>This machine over http, anything else over https.</Description>
+            <Description>{copy.addressHint}</Description>
           </TextField>
           <TextField name="project" isRequired>
-            <Label>Project id</Label>
+            <Label>{copy.project}</Label>
             <Input autoComplete="off" spellCheck={false} />
           </TextField>
           <TextField name="token" type="password" isRequired>
-            <Label>Token</Label>
+            <Label>{copy.token}</Label>
             <Input autoComplete="off" spellCheck={false} />
-            <Description>
-              A reader's token is enough to watch. Approving and sending messages need a person's
-              token with write access.
-            </Description>
+            <Description>{copy.tokenHint}</Description>
           </TextField>
           {error !== undefined && (
             <p role="alert" className="text-sm text-danger">
@@ -77,7 +75,7 @@ export function ConnectForm({
             </p>
           )}
           <Button type="submit" isPending={pending} className="self-start">
-            Connect
+            {copy.connect}
           </Button>
         </Form>
       </Card.Content>
