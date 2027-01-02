@@ -147,6 +147,25 @@ describe("dictionaries", () => {
     for (const code of CODES) expect(shape(uiCopy(code))).toEqual(shape(en))
   })
 
+  test("the Warren page quotes what its connection box says, in every language", async () => {
+    for (const { code } of LOCALES) {
+      const { source } = await readLocalizedSource("docs", "warren/live.mdx", code)
+      // The last table lists the messages and their causes.
+      const rows = source.slice(source.lastIndexOf("| ---")).split("\n").slice(1)
+      const quoted = rows
+        .filter((row) => row.startsWith("|"))
+        .map((row) => row.split("|")[1]!.trim())
+      const { absent, blocked, form } = uiCopy(code).warren
+      const said = [absent.title, blocked.title, ...Object.values(form.refusals)]
+      expect(quoted).toHaveLength(5)
+      for (const words of quoted) {
+        expect(said.filter((text) => text.toLowerCase().includes(words.toLowerCase()))).not.toEqual(
+          [],
+        )
+      }
+    }
+  })
+
   test("the English dictionary names every sidebar group and guide", () => {
     for (const group of DOCS_NAV) {
       expect(Object.keys(en.nav.groups)).toContain(group.title)

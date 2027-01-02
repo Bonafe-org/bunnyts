@@ -19,26 +19,31 @@ function isLoopback(hostname: string): boolean {
   return host === "localhost" || host === "::1" || /^127(\.\d{1,3}){3}$/.test(host)
 }
 
+/** Why an address cannot be used, for a page that says it in its own language. */
+export type AddressProblem = "invalid" | "credentials" | "query" | "insecure"
+
 /**
  * The address without anything after the host, or a reason it cannot be used. A token
  * is only sent over TLS, or to this machine.
  */
-export function warrenBaseUrl(value: string): { url: string } | { problem: string } {
+export function warrenBaseUrl(
+  value: string,
+): { url: string } | { problem: string; reason: AddressProblem } {
   let parsed: URL
   try {
     parsed = new URL(value.trim())
   } catch {
-    return { problem: "not an address such as http://127.0.0.1:2999" }
+    return { problem: "not an address such as http://127.0.0.1:2999", reason: "invalid" }
   }
   if (parsed.username !== "" || parsed.password !== "") {
-    return { problem: "the address must not carry credentials" }
+    return { problem: "the address must not carry credentials", reason: "credentials" }
   }
   if (parsed.search !== "" || parsed.hash !== "") {
-    return { problem: "the address must not carry a query or a fragment" }
+    return { problem: "the address must not carry a query or a fragment", reason: "query" }
   }
   const tls = parsed.protocol === "https:"
   if (!tls && !(parsed.protocol === "http:" && isLoopback(parsed.hostname))) {
-    return { problem: "a Warren on another machine must be reached over https" }
+    return { problem: "a Warren on another machine must be reached over https", reason: "insecure" }
   }
   return { url: `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}` }
 }

@@ -6,6 +6,7 @@
   "description": "Web view of a Bunny Warren project as things happen, for a browser. A client of the public API: Warren itself does not depend on it.",
   "exports": {
     "./client": "./src/client.ts",
+    "./copy": "./src/copy.ts",
     "./session": "./src/session.ts",
     "./panel": "./src/ui/panel.tsx"
   },

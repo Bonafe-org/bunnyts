@@ -1,5 +1,14 @@
 /** Every string the docs and Learn interface shows, as one dictionary per language. `{name}` marks a value filled in at render. */
 
+import type { ConnectCopy } from "bunny-warren-panel/copy"
+
+/** What the connection box says in one state. `text` carries `{url}`, the address asked. */
+interface WarrenNote {
+  readonly chip: string
+  readonly title: string
+  readonly text: string
+}
+
 export interface UiCopy {
   readonly header: {
     readonly skip: string
@@ -51,6 +60,21 @@ export interface UiCopy {
     /** Shown when the English page changed after the translation was made. */
     readonly behind: string
     readonly readEnglish: string
+  }
+  /** The Warren docs' connection box. The live view it opens is in English. */
+  readonly warren: {
+    readonly label: string
+    readonly checking: WarrenNote
+    readonly absent: WarrenNote
+    readonly blocked: WarrenNote
+    /** Above the form, when a Warren answers. */
+    readonly found: { readonly chip: string; readonly text: string }
+    /** Above the form, when the reader asked for it. */
+    readonly manual: { readonly chip: string; readonly text: string }
+    readonly checkAgain: string
+    readonly otherAddress: string
+    readonly howTo: string
+    readonly form: ConnectCopy
   }
   readonly packagesIndex: {
     readonly metaTitle: string

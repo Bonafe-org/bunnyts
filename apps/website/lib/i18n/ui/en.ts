@@ -1,4 +1,5 @@
 /** The docs and Learn interface in English: the source every other language is translated from. */
+import { CONNECT_COPY } from "bunny-warren-panel/copy"
 import type { UiCopy } from "./types"
 
 export const en: UiCopy = {
@@ -102,6 +103,36 @@ export const en: UiCopy = {
     behind:
       "The English page changed after this translation was made. Where the two differ, the English page is right.",
     readEnglish: "Read it in English",
+  },
+  warren: {
+    label: "Live Warren panel",
+    checking: {
+      chip: "Checking",
+      title: "Looking for a Warren on this machine",
+      text: "Asking {url}.",
+    },
+    absent: {
+      chip: "Not connected",
+      title: "No Warren found on this machine",
+      text: "Nothing answers at {url}. This page goes on to explain what Warren is; with one running, a live panel appears here.",
+    },
+    blocked: {
+      chip: "Not allowed",
+      title: "Something answers, but not to this page",
+      text: "{url} is up and does not list this page's origin. Start Warren with the line below, then check again.",
+    },
+    found: {
+      chip: "Warren found",
+      text: "A Warren answers at {url}. Your token goes to it, not to this site.",
+    },
+    manual: {
+      chip: "Manual",
+      text: "Enter the address of your Warren. Your token goes to it, not to this site.",
+    },
+    checkAgain: "Check again",
+    otherAddress: "Use another address",
+    howTo: "How to connect",
+    form: CONNECT_COPY,
   },
   packagesIndex: {
     metaTitle: "Bun API Middleware and Packages",
