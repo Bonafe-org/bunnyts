@@ -1,0 +1,91 @@
+---
+sourceHash: d5e6c5fba1ad
+title: Akasha
+seoTitle: Akasha — 理解、实验、演进
+description: 一个引擎，找出可能有更好写法的代码，检验各种替代写法，测量留下来的那些，并附上证据提出改动。
+---
+
+Akasha 读取代码，找出可能有更好写法的函数，生成其他写法，设法证明每一种都是错的，测量留下来的那些，然后提出一个改动，并附上支持它的证据。
+
+它从一条原则出发：不要假定某个实现就是最优的。生成替代写法，验证它们，测量它们，再根据可以复现的证据做选择。
+
+Akasha 位于 BunnyTS 仓库的 [`apps/akasha`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/akasha) 下，并不使用这个框架。它不需要服务器，不需要其他语言，也不需要语言模型。
+
+<Callout title="不是一个包" tone="note">
+  Akasha 不是用 `bunny add` 安装的，也不在 npm 上。它是一个你从仓库中运行的程序。
+  它还处于早期阶段：在依赖它之前，请先阅读[尚未构建的部分](#what-is-not-built)。
+</Callout>
+
+## 试一试
+
+需要 Bun 1.5+ 和仓库的一份克隆。
+
+```bash
+cd apps/akasha
+bun bin/akasha.ts analyze src --root /path/to/project
+```
+
+`analyze` 只读取。它列出函数，以及它的规则可以改写的位置：
+
+```text
+src/users.ts
+  7:10  adultNames  array/fuse-map-filter
+      filter and map each build an array; one loop builds only the last
+```
+
+`optimize` 运行实验：
+
+```bash
+bun bin/akasha.ts optimize src/users.ts --root /path/to/project
+```
+
+```text
+                                   time a call  against the original     memory a call
+  original                         7.45 µs                               22.2 KiB
+* array/fuse-map-filter (for-of)   4.70 µs      -37.0% [-39.2%, -33.0%]  14.6 KiB
+  array/fuse-map-filter (indexed)  4.77 µs      -36.3% [-38.4%, -33.0%]  15.4 KiB
+* nothing else is better in both time and memory
+Original against itself: +0.1% [-2.4%, +6.5%]
+```
+
+这是在一台笔记本电脑（Core Ultra 9 185H、Windows、Bun 1.5.0）上用包含 1,000 个用户的数组记录下来的一次运行。你的结果会不同，而这正是要运行它的原因。
+
+源码没有改变。另外三条命令会改变它，再把它改回来：
+
+```bash
+bun bin/akasha.ts approve <proposal-id> --root /path/to/project
+bun bin/akasha.ts apply <proposal-id> --test "bun test" --root /path/to/project
+bun bin/akasha.ts rollback <proposal-id> --root /path/to/project
+```
+
+## 结果意味着什么
+
+- **“未发现差异”不是证明。** 它说明的是尝试了多少个输入、来自哪个种子，以及这些输入受到什么限制。
+- **一次测量只针对一台机器、一个 Bun 版本和一种输入大小。** 这三项都会与测量结果一起存储。
+- **大多数代码没有什么可报告的。** 凡是无法确定的，规则都会跳过。
+
+<Callout title="实验会运行你的代码" tone="warn">
+  `analyze` 和 `inspect` 不运行任何东西。`experiment`、`optimize` 和 `benchmark` 会运行该函数，
+  使用你的权限，就像测试那样。它们使用环境几乎为空且有时间限制的子进程，
+  这能控制住崩溃，但挡不住攻击。
+</Callout>
+
+## 已实现的部分
+
+| 部分                                         | 状态                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| 对 TypeScript 和 JavaScript 的分析，七条规则 | 已实现                                                                  |
+| 穷举、随机和进化搜索                         | 已实现                                                                  |
+| 使用生成的输入做差分测试                     | 已实现                                                                  |
+| 随机化区组的基准测试                         | 已实现                                                                  |
+| 批准、应用和回滚                             | 已实现                                                                  |
+| 以程序、C 库和 WebAssembly 作为候选          | 已针对[多语言与重构](/docs/akasha/polyglot-and-refactoring)中的情形实现 |
+| 来自语言模型的想法                           | 手动：把想法保存到文件，再用 `--candidate` 传入                         |
+
+## 尚未构建的部分
+
+- **其他源语言。** Rust、C 或 Blood 可以作为候选，但不能作为被分析的代码。
+- **跨函数或跨文件的改写。** 一次实验只针对一个函数。
+- **方法、生成器，以及使用时间、随机性或网络的函数。** 它们会被列出或拒绝，并说明原因。
+- **Node-API、WASI 以及 Rust 到 WebAssembly。**
+- **对无人担保的代码的隔离。**

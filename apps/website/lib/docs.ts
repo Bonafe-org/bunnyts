@@ -198,6 +198,18 @@ const GUIDE_NAV: readonly Omit<DocNavGroup, "section">[] = [
       { slug: "warren/live", title: "Live View", href: "/docs/warren/live" },
     ],
   },
+  {
+    title: "Akasha",
+    items: [
+      { slug: "akasha", title: "Overview", href: "/docs/akasha" },
+      { slug: "akasha/how-it-works", title: "How It Works", href: "/docs/akasha/how-it-works" },
+      {
+        slug: "akasha/polyglot-and-refactoring",
+        title: "Polyglot & Refactoring",
+        href: "/docs/akasha/polyglot-and-refactoring",
+      },
+    ],
+  },
 ]
 
 export const DOCS_NAV: readonly DocNavGroup[] = [

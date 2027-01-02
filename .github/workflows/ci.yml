@@ -184,6 +184,38 @@ jobs:
         working-directory: apps/warren
         run: docker compose logs --tail 200
 
+  # Akasha builds and runs native candidates. Its tests skip a compiler that is missing, except
+  # here, where a missing one fails them. Rust and Clang come with the image.
+  akasha:
+    name: akasha tests (Rust, C, Blood)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      # The same pinned archive as in the Warren job.
+      - name: install Blood
+        run: |
+          set -euo pipefail
+          ver=0.0.26
+          archive="blood-$ver-linux-x86_64.tar.gz"
+          curl -fsSL "https://github.com/anomalyco/blood/releases/download/v$ver/$archive" -o "$RUNNER_TEMP/$archive"
+          echo "48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$HOME/.local/blood"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$HOME/.local/blood"
+          echo "$HOME/.local/blood" >> "$GITHUB_PATH"
+      - name: akasha tests
+        working-directory: apps/akasha
+        env:
+          AKASHA_REQUIRE_TOOLCHAINS: "1"
+        run: |
+          set -o pipefail
+          bun test 2>&1 | tee test.log
+          if grep -Eq '^ *[1-9][0-9]* skip' test.log; then echo "tests were skipped" >&2; exit 1; fi
+
   # A separate job, not a matrix entry: service containers only run on Linux,
   # so the Redis-backed tests stay in the job above and skip themselves here.
   test-windows:

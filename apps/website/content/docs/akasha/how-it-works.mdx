@@ -1,0 +1,78 @@
+---
+title: How Akasha Works
+seoTitle: How Akasha Works — Rules, Differential Testing and Benchmarks
+description: From a syntax tree to a proposal, with what each step checks and what it does not guarantee.
+---
+
+```text
+source ──► analysis ──► candidates ──► validation ──► benchmark ──► proposal
+           reads only   rules, search   refuted ✗      time, memory   a person decides
+                                                            │
+                                             .akasha/akasha.sqlite
+```
+
+## Analysis
+
+Akasha uses the TypeScript compiler, for the types as much as for the syntax. `xs.map(f).filter(g)` can only be rewritten when `xs` is an array, and that is not visible in the text.
+
+A rule states what it needs, and matches only when all of it holds. Callbacks must be written in place, be one expression, and have no side effects that Akasha can see or cannot rule out. A call to an unknown function, a getter or `Math.random()` is enough to skip a place.
+
+| Rule                          | Rewrites                                                   |
+| ----------------------------- | ---------------------------------------------------------- |
+| `array/fuse-map-filter`       | A chain of `map` and `filter` into one loop                |
+| `array/filter-length`         | `filter(…).length` into a counter                          |
+| `array/filter-first`          | `filter(…)[0]` into `find`                                 |
+| `object/spread-in-reduce`     | A `reduce` that copies its result each time into one build |
+| `collection/includes-in-loop` | `includes` in a loop into a `Set`                          |
+| `string/split-join`           | `split(a).join(b)` into `replaceAll`                       |
+| `constant/fold`               | Arithmetic on literals into its result                     |
+
+## Candidates
+
+Each place has one or more forms, and a candidate is a choice of form for every place. When there are few combinations, all of them are tried. When there are many, a search from a seed tries each rewrite alone, then combines the ones that worked and keeps those that nothing beats on both time and memory.
+
+A candidate's id comes from its content. The same seed on the same source gives the same candidates, and with `--no-bench` the same output to the byte.
+
+## Validation
+
+A candidate that changes the function's type is refuted without being run. The others run next to the original on inputs made from the parameter types, including empty arrays, `NaN`, `-0`, repeated values and keys such as `__proto__`.
+
+Everything a caller could notice has to match: the result with its key order and classes, a thrown error, the arguments after the call, and whether the result contains the caller's own objects.
+
+This rewrite looks right and is not:
+
+```ts nocheck
+// The original
+return Object.fromEntries(keys.map((key) => [key, [key]]));
+
+// The candidate
+const all = {};
+for (const key of keys) all[key] = [key];
+return all;
+```
+
+For the input `["__proto__"]` the original returns an object with one entry. The candidate sets the object's prototype and returns no entry. Akasha finds that input and shrinks it to the smallest one that still fails.
+
+The verdict is one of three:
+
+- **Refuted**, with the input that shows it.
+- **No counterexample**, with the number of inputs, the seed and what they were limited to.
+- **Inconclusive**, when the original itself gave nothing to compare with.
+
+None of them says that two functions are equivalent.
+
+## Benchmark
+
+Only candidates that were not refuted are measured.
+
+- **Randomized blocks.** Each block runs every candidate once, in a new order, so a busy moment does not count against whichever one ran then.
+- **The original twice.** It is measured against itself in every block. If the two differ by more than 5%, the run decides nothing.
+- **Intervals.** Each candidate is compared with the original of the same block, and gets a 95% bootstrap interval.
+
+A change is recommended when its whole interval is beyond the noise and it saves at least 5%. Among equally fast candidates, the smallest change wins.
+
+## What is kept
+
+Functions, candidates, verdicts, every run and every proposal go to `.akasha/akasha.sqlite` in the project, which Git ignores. Records are keyed by content: analyzing twice stores nothing twice, and measuring again adds a run.
+
+`inspect` shows earlier results for a function of the same shape, along with what differs from here, such as the processor or the input size. It does not say that what was best there is best here.

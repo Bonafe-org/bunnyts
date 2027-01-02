@@ -1,0 +1,42 @@
+/// The same function as a program: one JSON request per line in, one JSON answer per line out.
+namespace sum_program
+
+const MAX_LINE_BYTES: u64 = 16_777_216
+
+pub fn sum_squares(values: [f64]) -> f64 {
+    let total: f64 = 0.0
+    for v in values {
+        total += v * v
+    }
+    total
+}
+
+/// The answer to one request line, as JSON.
+priv fn answer(line: [u8]) -> std.bytes.Bytes needs { std.sys.Clock } fails { std.json.Bad } {
+    let request = std.json.Cursor.new(line)
+    let values = request.field("args")?.index(0)?.decode<Vec<f64>>()?
+    let started = std.sys.Clock.now()
+    let total = sum_squares(values)
+    let nanos = std.sys.Clock.now() - started
+    let out = std.bytes.Bytes.new()
+    out.push_str("{\"id\":")
+    out.push_u64(request.field("id")?.as_u64()?)
+    out.push_str(",\"ok\":true,\"value\":")
+    out.push_str(std.json.encode(total))
+    out.push_str(",\"computeNs\":")
+    out.push_u64(nanos)
+    out.push_str("}\n")
+    out
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Clock } {
+    try {
+        let lines = std.io.StdinLineReader.new(std.io.Options { max_line_bytes: MAX_LINE_BYTES })
+        while lines.next_line_bytes()? is .Some(line) {
+            std.sys.Stdio.write_out(answer(line)?)?
+        }
+        0
+    } catch {
+        _ => 1,
+    }
+}

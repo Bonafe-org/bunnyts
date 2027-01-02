@@ -1,0 +1,11 @@
+/// Sum of squares over numbers the caller owns.
+namespace sum_squares
+
+@export("sum_squares")
+pub fn sum_squares(values: [f64]) -> f64 {
+    let total: f64 = 0.0
+    for v in values {
+        total += v * v
+    }
+    total
+}

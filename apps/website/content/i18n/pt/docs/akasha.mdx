@@ -1,0 +1,92 @@
+---
+sourceHash: d5e6c5fba1ad
+title: Akasha
+seoTitle: Akasha — Compreender, experimentar, evoluir
+description: Um motor que encontra código que talvez possa ser mais bem escrito, testa as alternativas, mede as que sobrevivem e propõe a alteração com as respetivas provas.
+---
+
+O Akasha lê código, encontra funções que talvez possam ser mais bem escritas, gera outras formas de as escrever, tenta mostrar que cada uma delas está errada, mede as que sobrevivem e propõe uma alteração com as provas que a sustentam.
+
+Parte de um princípio: não assumir que uma implementação é ótima. Gerar alternativas, validá-las, medi-las e escolher com base em provas que possam ser reproduzidas.
+
+O Akasha vive no repositório do BunnyTS, em [`apps/akasha`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/akasha), e não usa a framework. Não precisa de servidor, nem de outra linguagem, nem de um modelo de linguagem.
+
+<Callout title="Não é um pacote" tone="note">
+  O Akasha não se instala com `bunny add` e não está no npm. É um programa que se executa a partir
+  do repositório. Está numa fase inicial: leia [o que não está construído](#what-is-not-built) antes
+  de depender dele.
+</Callout>
+
+## Experimentá-lo
+
+Requer Bun 1.5+ e um clone do repositório.
+
+```bash
+cd apps/akasha
+bun bin/akasha.ts analyze src --root /path/to/project
+```
+
+`analyze` só lê. Lista as funções e os sítios que as suas regras poderiam reescrever:
+
+```text
+src/users.ts
+  7:10  adultNames  array/fuse-map-filter
+      filter and map each build an array; one loop builds only the last
+```
+
+`optimize` executa a experiência:
+
+```bash
+bun bin/akasha.ts optimize src/users.ts --root /path/to/project
+```
+
+```text
+                                   time a call  against the original     memory a call
+  original                         7.45 µs                               22.2 KiB
+* array/fuse-map-filter (for-of)   4.70 µs      -37.0% [-39.2%, -33.0%]  14.6 KiB
+  array/fuse-map-filter (indexed)  4.77 µs      -36.3% [-38.4%, -33.0%]  15.4 KiB
+* nothing else is better in both time and memory
+Original against itself: +0.1% [-2.4%, +6.5%]
+```
+
+Esta é uma execução registada num portátil (Core Ultra 9 185H, Windows, Bun 1.5.0) com arrays de 1000 utilizadores. A sua será diferente, e é para isso que serve executá-la.
+
+O código-fonte não mudou. Há mais três comandos que o alteram, e que o repõem:
+
+```bash
+bun bin/akasha.ts approve <proposal-id> --root /path/to/project
+bun bin/akasha.ts apply <proposal-id> --test "bun test" --root /path/to/project
+bun bin/akasha.ts rollback <proposal-id> --root /path/to/project
+```
+
+## O que significa um resultado
+
+- **"Nenhuma diferença encontrada" não é uma prova.** Diz quantas entradas foram experimentadas, a partir de que seed e a que estavam limitadas.
+- **Uma medição diz respeito a uma máquina, uma versão do Bun e um tamanho de entrada.** Os três são guardados com ela.
+- **A maior parte do código não tem nada a assinalar.** As regras ignoram tudo aquilo de que não podem ter a certeza.
+
+<Callout title="As experiências executam o seu código" tone="warn">
+  `analyze` e `inspect` não executam nada. `experiment`, `optimize` e `benchmark` executam a função,
+  com os direitos do próprio utilizador, tal como um teste faria. Usam processos filhos com um
+  ambiente quase vazio e um limite de tempo, o que contém uma falha, mas não um ataque.
+</Callout>
+
+## O que está implementado
+
+| Parte                                                  | Estado                                                                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Análise de TypeScript e JavaScript, sete regras        | Implementado                                                                                           |
+| Pesquisa exaustiva, aleatória e evolutiva              | Implementado                                                                                           |
+| Testes diferenciais com entradas geradas               | Implementado                                                                                           |
+| Benchmarks em blocos aleatorizados                     | Implementado                                                                                           |
+| Aprovar, aplicar e reverter                            | Implementado                                                                                           |
+| Programas, bibliotecas C e WebAssembly como candidatos | Implementado para os casos em [Outras linguagens e refatoração](/docs/akasha/polyglot-and-refactoring) |
+| Ideias de um modelo de linguagem                       | À mão: guarde a ideia num ficheiro e passe-o com `--candidate`                                         |
+
+## O que não está construído
+
+- **Outras linguagens de origem.** Rust, C ou Blood podem ser candidatos, não o código que é analisado.
+- **Reescritas que abranjam várias funções ou ficheiros.** Uma experiência incide sobre uma única função.
+- **Métodos, geradores e funções que usam o tempo, a aleatoriedade ou a rede.** São listados ou recusados, com o motivo.
+- **Node-API, WASI e Rust para WebAssembly.**
+- **Isolamento para código pelo qual ninguém responde.**

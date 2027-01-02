@@ -1,0 +1,90 @@
+---
+sourceHash: 5bd1e98c13d1
+title: Outras linguagens e refatoração
+seoTitle: Akasha — Candidatos noutras linguagens e aplicação de uma alteração
+description: Comparar uma função TypeScript com Blood, Rust e C, e levar uma proposta das provas ao código-fonte e de volta.
+---
+
+## Candidatos noutras linguagens
+
+Um ficheiro de experiência indica a função e acrescenta implementações que as regras não conseguem escrever:
+
+```ts nocheck title="sum.akasha.ts"
+import {defineExperiment} from 'bunny-akasha';
+
+const sum = {symbol: 'sum_squares', params: ['f64[]'], returns: 'f64'} as const;
+
+export default defineExperiment({
+  target: './sum.ts#sumSquares',
+  candidates: [
+    {
+      label: 'Blood library',
+      language: 'blood',
+      backend: 'ffi',
+      source: './sum.blood',
+      interface: sum
+    },
+    {label: 'Blood program', language: 'blood', backend: 'process', source: './program.blood'}
+  ]
+});
+```
+
+```bash
+bun bin/akasha.ts experiment sum.ts --with sum.akasha.ts --root examples/polyglot
+```
+
+Também pode exportar `inputs`, uma função que cria argumentos, para tipos que o Akasha não consegue inventar sozinho.
+
+Três factos são mantidos separados: a linguagem de origem, a linguagem de implementação e o backend que a executa. Rust como biblioteca e Rust como programa diferem mais do que Rust e C.
+
+| Backend   | O que atravessa a fronteira                             | Testado com             |
+| --------- | ------------------------------------------------------- | ----------------------- |
+| `process` | Um pedido JSON e uma resposta JSON por linha            | Blood, Rust, TypeScript |
+| `ffi`     | Números e arrays de números, através de uma interface C | Blood, Rust, C          |
+| `wasm`    | Os mesmos números, copiados para a memória do módulo    | Blood, C                |
+
+Node-API e WASI estão previstos. Rust para WebAssembly é recusado, porque precisa de um target que o Akasha não instala.
+
+O código nativo é executado num processo filho, pelo que uma falha é um resultado e não o fim do Akasha. Os compiladores são procurados e nunca instalados; `akasha runtimes` lista o que esta máquina tem.
+
+### Quanto custa a fronteira
+
+Uma execução registada do exemplo do repositório, a soma dos quadrados de 1000 números, num portátil (Core Ultra 9 185H, Windows, Bun 1.5.0):
+
+| Implementação                | Tempo por chamada | Face ao original |
+| ---------------------------- | ----------------- | ---------------- |
+| TypeScript, `map` e `reduce` | 2,84 µs           |                  |
+| Biblioteca em Rust           | 1,37 µs           | −52%             |
+| Biblioteca em C              | 1,37 µs           | −53%             |
+| Biblioteca em Blood          | 1,40 µs           | −51%             |
+| C como WebAssembly           | 0,87 µs           | −70%             |
+| Blood como WebAssembly       | 0,83 µs           | −71%             |
+| Programa em Rust             | 59,8 µs           | 22 vezes o tempo |
+| Programa em Blood            | 67,1 µs           | 24 vezes o tempo |
+
+As linhas dos programas são o preço do JSON e de um pipe, para uma função tão pequena. Um programa compensa quando o trabalho demora muito mais do que a mensagem. Antes de mudar de linguagem, tente de novo o original: numa execução anterior no mesmo portátil, um simples ciclo em TypeScript também demorou menos 70% do que o original.
+
+<Callout title="O Blood é opcional" tone="note">
+  O Blood 0.0.26 está em pré-alfa. O Akasha suporta o que os seus testes compilam com essa versão:
+  um programa, uma biblioteca C e um módulo WebAssembly. Sem o Blood instalado, tudo o resto
+  funciona.
+</Callout>
+
+## Das provas ao código-fonte
+
+Uma proposta passa por quatro estados, e cada passo é um comando separado:
+
+| Estado        | Significado                                          |
+| ------------- | ---------------------------------------------------- |
+| `validated`   | Uma experiência não encontrou diferenças. Nada mudou |
+| `approved`    | Uma pessoa concordou. Nada mudou                     |
+| `applied`     | O ficheiro tem o novo texto                          |
+| `rolled-back` | O ficheiro voltou a ter o texto anterior             |
+
+- **Só é escrito o que foi revisto.** Se o ficheiro mudou desde a análise, `apply` recusa.
+- **A formatação mantém-se.** Só o código reescrito é substituído. Os comentários, os fins de linha e a indentação à sua volta são conservados.
+- **Os testes podem decidir.** Com `--test "bun test"`, o comando é executado depois da alteração, e uma falha repõe o ficheiro.
+- **Repetir é seguro.** Aplicar duas vezes não altera nada da segunda vez.
+- **Desfazer não destrói trabalho.** `rollback` recusa se o ficheiro tiver sido editado depois da alteração.
+
+Os candidatos refutados não podem ser propostos. Um candidato noutra linguagem também não pode ser aplicado: muda a forma como um projeto é compilado, distribuído e chamado, pelo que o Akasha o comunica e deixa essa decisão às pessoas.

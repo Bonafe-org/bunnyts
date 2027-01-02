@@ -1,0 +1,79 @@
+---
+sourceHash: daf850ab58cf
+title: Como funciona o Akasha
+seoTitle: Como funciona o Akasha — Regras, testes diferenciais e benchmarks
+description: De uma árvore sintática a uma proposta, com o que cada passo verifica e o que não garante.
+---
+
+```text
+source ──► analysis ──► candidates ──► validation ──► benchmark ──► proposal
+           reads only   rules, search   refuted ✗      time, memory   a person decides
+                                                            │
+                                             .akasha/akasha.sqlite
+```
+
+## Análise
+
+O Akasha usa o compilador de TypeScript, tanto pelos tipos como pela sintaxe. `xs.map(f).filter(g)` só pode ser reescrito quando `xs` é um array, e isso não se vê no texto.
+
+Uma regra declara aquilo de que precisa e só corresponde quando tudo isso se verifica. Os callbacks têm de estar escritos no próprio local, ser uma única expressão e não ter efeitos secundários que o Akasha consiga ver ou não consiga excluir. Uma chamada a uma função desconhecida, um getter ou `Math.random()` bastam para ignorar um sítio.
+
+| Regra                         | O que reescreve                                                         |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `array/fuse-map-filter`       | Uma cadeia de `map` e `filter` num único ciclo                          |
+| `array/filter-length`         | `filter(…).length` num contador                                         |
+| `array/filter-first`          | `filter(…)[0]` em `find`                                                |
+| `object/spread-in-reduce`     | Um `reduce` que copia o seu resultado de cada vez numa única construção |
+| `collection/includes-in-loop` | `includes` dentro de um ciclo num `Set`                                 |
+| `string/split-join`           | `split(a).join(b)` em `replaceAll`                                      |
+| `constant/fold`               | Aritmética sobre literais no seu resultado                              |
+
+## Candidatos
+
+Cada sítio tem uma ou mais formas, e um candidato é uma escolha de forma para cada sítio. Quando há poucas combinações, são todas experimentadas. Quando há muitas, uma pesquisa a partir de uma seed experimenta cada reescrita isoladamente, depois combina as que funcionaram e fica com aquelas que nada supera em tempo e memória ao mesmo tempo.
+
+O id de um candidato resulta do seu conteúdo. A mesma seed sobre o mesmo código-fonte dá os mesmos candidatos e, com `--no-bench`, a mesma saída até ao byte.
+
+## Validação
+
+Um candidato que altere o tipo da função é refutado sem ser executado. Os outros são executados ao lado do original com entradas criadas a partir dos tipos dos parâmetros, incluindo arrays vazios, `NaN`, `-0`, valores repetidos e chaves como `__proto__`.
+
+Tudo o que quem chama possa notar tem de coincidir: o resultado, com a ordem das chaves e as classes, um erro lançado, os argumentos depois da chamada e se o resultado contém os próprios objetos de quem chama.
+
+Esta reescrita parece correta e não é:
+
+```ts nocheck
+// The original
+return Object.fromEntries(keys.map((key) => [key, [key]]));
+
+// The candidate
+const all = {};
+for (const key of keys) all[key] = [key];
+return all;
+```
+
+Para a entrada `["__proto__"]`, o original devolve um objeto com uma propriedade. O candidato define o protótipo do objeto e não devolve nenhuma. O Akasha encontra essa entrada e redu-la à mais pequena que ainda falha.
+
+O veredicto é um de três:
+
+- **Refutado**, com a entrada que o mostra.
+- **Sem contraexemplo**, com o número de entradas, a seed e aquilo a que estavam limitadas.
+- **Inconclusivo**, quando o próprio original não deu nada com que comparar.
+
+Nenhum deles diz que duas funções são equivalentes.
+
+## Benchmark
+
+Só são medidos os candidatos que não foram refutados.
+
+- **Blocos aleatorizados.** Cada bloco executa todos os candidatos uma vez, numa ordem nova, para que um momento de maior carga não prejudique aquele que calhou estar a ser executado nessa altura.
+- **O original duas vezes.** É medido contra si próprio em cada bloco. Se os dois diferirem em mais de 5%, a execução não decide nada.
+- **Intervalos.** Cada candidato é comparado com o original do mesmo bloco e recebe um intervalo de bootstrap de 95%.
+
+Uma alteração é recomendada quando todo o seu intervalo está para lá do ruído e poupa pelo menos 5%. Entre candidatos igualmente rápidos, ganha a alteração mais pequena.
+
+## O que é guardado
+
+Funções, candidatos, veredictos, todas as execuções e todas as propostas vão para `.akasha/akasha.sqlite` no projeto, que o Git ignora. Os registos têm por chave o conteúdo: analisar duas vezes não guarda nada em duplicado, e medir de novo acrescenta uma execução.
+
+`inspect` mostra resultados anteriores de uma função com a mesma forma, juntamente com o que difere daqui, como o processador ou o tamanho da entrada. Não diz que o que foi melhor lá é melhor aqui.
