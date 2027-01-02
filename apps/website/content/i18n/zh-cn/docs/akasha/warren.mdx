@@ -1,0 +1,55 @@
+---
+sourceHash: 1a1b2b84b70c
+title: Warren 中的 Akasha
+seoTitle: Bunny Warren 中的 Akasha — 以任务运行实验，经批准才修改代码
+description: 一个 worker，把 Akasha 的实验作为 Warren 任务运行，并且只有在有人在 Warren 中批准之后才写入修改。
+---
+
+Akasha 可以独立工作。如果团队已经在使用 [Warren](/docs/warren)，一个单独的 worker [`apps/warren-akasha`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-akasha) 可以让人和 agent 以任务的形式请求分析和实验。Warren 和 Akasha 都不依赖它。
+
+```text
+akasha.experiment ──► akasha.refactor.propose ──► akasha.refactor.apply
+candidates, evidence  a diff                      waits for a person in Warren
+```
+
+## 任务
+
+| 类型                      | 作用                                   |
+| ------------------------- | -------------------------------------- |
+| `akasha.analyze`          | 列出规则可以改写的位置。不运行项目代码 |
+| `akasha.experiment`       | 为一个函数生成、检查并测量候选实现     |
+| `akasha.report`           | 返回已保存的实验                       |
+| `akasha.refactor.propose` | 返回 diff，并请求创建将要应用它的任务  |
+| `akasha.refactor.apply`   | 在有人批准此任务之后写入修改           |
+
+```json
+{
+  "kind": "akasha.experiment",
+  "requiredLabels": ["akasha:shop"],
+  "input": {"root": "shop", "file": "src/users.ts", "functionName": "adultNames"}
+}
+```
+
+`root` 是 worker 策略文件中的名称，绝不是路径。进度、结果和决定会像其他任务一样出现在 Warren 的面板和事件日志中。
+
+## 由谁决定
+
+在运维人员为某个项目开启之前，应用修改是关闭的，并且 Warren 必须允许后续任务：
+
+```bash
+WARREN_EXECUTION_PROPOSE_KINDS=akasha.refactor.apply
+```
+
+将要修改文件的任务包含 diff，Warren 会保留它，直到有人批准或拒绝。在写入任何内容之前，worker 会检查：
+
+- 有人对这个任务本身作出了决定。直接创建的任务会被拒绝，无论是谁创建的；
+- 任务中的 diff 就是 Akasha 将要应用的 diff；
+- 文件仍然是分析时的文本。
+
+策略可以指定一条测试命令。如果修改之后测试失败，文件会被恢复，任务也会失败。
+
+## 它不做什么
+
+- **它不是沙箱。** 实验以 worker 的权限运行项目代码，就像运行测试一样。
+- **它不接受任务中的代码。** 请求只能指明项目中已有的代码，任何其他字段都会被拒绝。
+- **Warren 只得到摘要。** 完整的证据保存在项目的 `.akasha/` 中，因为 Warren 没有存放产物的地方。

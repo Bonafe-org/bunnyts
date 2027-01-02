@@ -87,6 +87,7 @@ export const en: UiCopy = {
       akasha: "Overview",
       "akasha/how-it-works": "How It Works",
       "akasha/polyglot-and-refactoring": "Polyglot & Refactoring",
+      "akasha/warren": "Akasha in Warren",
     },
   },
   doc: {

@@ -1,0 +1,54 @@
+---
+title: Akasha in Warren
+seoTitle: Akasha in Bunny Warren — Experiments as Tasks, Changes by Approval
+description: A worker that runs Akasha's experiments as Warren tasks, and writes a change only after a person approved it there.
+---
+
+Akasha works alone. When a team already uses [Warren](/docs/warren), a separate worker, [`apps/warren-akasha`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-akasha), lets people and agents ask for analyses and experiments as tasks. Neither Warren nor Akasha depends on it.
+
+```text
+akasha.experiment ──► akasha.refactor.propose ──► akasha.refactor.apply
+candidates, evidence  a diff                      waits for a person in Warren
+```
+
+## Tasks
+
+| Kind                      | What it does                                                |
+| ------------------------- | ----------------------------------------------------------- |
+| `akasha.analyze`          | Lists the places a rule could rewrite. Runs no project code |
+| `akasha.experiment`       | Generates, checks and measures candidates for one function  |
+| `akasha.report`           | Returns a stored experiment                                 |
+| `akasha.refactor.propose` | Returns the diff, and asks for the task that would apply it |
+| `akasha.refactor.apply`   | Writes the change, after a person approved this task        |
+
+```json
+{
+  "kind": "akasha.experiment",
+  "requiredLabels": ["akasha:shop"],
+  "input": {"root": "shop", "file": "src/users.ts", "functionName": "adultNames"}
+}
+```
+
+`root` is a name from the worker's policy file, never a path. Progress, results and decisions show up in Warren's panel and event log like those of any other task.
+
+## Who decides
+
+Applying is off until the operator turns it on for a project, and Warren has to allow the follow-up task:
+
+```bash
+WARREN_EXECUTION_PROPOSE_KINDS=akasha.refactor.apply
+```
+
+The task that would change the file contains the diff, and Warren holds it until a person approves or rejects it. Before writing anything, the worker checks that:
+
+- a person decided on this very task. One created directly is refused, whoever created it;
+- the diff in the task is the one Akasha would apply;
+- the file still has the text that was analyzed.
+
+The policy can name a test command. If it fails after the change, the file is put back and the task fails.
+
+## What it does not do
+
+- **It is not a sandbox.** An experiment runs the project's code with the worker's rights, as a test run would.
+- **It takes no code in a task.** A request names code that is already in the project, and any other field is refused.
+- **Warren gets a summary.** The full evidence stays in `.akasha/` in the project, because Warren has no place for artifacts.

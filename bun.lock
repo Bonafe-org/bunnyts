@@ -182,6 +182,18 @@
         "@types/bun": "1.5.0",
       },
     },
+    "apps/warren-akasha": {
+      "name": "bunny-warren-akasha",
+      "version": "0.0.0",
+      "dependencies": {
+        "bunny-akasha": "workspace:*",
+        "bunny-warren": "workspace:*",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@types/bun": "1.5.0",
+      },
+    },
     "apps/warren-compute": {
       "name": "bunny-warren-compute",
       "version": "0.0.0",
@@ -2132,6 +2144,8 @@
     "bunny-akasha": ["bunny-akasha@workspace:apps/akasha"],
 
     "bunny-warren": ["bunny-warren@workspace:apps/warren"],
+
+    "bunny-warren-akasha": ["bunny-warren-akasha@workspace:apps/warren-akasha"],
 
     "bunny-warren-compute": ["bunny-warren-compute@workspace:apps/warren-compute"],
 
