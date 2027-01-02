@@ -1,0 +1,57 @@
+name: macos rerun
+
+# When GitHub has no Mac to lend, it cancels the `macos` job before its first step and marks the run as
+# failed. Once an hour, this starts the latest run on `main` again if that is what happened to it.
+# A run whose tests started, and one that a person cancelled, stay as they are.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: macos-rerun
+
+# Only what it takes to start a run again. No code from the repository runs here.
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    name: Rerun macOS tests that never started
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rerun the latest run on main if it got no Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MAX_ATTEMPTS: 6
+        run: |
+          set -euo pipefail
+          read -r id attempt status conclusion < <(
+            gh api "repos/$GH_REPO/actions/workflows/macos.yml/runs?branch=main&per_page=1" \
+              --jq '.workflow_runs[0] | "\(.id) \(.run_attempt) \(.status) \(.conclusion)"'
+          )
+          echo "Run $id, attempt $attempt: $status, $conclusion"
+
+          # A run that a person cancelled concludes as "cancelled", not as "failure".
+          if [ "$status" != completed ] || [ "$conclusion" != failure ]; then
+            echo "Nothing to rerun."
+            exit 0
+          fi
+
+          never_started=$(gh api "repos/$GH_REPO/actions/runs/$id/attempts/$attempt/jobs" \
+            --jq '(.jobs | length > 0) and all(.jobs[]; .conclusion == "cancelled" and (.steps | length == 0))')
+          if [ "$never_started" != true ]; then
+            echo "The tests started, so this failure is real."
+            exit 0
+          fi
+
+          if [ "$attempt" -ge "$MAX_ATTEMPTS" ]; then
+            echo "::warning::No Mac in $attempt attempts. Run $id stays as it is."
+            exit 0
+          fi
+
+          gh run rerun "$id" --failed
+          echo "Started attempt $((attempt + 1)) of $MAX_ATTEMPTS."
