@@ -71,3 +71,4 @@ What a run got wrong, and what to do about it. Add one only when it would change
 - **2026-12-30 — Do not stack ports.** Four stacked pull requests all had to go when the first one turned out to be a duplicate.
 - **2026-12-30 — A guess in generated output is worse than a gap.** Upstream names OpenAPI security schemes from middleware tags, but header and cookie names are options here. Declined for that reason.
 - **2026-12-30 — Test a fix's neighbours.** Upstream's shared `close()` promise is right for two calls in a row, and leaves a server running after `close()`, `listen()`, `close()`.
+- **2027-01-02 — A change to `core`, `client`, `session`, `cors`, `log` or `lint` changes the examples' lockfiles.** `bunny.lock.json` holds a hash of each copied file. After `build:snapshots`, delete the generated `src/bunny` of the `desktop`, `next` and `todo` examples in your own worktree and run `bun run bootstrap:examples`, or `bun test` fails.

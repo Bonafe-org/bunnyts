@@ -4,7 +4,7 @@
   "components": {
     "client": {
       "version": "0.1.0",
-      "installedAt": "2026-12-30T23:52:24.289Z",
+      "installedAt": "2027-01-02T11:16:46.797Z",
       "alias": "@bunnyts",
       "files": [
         {
@@ -55,12 +55,12 @@
     },
     "core": {
       "version": "0.1.0",
-      "installedAt": "2026-12-30T23:52:24.284Z",
+      "installedAt": "2027-01-02T11:16:46.793Z",
       "alias": "@bunnyts",
       "files": [
         {
           "path": "src/bunny/core/adapters/bun.ts",
-          "sha256": "4d09d572edbbc46bec4fdba1afa59665c5a25270c88226a24d7abaec6694043f"
+          "sha256": "2c1630c4c1c479dbee56640106d32df9437dca778a0ae4503e8da6b14d473078"
         },
         {
           "path": "src/bunny/core/http/accept.ts",
@@ -156,7 +156,7 @@
         },
         {
           "path": "src/bunny/core/runtime/server.ts",
-          "sha256": "5d189a3c1e36394c355078195d0e20bdff5d26950c34916313b92b7ab59c78ad"
+          "sha256": "3245a14f619ed07fd825a04f62fefd2ad4406ec7f7d2180a3d7c983d0ac8a04a"
         },
         {
           "path": "src/bunny/core/runtime/sub-app.ts",
@@ -230,7 +230,7 @@
     },
     "log": {
       "version": "0.1.0",
-      "installedAt": "2026-12-30T23:52:24.294Z",
+      "installedAt": "2027-01-02T11:16:46.800Z",
       "alias": "@bunnyts",
       "files": [
         {
@@ -281,7 +281,7 @@
     },
     "session": {
       "version": "0.1.0",
-      "installedAt": "2026-12-30T23:52:24.295Z",
+      "installedAt": "2027-01-02T11:16:46.801Z",
       "alias": "@bunnyts",
       "files": [
         {
