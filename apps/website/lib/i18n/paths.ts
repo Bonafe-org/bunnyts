@@ -2,7 +2,7 @@
 import { DEFAULT_LOCALE, isLocaleCode, type LocaleCode } from "../locales"
 
 /** Sections published in every language. Other paths (`/explorer`, `/playground`) are English only. */
-const LOCALIZED_SECTIONS = ["/docs", "/learn"] as const
+const LOCALIZED_SECTIONS = ["/docs", "/learn", "/akasha"] as const
 
 function isLocalizedPath(path: string): boolean {
   return LOCALIZED_SECTIONS.some(

@@ -49,6 +49,12 @@ colors (`github-dark-default` and `github-light-default`) everywhere code is
 shown: docs, lessons, and the playground editor. Code keeps the page's own
 surface behind it.
 
+The Akasha Lab (`/akasha`) is the other exception. Akasha is a product of its own, and its lab
+uses violet where the site uses red: `#a78bfa` on dark and `#6d28d9` on light, flat like
+everything else. It is set on `.akasha-lab` in
+[`apps/website/app/akasha.css`](../apps/website/app/akasha.css) and stays inside it: the
+header, the docs about Akasha, and every other page keep the red.
+
 In the terminal: exact colors at 24-bit, `231`/`197` at 256 colors, bold white
 and bold red at 16 colors, and plain text under `NO_COLOR`.
 
@@ -75,6 +81,6 @@ from the grid:
 ## Avoid
 
 - Any rabbit other than the mark: no illustrations, mascots, or carrots next to the name.
-- A second accent color. Status colors (amber for warnings) stay inside the UI that needs them.
+- A second accent color, outside of the exceptions above. Status colors (amber for warnings) stay inside the UI that needs them.
 - Hyper's visual language: lightning, electric blue, chrome gradients, the slanted `HYPER` wordmark.
 - Recoloring, slanting, or re-spacing the wordmark.

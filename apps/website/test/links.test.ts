@@ -24,6 +24,7 @@ const ROUTES = new Set([
   "/docs/packages",
   "/explorer",
   "/playground",
+  "/akasha",
   "/learn",
   "/learn.md",
   "/llms.txt",

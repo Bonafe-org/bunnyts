@@ -1,7 +1,19 @@
 /** Server-side syntax highlighting for docs code blocks: Shiki with GitHub's default themes. */
 import { createHighlighter, type Highlighter } from "shiki"
 
-const LANGS = ["ts", "tsx", "js", "json", "bash", "toml", "dockerfile", "yaml", "sql"] as const
+const LANGS = [
+  "ts",
+  "tsx",
+  "js",
+  "json",
+  "bash",
+  "toml",
+  "dockerfile",
+  "yaml",
+  "sql",
+  "rust",
+  "c",
+] as const
 type Lang = (typeof LANGS)[number]
 
 const ALIASES: Readonly<Record<string, Lang>> = {
@@ -70,4 +82,26 @@ export async function highlightCode(
       },
     ],
   })
+}
+
+export interface CodeToken {
+  readonly text: string
+  readonly dark: string
+  readonly light: string
+}
+
+/** The lines of a piece of code as tokens with both themes' colors, for views that mark parts of it. */
+export async function tokenizeCode(
+  code: string,
+  lang: string,
+): Promise<readonly (readonly CodeToken[])[]> {
+  const shiki = await getHighlighter()
+  const lines = shiki.codeToTokensWithThemes(code, { lang: resolveLang(lang), themes: CODE_THEMES })
+  return lines.map((line) =>
+    line.map(({ content, variants }) => ({
+      text: content,
+      dark: variants.dark?.color ?? "inherit",
+      light: variants.light?.color ?? "inherit",
+    })),
+  )
 }
