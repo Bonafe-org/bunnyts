@@ -47,6 +47,7 @@ export function clerk(
 
   return authContext<ClerkSession>({
     key: client,
+    policy: [config.jwtKey, ...new Set(authorizedParties.toSorted())],
     async lookup(req) {
       // The body may be used up by now, and a request with a used body can't be copied.
       const state = await client.authenticateRequest(

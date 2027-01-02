@@ -146,6 +146,8 @@ export function workosAuth(
 
   const ext = authContext<WorkOSSession>({
     key: client,
+    // Without `autoRefresh`: it doesn't change whose session it is, and a second refresh may be refused.
+    policy: [cookieName, cookiePassword],
     async lookup(req) {
       const header = req.headers.get("cookie")
       if (!header) return null

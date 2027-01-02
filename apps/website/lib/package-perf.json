@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-30",
+  "date": "2027-01-02",
   "bunVersion": "1.5.0",
   "platform": "darwin/arm64",
   "cpuModel": "Apple M4",
@@ -60,7 +60,7 @@
       "tier": "route",
       "scope": "route",
       "bundle": {
-        "minKb": 1,
+        "minKb": 1.1,
         "gzipKb": 0.6,
         "externalDeps": 0
       },
@@ -102,7 +102,7 @@
       "tier": "io",
       "scope": "io",
       "bundle": {
-        "minKb": 1.9,
+        "minKb": 2,
         "gzipKb": 1.1,
         "externalDeps": 1,
         "peerSdks": ["better-auth"]
@@ -159,8 +159,8 @@
       "tier": "io",
       "scope": "io",
       "bundle": {
-        "minKb": 1.5,
-        "gzipKb": 0.8,
+        "minKb": 1.6,
+        "gzipKb": 0.9,
         "externalDeps": 1,
         "peerSdks": ["@clerk/backend"]
       },
@@ -610,7 +610,7 @@
       "tier": "route",
       "scope": "route",
       "bundle": {
-        "minKb": 27.9,
+        "minKb": 28,
         "gzipKb": 8.9,
         "externalDeps": 0
       },
@@ -824,8 +824,8 @@
       "tier": "io",
       "scope": "io",
       "bundle": {
-        "minKb": 6.6,
-        "gzipKb": 2.6,
+        "minKb": 6.8,
+        "gzipKb": 2.7,
         "externalDeps": 1,
         "peerSdks": ["@supabase/supabase-js"]
       },
@@ -910,7 +910,7 @@
       "tier": "io",
       "scope": "io",
       "bundle": {
-        "minKb": 9.2,
+        "minKb": 9.3,
         "gzipKb": 3.7,
         "externalDeps": 1,
         "peerSdks": ["@workos-inc/node"]

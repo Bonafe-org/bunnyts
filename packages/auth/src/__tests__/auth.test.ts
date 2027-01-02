@@ -92,4 +92,24 @@ describe("@bunnyts/auth", () => {
       expect((await app.fetch(as("/x", "ada"))).status).toBe(401)
     }
   })
+
+  test("sources share a lookup only when key and policy both match", async () => {
+    const key = {}
+    const source = (id: string, policy?: readonly unknown[]) =>
+      authContext<Session>({ key, lookup: () => ({ user: { id } }), ...(policy && { policy }) })
+    const seen = async (outer?: readonly unknown[], inner?: readonly unknown[]) => {
+      const sub = new Bunny()
+        .use(source("inner", inner))
+        .get("/me", async ({ ctx }) => ({ id: (await ctx.auth.require()).user.id }))
+      const app = new Bunny().use(source("outer", outer)).use(sub)
+      return ((await (await app.fetch(as("/me"))).json()) as { id: string }).id
+    }
+    expect(await seen()).toBe("outer")
+    expect(await seen(["a", 1], ["a", 1])).toBe("outer")
+    expect(await seen(["a"], ["b"])).toBe("inner")
+    expect(await seen(["a"], ["a", "b"])).toBe("inner")
+    expect(await seen(["a", "b"], ["a"])).toBe("inner")
+    expect(await seen(undefined, ["a"])).toBe("inner")
+    expect(await seen(["a"])).toBe("inner")
+  })
 })

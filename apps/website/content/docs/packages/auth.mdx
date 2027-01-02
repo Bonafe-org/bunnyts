@@ -33,6 +33,8 @@ export default new Bunny()
 
 The session is looked up the first time a request asks for it, and once at most. A lookup that throws is a `500`, never a signed-in user.
 
+If your provider takes options that change who it accepts, list them in `policy`. Otherwise a strict app mounted in a looser one with the same `key` gets the session the looser one accepted.
+
 ## `ctx.auth`
 
 | Member      | Description                                                                              |
@@ -48,4 +50,5 @@ The session is looked up the first time a request asks for it, and once at most.
 | Option   | Default  | Description                                                                                      |
 | -------- | -------- | ------------------------------------------------------------------------------------------------ |
 | `key`    | Required | An object that identifies the provider, so mounted sub-apps share one lookup.                    |
+| `policy` | `[]`     | The options that decide who counts as signed in. Apps share a lookup only when these match too.  |
 | `lookup` | Required | Finds the session for a request. Verify whatever the client sent. Return `null` when signed out. |
