@@ -66,6 +66,7 @@ export function supabaseAuth(
 
   return authContext<SupabaseSession>({
     key: client,
+    policy: [extract, config.jwks],
     async lookup(req) {
       const token = extract(req)
       if (!token) return null

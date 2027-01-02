@@ -201,4 +201,31 @@ describe("@bunnyts/supabase", () => {
     )
     expect(bad.status).toBe(401)
   })
+
+  test("a sub-app that reads its token elsewhere does its own lookup, the same config shares it", async () => {
+    const mock = fakeSupabase("good.jwt.token")
+    const getToken = (req: Request) => req.headers.get("x-admin-token")
+    const admin = new Bunny()
+      .use(supabaseAuth(mock.client, { getToken }))
+      .use(requireSession())
+      .get("/admin", () => ({ ok: true }))
+    const team = new Bunny()
+      .use(supabaseAuth(mock.client))
+      .use(requireSession())
+      .get("/team", () => ({ ok: true }))
+    const app = new Bunny()
+      .use(supabaseAuth(mock.client))
+      .use(requireSession())
+      .use(admin)
+      .use(team)
+    const authorization = "Bearer good.jwt.token"
+    const status = async (path: string, headers: Record<string, string>) =>
+      (await app.fetch(new Request(`http://localhost${path}`, { headers }))).status
+
+    expect(await status("/admin", { authorization })).toBe(401)
+    expect(await status("/admin", { authorization, "x-admin-token": "good.jwt.token" })).toBe(200)
+    const before = mock.calls
+    expect(await status("/team", { authorization })).toBe(200)
+    expect(mock.calls - before).toBe(1)
+  })
 })

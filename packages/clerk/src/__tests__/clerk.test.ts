@@ -105,4 +105,62 @@ describe("@bunnyts/clerk", () => {
     expect(() => clerk(client, { authorizedParties: [""] })).toThrow("authorizedParties")
     expect(() => clerk(client, {} as never)).toThrow("authorizedParties")
   })
+
+  test("a stricter policy is not answered by a looser one on the same client", async () => {
+    const loose = {
+      authorizedParties: ["https://example.com", "https://admin.example.com"],
+      jwtKey,
+    }
+    const strict = { authorizedParties: ["https://admin.example.com"], jwtKey }
+    const admin = new Bunny()
+      .use(clerk(client, strict))
+      .use(requireSession())
+      .get("/stats", () => ({ ok: true }))
+    const mounted = new Bunny().use(clerk(client, loose)).use("/admin", admin)
+    const same = new Bunny()
+      .use(clerk(client, loose))
+      .use(clerk(client, strict))
+      .use(requireSession())
+      .get("/admin/stats", () => ({ ok: true }))
+    const status = async (target: Bunny, azp: string) =>
+      (
+        await target.fetch(
+          new Request("http://local/admin/stats", {
+            headers: { authorization: `Bearer ${token({ azp })}` },
+          }),
+        )
+      ).status
+    for (const target of [mounted, same] as unknown as Bunny[]) {
+      expect(await status(target, "https://example.com")).toBe(401)
+      expect(await status(target, "https://admin.example.com")).toBe(200)
+    }
+  })
+
+  test("the same policy written twice still shares one lookup", async () => {
+    let lookups = 0
+    const spy = {
+      authenticateRequest: async (
+        req: Request,
+        opts?: Parameters<typeof client.authenticateRequest>[1],
+      ) => {
+        lookups++
+        return client.authenticateRequest(req, opts)
+      },
+    }
+    const a = "https://example.com"
+    const b = "https://admin.example.com"
+    const team = new Bunny()
+      .use(clerk(spy, { authorizedParties: [b, a], jwtKey }))
+      .use(requireSession())
+      .get("/team", () => ({ ok: true }))
+    const root = new Bunny()
+      .use(clerk(spy, { authorizedParties: [a, b], jwtKey }))
+      .use(requireSession())
+      .use(team)
+    const res = await root.fetch(
+      new Request("http://local/team", { headers: { authorization: `Bearer ${token()}` } }),
+    )
+    expect(res.status).toBe(200)
+    expect(lookups).toBe(1)
+  })
 })

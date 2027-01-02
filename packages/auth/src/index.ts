@@ -18,6 +18,11 @@ import {
 export interface AuthSource<S extends object> {
   /** Identifies the provider, so an app and the apps mounted in it share one lookup. */
   readonly key: object
+  /**
+   * The options that decide who counts as signed in, such as the allowed origins. Two sources share
+   * a lookup only when these match too, item by item, so a strict app never reuses a looser answer.
+   */
+  readonly policy?: readonly unknown[]
   /** Find the session, or return `null` when signed out. The request's body may be used up. */
   readonly lookup: (req: Request) => S | null | undefined | Promise<S | null | undefined>
 }
@@ -64,8 +69,14 @@ export class RequestAuth<S extends object = object> {
     return session
   }
 
-  isFrom(key: object): boolean {
-    return this.#source.key === key
+  /** Whether this session was found by the same provider under the same policy. */
+  isFrom(key: object, policy: readonly unknown[] = []): boolean {
+    const own = this.#source.policy ?? []
+    return (
+      this.#source.key === key &&
+      own.length === policy.length &&
+      own.every((option, i) => Object.is(option, policy[i]))
+    )
   }
 
   async #load(): Promise<S | null> {
@@ -79,7 +90,7 @@ export function authContext<S extends object>(source: AuthSource<S>): AuthExtens
   return authExtension((app) =>
     app.derive(({ ctx, req }) => {
       const existing = (ctx as { auth?: unknown }).auth
-      const shared = existing instanceof RequestAuth && existing.isFrom(source.key)
+      const shared = existing instanceof RequestAuth && existing.isFrom(source.key, source.policy)
       return { auth: shared ? (existing as RequestAuth<S>) : new RequestAuth(source, req) }
     }),
   )

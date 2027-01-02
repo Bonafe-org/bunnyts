@@ -313,4 +313,42 @@ describe("@bunnyts/workos", () => {
     // Boot validation for short secret
     expect(() => workosWebhook(workos, { secret: "short", on: {} })).toThrow(TypeError)
   })
+
+  test("a sub-app with its own cookie does its own lookup, the same cookie shares a refresh", async () => {
+    const client = fakeWorkOS({
+      sealed_expired: { authenticated: false, refreshTo: "sealed_fresh" },
+      sealed_fresh: {
+        authenticated: true,
+        user: { id: "user_01", email: "ada@acme.test" },
+        sessionId: "sess_01",
+      },
+    })
+    const load = spyOn(client.userManagement, "loadSealedSession")
+    const admin = new Bunny()
+      .use(workosAuth(client, { cookiePassword: PASSWORD, cookieName: "admin-session" }))
+      .use(requireSession())
+      .get("/admin", () => ({ ok: true }))
+    const team = new Bunny()
+      .use(workosAuth(client, { cookiePassword: PASSWORD }))
+      .use(requireSession())
+      .get("/team", () => ({ ok: true }))
+    const app = new Bunny()
+      .use(workosAuth(client, { cookiePassword: PASSWORD, autoRefresh: true }))
+      .use(requireSession())
+      .use(admin)
+      .use(team)
+    const call = (path: string, cookie: string) =>
+      app.fetch(new Request(`http://localhost${path}`, { headers: { cookie } }))
+
+    expect((await call("/admin", "wos-session=sealed_fresh")).status).toBe(401)
+    const both = "wos-session=sealed_fresh; admin-session=sealed_fresh"
+    expect((await call("/admin", both)).status).toBe(200)
+
+    // One lookup reads the expired session and the refreshed one; a second would refresh it again.
+    load.mockClear()
+    const refreshed = await call("/team", "wos-session=sealed_expired")
+    expect(refreshed.status).toBe(200)
+    expect(refreshed.headers.getSetCookie().join()).toContain("wos-session=sealed_fresh")
+    expect(load).toHaveBeenCalledTimes(2)
+  })
 })

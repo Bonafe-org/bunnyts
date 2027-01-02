@@ -37,7 +37,7 @@ export default new Bunny()
   .use(account);
 ```
 
-`withAuth(auth)` types `ctx.auth` in the sub-app. With Clerk, add the same `clerk(client, config)` to both. The session is still looked up once.
+`withAuth(auth)` types `ctx.auth` in the sub-app. With Clerk, add the same `clerk(client, config)` to both. The session is still looked up once. A sub-app with a different `config`, such as fewer `authorizedParties`, does its own lookup under its own rules.
 
 A route that works both ways reads `await ctx.auth.session()`, which is `null` when signed out. Public routes that never ask don't cost a lookup.
 
