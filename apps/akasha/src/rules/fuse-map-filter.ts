@@ -54,7 +54,7 @@ function loop(
   const { source, checker } = context
   const typed = isTypeScript(source)
   const fresh = freshNames(context)
-  const result = place.name ?? fresh("result")
+  const result = place.name ?? fresh.declare("result", call)
   const index = fresh("index")
 
   let annotation = ""

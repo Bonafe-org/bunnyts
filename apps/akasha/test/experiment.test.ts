@@ -67,6 +67,21 @@ test("an experiment goes from code to measured candidates, and changes no source
   expect(akasha.report(record.id)).toEqual(repeated)
 }, 60_000)
 
+test("two rewrites of one function can be used together", async () => {
+  await using project = await temporaryProject({
+    "a.ts": `export function f(xs: number[]): string {
+  const low = xs.filter((x) => x < 0).length
+  const high = xs.filter((x) => x > 9).length
+  return low + "/" + high
+}
+`,
+  })
+  using akasha = new Akasha(project.root)
+  const record = await akasha.experiment({ file: "a.ts", ...QUICK, benchmark: false })
+  expect(record.candidates).toHaveLength(9)
+  expect(record.validations.filter((v) => v.verdict === "refuted")).toEqual([])
+})
+
 test("without measuring, two runs give the same record to the byte", async () => {
   const run = async (): Promise<string> => {
     await using project = await temporaryProject({ "a.ts": ADULTS })

@@ -176,7 +176,12 @@ function chooseFunction(
   const source = project.source(file)
   const possible = findFunctions(source).filter((f) => f.notTargetable === undefined)
   const withRewrites = possible.filter((f) =>
-    rules.list().some((r) => r.find({ source, checker: project.checker, fn: f.node }).length > 0),
+    rules
+      .list()
+      .some(
+        (r) =>
+          r.find({ source, checker: project.checker, fn: f.node, declared: new Map() }).length > 0,
+      ),
   )
   const [only, ...others] = possible.length === 1 ? possible : withRewrites
   if (only !== undefined && others.length === 0) return only.name

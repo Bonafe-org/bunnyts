@@ -45,11 +45,13 @@ export async function rewrites(rule: Rule, text: string, extension = "ts"): Prom
   const source = program.source(file)
   const fn = findFunctions(source).find((found) => found.name === "f")
   if (fn === undefined) throw new Error("the text has no function f")
-  return rule.find({ source, checker: program.checker, fn: fn.node }).flatMap((match) =>
-    match.forms.map((form) => {
-      const rewritten = applyEdits(text, form.edits)!
-      const errors = program.withText(file, rewritten, () => program.errors(file))
-      return { form: form.id, text: rewritten, errors }
-    }),
-  )
+  return rule
+    .find({ source, checker: program.checker, fn: fn.node, declared: new Map() })
+    .flatMap((match) =>
+      match.forms.map((form) => {
+        const rewritten = applyEdits(text, form.edits)!
+        const errors = program.withText(file, rewritten, () => program.errors(file))
+        return { form: form.id, text: rewritten, errors }
+      }),
+    )
 }

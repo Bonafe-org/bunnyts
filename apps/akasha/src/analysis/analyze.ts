@@ -32,14 +32,16 @@ export function findOpportunities(
     .list()
     .filter((rule) => rule.languages.includes(language))
     .flatMap((rule) =>
-      rule.find({ source, checker: project.checker, fn: found.node }).map((match) => ({
-        ruleId: rule.id,
-        category: rule.category,
-        functionId: `${file}#${found.name}`,
-        range: match.range,
-        summary: match.summary,
-        forms: match.forms.map((form) => form.id),
-      })),
+      rule
+        .find({ source, checker: project.checker, fn: found.node, declared: new Map() })
+        .map((match) => ({
+          ruleId: rule.id,
+          category: rule.category,
+          functionId: `${file}#${found.name}`,
+          range: match.range,
+          summary: match.summary,
+          forms: match.forms.map((form) => form.id),
+        })),
     )
 }
 

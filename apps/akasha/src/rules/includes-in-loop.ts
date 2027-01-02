@@ -157,7 +157,7 @@ export const includesInLoop: Rule = {
     for (const [symbol, calls] of uses) {
       const [first] = calls
       if (first === undefined || !staysTheSame(context, symbol)) continue
-      const name = fresh(`${symbol.name}Set`)
+      const name = fresh.declare(`${symbol.name}Set`, first)
       const definition = defineSet(context, symbol.valueDeclaration!, symbol.name, name)
       if (definition === undefined) continue
       const lookups = calls.map((call) => {

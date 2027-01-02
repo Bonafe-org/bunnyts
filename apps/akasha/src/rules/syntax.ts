@@ -96,20 +96,35 @@ export function renderBody(
   return text
 }
 
-/** Gives names that appear nowhere in the function, starting from the wanted one. */
-export function freshNames(context: RuleContext): (wanted: string) => string {
+/** Gives names that appear nowhere in the function, nor in front of it in another rewrite. */
+export interface FreshNames {
+  /** A name inside a loop or a callback. */
+  (wanted: string): string
+  /** A name declared in front of `place`, where a rewrite of another place may declare one too. */
+  readonly declare: (wanted: string, place: ts.Node) => string
+}
+
+export function freshNames(context: RuleContext): FreshNames {
   const taken = new Set<string>()
   const visit = (node: ts.Node): void => {
     if (ts.isIdentifier(node)) taken.add(node.text)
     ts.forEachChild(node, visit)
   }
   visit(context.fn)
-  return (wanted) => {
+  const pick = (wanted: string, place?: number): string => {
+    const isFree = (name: string) =>
+      !taken.has(name) && (context.declared.get(name) ?? place) === place
     let name = wanted
-    for (let i = 2; taken.has(name); i++) name = `${wanted}${i}`
+    for (let i = 2; !isFree(name); i++) name = `${wanted}${i}`
     taken.add(name)
     return name
   }
+  const declare = (wanted: string, place: ts.Node): string => {
+    const name = pick(wanted, place.pos)
+    context.declared.set(name, place.pos)
+    return name
+  }
+  return Object.assign((wanted: string) => pick(wanted), { declare })
 }
 
 /** Where an expression's value goes, when a statement can be put in front of it. */

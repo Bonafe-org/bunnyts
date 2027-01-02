@@ -35,7 +35,7 @@ export const filterLength: Rule = {
       if (callback === undefined || !isArray(context.checker, call.receiver)) return
 
       const fresh = freshNames(context)
-      const count = fresh("count")
+      const count = fresh.declare("count", node)
       const item = fresh("item")
       const index = fresh("index")
       const array = call.receiver.getText(context.source)

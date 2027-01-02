@@ -7,6 +7,8 @@ export interface RuleContext {
   readonly source: ts.SourceFile
   readonly checker: ts.TypeChecker
   readonly fn: FunctionNode
+  /** Names that rewrites of this function declare, and the position of the place that does. Shared by all rules, so that any two fit together. */
+  readonly declared: Map<string, number>
 }
 
 /** One way to rewrite a place. */

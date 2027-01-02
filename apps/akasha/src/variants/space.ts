@@ -48,12 +48,13 @@ export class VariantSpace {
       throw new AkashaError("unsupported", `${name} cannot be tested: ${found.notTargetable}`)
     }
     const language = isTypeScript(source) ? "typescript" : "javascript"
+    const declared = new Map<string, number>()
     this.places = rules
       .list()
       .filter((rule) => rule.languages.includes(language))
       .flatMap((rule) =>
         rule
-          .find({ source, checker: project.checker, fn: found.node })
+          .find({ source, checker: project.checker, fn: found.node, declared })
           .map((match) => ({ rule, match })),
       )
     this.signature = signatureText(project.checker, found.node)
