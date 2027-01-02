@@ -10,6 +10,20 @@
         "typescript": "5.9.2",
       },
     },
+    "apps/akasha": {
+      "name": "bunny-akasha",
+      "version": "0.0.0",
+      "bin": {
+        "akasha": "./bin/akasha.ts",
+      },
+      "dependencies": {
+        "typescript": "5.9.2",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@types/bun": "1.5.0",
+      },
+    },
     "apps/examples/agent": {
       "name": "example-agent",
       "dependencies": {
@@ -2114,6 +2128,8 @@
     "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
     "bundle-name": ["bundle-name@4.1.1", "", { "dependencies": { "run-applescript": "^7.0.0" } }, "sha512-DdH81/zPLVS11EUgWq3tEu/xn+EzljlMYooDNdzWEnFha3R3NBMpMV1UqYIpjYHV/SgpFKMIX1Oh7o06SjM/oA=="],
+
+    "bunny-akasha": ["bunny-akasha@workspace:apps/akasha"],
 
     "bunny-warren": ["bunny-warren@workspace:apps/warren"],
 

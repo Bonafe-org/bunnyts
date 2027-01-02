@@ -104,6 +104,8 @@ Read the full guides, benchmarks, and CLI reference at **[bunnyts.bonafe.org/doc
 
 Explore runnable apps in [`apps/examples/`](./apps/examples) — [`workspace-api`](./apps/examples/workspace-api) (full production API), [`todo`](./apps/examples/todo), [`effect`](./apps/examples/effect), [`ai`](./apps/examples/ai), [`agent`](./apps/examples/agent) (a LangChain agent), and [`expo`](./apps/examples/expo) (a mobile app, not yet run on a device).
 
+Two products live here too and do not use the framework: [Warren](./apps/warren), which coordinates work between people, agents and machines, and [Akasha](./apps/akasha), which finds code that may be written better and tests the alternatives.
+
 ## Relationship to Hyper
 
 BunnyTS is an independent fork of [Hyper](https://github.com/pontusab/hyper) by Pontus Abrahamsson and contributors. The runtime, the registry design, and the security defaults come from Hyper; the names, the CLI, the registry, and the identity are BunnyTS's own, and nothing in a BunnyTS project depends on Hyper's packages or infrastructure. Coming from Hyper? See [Migrating from Hyper](https://bunnyts.bonafe.org/docs/migrating-from-hyper). Attribution is recorded in [`NOTICE`](./NOTICE) and [`LICENSE`](./LICENSE).

@@ -36,6 +36,7 @@ export const ui: UiCopy = {
       Ecosystem: "Ecossistema",
       Integrations: "Integrações",
       Warren: "Warren",
+      Akasha: "Akasha",
       "Auth & Security": "Autenticação e segurança",
       "Protocols & API": "Protocolos e API",
       Observability: "Observabilidade",
@@ -83,6 +84,9 @@ export const ui: UiCopy = {
       "warren/how-it-works": "Como funciona",
       "warren/compute": "Computação e Blood",
       "warren/live": "Ao vivo",
+      akasha: "Visão geral",
+      "akasha/how-it-works": "Como funciona",
+      "akasha/polyglot-and-refactoring": "Outras linguagens e refatoração",
     },
   },
   doc: {

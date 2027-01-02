@@ -1,0 +1,79 @@
+---
+sourceHash: daf850ab58cf
+title: Akasha कैसे काम करता है
+seoTitle: Akasha कैसे काम करता है — Rules, Differential Testing और Benchmarks
+description: Syntax tree से proposal तक, साथ में यह कि हर चरण क्या जाँचता है और किस बात की गारंटी नहीं देता।
+---
+
+```text
+source ──► analysis ──► candidates ──► validation ──► benchmark ──► proposal
+           reads only   rules, search   refuted ✗      time, memory   a person decides
+                                                            │
+                                             .akasha/akasha.sqlite
+```
+
+## Analysis
+
+Akasha TypeScript compiler का उपयोग करता है, जितना syntax के लिए उतना ही types के लिए। `xs.map(f).filter(g)` को तभी दोबारा लिखा जा सकता है जब `xs` एक array हो, और यह text में दिखाई नहीं देता।
+
+हर rule बताता है कि उसे क्या चाहिए, और तभी match करता है जब वह सब सही हो। Callbacks वहीं पर लिखे होने चाहिए, एक ही expression होने चाहिए, और उनमें ऐसे side effects नहीं होने चाहिए जो Akasha को दिखते हों या जिन्हें वह नकार न सके। किसी अनजान function का call, कोई getter या `Math.random()` किसी जगह को छोड़ देने के लिए काफ़ी है।
+
+| Rule                          | क्या दोबारा लिखता है                                                   |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| `array/fuse-map-filter`       | `map` और `filter` की chain को एक loop में                              |
+| `array/filter-length`         | `filter(…).length` को एक counter में                                   |
+| `array/filter-first`          | `filter(…)[0]` को `find` में                                           |
+| `object/spread-in-reduce`     | हर बार अपना result copy करने वाले `reduce` को एक ही बार के निर्माण में |
+| `collection/includes-in-loop` | Loop के अंदर के `includes` को एक `Set` में                             |
+| `string/split-join`           | `split(a).join(b)` को `replaceAll` में                                 |
+| `constant/fold`               | Literals पर arithmetic को उसके result में                              |
+
+## Candidates
+
+हर जगह के एक या ज़्यादा रूप होते हैं, और candidate का मतलब है हर जगह के लिए एक रूप का चुनाव। जब combinations कम हों, तो सभी आज़माए जाते हैं। जब वे बहुत हों, तो एक seed से चलने वाली search हर rewrite को अकेले आज़माती है, फिर जो काम कर गए उन्हें मिलाती है और उन्हें रखती है जिनसे time और memory दोनों में बेहतर कोई नहीं।
+
+Candidate का id उसके content से बनता है। एक ही source पर एक ही seed वही candidates देता है, और `--no-bench` के साथ output भी byte-दर-byte वही होता है।
+
+## Validation
+
+जो candidate function का type बदल देता है, उसे चलाए बिना ही refuted माना जाता है। बाकी candidates original के साथ-साथ ऐसे inputs पर चलते हैं जो parameter types से बनाए जाते हैं, जिनमें ख़ाली arrays, `NaN`, `-0`, दोहराई गई values और `__proto__` जैसी keys शामिल हैं।
+
+जो कुछ भी caller के ध्यान में आ सकता है, वह सब मेल खाना चाहिए: result, अपनी keys के क्रम और classes के साथ, throw हुआ error, call के बाद के arguments, और यह कि result में caller के अपने objects हैं या नहीं।
+
+यह rewrite सही लगता है पर है नहीं:
+
+```ts nocheck
+// The original
+return Object.fromEntries(keys.map((key) => [key, [key]]));
+
+// The candidate
+const all = {};
+for (const key of keys) all[key] = [key];
+return all;
+```
+
+Input `["__proto__"]` के लिए original एक entry वाला object लौटाता है। Candidate object का prototype set कर देता है और कोई entry नहीं लौटाता। Akasha वह input ढूँढ लेता है और उसे छोटा करते हुए उस सबसे छोटे input तक ले जाता है जो अब भी विफल होता है।
+
+Verdict तीन में से एक होता है:
+
+- **Refuted** (ग़लत साबित हुआ), उस input के साथ जो इसे दिखाता है।
+- **No counterexample** (कोई प्रति-उदाहरण नहीं मिला), inputs की संख्या, seed और उनकी सीमाओं के साथ।
+- **Inconclusive** (अनिर्णीत), जब original ने ही तुलना के लिए कुछ नहीं दिया।
+
+इनमें से कोई भी यह नहीं कहता कि दो functions equivalent हैं।
+
+## Benchmark
+
+केवल वही candidates मापे जाते हैं जो refuted नहीं हुए।
+
+- **Randomized blocks।** हर block हर candidate को एक बार, एक नए क्रम में चलाता है, ताकि मशीन की व्यस्तता का कोई पल उसी candidate के ख़िलाफ़ न गिना जाए जो उस समय चल रहा था।
+- **Original दो बार।** हर block में उसे उसी के मुकाबले मापा जाता है। अगर दोनों में 5% से ज़्यादा का अंतर हो, तो वह run कुछ तय नहीं करता।
+- **Intervals।** हर candidate की तुलना उसी block के original से की जाती है, और उसे 95% bootstrap interval मिलता है।
+
+किसी बदलाव की सिफ़ारिश तब की जाती है जब उसका पूरा interval noise से परे हो और वह कम से कम 5% बचाए। बराबर तेज़ candidates में सबसे छोटा बदलाव जीतता है।
+
+## क्या रखा जाता है
+
+Functions, candidates, verdicts, हर run और हर proposal project के `.akasha/akasha.sqlite` में जाते हैं, जिसे Git ignore करता है। Records की key उनका content है: दो बार analyze करने से कुछ भी दो बार store नहीं होता, और दोबारा मापने से एक run जुड़ता है।
+
+`inspect` उसी आकार के function के पिछले results दिखाता है, साथ में यह भी कि यहाँ से क्या अलग है, जैसे processor या input size। यह नहीं कहता कि जो वहाँ सबसे अच्छा था वही यहाँ भी सबसे अच्छा है।

@@ -1,0 +1,89 @@
+---
+sourceHash: 5bd1e98c13d1
+title: 多语言与重构
+seoTitle: Akasha — 其他语言的候选，以及应用改动
+description: 把一个 TypeScript 函数与 Blood、Rust 和 C 比较，并把提案从证据带到源码，再带回来。
+---
+
+## 其他语言的候选
+
+实验文件指明函数，并加入规则写不出来的实现：
+
+```ts nocheck title="sum.akasha.ts"
+import {defineExperiment} from 'bunny-akasha';
+
+const sum = {symbol: 'sum_squares', params: ['f64[]'], returns: 'f64'} as const;
+
+export default defineExperiment({
+  target: './sum.ts#sumSquares',
+  candidates: [
+    {
+      label: 'Blood library',
+      language: 'blood',
+      backend: 'ffi',
+      source: './sum.blood',
+      interface: sum
+    },
+    {label: 'Blood program', language: 'blood', backend: 'process', source: './program.blood'}
+  ]
+});
+```
+
+```bash
+bun bin/akasha.ts experiment sum.ts --with sum.akasha.ts --root examples/polyglot
+```
+
+对于 Akasha 自己无法生成的类型，它还可以导出 `inputs`，一个生成参数的函数。
+
+有三件事是分开记录的：源语言、实现语言，以及运行它的后端。Rust 作为库与 Rust 作为程序之间的差别，比 Rust 与 C 之间的差别更大。
+
+| 后端      | 跨越边界的内容                     | 测试所用                |
+| --------- | ---------------------------------- | ----------------------- |
+| `process` | 每行一个 JSON 请求和一个 JSON 回答 | Blood、Rust、TypeScript |
+| `ffi`     | 数字和数字数组，通过 C 接口        | Blood、Rust、C          |
+| `wasm`    | 同样的数字，复制到模块的内存中     | Blood、C                |
+
+Node-API 和 WASI 在计划之中。Rust 到 WebAssembly 会被拒绝，因为它需要一个 Akasha 不会安装的编译目标。
+
+原生代码在子进程中运行，所以崩溃只是一个结果，而不是 Akasha 的终结。编译器只会被查找，绝不会被安装；`akasha runtimes` 会列出这台机器上有什么。
+
+### 边界的代价
+
+仓库中的示例（1,000 个数字的平方和）在一台笔记本电脑（Core Ultra 9 185H、Windows、Bun 1.5.0）上记录下来的一次运行：
+
+| 实现                          | 每次调用的时间 | 与原始实现相比 |
+| ----------------------------- | -------------- | -------------- |
+| TypeScript，`map` 和 `reduce` | 2.84 µs        |                |
+| Rust 库                       | 1.37 µs        | −52%           |
+| C 库                          | 1.37 µs        | −53%           |
+| Blood 库                      | 1.40 µs        | −51%           |
+| C 编译为 WebAssembly          | 0.87 µs        | −70%           |
+| Blood 编译为 WebAssembly      | 0.83 µs        | −71%           |
+| Rust 程序                     | 59.8 µs        | 耗时为 22 倍   |
+| Blood 程序                    | 67.1 µs        | 耗时为 24 倍   |
+
+对于这么小的函数，程序那几行就是 JSON 和管道的代价。当工作耗时远长于消息传递时，使用程序才划算。在更换语言之前，先再试试原始实现：在同一台笔记本电脑上更早的一次运行中，一个普通的 TypeScript 循环也比原始实现少用了 70% 的时间。
+
+<Callout title="Blood 是可选的" tone="note">
+  Blood 0.0.26 处于 pre-alpha 阶段。Akasha 支持其测试用该版本构建的内容：一个程序、一个 C 库 和一个
+  WebAssembly 模块。没有安装 Blood 时，其他一切照常工作。
+</Callout>
+
+## 从证据到源码
+
+一个提案会经历四种状态，每一步都是一条单独的命令：
+
+| 状态          | 含义                               |
+| ------------- | ---------------------------------- |
+| `validated`   | 一次实验未发现差异。什么都没有改变 |
+| `approved`    | 有人同意了。什么都没有改变         |
+| `applied`     | 文件中是新的文本                   |
+| `rolled-back` | 文件中重新是先前的文本             |
+
+- **只写入审阅过的内容。** 如果文件在分析之后发生了变化，`apply` 会拒绝执行。
+- **格式保持不变。** 只替换被改写的代码。它周围的注释、换行符和缩进都会保留。
+- **可以由测试来决定。** 使用 `--test "bun test"` 时，该命令会在改动之后运行，一旦失败就把文件恢复原样。
+- **重复执行是安全的。** 应用两次时，第二次不会改变任何东西。
+- **撤销不会毁掉工作成果。** 如果文件在改动之后被编辑过，`rollback` 会拒绝执行。
+
+已推翻的候选不能被提出。其他语言的候选也不能被应用：它会改变项目的构建、交付和调用方式，所以 Akasha 只报告它，把这个决定留给人。
