@@ -369,7 +369,7 @@ export async function runExperiment(
     genomes: readonly Genome[],
     generation: number,
   ): Promise<Map<string, Score>> => {
-    report("validating", `generation ${generation + 1}: ${genomes.length} candidates`)
+    report("validating", `generation ${generation + 1}, new candidates: ${genomes.length}`)
     const usable = new Map<string, string>()
     const made: string[] = []
     for (const genome of genomes) {
@@ -500,7 +500,7 @@ export async function runExperiment(
     .sort((a, b) => scoreOf(a) - scoreOf(b))
   const finalists = [...[...lastFront, ...others].slice(0, MAX_FINALISTS), ...always.filter(passed)]
   if (benchmark && finalists.length > 0) {
-    report("measuring", `${finalists.length} candidates in ${definition.blocks} blocks`)
+    report("measuring", `measuring in ${definition.blocks} blocks, candidates: ${finalists.length}`)
     runs.push(
       await measure(bench, finalists, originalId, artifacts, {
         inputs: benchInputs,
