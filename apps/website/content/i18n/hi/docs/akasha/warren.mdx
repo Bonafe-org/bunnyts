@@ -1,0 +1,55 @@
+---
+sourceHash: 1a1b2b84b70c
+title: Warren में Akasha
+seoTitle: Bunny Warren में Akasha — task के रूप में प्रयोग, मंज़ूरी के बाद बदलाव
+description: एक worker जो Akasha के प्रयोगों को Warren के task के रूप में चलाता है, और बदलाव तभी लिखता है जब किसी व्यक्ति ने उसे वहाँ मंज़ूर किया हो।
+---
+
+Akasha अकेले काम करता है। जब कोई टीम पहले से [Warren](/docs/warren) इस्तेमाल करती है, तो एक अलग worker, [`apps/warren-akasha`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-akasha), लोगों और agents को task के रूप में विश्लेषण और प्रयोग माँगने देता है। न Warren इस पर निर्भर है, न Akasha।
+
+```text
+akasha.experiment ──► akasha.refactor.propose ──► akasha.refactor.apply
+candidates, evidence  a diff                      waits for a person in Warren
+```
+
+## Tasks
+
+| प्रकार                    | यह क्या करता है                                                                                |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `akasha.analyze`          | उन जगहों की सूची देता है जिन्हें कोई नियम फिर से लिख सकता है। प्रोजेक्ट का कोई code नहीं चलाता |
+| `akasha.experiment`       | एक function के लिए विकल्प बनाता, जाँचता और मापता है                                            |
+| `akasha.report`           | सहेजा हुआ प्रयोग लौटाता है                                                                     |
+| `akasha.refactor.propose` | diff लौटाता है, और वह task माँगता है जो उसे लागू करेगा                                         |
+| `akasha.refactor.apply`   | किसी व्यक्ति के इस task को मंज़ूर करने के बाद बदलाव लिखता है                                   |
+
+```json
+{
+  "kind": "akasha.experiment",
+  "requiredLabels": ["akasha:shop"],
+  "input": {"root": "shop", "file": "src/users.ts", "functionName": "adultNames"}
+}
+```
+
+`root` worker की policy फ़ाइल का एक नाम है, कभी कोई path नहीं। प्रगति, नतीजे और फ़ैसले Warren के panel और event log में किसी भी दूसरे task की तरह दिखते हैं।
+
+## फ़ैसला कौन करता है
+
+लागू करना तब तक बंद रहता है जब तक operator उसे किसी प्रोजेक्ट के लिए चालू न करे, और Warren को अगले task की अनुमति देनी होती है:
+
+```bash
+WARREN_EXECUTION_PROPOSE_KINDS=akasha.refactor.apply
+```
+
+जो task फ़ाइल को बदलेगा उसमें diff होता है, और Warren उसे तब तक रोके रखता है जब तक कोई व्यक्ति उसे मंज़ूर या अस्वीकार न करे। कुछ भी लिखने से पहले worker जाँचता है कि:
+
+- किसी व्यक्ति ने ठीक इसी task पर फ़ैसला किया है। सीधे बनाया गया task अस्वीकार होता है, चाहे उसे किसी ने भी बनाया हो;
+- task में दिया गया diff वही है जिसे Akasha लागू करेगा;
+- फ़ाइल में अब भी वही text है जिसका विश्लेषण हुआ था।
+
+Policy में एक test command दिया जा सकता है। अगर वह बदलाव के बाद विफल होता है, तो फ़ाइल पहले जैसी कर दी जाती है और task विफल हो जाता है।
+
+## यह क्या नहीं करता
+
+- **यह sandbox नहीं है।** प्रयोग प्रोजेक्ट का code worker के अधिकारों के साथ चलाता है, जैसे कोई test run चलाता।
+- **यह task में code नहीं लेता।** अनुरोध उसी code का नाम देता है जो पहले से प्रोजेक्ट में है, और बाकी कोई भी field अस्वीकार होता है।
+- **Warren को सारांश मिलता है।** पूरा evidence प्रोजेक्ट के `.akasha/` में रहता है, क्योंकि Warren के पास artifacts रखने की जगह नहीं है।

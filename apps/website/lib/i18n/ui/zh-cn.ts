@@ -87,6 +87,7 @@ export const ui: UiCopy = {
       akasha: "概览",
       "akasha/how-it-works": "工作原理",
       "akasha/polyglot-and-refactoring": "多语言与重构",
+      "akasha/warren": "Warren 中的 Akasha",
     },
   },
   doc: {

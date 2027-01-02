@@ -1,0 +1,55 @@
+---
+sourceHash: 1a1b2b84b70c
+title: Akasha no Warren
+seoTitle: Akasha no Bunny Warren — experimentos como tarefas, mudanças com aprovação
+description: Um worker que executa os experimentos do Akasha como tarefas do Warren e só grava uma mudança depois que uma pessoa a aprovou ali.
+---
+
+O Akasha funciona sozinho. Quando uma equipe já usa o [Warren](/docs/warren), um worker separado, [`apps/warren-akasha`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-akasha), permite que pessoas e agentes peçam análises e experimentos como tarefas. Nem o Warren nem o Akasha dependem dele.
+
+```text
+akasha.experiment ──► akasha.refactor.propose ──► akasha.refactor.apply
+candidates, evidence  a diff                      waits for a person in Warren
+```
+
+## Tarefas
+
+| Tipo                      | O que faz                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `akasha.analyze`          | Lista os lugares que uma regra poderia reescrever. Não executa código do projeto |
+| `akasha.experiment`       | Gera, verifica e mede candidatos para uma função                                 |
+| `akasha.report`           | Retorna um experimento armazenado                                                |
+| `akasha.refactor.propose` | Retorna o diff e pede a tarefa que o aplicaria                                   |
+| `akasha.refactor.apply`   | Grava a mudança, depois que uma pessoa aprovou esta tarefa                       |
+
+```json
+{
+  "kind": "akasha.experiment",
+  "requiredLabels": ["akasha:shop"],
+  "input": {"root": "shop", "file": "src/users.ts", "functionName": "adultNames"}
+}
+```
+
+`root` é um nome do arquivo de política do worker, nunca um caminho. Progresso, resultados e decisões aparecem no painel e no log de eventos do Warren como os de qualquer outra tarefa.
+
+## Quem decide
+
+Aplicar fica desligado até o operador ligar para um projeto, e o Warren precisa permitir a tarefa seguinte:
+
+```bash
+WARREN_EXECUTION_PROPOSE_KINDS=akasha.refactor.apply
+```
+
+A tarefa que mudaria o arquivo contém o diff, e o Warren a retém até que uma pessoa a aprove ou rejeite. Antes de gravar qualquer coisa, o worker confere que:
+
+- uma pessoa decidiu sobre exatamente esta tarefa. Uma criada diretamente é recusada, não importa por quem;
+- o diff na tarefa é o que o Akasha aplicaria;
+- o arquivo ainda tem o texto que foi analisado.
+
+A política pode indicar um comando de teste. Se ele falhar depois da mudança, o arquivo volta ao que era e a tarefa falha.
+
+## O que ele não faz
+
+- **Não é uma sandbox.** Um experimento executa o código do projeto com os direitos do worker, como faria uma execução de testes.
+- **Não aceita código em uma tarefa.** Um pedido nomeia código que já está no projeto, e qualquer outro campo é recusado.
+- **O Warren recebe um resumo.** A evidência completa fica em `.akasha/` no projeto, porque o Warren não tem onde guardar artefatos.

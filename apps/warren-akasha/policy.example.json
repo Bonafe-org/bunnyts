@@ -1,0 +1,9 @@
+{
+  "roots": {
+    "shop": {
+      "path": "/srv/repos/shop",
+      "apply": { "test": ["bun", "test"] }
+    },
+    "site": { "path": "/srv/repos/site" }
+  }
+}

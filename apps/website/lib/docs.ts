@@ -208,6 +208,7 @@ const GUIDE_NAV: readonly Omit<DocNavGroup, "section">[] = [
         title: "Polyglot & Refactoring",
         href: "/docs/akasha/polyglot-and-refactoring",
       },
+      { slug: "akasha/warren", title: "Akasha in Warren", href: "/docs/akasha/warren" },
     ],
   },
 ]
