@@ -14,6 +14,7 @@ export const en: UiCopy = {
       packages: "Packages",
       explorer: "Explorer",
       playground: "Playground",
+      akasha: "Akasha",
     },
   },
   nav: {

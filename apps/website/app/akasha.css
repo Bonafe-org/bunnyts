@@ -1,0 +1,439 @@
+/*
+ * The Akasha Lab. Its accent is violet, and only here: the exception is written down in
+ * docs/brand.md. Everything else comes from the platform's tokens in platform.css.
+ */
+.akasha-lab {
+  --ak-accent: #a78bfa;
+  --p-accent: var(--ak-accent);
+  --accent: var(--ak-accent);
+  /* Some components read the theme's copy, which :root has already resolved to red. */
+  --color-accent: var(--ak-accent);
+  --accent-hover: #c4b5fd;
+  --accent-foreground: #0b0b0c;
+  --focus: var(--ak-accent);
+  /* HeroUI writes text in --muted; on this site that name is a background. */
+  --muted: var(--p-muted);
+  --color-muted: var(--p-muted);
+
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding: 3rem 1.5rem 6rem;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--p-muted);
+}
+html[data-theme="light"] .akasha-lab {
+  --ak-accent: #6d28d9;
+  --accent-hover: #5b21b6;
+  --accent-foreground: #ffffff;
+}
+
+.akasha-lab :is(h1, h2, h3, strong) {
+  color: var(--p-text);
+  font-weight: 500;
+}
+.akasha-lab h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.5rem + 1.8vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.akasha-lab h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+.akasha-lab h3 {
+  margin-bottom: 0.25rem;
+  font-size: 15px;
+}
+.akasha-lab p {
+  max-width: 46rem;
+}
+.akasha-lab a {
+  color: var(--ak-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.akasha-lab code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+.akasha-lab details {
+  margin-top: 0.5rem;
+  font-size: 14px;
+}
+.akasha-lab summary {
+  cursor: pointer;
+}
+.akasha-lab details ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.ak-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.ak-hero .ak-tagline {
+  font-size: 1.125rem;
+  color: var(--ak-accent);
+}
+.ak-note {
+  font-size: 13px;
+  color: var(--p-muted);
+}
+.ak-section,
+.ak-stack {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.ak-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+.ak-segment {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Choices: the examples, and the candidates of one. */
+.ak-examples,
+.ak-choices {
+  display: grid;
+  gap: 0.5rem;
+}
+.ak-examples {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+.ak-choices {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+:is(.ak-examples, .ak-choices) button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--p-line);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+:is(.ak-examples, .ak-choices) button:hover {
+  background: var(--p-hover);
+}
+:is(.ak-examples, .ak-choices) button[aria-pressed="true"] {
+  border-color: var(--ak-accent);
+  background: var(--p-surface);
+}
+.ak-examples strong {
+  font-size: 14px;
+}
+.ak-name {
+  display: flex;
+  flex-direction: column;
+  color: var(--p-text);
+}
+
+.ak-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 13px;
+  color: var(--p-muted);
+}
+.ak-verdict[data-kind="no-counterexample"] svg {
+  color: var(--success);
+}
+.ak-verdict[data-kind="refuted"] svg {
+  color: var(--danger);
+}
+
+/* Code */
+.ak-code {
+  min-width: 0;
+  border: 1px solid var(--p-line);
+  background: var(--p-surface);
+}
+.ak-code figcaption {
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--p-line);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--p-muted);
+}
+/* HeroUI Pro has a .code-block of its own, with a surface and a margin. */
+.ak-code .code-block,
+.ak-code pre {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
+}
+.ak-code .code-block {
+  padding: 0;
+}
+.ak-code [data-pick] span[data-at] {
+  cursor: pointer;
+}
+.ak-code span[data-tone="found"] {
+  background: color-mix(in srgb, var(--ak-accent) 20%, transparent);
+}
+.ak-code span[data-tone="selected"] {
+  background: color-mix(in srgb, var(--ak-accent) 42%, transparent);
+}
+.ak-code .line[data-change="+"] {
+  border-left-color: var(--success);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+}
+.ak-code .line[data-change="-"] {
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+.ak-tree {
+  max-height: 34rem;
+  overflow: auto;
+  padding: 0.5rem;
+  border: 1px solid var(--p-line);
+}
+.ak-node {
+  display: inline-flex;
+  gap: 0.5rem;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.ak-node code {
+  color: var(--ak-accent);
+}
+
+.ak-found,
+.ak-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.ak-facts {
+  display: grid;
+  gap: 0.25rem 1rem;
+  margin-top: 0.5rem;
+  font-size: 14px;
+}
+.ak-facts dt {
+  font-size: 13px;
+}
+.ak-facts dd {
+  color: var(--p-text);
+  font-variant-numeric: tabular-nums;
+}
+.ak-step .ak-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+}
+.ak-step .ak-facts dd {
+  font-size: 1.25rem;
+}
+.ak-step {
+  /* The tallest step's height, so that changing steps does not move the page. */
+  min-height: 9rem;
+}
+.ak-try {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.ak-try-input {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.ak-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.ak-problem {
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--danger);
+  color: var(--p-text);
+}
+.ak-command {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.ak-command code {
+  color: var(--p-text);
+}
+.ak-decision {
+  padding-left: 1rem;
+  border-left: 2px solid var(--p-line-strong);
+}
+.ak-decision[data-kind="adopt"] {
+  border-left-color: var(--ak-accent);
+}
+
+/* Tables that are also charts: the middle column draws what the last one says. */
+.ak-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.ak-table th,
+.ak-table td {
+  padding: 0.5rem 1rem 0.5rem 0;
+  border-bottom: 1px solid var(--p-line);
+  text-align: left;
+  font-weight: 400;
+}
+.ak-table thead th {
+  font-size: 13px;
+}
+.ak-table tbody th button {
+  text-align: left;
+  color: var(--p-text);
+  cursor: pointer;
+}
+.ak-table tbody th button:hover {
+  color: var(--ak-accent);
+}
+.ak-table tbody th button .ak-note {
+  margin-left: 0.5rem;
+}
+.ak-table tr[data-selected] {
+  background: var(--p-surface);
+}
+.ak-table tr[data-selected] th {
+  box-shadow: inset 2px 0 var(--ak-accent);
+}
+.ak-table tbody th:first-child {
+  padding-left: 0.75rem;
+}
+.ak-number {
+  font-variant-numeric: tabular-nums;
+  color: var(--p-text);
+}
+.ak-wide {
+  width: 45%;
+}
+.ak-plot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 1.25rem;
+}
+.ak-plot > * {
+  position: absolute;
+}
+.ak-plot-noise {
+  inset-block: 0;
+  background: color-mix(in srgb, var(--p-subtle) 30%, transparent);
+}
+.ak-plot-zero {
+  inset-block: -0.25rem;
+  width: 1px;
+  background: var(--p-subtle);
+}
+.ak-plot-range {
+  height: 2px;
+  background: var(--ak-accent);
+}
+.ak-plot-dot {
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border: 2px solid var(--p-bg);
+  border-radius: 999px !important;
+  background: var(--ak-accent);
+}
+.ak-plot-dot[data-original] {
+  background: var(--p-subtle);
+}
+.ak-plot-off {
+  right: 0;
+  color: var(--ak-accent);
+}
+.ak-plot .ak-plot-bar {
+  position: static;
+  height: 0.625rem;
+  min-width: 2px;
+  background: var(--ak-accent);
+}
+.ak-plot .ak-plot-bar[data-original] {
+  background: var(--p-subtle);
+}
+.ak-plot .ak-plot-bar[data-crossing] {
+  margin-left: 2px;
+  background: color-mix(in srgb, var(--ak-accent) 40%, var(--p-bg));
+}
+.ak-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-block: 0.5rem;
+  font-size: 13px;
+}
+.ak-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.5rem;
+  background: var(--ak-accent);
+}
+.ak-legend span[data-original]::before {
+  background: var(--p-subtle);
+}
+.ak-legend span[data-crossing]::before {
+  background: color-mix(in srgb, var(--ak-accent) 40%, var(--p-bg));
+}
+
+.ak-warren {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.ak-warren code {
+  color: var(--p-text);
+}
+
+@media (max-width: 63.99rem) {
+  .ak-columns,
+  .ak-warren {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 39.99rem) {
+  .akasha-lab {
+    padding: 2rem 1rem 5rem;
+  }
+  .ak-wide,
+  .ak-chart-note {
+    display: none;
+  }
+  .ak-examples {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Six labels do not fit: only the current step shows its own, and the rest keep theirs for screen readers. */
+  .ak-stepper [data-slot="stepper-step"]:not([data-status="active"]) [data-slot="stepper-content"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

@@ -31,6 +31,8 @@ ignorePatterns = [
   "apps/website/content/**/*.mdx",
   "docs/experiments/results",
   "apps/examples/expo/src/api",
+  "apps/akasha/examples",
+  "apps/website/lib/akasha/recorded.json",
 ]
 
 [lint]

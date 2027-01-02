@@ -1,0 +1,210 @@
+/** The lab in Brazilian Portuguese. */
+import type { LabCopy } from "./types"
+
+export const copy: LabCopy = {
+  title: "Akasha Lab",
+  tagline: "Entender. Experimentar. Evoluir.",
+  description:
+    "Veja como o Akasha reescreve uma função, tenta provar que cada versão está errada, mede as que sobrevivem e propõe uma mudança com as evidências.",
+  intro:
+    "O Akasha não supõe que o código seja ótimo. Ele escreve alternativas, tenta provar que cada uma está errada e mede só as que sobrevivem. Todo resultado abaixo vem de uma execução real.",
+  readDocs: "Ler a documentação",
+  recorded:
+    "Gravado em {date} em um laptop: {cpu}, {platform}, Bun {bun}. Outra máquina dá outros tempos.",
+  engineLanguage: "As mensagens do próprio Akasha estão em inglês, como na ferramenta.",
+  example: "Exemplo",
+  examples: {
+    "adult-names": {
+      title: "Filtrar e depois mapear",
+      text: "Duas passagens e um array jogado fora.",
+    },
+    "age-by-name": {
+      title: "Spread no reduce",
+      text: "A correção popular erra para um nome.",
+    },
+    "shared-tags": {
+      title: "Busca dentro de um laço",
+      text: "Um array é percorrido a cada elemento.",
+    },
+    "order-report": {
+      title: "Seis lugares de uma vez",
+      text: "Combinações demais para tentar todas.",
+    },
+    "days-to-ms": {
+      title: "Nada a ganhar",
+      text: "Uma reescrita correta e inútil.",
+    },
+    "sum-squares": {
+      title: "Outras linguagens",
+      text: "A mesma função em Rust, C e Blood.",
+    },
+  },
+  pipeline: {
+    title: "Como funciona",
+    hint: "Escolha um passo para ver o que ele fez no exemplo acima.",
+    steps: {
+      analyze: {
+        title: "Analisar",
+        text: "Lê o código e seus tipos e lista os lugares que uma regra poderia reescrever. Nada é executado.",
+      },
+      generate: {
+        title: "Gerar",
+        text: "Aplica as regras em todas as combinações, ou faz uma busca quando são muitas. Ideias de uma pessoa ou de um modelo entram como arquivos.",
+      },
+      validate: {
+        title: "Validar",
+        text: "Confere os tipos e depois compara resultados, erros e efeitos colaterais em entradas geradas. Uma diferença basta para descartar um candidato.",
+      },
+      measure: {
+        title: "Medir",
+        text: "Mede os sobreviventes em blocos aleatorizados, com o original medido duas vezes para conhecer o ruído.",
+      },
+      decide: {
+        title: "Decidir",
+        text: "Recomenda uma mudança só quando o intervalo inteiro é melhor que o ruído. Manter o original é um resultado normal.",
+      },
+      propose: {
+        title: "Propor",
+        text: "Escreve um diff com as evidências. O arquivo só muda depois que alguém aprova e aplica.",
+      },
+    },
+    facts: {
+      places: "Lugares encontrados",
+      space: "Combinações possíveis",
+      tried: "Candidatos",
+      refuted: "Refutados",
+      survived: "Sem diferença encontrada",
+      inputs: "Entradas para cada um",
+      blocks: "Blocos",
+      measured: "Medidos",
+      proposal: "Mudança proposta",
+      yes: "Sim",
+      no: "Não",
+    },
+  },
+  view: "Visão",
+  views: {
+    playground: "Playground",
+    tree: "Árvore sintática",
+    experiment: "Experimento",
+    polyglot: "Poliglota",
+    refactoring: "Refatoração",
+  },
+  verdicts: {
+    original: "Original",
+    "no-counterexample": "Sem diferença encontrada",
+    refuted: "Refutado",
+    inconclusive: "Inconclusivo",
+  },
+  playground: {
+    original: "Original",
+    candidates: "Candidatos",
+    found: "O que as regras encontraram",
+    nothingFound: "Nenhuma regra se aplica a esta função.",
+    requires: "Só se aplica quando",
+    limits: "A que as entradas se limitaram",
+    noDifference:
+      "Nenhuma diferença em {cases} entradas a partir da semente {seed}. Isso não é uma prova.",
+    refuted: "Este candidato não se comporta como o original.",
+    input: "Entrada",
+    expected: "O original retorna",
+    actual: "O candidato retorna",
+    tryTitle: "Teste uma entrada",
+    tryText: "Executa o original e o candidato escolhido uma vez, aqui no seu navegador.",
+    tryLabel: "Argumentos, como um array JSON",
+    run: "Comparar",
+    reset: "Restaurar",
+    invalid: "Escreva os argumentos como um array JSON.",
+    same: "Mesmo resultado para esta entrada",
+    different: "Resultados diferentes",
+    notInBrowser: "Este candidato é código nativo, então não pode ser executado aqui.",
+  },
+  tree: {
+    text: "Escolha um nó para ver seu código, ou clique no código para encontrar o nó.",
+    label: "Árvore sintática",
+    places: "Lugares que uma regra poderia reescrever",
+  },
+  experiment: {
+    caption: "Candidatos medidos",
+    measure: "Medida",
+    relative: "Em relação ao original",
+    time: "Tempo por chamada",
+    memory: "Memória por chamada",
+    candidate: "Candidato",
+    noise: "A faixa cinza é o original medido contra si mesmo: o ruído desta execução.",
+    notMeasured: "Não medido",
+    blocksTitle: "Bloco a bloco",
+    blocksText:
+      "Tempo de uma chamada em cada bloco. Cada bloco executa todos os candidatos em uma nova ordem aleatória.",
+    block: "Bloco",
+    decision: "Decisão",
+    kinds: {
+      adopt: "Mudança recomendada",
+      "keep-original": "Manter o original",
+      "no-decision": "Sem decisão",
+    },
+    search: "Busca",
+    generation: "Geração",
+    newCandidates: "Novos candidatos",
+    bestSoFar: "Mais rápido até aqui",
+    log: "Registro da execução",
+    nothingMeasured: "Nenhum candidato passou pela validação, então nada foi medido.",
+  },
+  polyglot: {
+    text: "Uma função em quatro linguagens, chamada a partir do Bun. Esta visão sempre mostra o exemplo “Outras linguagens”.",
+    filter: "Chamada como",
+    all: "Todas",
+    ffi: "Biblioteca",
+    wasm: "WebAssembly",
+    process: "Programa",
+    implementation: "Implementação",
+    perCall: "Tempo por chamada",
+    kernel: "A função em si",
+    crossing: "Ida e volta",
+    unsplit: "Sem distinção",
+    coldStart: "Primeira partida",
+    source: "Código",
+    note: "As funções nativas levam mais ou menos o mesmo tempo. O que muda é o custo de chamá-las, e um programa separado custa muito mais do que economiza aqui.",
+  },
+  refactoring: {
+    simulated:
+      "Simulado aqui: o diff é real e nenhum arquivo muda. Os comandos fazem o mesmo no seu projeto.",
+    states: {
+      validated: "Validada",
+      approved: "Aprovada",
+      applied: "Aplicada",
+      "rolled-back": "Desfeita",
+    },
+    approve: "Aprovar",
+    apply: "Aplicar",
+    rollback: "Desfazer",
+    restart: "Recomeçar",
+    edited: "Alguém edita o arquivo nesse meio-tempo",
+    change: "Mudança proposta",
+    file: "O arquivo agora",
+    command: "Comando",
+    conflict: "Recusado",
+    nothing: "Este experimento não propõe nenhuma mudança.",
+    seeProposal: "Ver um que propõe",
+  },
+  warren: {
+    title: "No Warren",
+    text: "O Akasha funciona sozinho. Um worker separado permite que pessoas e agentes peçam experimentos como tarefas do Warren, e lá uma mudança espera por uma pessoa.",
+    illustrative: "Ilustração, não uma gravação.",
+    steps: [
+      {
+        title: "akasha.experiment",
+        text: "Um agente pede um experimento em uma função de um projeto que o operador listou.",
+      },
+      {
+        title: "akasha.refactor.propose",
+        text: "O worker retorna o diff e pede a tarefa que o aplicaria.",
+      },
+      {
+        title: "akasha.refactor.apply",
+        text: "O Warren a retém até uma pessoa aprovar ou rejeitar. Agentes não podem aprovar.",
+      },
+    ],
+    link: "Akasha no Warren",
+  },
+}

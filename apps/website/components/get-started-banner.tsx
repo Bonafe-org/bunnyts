@@ -11,7 +11,7 @@ import { CREATE_CMD, trackCommandCopied } from "./create-command"
 
 const DISMISS_KEY = "bunny:get-started-banner:dismissed"
 /** Working surfaces where a floating card would sit on top of what the reader is doing. */
-const HIDDEN_ON = ["/explorer", "/playground", "/learn"]
+const HIDDEN_ON = ["/explorer", "/playground", "/learn", "/akasha"]
 
 export function GetStartedBanner() {
   const rawPathname = usePathname()

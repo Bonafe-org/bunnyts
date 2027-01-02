@@ -13,6 +13,7 @@ export interface UiCopy {
       readonly packages: string
       readonly explorer: string
       readonly playground: string
+      readonly akasha: string
     }
   }
   readonly nav: {

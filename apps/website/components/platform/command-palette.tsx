@@ -37,6 +37,7 @@ function quickLinks(copy: UiCopy) {
     { href: "/explorer", label: quick.explorer, hint: tabs.explorer },
     { href: "/learn", label: quick.learn, hint: tabs.learn },
     { href: "/playground", label: quick.playground, hint: quick.runCode },
+    { href: "/akasha", label: "Akasha Lab", hint: tabs.akasha },
   ]
 }
 

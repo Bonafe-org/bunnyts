@@ -1,0 +1,11 @@
+# The website shows these files, so they follow its code style, as apps/website/content does.
+[fmt]
+printWidth = 100
+tabWidth = 2
+useTabs = false
+semi = true
+singleQuote = true
+bracketSpacing = false
+trailingComma = "none"
+arrowParens = "always"
+endOfLine = "lf"
