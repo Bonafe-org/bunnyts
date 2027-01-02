@@ -1,7 +1,7 @@
 /**
  * Indexes one repository into Warren and prints what the run did.
  *
- *   WARREN_URL=http://127.0.0.1:7500 WARREN_TOKEN=wrn_... WARREN_PROJECT_ID=<uuid> \
+ *   WARREN_URL=http://127.0.0.1:2999 WARREN_TOKEN=wrn_... WARREN_PROJECT_ID=<uuid> \
  *   WARREN_INDEX_NAME=bunnyts WARREN_INDEX_ROOT=/srv/repos/bunnyts bun src/index/main.ts [--full]
  */
 import { isAbsolute } from "node:path"

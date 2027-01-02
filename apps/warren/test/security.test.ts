@@ -151,15 +151,15 @@ describe("transport rules", () => {
     for (const ok of [
       "https://warren.example/",
       "wss://warren.example/v1/worker/connect",
-      "http://127.0.0.1:7500",
-      "ws://localhost:7500/v1/worker/connect",
-      "http://[::1]:7500",
+      "http://127.0.0.1:2999",
+      "ws://localhost:2999/v1/worker/connect",
+      "http://[::1]:2999",
     ]) {
       expect(() => assertTokenSafeUrl(ok)).not.toThrow()
     }
     for (const bad of [
       "http://warren.example/",
-      "ws://10.0.0.5:7500/v1/worker/connect",
+      "ws://10.0.0.5:2999/v1/worker/connect",
       "http://127.0.0.1.evil.example/",
       "http://localhost.evil.example/",
       "ftp://127.0.0.1/",
@@ -196,7 +196,7 @@ describe("transport rules", () => {
 describe("cross-origin access", () => {
   const DOCS = "https://docs.example"
   const ask = (origin: string | null, init: RequestInit = {}) =>
-    new Request("http://127.0.0.1:7500/v1/projects", {
+    new Request("http://127.0.0.1:2999/v1/projects", {
       ...init,
       headers: { ...(origin !== null && { origin }), ...(init.headers as Record<string, string>) },
     })
@@ -225,12 +225,12 @@ describe("cross-origin access", () => {
       "https://DOCS.example",
       "https://*.example",
       "http://docs.example",
-      "http://192.168.1.10:2999",
+      "http://192.168.1.10:2998",
       `https://user:${SECRET}@docs.example`,
     ]) {
       let message = ""
       try {
-        loadConfig({ ...env, WARREN_CORS_ORIGINS: `http://127.0.0.1:2999,${bad}` })
+        loadConfig({ ...env, WARREN_CORS_ORIGINS: `http://127.0.0.1:2998,${bad}` })
       } catch (err) {
         message = (err as Error).message
       }
@@ -244,17 +244,17 @@ describe("cross-origin access", () => {
   test("listed origins are read as written, loopback http included", () => {
     const c = loadConfig({
       ...env,
-      WARREN_CORS_ORIGINS: " https://docs.example , http://127.0.0.1:2999,http://localhost:3001,",
+      WARREN_CORS_ORIGINS: " https://docs.example , http://127.0.0.1:2998,http://localhost:3001,",
     })
     expect(c.http.corsOrigins).toEqual([
       "https://docs.example",
-      "http://127.0.0.1:2999",
+      "http://127.0.0.1:2998",
       "http://localhost:3001",
     ])
   })
 
   test("only the listed origin that asked is named, never a wildcard or credentials", () => {
-    const cors = createCors([DOCS, "http://127.0.0.1:2999"])
+    const cors = createCors([DOCS, "http://127.0.0.1:2998"])
     const ok = cors.apply(ask(DOCS), new Response("{}"))
     expect(ok.headers.get("access-control-allow-origin")).toBe(DOCS)
     expect(ok.headers.get("access-control-allow-credentials")).toBeNull()

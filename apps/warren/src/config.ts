@@ -21,7 +21,7 @@ const Env = z.object({
     .regex(/^[a-z0-9_-]+$/)
     .default("warren"),
   WARREN_HTTP_HOST: z.string().min(1).default("127.0.0.1"),
-  WARREN_HTTP_PORT: z.coerce.number().int().min(1).max(65535).default(7500),
+  WARREN_HTTP_PORT: z.coerce.number().int().min(1).max(65535).default(2999),
   /** sha256 (hex) of the token for the bootstrap admin actor. Optional. */
   WARREN_BOOTSTRAP_TOKEN_SHA256: z
     .string()

@@ -1,5 +1,5 @@
 ---
-sourceHash: 91f34f60036d
+sourceHash: 2446e2bf09cd
 title: Как работает Warren
 seoTitle: Как работает Bunny Warren — события, аренда, одобрение и бюджеты
 description: Журнал событий, задачи и аренда, одобрение человеком, сообщения, регулятор и записи знаний — с тем, что каждый из них гарантирует, а что нет.
@@ -85,7 +85,7 @@ proposed ──► rejected                      (a person rejected)
 Человек, который является владельцем или участником, может отправить сообщение всему проекту, одному участнику или по поводу одной задачи:
 
 ```bash
-curl -X POST http://127.0.0.1:7500/v1/projects/$PROJECT/interventions \
+curl -X POST http://127.0.0.1:2999/v1/projects/$PROJECT/interventions \
   -H "Authorization: Bearer $WARREN_TOKEN" \
   -d '{"kind":"message","to":{"kind":"task","taskId":"<uuid>"},"text":"Skip the slow tests on this one"}'
 ```
@@ -123,7 +123,7 @@ curl -X POST http://127.0.0.1:7500/v1/projects/$PROJECT/interventions \
 По умолчанию Warren не отвечает ни одной странице в браузере: он не отправляет заголовков CORS. Чтобы разрешить странице обращаться к нему, укажите точный origin страницы при запуске Warren:
 
 ```bash
-WARREN_CORS_ORIGINS=http://127.0.0.1:2999,https://bunnyts.bonafe.org
+WARREN_CORS_ORIGINS=http://127.0.0.1:2998,https://bunnyts.bonafe.org
 ```
 
 - Origin указываются точно. `*` отклоняется при запуске, как и origin без TLS, если это не эта машина.

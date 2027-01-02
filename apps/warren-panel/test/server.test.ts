@@ -6,10 +6,10 @@ import { join } from "node:path"
 import { contentSecurityPolicy, type PanelServer, startPanelServer } from "../src/server.ts"
 
 describe("content security policy", () => {
-  const policy = contentSecurityPolicy(["http://127.0.0.1:7500", "https://warren.example/base"])
+  const policy = contentSecurityPolicy(["http://127.0.0.1:2999", "https://warren.example/base"])
 
   test("the page may call its own server and the listed Warrens, by origin", () => {
-    expect(policy).toContain("connect-src 'self' http://127.0.0.1:7500 https://warren.example;")
+    expect(policy).toContain("connect-src 'self' http://127.0.0.1:2999 https://warren.example;")
   })
 
   test("no script from anywhere else, no frames, no forms posting away", () => {
@@ -47,7 +47,7 @@ describe("serving", () => {
     server = await startPanelServer({
       directory,
       port: 0,
-      warrenUrls: ["http://127.0.0.1:7500"],
+      warrenUrls: ["http://127.0.0.1:2999"],
     })
   })
   afterAll(async () => {
@@ -72,7 +72,7 @@ describe("serving", () => {
       "text/javascript",
     )
     expect(await (await fetch(`${server.url}/config.json`)).json()).toEqual({
-      warrenUrls: ["http://127.0.0.1:7500"],
+      warrenUrls: ["http://127.0.0.1:2999"],
     })
   })
 

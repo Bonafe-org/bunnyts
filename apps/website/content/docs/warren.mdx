@@ -48,7 +48,7 @@ cd apps/warren
 cp .env.example .env          # then replace every CHANGE_ME
 docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
 bun run migrate               # safe to repeat
-bun run start                 # API on 127.0.0.1:7500
+bun run start                 # API on 127.0.0.1:2999
 ```
 
 To get a first admin token, generate a token and its hash with the one-liner in `.env.example`, set `WARREN_BOOTSTRAP_TOKEN_SHA256`, and restart.
@@ -58,7 +58,7 @@ To get a first admin token, generate a token and its hash with the one-liner in 
 There are three views of a running project, and they show the same thing because they share the code that reads the event log:
 
 - **This section of the docs.** With a Warren running on your machine, the top of this page turns into a live panel. See [Live View](/docs/warren/live).
-- **A panel on port 2999**, served from your machine by [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel).
+- **A panel on port 2998**, served from your machine by [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel).
 - **A terminal view**, [`apps/warren-watch`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-watch).
 
 ## What is not built

@@ -117,7 +117,7 @@ nothing in it is stored.
 command, and talks to Warren over the routes above.
 
 ```sh
-WARREN_URL=http://127.0.0.1:7500 WARREN_TOKEN=wrn_... WARREN_PROJECT_ID=<uuid> \
+WARREN_URL=http://127.0.0.1:2999 WARREN_TOKEN=wrn_... WARREN_PROJECT_ID=<uuid> \
 WARREN_INDEX_NAME=bunnyts WARREN_INDEX_ROOT=/srv/repos/bunnyts \
 bun run --cwd apps/warren-compute index        # add --full to send every file again
 ```

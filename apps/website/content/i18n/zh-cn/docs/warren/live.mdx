@@ -1,5 +1,5 @@
 ---
-sourceHash: 42ab248c2499
+sourceHash: 57f7a8cf9187
 title: 实时视图
 seoTitle: 在浏览器中实时观察 Bunny Warren 项目
 description: 把本页连接到你机器上运行的 Warren，实时观察任务、worker 和事件，批准智能体提议的内容，并发送消息。
@@ -16,7 +16,7 @@ description: 把本页连接到你机器上运行的 Warren，实时观察任务
 **1. 允许本页调用你的 Warren。** 除非页面的源已被列出，否则 Warren 不应答任何浏览器页面。把本站的源添加到 `apps/warren/.env` 并重启：
 
 ```bash
-WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2999
+WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2998
 ```
 
 请使用你地址栏中的源。在本地运行文档时，它是 `http://localhost:3001`。
@@ -31,7 +31,7 @@ WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
 
 Warren 向 GitHub 询问那个令牌属于谁，保留登录名和 id，而不保留令牌。没有任何权限的令牌就足够了。本页从不索要 GitHub 令牌。
 
-**4. 填写表单。** 地址默认为 `http://127.0.0.1:7500`。你的浏览器可能会请求访问本地网络中设备的权限：没有这项权限，页面无法连接到你的 Warren。
+**4. 填写表单。** 地址默认为 `http://127.0.0.1:2999`。你的浏览器可能会请求访问本地网络中设备的权限：没有这项权限，页面无法连接到你的 Warren。
 
 ## 你会看到什么
 
@@ -67,7 +67,7 @@ Warren 向 GitHub 询问那个令牌属于谁，保留登录名和 id，而不�
 
 ```bash
 cd apps/warren-panel
-bun run start        # http://127.0.0.1:2999
+bun run start        # http://127.0.0.1:2998
 ```
 
 安装它需要 HeroUI Pro 许可证，因为它是用 HeroUI Pro 组件构建的。
@@ -76,7 +76,7 @@ bun run start        # http://127.0.0.1:2999
 
 ```bash
 cd apps/warren-watch
-WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:7500 --project <project id>
+WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:2999 --project <project id>
 ```
 
 ## 它如何获取数据

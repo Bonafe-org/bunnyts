@@ -51,7 +51,7 @@ Requires Bun 1.5+ and Docker.
 cp .env.example .env          # then replace every CHANGE_ME
 docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
 bun run migrate               # safe to repeat
-bun run start                 # API on 127.0.0.1:7500
+bun run start                 # API on 127.0.0.1:2999
 ```
 
 Bun loads `.env` by itself. To get a first admin token, generate a token and its hash
@@ -131,7 +131,7 @@ CI starts the same compose services in its `warren` job and runs these tests and
 [`apps/warren-watch`](../warren-watch) is a terminal view of a project as things happen:
 workers, tasks with every attempt, and each event in full. It uses this API only.
 
-[`apps/warren-panel`](../warren-panel) is the same view in a browser, on port 2999. A
+[`apps/warren-panel`](../warren-panel) is the same view in a browser, on port 2998. A
 person can also approve, reject and cancel tasks there, and send messages.
 
 ## Documents

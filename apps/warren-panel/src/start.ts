@@ -1,4 +1,4 @@
-/** `bun run start`: builds the page and serves it on http://127.0.0.1:2999. */
+/** `bun run start`: builds the page and serves it on http://127.0.0.1:2998. */
 import { buildPanel, DIST_DIR } from "./build.ts"
 import { DEFAULT_WARREN_URL } from "./client.ts"
 import { DEFAULT_PANEL_PORT, startPanelServer } from "./server.ts"

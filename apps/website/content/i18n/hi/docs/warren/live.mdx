@@ -1,5 +1,5 @@
 ---
-sourceHash: 42ab248c2499
+sourceHash: 57f7a8cf9187
 title: Live View
 seoTitle: Bunny Warren Project को Browser में Live देखें
 description: इस page को अपनी मशीन पर चल रहे Warren से connect करें ताकि tasks, workers और events को होते हुए देख सकें, agents जो propose करते हैं उसे approve कर सकें, और messages भेज सकें।
@@ -16,7 +16,7 @@ description: इस page को अपनी मशीन पर चल रह�
 **1. इस page को अपने Warren को call करने दें।** Warren किसी browser page को तब तक जवाब नहीं देता जब तक उसका origin सूची में न हो। इस site का origin `apps/warren/.env` में जोड़ें और restart करें:
 
 ```bash
-WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2999
+WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2998
 ```
 
 अपनी address bar में दिखने वाला origin इस्तेमाल करें। जब आप docs को locally चलाते हैं तो वह `http://localhost:3001` होता है।
@@ -31,7 +31,7 @@ WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
 
 Warren GitHub से पूछता है कि वह token किसका है, login और id रखता है, और token नहीं रखता। बिना किसी permission वाला token काफ़ी है। यह page कभी GitHub token नहीं माँगता।
 
-**4. Form भरें।** Address का default `http://127.0.0.1:7500` है। आपका browser आपके local network के devices तक पहुँचने की अनुमति माँग सकता है: उसके बिना page आपके Warren तक नहीं पहुँच सकता।
+**4. Form भरें।** Address का default `http://127.0.0.1:2999` है। आपका browser आपके local network के devices तक पहुँचने की अनुमति माँग सकता है: उसके बिना page आपके Warren तक नहीं पहुँच सकता।
 
 ## आप क्या देखते हैं
 
@@ -68,7 +68,7 @@ Warren GitHub से पूछता है कि वह token किसका 
 
 ```bash
 cd apps/warren-panel
-bun run start        # http://127.0.0.1:2999
+bun run start        # http://127.0.0.1:2998
 ```
 
 इसे install करने के लिए HeroUI Pro licence चाहिए, क्योंकि यह HeroUI Pro components से बना है।
@@ -77,7 +77,7 @@ bun run start        # http://127.0.0.1:2999
 
 ```bash
 cd apps/warren-watch
-WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:7500 --project <project id>
+WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:2999 --project <project id>
 ```
 
 ## इसे data कैसे मिलता है

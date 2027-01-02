@@ -13,7 +13,7 @@ describe("config", () => {
     const c = loadConfig(valid)
     expect(c.http).toEqual({
       host: "127.0.0.1",
-      port: 7500,
+      port: 2999,
       tls: undefined,
       trustedProxy: false,
       ratePerMinute: 1200,

@@ -1,5 +1,5 @@
 ---
-sourceHash: 42ab248c2499
+sourceHash: 57f7a8cf9187
 title: Visão ao vivo
 seoTitle: Acompanhe um projeto do Bunny Warren ao vivo no navegador
 description: Conecte esta página a um Warren rodando na sua máquina para acompanhar tarefas, workers e eventos enquanto acontecem, aprovar o que os agentes propõem e enviar mensagens.
@@ -16,7 +16,7 @@ O seu token e os dados do seu projeto vão do seu navegador direto para o seu Wa
 **1. Permita que esta página chame o seu Warren.** O Warren não responde a nenhuma página de navegador a menos que a origem dela esteja listada. Adicione a origem deste site a `apps/warren/.env` e reinicie:
 
 ```bash
-WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2999
+WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2998
 ```
 
 Use a origem que aparece na sua barra de endereços. Quando você roda a documentação localmente, ela é `http://localhost:3001`.
@@ -31,7 +31,7 @@ WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
 
 O Warren pergunta ao GitHub de quem é esse token, guarda o login e o id e não guarda o token. Um token sem permissões basta. Esta página nunca pede um token do GitHub.
 
-**4. Preencha o formulário.** O endereço padrão é `http://127.0.0.1:7500`. O seu navegador pode pedir permissão para acessar dispositivos na sua rede local: sem ela, a página não consegue alcançar o seu Warren.
+**4. Preencha o formulário.** O endereço padrão é `http://127.0.0.1:2999`. O seu navegador pode pedir permissão para acessar dispositivos na sua rede local: sem ela, a página não consegue alcançar o seu Warren.
 
 ## O que você vê
 
@@ -68,7 +68,7 @@ O mesmo painel roda por conta própria, servido somente em `127.0.0.1`, com uma 
 
 ```bash
 cd apps/warren-panel
-bun run start        # http://127.0.0.1:2999
+bun run start        # http://127.0.0.1:2998
 ```
 
 Instalá-lo exige uma licença do HeroUI Pro, porque ele é construído com componentes do HeroUI Pro.
@@ -77,7 +77,7 @@ Há também uma visão no terminal que não precisa de navegador nem de configur
 
 ```bash
 cd apps/warren-watch
-WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:7500 --project <project id>
+WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:2999 --project <project id>
 ```
 
 ## Como ele obtém os dados

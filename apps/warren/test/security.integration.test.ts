@@ -64,7 +64,7 @@ describe.skipIf(DB_URL === undefined)("security", () => {
   const name = (kind: string) => `${kind}-${Bun.randomUUIDv7().slice(-12)}`
 
   describe("cross-origin access", () => {
-    const PANEL = "http://127.0.0.1:2999"
+    const PANEL = "http://127.0.0.1:2998"
 
     test("without a list no response can be read from another origin", async () => {
       const s = listen()

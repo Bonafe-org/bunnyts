@@ -5,7 +5,7 @@
  */
 import { assertTokenSafeUrl } from "../workers/client.ts"
 
-const url = (process.env["WARREN_URL"] ?? "http://127.0.0.1:7500").replace(/\/+$/, "")
+const url = (process.env["WARREN_URL"] ?? "http://127.0.0.1:2999").replace(/\/+$/, "")
 const warrenToken = process.env["WARREN_TOKEN"]
 const githubToken = process.env["GITHUB_TOKEN"] ?? process.env["GH_TOKEN"]
 

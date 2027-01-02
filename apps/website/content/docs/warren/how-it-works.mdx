@@ -84,7 +84,7 @@ A task created by an agent or a worker starts as `proposed`. No worker is offere
 A person who is an owner or member can send a message to the whole project, to one member, or about one task:
 
 ```bash
-curl -X POST http://127.0.0.1:7500/v1/projects/$PROJECT/interventions \
+curl -X POST http://127.0.0.1:2999/v1/projects/$PROJECT/interventions \
   -H "Authorization: Bearer $WARREN_TOKEN" \
   -d '{"kind":"message","to":{"kind":"task","taskId":"<uuid>"},"text":"Skip the slow tests on this one"}'
 ```
@@ -122,7 +122,7 @@ An agent can observe and propose. It cannot verify, and nobody verifies their ow
 By default Warren answers no browser page: it sends no CORS header. To let a page call it, list the page's exact origin when starting Warren:
 
 ```bash
-WARREN_CORS_ORIGINS=http://127.0.0.1:2999,https://bunnyts.bonafe.org
+WARREN_CORS_ORIGINS=http://127.0.0.1:2998,https://bunnyts.bonafe.org
 ```
 
 - Origins are exact. `*` is refused at start, and so is a non-TLS origin that is not this machine.

@@ -1,5 +1,5 @@
 ---
-sourceHash: ad2a5f35b8bf
+sourceHash: 8a3c4f1ef0c9
 title: Warren
 seoTitle: Bunny Warren — Coordenar o trabalho entre pessoas, agentes e máquinas
 description: Um plano de controlo que regista e distribui o trabalho feito em torno de uma base de código por pessoas, agentes de IA e máquinas, com uma pessoa a decidir o que os agentes iniciam.
@@ -49,7 +49,7 @@ cd apps/warren
 cp .env.example .env          # then replace every CHANGE_ME
 docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
 bun run migrate               # safe to repeat
-bun run start                 # API on 127.0.0.1:7500
+bun run start                 # API on 127.0.0.1:2999
 ```
 
 Para obter um primeiro token de administrador, gere um token e o respetivo hash com o comando de uma linha que está em `.env.example`, defina `WARREN_BOOTSTRAP_TOKEN_SHA256` e reinicie.
@@ -59,7 +59,7 @@ Para obter um primeiro token de administrador, gere um token e o respetivo hash 
 Há três vistas de um projeto em execução, e mostram a mesma coisa porque partilham o código que lê o registo de eventos:
 
 - **Esta secção da documentação.** Com um Warren a executar na sua máquina, o topo desta página transforma-se num painel em direto. Consulte [Vista em direto](/docs/warren/live).
-- **Um painel na porta 2999**, servido a partir da sua máquina por [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel).
+- **Um painel na porta 2998**, servido a partir da sua máquina por [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel).
 - **Uma vista de terminal**, [`apps/warren-watch`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-watch).
 
 ## O que não está construído

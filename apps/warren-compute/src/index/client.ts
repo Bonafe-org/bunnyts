@@ -45,7 +45,7 @@ export class IndexRequestFailed extends Error {
 }
 
 export interface IndexClientOptions {
-  /** Base URL of Warren's HTTP API, such as `http://127.0.0.1:7500`. */
+  /** Base URL of Warren's HTTP API, such as `http://127.0.0.1:2999`. */
   readonly url: string
   /** Token of an owner or member of the project that is not an agent. */
   readonly token: string

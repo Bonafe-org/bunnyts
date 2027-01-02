@@ -1,5 +1,5 @@
 ---
-sourceHash: ad2a5f35b8bf
+sourceHash: 8a3c4f1ef0c9
 title: Warren
 seoTitle: Bunny Warren — लोगों, Agents और मशीनों के बीच काम का समन्वय
 description: एक control plane जो किसी codebase के आसपास लोगों, AI agents और मशीनों द्वारा किए गए काम को दर्ज और वितरित करता है, और agents जो शुरू करते हैं उस पर एक व्यक्ति का नियंत्रण रहता है।
@@ -50,7 +50,7 @@ cd apps/warren
 cp .env.example .env          # then replace every CHANGE_ME
 docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
 bun run migrate               # safe to repeat
-bun run start                 # API on 127.0.0.1:7500
+bun run start                 # API on 127.0.0.1:2999
 ```
 
 पहला admin token पाने के लिए, `.env.example` में दिए one-liner से एक token और उसका hash generate करें, `WARREN_BOOTSTRAP_TOKEN_SHA256` set करें, और restart करें।
@@ -60,7 +60,7 @@ bun run start                 # API on 127.0.0.1:7500
 चलते हुए project के तीन views हैं, और वे एक ही चीज़ दिखाते हैं क्योंकि event log पढ़ने वाला code उनमें साझा है:
 
 - **Docs का यह section।** आपकी मशीन पर Warren चल रहा हो, तो इस page का ऊपरी हिस्सा एक live panel बन जाता है। देखें [Live View](/docs/warren/live)।
-- **Port 2999 पर एक panel**, जिसे [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel) आपकी मशीन से serve करता है।
+- **Port 2998 पर एक panel**, जिसे [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel) आपकी मशीन से serve करता है।
 - **एक terminal view**, [`apps/warren-watch`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-watch)।
 
 ## क्या नहीं बना है

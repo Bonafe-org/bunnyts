@@ -1,5 +1,5 @@
 ---
-sourceHash: 91f34f60036d
+sourceHash: 2446e2bf09cd
 title: Warren 的工作原理
 seoTitle: Bunny Warren 的工作原理 — 事件、租约、批准与预算
 description: 事件日志、任务与租约、由人批准、消息、调控器和知识记录，以及每一项保证什么、不保证什么。
@@ -85,7 +85,7 @@ proposed ──► rejected                      (a person rejected)
 身为 owner 或 member 的人可以向整个项目、某个成员或针对某个任务发送消息：
 
 ```bash
-curl -X POST http://127.0.0.1:7500/v1/projects/$PROJECT/interventions \
+curl -X POST http://127.0.0.1:2999/v1/projects/$PROJECT/interventions \
   -H "Authorization: Bearer $WARREN_TOKEN" \
   -d '{"kind":"message","to":{"kind":"task","taskId":"<uuid>"},"text":"Skip the slow tests on this one"}'
 ```
@@ -123,7 +123,7 @@ curl -X POST http://127.0.0.1:7500/v1/projects/$PROJECT/interventions \
 默认情况下 Warren 不应答任何浏览器页面：它不发送 CORS 响应头。要让某个页面调用它，请在启动 Warren 时列出该页面的精确源：
 
 ```bash
-WARREN_CORS_ORIGINS=http://127.0.0.1:2999,https://bunnyts.bonafe.org
+WARREN_CORS_ORIGINS=http://127.0.0.1:2998,https://bunnyts.bonafe.org
 ```
 
 - 源必须精确。`*` 会在启动时被拒绝，不是本机的非 TLS 源也一样。

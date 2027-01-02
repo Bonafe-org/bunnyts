@@ -16,7 +16,7 @@ if (DB_URL === undefined) {
   console.warn("panel integration tests skipped: set WARREN_TEST_DATABASE_URL")
 }
 
-const PANEL_ORIGIN = "http://127.0.0.1:2999"
+const PANEL_ORIGIN = "http://127.0.0.1:2998"
 
 describe.skipIf(DB_URL === undefined)("warren-panel", () => {
   const admin = generateToken()

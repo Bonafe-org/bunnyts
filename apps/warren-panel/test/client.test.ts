@@ -28,9 +28,9 @@ function answer(status: number, body: unknown, headers: Record<string, string> =
 describe("where a token may go", () => {
   test("this machine over http, anything else only over https", () => {
     for (const ok of [
-      "http://127.0.0.1:7500",
-      "http://localhost:7500/",
-      "http://[::1]:7500",
+      "http://127.0.0.1:2999",
+      "http://localhost:2999/",
+      "http://[::1]:2999",
       "https://warren.example",
       " https://warren.example/base/ ",
     ]) {
@@ -41,9 +41,9 @@ describe("where a token may go", () => {
     })
     for (const bad of [
       "http://warren.example",
-      "http://192.168.1.10:7500",
-      "http://127.0.0.1.evil.example:7500",
-      "ws://127.0.0.1:7500",
+      "http://192.168.1.10:2999",
+      "http://127.0.0.1.evil.example:2999",
+      "ws://127.0.0.1:2999",
       "javascript:alert(1)",
       "warren.example",
       "",
@@ -60,10 +60,10 @@ describe("where a token may go", () => {
 
   test("the token is sent in the header only, without cookies, redirects or a referrer", async () => {
     const seen = answer(200, { workers: [] })
-    await new PanelClient("http://127.0.0.1:7500", TOKEN).workers(PROJECT)
+    await new PanelClient("http://127.0.0.1:2999", TOKEN).workers(PROJECT)
     expect(seen).toHaveLength(1)
     const { url, init } = seen[0]!
-    expect(url).toBe(`http://127.0.0.1:7500/v1/projects/${PROJECT}/workers`)
+    expect(url).toBe(`http://127.0.0.1:2999/v1/projects/${PROJECT}/workers`)
     expect(url).not.toContain(TOKEN)
     expect(init.headers).toEqual({ authorization: `Bearer ${TOKEN}` })
     expect(init.redirect).toBe("error")
@@ -73,7 +73,7 @@ describe("where a token may go", () => {
   })
 
   test("the client does not show its token when printed, listed or serialised", () => {
-    const client = new PanelClient("http://127.0.0.1:7500", TOKEN)
+    const client = new PanelClient("http://127.0.0.1:2999", TOKEN)
     const shown = [
       JSON.stringify(client),
       Bun.inspect(client),
@@ -87,7 +87,7 @@ describe("where a token may go", () => {
 
   test("only an id can become part of a path", async () => {
     const seen = answer(200, {})
-    const client = new PanelClient("http://127.0.0.1:7500", TOKEN)
+    const client = new PanelClient("http://127.0.0.1:2999", TOKEN)
     for (const id of ["../../actors", `${PROJECT}/members/x`, `${PROJECT}?limit=1`, "", "x"]) {
       await expect(client.project(id)).rejects.toBeInstanceOf(ApiError)
       await expect(client.task(PROJECT, id)).rejects.toBeInstanceOf(ApiError)
@@ -100,16 +100,16 @@ describe("where a token may go", () => {
 describe("what it asks for", () => {
   test("events are paged with the given position", async () => {
     const seen = answer(200, { events: [], next: "41" })
-    const page = await new PanelClient("http://127.0.0.1:7500", TOKEN).events(PROJECT, "41", 500)
+    const page = await new PanelClient("http://127.0.0.1:2999", TOKEN).events(PROJECT, "41", 500)
     expect(page).toEqual({ events: [], next: "41" })
     expect(seen[0]!.url).toBe(
-      `http://127.0.0.1:7500/v1/projects/${PROJECT}/events?after=41&limit=500`,
+      `http://127.0.0.1:2999/v1/projects/${PROJECT}/events?after=41&limit=500`,
     )
   })
 
   test("a decision is a POST to the task, with a note only when there is one", async () => {
     const seen = answer(200, { task: {} })
-    const client = new PanelClient("http://127.0.0.1:7500", TOKEN)
+    const client = new PanelClient("http://127.0.0.1:2999", TOKEN)
     await client.decide(PROJECT, TASK, "approve")
     await client.decide(PROJECT, TASK, "reject", "not this one")
     expect(seen.map((s) => [s.init.method, s.url.split("/").at(-1), s.init.body])).toEqual([
@@ -122,13 +122,13 @@ describe("what it asks for", () => {
     const id = "0198f3a2-7b1c-7d4e-9a10-3c5e7f9b1d31"
     const to = { kind: "task", taskId: TASK } as const
     const seen = answer(201, { intervention: { id, to, text: "wait", by: "p", at: "t" } })
-    const sent = await new PanelClient("http://127.0.0.1:7500", TOKEN).sendMessage(PROJECT, {
+    const sent = await new PanelClient("http://127.0.0.1:2999", TOKEN).sendMessage(PROJECT, {
       id,
       to,
       text: "wait",
     })
     expect(sent.id).toBe(id)
-    expect(seen[0]!.url).toBe(`http://127.0.0.1:7500/v1/projects/${PROJECT}/interventions`)
+    expect(seen[0]!.url).toBe(`http://127.0.0.1:2999/v1/projects/${PROJECT}/interventions`)
     expect(JSON.parse(String(seen[0]!.init.body))).toEqual({
       id,
       kind: "message",
@@ -143,7 +143,7 @@ describe("what it asks for", () => {
 
   test("a refusal becomes an error with the code and when to come back, not the body", async () => {
     answer(429, { error: { code: "rate_limited", message: `no ${TOKEN}` } }, { "retry-after": "7" })
-    const err = await new PanelClient("http://127.0.0.1:7500", TOKEN)
+    const err = await new PanelClient("http://127.0.0.1:2999", TOKEN)
       .workers(PROJECT)
       .catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
@@ -156,16 +156,16 @@ describe("what it asks for", () => {
 describe("finding a Warren", () => {
   test("yes only when the probe answers; never a token, never an error", async () => {
     const seen = answer(200, { ok: true })
-    expect(await reachable("http://127.0.0.1:7500")).toBe(true)
-    expect(seen[0]!.url).toBe("http://127.0.0.1:7500/healthz")
+    expect(await reachable("http://127.0.0.1:2999")).toBe(true)
+    expect(seen[0]!.url).toBe("http://127.0.0.1:2999/healthz")
     expect(seen[0]!.init.headers).toBeUndefined()
 
     answer(503, {})
-    expect(await reachable("http://127.0.0.1:7500")).toBe(false)
+    expect(await reachable("http://127.0.0.1:2999")).toBe(false)
     globalThis.fetch = (async () => {
       throw new TypeError("Failed to fetch")
     }) as unknown as typeof fetch
-    expect(await reachable("http://127.0.0.1:7500")).toBe(false)
+    expect(await reachable("http://127.0.0.1:2999")).toBe(false)
     expect(await reachable("http://warren.example")).toBe(false)
   })
 })

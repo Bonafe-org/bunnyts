@@ -1,5 +1,5 @@
 ---
-sourceHash: 91f34f60036d
+sourceHash: 2446e2bf09cd
 title: Como o Warren funciona
 seoTitle: Como o Bunny Warren funciona — eventos, leases, aprovação e orçamentos
 description: O log de eventos, tarefas e leases, a aprovação por uma pessoa, mensagens, o governor e os registros de conhecimento, com o que cada um garante e o que não garante.
@@ -85,7 +85,7 @@ Uma tarefa criada por um agente ou por um worker começa como `proposed`. Ela n�
 Uma pessoa que é owner ou member pode enviar uma mensagem para o projeto inteiro, para um membro ou sobre uma tarefa:
 
 ```bash
-curl -X POST http://127.0.0.1:7500/v1/projects/$PROJECT/interventions \
+curl -X POST http://127.0.0.1:2999/v1/projects/$PROJECT/interventions \
   -H "Authorization: Bearer $WARREN_TOKEN" \
   -d '{"kind":"message","to":{"kind":"task","taskId":"<uuid>"},"text":"Skip the slow tests on this one"}'
 ```
@@ -123,7 +123,7 @@ Um agente pode observar e propor. Ele não pode verificar, e ninguém verifica a
 Por padrão o Warren não responde a nenhuma página de navegador: ele não envia nenhum cabeçalho CORS. Para permitir que uma página o chame, liste a origem exata da página ao iniciar o Warren:
 
 ```bash
-WARREN_CORS_ORIGINS=http://127.0.0.1:2999,https://bunnyts.bonafe.org
+WARREN_CORS_ORIGINS=http://127.0.0.1:2998,https://bunnyts.bonafe.org
 ```
 
 - As origens são exatas. `*` é recusado na inicialização, assim como uma origem sem TLS que não seja esta máquina.

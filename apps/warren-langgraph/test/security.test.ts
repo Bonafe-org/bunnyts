@@ -19,6 +19,6 @@ describe("adapter credentials", () => {
 
   test("accepts TLS and loopback", () => {
     expect(() => make("https://warren.example")).not.toThrow()
-    expect(() => make("http://127.0.0.1:7500")).not.toThrow()
+    expect(() => make("http://127.0.0.1:2999")).not.toThrow()
   })
 })

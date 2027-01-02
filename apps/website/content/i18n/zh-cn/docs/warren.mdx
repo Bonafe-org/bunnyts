@@ -1,5 +1,5 @@
 ---
-sourceHash: ad2a5f35b8bf
+sourceHash: 8a3c4f1ef0c9
 title: Warren
 seoTitle: Bunny Warren — 协调人、智能体与机器之间的工作
 description: 一个控制平面，记录并分发人、AI 智能体和机器围绕代码库所做的工作，智能体启动什么由人来决定。
@@ -49,7 +49,7 @@ cd apps/warren
 cp .env.example .env          # then replace every CHANGE_ME
 docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
 bun run migrate               # safe to repeat
-bun run start                 # API on 127.0.0.1:7500
+bun run start                 # API on 127.0.0.1:2999
 ```
 
 要获得第一个 admin 令牌，请用 `.env.example` 中的单行命令生成一个令牌及其哈希，设置 `WARREN_BOOTSTRAP_TOKEN_SHA256`，然后重启。
@@ -59,7 +59,7 @@ bun run start                 # API on 127.0.0.1:7500
 一个运行中的项目有三种视图，它们显示的内容相同，因为它们共用读取事件日志的代码：
 
 - **文档的这一部分。** 当你的机器上运行着 Warren 时，本页顶部会变成一个实时面板。参见[实时视图](/docs/warren/live)。
-- **端口 2999 上的面板**，由 [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel) 从你的机器上提供。
+- **端口 2998 上的面板**，由 [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel) 从你的机器上提供。
 - **终端视图**，[`apps/warren-watch`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-watch)。
 
 ## 尚未构建的部分

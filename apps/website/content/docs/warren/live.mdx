@@ -15,7 +15,7 @@ Your token and your project's data go from your browser straight to your Warren.
 **1. Let this page call your Warren.** Warren answers no browser page unless its origin is listed. Add this site's origin to `apps/warren/.env` and restart:
 
 ```bash
-WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2999
+WARREN_CORS_ORIGINS=https://bunnyts.bonafe.org,http://127.0.0.1:2998
 ```
 
 Use the origin in your address bar. When you run the docs locally it is `http://localhost:3001`.
@@ -30,7 +30,7 @@ WARREN_TOKEN=<your token> GITHUB_TOKEN=<a GitHub token> bun run github:link
 
 Warren asks GitHub whose token that is, keeps the login and id, and does not keep the token. A token with no permissions is enough. This page never asks for a GitHub token.
 
-**4. Fill in the form.** The address defaults to `http://127.0.0.1:7500`. Your browser may ask for permission to reach devices on your local network: the page cannot reach your Warren without it.
+**4. Fill in the form.** The address defaults to `http://127.0.0.1:2999`. Your browser may ask for permission to reach devices on your local network: the page cannot reach your Warren without it.
 
 ## What you see
 
@@ -67,7 +67,7 @@ The same panel runs on its own, served only on `127.0.0.1`, with a Content Secur
 
 ```bash
 cd apps/warren-panel
-bun run start        # http://127.0.0.1:2999
+bun run start        # http://127.0.0.1:2998
 ```
 
 Installing it needs a HeroUI Pro licence, because it is built with HeroUI Pro components.
@@ -76,7 +76,7 @@ There is also a terminal view that needs no browser and no CORS setting:
 
 ```bash
 cd apps/warren-watch
-WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:7500 --project <project id>
+WARREN_TOKEN=<token> bun src/main.tsx --url http://127.0.0.1:2999 --project <project id>
 ```
 
 ## How it gets the data

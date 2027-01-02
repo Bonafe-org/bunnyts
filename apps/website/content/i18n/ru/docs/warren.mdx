@@ -1,5 +1,5 @@
 ---
-sourceHash: ad2a5f35b8bf
+sourceHash: 8a3c4f1ef0c9
 title: Warren
 seoTitle: Bunny Warren — координация работы людей, агентов и машин
 description: Управляющий слой, который записывает и распределяет работу, выполняемую вокруг кодовой базы людьми, ИИ-агентами и машинами, причём то, что запускают агенты, решает человек.
@@ -50,7 +50,7 @@ cd apps/warren
 cp .env.example .env          # then replace every CHANGE_ME
 docker compose up -d          # PostgreSQL on 127.0.0.1:5442, NATS on 127.0.0.1:4232
 bun run migrate               # safe to repeat
-bun run start                 # API on 127.0.0.1:7500
+bun run start                 # API on 127.0.0.1:2999
 ```
 
 Чтобы получить первый токен администратора, сгенерируйте токен и его хеш однострочной командой из `.env.example`, задайте `WARREN_BOOTSTRAP_TOKEN_SHA256` и перезапустите.
@@ -60,7 +60,7 @@ bun run start                 # API on 127.0.0.1:7500
 У работающего проекта есть три представления, и они показывают одно и то же, потому что используют общий код, читающий журнал событий:
 
 - **Этот раздел документации.** Если на вашей машине работает Warren, верх этой страницы превращается в живую панель. См. [Живое представление](/docs/warren/live).
-- **Панель на порту 2999**, которую отдаёт с вашей машины [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel).
+- **Панель на порту 2998**, которую отдаёт с вашей машины [`apps/warren-panel`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-panel).
 - **Представление в терминале**, [`apps/warren-watch`](https://github.com/Bonafe-org/bunnyts/tree/main/apps/warren-watch).
 
 ## Что не реализовано

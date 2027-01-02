@@ -275,7 +275,7 @@ describe("IndexClient", () => {
   test("refuses to send a token over plain HTTP to another machine", () => {
     expect(() => new IndexClient({ ...options, url: "http://warren.example.com" })).toThrow()
     expect(() => new IndexClient({ ...options, url: "ftp://127.0.0.1" })).toThrow()
-    expect(() => new IndexClient({ ...options, url: "http://127.0.0.1:7500" })).not.toThrow()
+    expect(() => new IndexClient({ ...options, url: "http://127.0.0.1:2999" })).not.toThrow()
     expect(() => new IndexClient({ ...options, url: "https://warren.example.com" })).not.toThrow()
   })
 

@@ -11,7 +11,7 @@ import type { GithubAccount } from "./github.ts"
 export { ApiError }
 
 /** Where a Warren started with its defaults listens. */
-export const DEFAULT_WARREN_URL = "http://127.0.0.1:7500"
+export const DEFAULT_WARREN_URL = "http://127.0.0.1:2999"
 
 /** Hosts that never leave this machine. */
 function isLoopback(hostname: string): boolean {
@@ -28,7 +28,7 @@ export function warrenBaseUrl(value: string): { url: string } | { problem: strin
   try {
     parsed = new URL(value.trim())
   } catch {
-    return { problem: "not an address such as http://127.0.0.1:7500" }
+    return { problem: "not an address such as http://127.0.0.1:2999" }
   }
   if (parsed.username !== "" || parsed.password !== "") {
     return { problem: "the address must not carry credentials" }

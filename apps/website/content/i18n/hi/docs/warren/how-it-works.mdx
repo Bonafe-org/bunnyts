@@ -1,5 +1,5 @@
 ---
-sourceHash: 91f34f60036d
+sourceHash: 2446e2bf09cd
 title: Warren कैसे काम करता है
 seoTitle: Bunny Warren कैसे काम करता है — Events, Leases, Approval और Budgets
 description: Event log, tasks और leases, किसी व्यक्ति द्वारा approval, messages, governor और knowledge records, और यह कि हर एक क्या guarantee करता है और क्या नहीं।
@@ -85,7 +85,7 @@ Agent या worker द्वारा बनाया गया task `proposed`
 जो व्यक्ति owner या member है, वह पूरे project को, किसी एक member को, या किसी एक task के बारे में message भेज सकता है:
 
 ```bash
-curl -X POST http://127.0.0.1:7500/v1/projects/$PROJECT/interventions \
+curl -X POST http://127.0.0.1:2999/v1/projects/$PROJECT/interventions \
   -H "Authorization: Bearer $WARREN_TOKEN" \
   -d '{"kind":"message","to":{"kind":"task","taskId":"<uuid>"},"text":"Skip the slow tests on this one"}'
 ```
@@ -123,7 +123,7 @@ Agent observe और propose कर सकता है। वह verify नह�
 Default रूप से Warren किसी browser page को जवाब नहीं देता: वह कोई CORS header नहीं भेजता। किसी page को इसे call करने देने के लिए, Warren शुरू करते समय उस page का सटीक origin सूची में दें:
 
 ```bash
-WARREN_CORS_ORIGINS=http://127.0.0.1:2999,https://bunnyts.bonafe.org
+WARREN_CORS_ORIGINS=http://127.0.0.1:2998,https://bunnyts.bonafe.org
 ```
 
 - Origins सटीक होते हैं। `*` start पर ही अस्वीकार कर दिया जाता है, और वैसे ही वह non-TLS origin भी जो यह मशीन नहीं है।

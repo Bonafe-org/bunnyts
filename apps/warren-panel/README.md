@@ -2,7 +2,7 @@
 
 A web view of one Bunny Warren project as things happen: tasks with every attempt,
 workers, the event log, and what a person may do about them. It runs in a browser, on
-this machine, on port 2999.
+this machine, on port 2998.
 
 It is a client of Warren's public HTTP API and nothing else. Warren does not depend on
 it. It shares the reading and the state of [`warren-watch`](../warren-watch), so both
@@ -18,13 +18,13 @@ Warren refuses browser pages unless their origin is listed
 ([ADR 0029](../warren/docs/adr/0029-browser-clients.md)). Start Warren with:
 
 ```sh
-WARREN_CORS_ORIGINS=http://127.0.0.1:2999
+WARREN_CORS_ORIGINS=http://127.0.0.1:2998
 ```
 
 Then:
 
 ```sh
-bun run start        # builds the page and serves it on http://127.0.0.1:2999
+bun run start        # builds the page and serves it on http://127.0.0.1:2998
 ```
 
 Open the address, and give it the Warren address, a project id and a token.
@@ -41,8 +41,8 @@ The panel never asks for a GitHub token: it would be one more credential in a br
 
 | Variable                   | Meaning                                                                              |
 | -------------------------- | ------------------------------------------------------------------------------------ |
-| `WARREN_PANEL_PORT`        | Port of the page. Default `2999`                                                     |
-| `WARREN_PANEL_WARREN_URLS` | Warren addresses the page may call, comma-separated. Default `http://127.0.0.1:7500` |
+| `WARREN_PANEL_PORT`        | Port of the page. Default `2998`                                                     |
+| `WARREN_PANEL_WARREN_URLS` | Warren addresses the page may call, comma-separated. Default `http://127.0.0.1:2999` |
 
 The page is served on `127.0.0.1` only. That is not configurable: the page handles a
 person's token.

@@ -3,7 +3,7 @@ import { readdir } from "node:fs/promises"
 import { join } from "node:path"
 import { warrenBaseUrl } from "./client.ts"
 
-export const DEFAULT_PANEL_PORT = 2999
+export const DEFAULT_PANEL_PORT = 2998
 /** Never a network address: the page handles a person's token. */
 const PANEL_HOST = "127.0.0.1"
 

@@ -8,7 +8,7 @@ const PROJECT = "0198f3a2-7b1c-7d4e-9a10-3c5e7f9b1d2f"
 describe("arguments", () => {
   test("defaults, options and environment", () => {
     expect(parseArgs(["--project", PROJECT, "--emoji"], {})).toEqual({
-      url: "http://127.0.0.1:7500",
+      url: "http://127.0.0.1:2999",
       projectId: PROJECT,
       intervalMs: 1000,
       plain: false,
@@ -58,11 +58,11 @@ describe("client", () => {
   test("refuses to send the token unencrypted across a network", () => {
     expect(() => new WarrenClient({ baseUrl: "http://warren.example", token })).toThrow(/TLS/)
     expect(() => new WarrenClient({ baseUrl: "https://warren.example", token })).not.toThrow()
-    expect(() => new WarrenClient({ baseUrl: "http://127.0.0.1:7500", token })).not.toThrow()
+    expect(() => new WarrenClient({ baseUrl: "http://127.0.0.1:2999", token })).not.toThrow()
   })
 
   test("does not show its token when printed", () => {
-    const c = new WarrenClient({ baseUrl: "http://127.0.0.1:7500", token })
+    const c = new WarrenClient({ baseUrl: "http://127.0.0.1:2999", token })
     expect(Bun.inspect(c, { depth: 10 })).not.toContain("wrn_test")
     expect(JSON.stringify(c)).not.toContain("wrn_test")
   })
